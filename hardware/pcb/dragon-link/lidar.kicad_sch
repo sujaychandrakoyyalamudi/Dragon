@@ -1,0 +1,3069 @@
+(kicad_sch
+  (version 20230121)
+  (generator eeschema)
+  (uuid bbc4d236-6a89-51eb-abd8-cf2a47eb16b1)
+  (paper "A4")
+  (title_block
+    (title "Port for the optional scanning LiDAR")
+    (date "2026-12-26")
+    (rev "A")
+    (company "Dragon camera drone")
+    (comment 1 "LDROBOT LD19, STL-19P or STL-27L")
+  )
+  (lib_symbols
+    (symbol "dragon:+5V"
+      (power)
+      (pin_names
+        (offset 0)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "#PWR"
+        (at 0 -3.81 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Value" "+5V"
+        (at 0 3.556 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "global power"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Power symbol creates a global label with name \"+5V\""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "+5V_0_1"
+        (polyline
+          (pts
+            (xy -0.762 1.27)
+            (xy 0 2.54)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 0 0)
+            (xy 0 2.54)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 0 2.54)
+            (xy 0.762 1.27)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "+5V_1_1"
+        (pin power_in line
+          (at 0 0 90)
+          (length 0) hide
+          (name "+5V"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:+5V_LIDAR"
+      (power)
+      (pin_names
+        (offset 0)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "#PWR"
+        (at 0 -3.81 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Value" "+5V_LIDAR"
+        (at 0 3.556 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "global power"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Power symbol creates a global label with name \"+5V_LIDAR\""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "+5V_LIDAR_0_1"
+        (polyline
+          (pts
+            (xy -0.762 1.27)
+            (xy 0 2.54)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 0 0)
+            (xy 0 2.54)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 0 2.54)
+            (xy 0.762 1.27)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "+5V_LIDAR_1_1"
+        (pin power_in line
+          (at 0 0 90)
+          (length 0) hide
+          (name "+5V_LIDAR"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:C"
+      (pin_numbers hide)
+      (pin_names
+        (offset 0.254)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "C"
+        (at 0.635 2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Value" "C"
+        (at 0.635 -2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Footprint" ""
+        (at 0.9652 -3.81 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" "~"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "cap capacitor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Unpolarized capacitor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "C_0_1"
+        (polyline
+          (pts
+            (xy -2.032 -0.762)
+            (xy 2.032 -0.762)
+          )
+          (stroke
+            (width 0.508)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy -2.032 0.762)
+            (xy 2.032 0.762)
+          )
+          (stroke
+            (width 0.508)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "C_1_1"
+        (pin passive line
+          (at 0 3.81 270)
+          (length 2.794)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 0 -3.81 90)
+          (length 2.794)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:C_Polarized"
+      (pin_numbers hide)
+      (pin_names
+        (offset 0.254)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "C"
+        (at 0.635 2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Value" "C_Polarized"
+        (at 0.635 -2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Footprint" ""
+        (at 0.9652 -3.81 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" "~"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "cap capacitor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Polarized capacitor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "C_Polarized_0_1"
+        (rectangle
+          (start -2.286 0.508)
+          (end 2.286 1.016)
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy -1.778 2.286)
+            (xy -0.762 2.286)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy -1.27 2.794)
+            (xy -1.27 1.778)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (rectangle
+          (start 2.286 -0.508)
+          (end -2.286 -1.016)
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type outline)
+          )
+        )
+      )
+      (symbol "C_Polarized_1_1"
+        (pin passive line
+          (at 0 3.81 270)
+          (length 2.794)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 0 -3.81 90)
+          (length 2.794)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:GND"
+      (power)
+      (pin_names
+        (offset 0)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "#PWR"
+        (at 0 -6.35 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Value" "GND"
+        (at 0 -3.81 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "global power"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Power symbol creates a global label with name \"GND\" , ground"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "GND_0_1"
+        (polyline
+          (pts
+            (xy 0 0)
+            (xy 0 -1.27)
+            (xy 1.27 -1.27)
+            (xy 0 -2.54)
+            (xy -1.27 -1.27)
+            (xy 0 -1.27)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "GND_1_1"
+        (pin power_in line
+          (at 0 0 270)
+          (length 0) hide
+          (name "GND"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:R"
+      (pin_numbers hide)
+      (pin_names
+        (offset 0)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "R"
+        (at 2.032 0 90)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Value" "R"
+        (at 0 0 90)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at -1.778 0 90)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" "~"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "R res resistor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Resistor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "R_0_1"
+        (rectangle
+          (start -1.016 -2.54)
+          (end 1.016 2.54)
+          (stroke
+            (width 0.254)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "R_1_1"
+        (pin passive line
+          (at 0 3.81 270)
+          (length 1.27)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 0 -3.81 90)
+          (length 1.27)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:TPS2553DBV"
+      (pin_names
+        (offset 1.016)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "U"
+        (at -7.62 8.89 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Value" "TPS2553DBV"
+        (at -7.62 6.35 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Footprint" "dragon:SOT-23-6"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps2553.pdf"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Adjustable current-limited power switch 75 mA-1.7 A, active-high enable, SOT-23-6"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "TPS2553DBV_0_1"
+        (rectangle
+          (start -7.62 5.08)
+          (end 7.62 -5.08)
+          (stroke
+            (width 0.254)
+            (type default)
+          )
+          (fill
+            (type background)
+          )
+        )
+      )
+      (symbol "TPS2553DBV_1_1"
+        (pin power_in line
+          (at -10.16 2.54 0)
+          (length 2.54)
+          (name "IN"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin input line
+          (at -10.16 -2.54 0)
+          (length 2.54)
+          (name "EN"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "3"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin power_out line
+          (at 10.16 2.54 180)
+          (length 2.54)
+          (name "OUT"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "6"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin open_collector line
+          (at 10.16 0 180)
+          (length 2.54)
+          (name "~{FAULT}"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "4"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 10.16 -2.54 180)
+          (length 2.54)
+          (name "ILIM"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "5"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin power_in line
+          (at -2.54 -7.62 90)
+          (length 2.54)
+          (name "GND"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:ZH_LiDAR"
+      (pin_names
+        (offset 1.016)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "J"
+        (at -5.08 8.89 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Value" "ZH_LiDAR"
+        (at -5.08 6.35 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Footprint" "dragon:JST_ZH_B4B-ZR_1x04_P1.50mm_Vertical"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "4-pin ZH 1.5 mm header for an LDROBOT LD19 / STL-19P / STL-27L scanning LiDAR"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "ZH_LiDAR_0_1"
+        (rectangle
+          (start -5.08 5.08)
+          (end 3.81 -5.08)
+          (stroke
+            (width 0.254)
+            (type default)
+          )
+          (fill
+            (type background)
+          )
+        )
+      )
+      (symbol "ZH_LiDAR_1_1"
+        (pin passive line
+          (at -7.62 3.81 0)
+          (length 2.54)
+          (name "Tx"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at -7.62 1.27 0)
+          (length 2.54)
+          (name "PWM"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at -7.62 -1.27 0)
+          (length 2.54)
+          (name "GND"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "3"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at -7.62 -3.81 0)
+          (length 2.54)
+          (name "P5V"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "4"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+  (junction
+    (at 187.96 68.58)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid 6c3fd9dd-1268-5a2b-8cab-3d7827274076)
+  )
+  (junction
+    (at 55.88 63.5)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid cb485073-ec11-5d8e-85dc-baa227d7390f)
+  )
+  (junction
+    (at 119.38 45.72)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid b94b6cb0-0833-5a1c-84a5-92a6c5ec38b1)
+  )
+  (junction
+    (at 152.4 45.72)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid 1cdbfbfb-1b7e-56e9-b751-710bf0e76969)
+  )
+  (junction
+    (at 106.68 45.72)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid d100c0b1-ff16-5f33-812a-5040312e8e89)
+  )
+  (junction
+    (at 33.02 45.72)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid c5848d0d-bfed-5d29-abc9-29b43f238ebe)
+  )
+  (wire
+    (pts
+      (xy 22.86 45.72)
+      (xy 33.02 45.72)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 21154af3-dc0d-5af1-8401-d4556ae070f2)
+  )
+  (wire
+    (pts
+      (xy 33.02 45.72)
+      (xy 66.04 45.72)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 310e7d7e-630d-573a-adf3-eb8265e2820a)
+  )
+  (wire
+    (pts
+      (xy 66.04 50.8)
+      (xy 55.88 50.8)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid b3d3dd25-1316-501b-b7aa-0787937cc4c8)
+  )
+  (wire
+    (pts
+      (xy 55.88 50.8)
+      (xy 55.88 63.5)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid f9f61915-2ad1-58d4-89a2-17d5a94328dd)
+  )
+  (wire
+    (pts
+      (xy 45.72 63.5)
+      (xy 55.88 63.5)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid f50297c7-bddb-5271-9583-815e95023e76)
+  )
+  (wire
+    (pts
+      (xy 86.36 50.8)
+      (xy 93.98 50.8)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid b231041d-aa85-5a36-8ce6-3018275cd331)
+  )
+  (wire
+    (pts
+      (xy 86.36 45.72)
+      (xy 106.68 45.72)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 8bb338f3-2d4a-5047-a7e2-bfd534b6f1da)
+  )
+  (wire
+    (pts
+      (xy 106.68 45.72)
+      (xy 119.38 45.72)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid e9d9f6bd-2b04-5989-b3f9-14693f9c7397)
+  )
+  (wire
+    (pts
+      (xy 119.38 45.72)
+      (xy 152.4 45.72)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 1e0e9a39-6eea-5aac-aa76-c09310194709)
+  )
+  (wire
+    (pts
+      (xy 152.4 45.72)
+      (xy 193.04 45.72)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 63ba438b-364d-5afe-be06-c10a90858b7a)
+  )
+  (wire
+    (pts
+      (xy 193.04 45.72)
+      (xy 193.04 64.77)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid e838c07a-8807-5384-8ed1-5b9e759f265d)
+  )
+  (wire
+    (pts
+      (xy 193.04 64.77)
+      (xy 200.66 64.77)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid d8378497-364a-53b8-be53-c52de88c1324)
+  )
+  (wire
+    (pts
+      (xy 200.66 62.23)
+      (xy 196.85 62.23)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 0c7c4792-432b-5c1e-aa8c-2a4b236a51d5)
+  )
+  (wire
+    (pts
+      (xy 196.85 62.23)
+      (xy 196.85 69.85)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 74bda1cb-43c2-5d68-ba33-3eae664ac523)
+  )
+  (wire
+    (pts
+      (xy 200.66 57.15)
+      (xy 167.64 57.15)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 3025a7d5-edd1-55d2-99f2-5a608e9c1046)
+  )
+  (wire
+    (pts
+      (xy 160.02 57.15)
+      (xy 139.7 57.15)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid b4ce8d18-7328-5cef-968d-19ee309c9e1b)
+  )
+  (wire
+    (pts
+      (xy 200.66 59.69)
+      (xy 187.96 59.69)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 3b1d2721-012b-5641-8753-1ff2df410dcd)
+  )
+  (wire
+    (pts
+      (xy 187.96 59.69)
+      (xy 187.96 68.58)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 5661b068-4c47-5697-bb7a-9f294c3eca2a)
+  )
+  (wire
+    (pts
+      (xy 187.96 68.58)
+      (xy 167.64 68.58)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 2837e767-a77a-5467-bb80-a037518baa35)
+  )
+  (wire
+    (pts
+      (xy 160.02 68.58)
+      (xy 139.7 68.58)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid d072dbc7-c009-5b73-8f23-e6f827cb9e0e)
+  )
+  (rectangle
+    (start 12.7 17.78)
+    (end 281.94 96.52)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 55f52d4a-64aa-5568-ba91-10b3e25bb42c)
+  )
+  (text "LiDAR port: 5 V, limited to about 1.2 A, off until the firmware turns it on"
+    (at 13.97 19.05 0)
+    (effects
+      (font
+        (size 1.8 1.8) bold
+      )
+      (justify left top)
+    )
+    (uuid 3600270e-d148-5b28-ae8c-c53e7e3c0418)
+  )
+  (symbol
+    (lib_id "dragon:+5V")
+    (at 22.86 45.72 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 7fca9aa9-03ad-5cea-94ff-95178bb54e61)
+    (property "Reference" "#PWR098"
+      (at 22.86 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+5V"
+      (at 22.86 42.037 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 22.86 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 22.86 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 8700525b-61f5-5ed8-8ffa-923e2da1e7a3)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "#PWR098")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:C")
+    (at 33.02 49.53 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid ccdf78cf-d0b1-50e9-ab38-efbb21f73a10)
+    (property "Reference" "C26"
+      (at 35.433 48.387 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "100nF"
+      (at 35.433 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:C_0402_1005Metric"
+      (at 33.02 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 33.02 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "Samsung"
+      (at 33.02 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "CL05B104KO5NNNC"
+      (at 33.02 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C1525"
+      (at 33.02 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 33.02 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 100 nF X7R 16 V 0402"
+      (at 33.02 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "LiDAR switch input"
+      (at 33.02 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 60ef77d3-eb09-55c6-a66e-23b9f8028185)
+    )
+    (pin "2"
+      (uuid 35765849-8c34-549c-8f07-eb9f0be218cc)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "C26")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 33.02 53.34 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 218a0f54-4664-5b0c-b089-a18a3183a08b)
+    (property "Reference" "#PWR099"
+      (at 33.02 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 33.02 57.023 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 33.02 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 33.02 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 5781823f-c061-59ce-8022-57517e941705)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "#PWR099")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:TPS2553DBV")
+    (at 76.2 48.26 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 87b31131-bb18-5a73-8a73-65db30e041fe)
+    (property "Reference" "U8"
+      (at 68.834 39.116 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "TPS2553DBVR"
+      (at 68.834 41.529 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:SOT-23-6"
+      (at 76.2 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps2553.pdf"
+      (at 76.2 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "Texas Instruments"
+      (at 76.2 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "TPS2553DBVR"
+      (at 76.2 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C55266"
+      (at 76.2 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 76.2 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "TPS2553QDBVRQ1 (C130055); not the -1 latch-off version"
+      (at 76.2 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "LiDAR supply switch, limit set by R30"
+      (at 76.2 48.26 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid cb4567b7-fad5-52ec-9a27-f117fdc48cb1)
+    )
+    (pin "3"
+      (uuid 2a8c48af-f399-5801-bb87-ba32321e798c)
+    )
+    (pin "6"
+      (uuid 3ad2e9e9-7dd3-5332-be0a-cb9b0064e384)
+    )
+    (pin "4"
+      (uuid 99dd7d15-ff78-5990-842c-079d708789c1)
+    )
+    (pin "5"
+      (uuid 6c1553e6-3b98-52d1-a9e0-5a39c9f5b1b4)
+    )
+    (pin "2"
+      (uuid 1b2ccf72-ba0b-5a75-8014-54afd4df8bad)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "U8")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 73.66 55.88 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 5a58797b-523b-5b13-a80c-eb832538e4a4)
+    (property "Reference" "#PWR100"
+      (at 73.66 55.88 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 73.66 59.563 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 73.66 55.88 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 73.66 55.88 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 20b11791-a18e-5c6e-a682-0e62c9398976)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "#PWR100")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (no_connect
+    (at 86.36 48.26)
+    (uuid 93a83d11-79ca-521d-b071-5ae47de0d761)
+  )
+  (global_label "LIDAR_EN"
+    (shape input)
+    (at 45.72 63.5 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid 5f920d4f-c110-5fc7-af17-5c21b532bdb0)
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 0 0 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:R")
+    (at 55.88 67.31 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 5f19775b-877d-5d52-83b8-71eaf1fffebb)
+    (property "Reference" "R29"
+      (at 57.785 66.167 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "100k"
+      (at 57.785 68.453 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:R_0402_1005Metric"
+      (at 55.88 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 55.88 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "UNI-ROYAL"
+      (at 55.88 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "0402WGF1003TCE"
+      (at 55.88 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C25741"
+      (at 55.88 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 55.88 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1 % 0402 resistor of this value"
+      (at 55.88 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Keeps the LiDAR supply off until the firmware turns it on"
+      (at 55.88 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 199af4bd-1b9a-5738-b856-c7e27bf7ae74)
+    )
+    (pin "2"
+      (uuid b6de9f1e-2d4d-5bd9-b47e-e8043c758aef)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "R29")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 55.88 71.12 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 08093953-4801-5891-8ea8-d96f9cec48d6)
+    (property "Reference" "#PWR101"
+      (at 55.88 71.12 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 55.88 74.803 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 55.88 71.12 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 55.88 71.12 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid b85c1c6f-abbc-5e66-80da-e86455ab5994)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "#PWR101")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:R")
+    (at 93.98 54.61 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 0cd67caa-482c-5ed3-a975-2884255d54a7)
+    (property "Reference" "R30"
+      (at 95.885 53.467 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "22k"
+      (at 95.885 55.753 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:R_0402_1005Metric"
+      (at 93.98 54.61 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 93.98 54.61 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "UNI-ROYAL"
+      (at 93.98 54.61 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "0402WGF2202TCE"
+      (at 93.98 54.61 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C25768"
+      (at 93.98 54.61 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 93.98 54.61 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1 % 0402 resistor of this value"
+      (at 93.98 54.61 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "LiDAR current limit: 1.09 / 1.17 / 1.26 A min / typ / max"
+      (at 93.98 54.61 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 1c37677d-bf8d-53fe-a46b-89067183c877)
+    )
+    (pin "2"
+      (uuid 67416d98-1b11-575b-8fe1-13bff8b4f9cc)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "R30")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 93.98 58.42 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 57be0705-1821-5533-907e-3c2569a715d9)
+    (property "Reference" "#PWR102"
+      (at 93.98 58.42 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 93.98 62.103 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 93.98 58.42 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 93.98 58.42 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid c3b1b0eb-f4f0-5e41-acd0-7b871615aa7a)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "#PWR102")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "ILIM_LIDAR"
+    (at 88.9 50.8 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 79eca304-5c80-56ae-b651-3f48d576487c)
+  )
+  (symbol
+    (lib_id "dragon:+5V_LIDAR")
+    (at 106.68 45.72 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 1ef97e9b-eea9-563d-b0e7-b3b16c5cc2fe)
+    (property "Reference" "#PWR103"
+      (at 106.68 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+5V_LIDAR"
+      (at 106.68 42.037 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 106.68 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 106.68 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 0f1898e8-66c6-54c9-805e-a63e08e8c287)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "#PWR103")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:C_Polarized")
+    (at 119.38 49.53 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 64e8fbad-7d82-5695-a0e6-881336699aee)
+    (property "Reference" "C25"
+      (at 121.92 48.387 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "100uF 6.3V polymer"
+      (at 121.92 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:CP_EIA-3528-21_Kemet-B"
+      (at 119.38 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 119.38 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "Kyocera AVX"
+      (at 119.38 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "TCJB107M006R0070"
+      (at 119.38 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C8026"
+      (at 119.38 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 119.38 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "TCJB107M010R0070 (10 V, preferred if in stock); Panasonic 6TPE100MAZB"
+      (at 119.38 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "LiDAR bulk, polymer tantalum, 70 mOhm, stripe = plus"
+      (at 119.38 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid da491a4a-1a55-5192-80f4-bce684830759)
+    )
+    (pin "2"
+      (uuid 78fefc8e-b93c-5b63-be26-de82b9ba847c)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "C25")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 119.38 53.34 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 7f528ba4-945a-5839-bd7e-cf389cb86a56)
+    (property "Reference" "#PWR104"
+      (at 119.38 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 119.38 57.023 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 119.38 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 119.38 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 9d7295cc-4035-5aa2-92a4-cc5b3840dba5)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "#PWR104")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:C")
+    (at 152.4 49.53 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 2c15aa0b-89ad-567c-b069-fd4ac85e94eb)
+    (property "Reference" "C27"
+      (at 154.813 48.387 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "100nF"
+      (at 154.813 50.8 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:C_0402_1005Metric"
+      (at 152.4 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 152.4 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "Samsung"
+      (at 152.4 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "CL05B104KO5NNNC"
+      (at 152.4 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C1525"
+      (at 152.4 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 152.4 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 100 nF X7R 16 V 0402"
+      (at 152.4 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "LiDAR connector bypass"
+      (at 152.4 49.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 920979f9-8937-5bda-8894-5cc48d704c4e)
+    )
+    (pin "2"
+      (uuid ac5efcef-c47e-5d6d-b558-53d2555a635d)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "C27")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 152.4 53.34 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid fb2cb26b-aa52-5af6-a412-f7e25a464eee)
+    (property "Reference" "#PWR105"
+      (at 152.4 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 152.4 57.023 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 152.4 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 152.4 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 7e22156d-3869-5d5c-8502-df45ab0375bf)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "#PWR105")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:ZH_LiDAR")
+    (at 208.28 60.96 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid b1fc54f0-3ab1-5b41-8fcf-8e6936acb54e)
+    (property "Reference" "J6"
+      (at 212.852 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "LiDAR"
+      (at 212.852 61.976 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:JST_ZH_B4B-ZR_1x04_P1.50mm_Vertical"
+      (at 208.28 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 208.28 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "JST"
+      (at 208.28 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "B4B-ZR(LF)(SN)"
+      (at 208.28 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C157997"
+      (at 208.28 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 208.28 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1.5 mm ZH-type 4-pin top-entry header with the same drawing"
+      (at 208.28 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "LiDAR: 1 Tx, 2 PWM, 3 GND, 4 P5V (hand-soldered)"
+      (at 208.28 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 96094538-9bd1-5055-b7a7-4c636075cb2b)
+    )
+    (pin "2"
+      (uuid 08eba0eb-5fa1-59f1-b521-9dfa3ed64491)
+    )
+    (pin "3"
+      (uuid 699290cc-9566-563a-848f-7d402436accf)
+    )
+    (pin "4"
+      (uuid a5a3c830-4ed0-58c8-8e93-e602ba143bc8)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "J6")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 196.85 69.85 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 309e1c98-5475-5197-af69-25573f148788)
+    (property "Reference" "#PWR106"
+      (at 196.85 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 196.85 73.533 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 196.85 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 196.85 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 6302372c-cda7-5950-9958-28ec8049feee)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "#PWR106")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "LIDAR_TX"
+    (at 177.8 57.15 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid ecb270ec-d4f8-5f83-9f24-5f610ced5886)
+  )
+  (symbol
+    (lib_id "dragon:R")
+    (at 163.83 57.15 90)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 6f7dcc49-4ff4-5c79-af80-1d6da000bfd1)
+    (property "Reference" "R31"
+      (at 163.322 55.245 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "470"
+      (at 164.338 55.245 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Footprint" "dragon:R_0402_1005Metric"
+      (at 163.83 57.15 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 163.83 57.15 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "UNI-ROYAL"
+      (at 163.83 57.15 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "0402WGF4700TCE"
+      (at 163.83 57.15 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C25117"
+      (at 163.83 57.15 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 163.83 57.15 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1 % 0402 resistor of this value"
+      (at 163.83 57.15 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Series resistor, LiDAR data"
+      (at 163.83 57.15 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 6f80bfe9-5799-5ea1-85f0-be18b8c77324)
+    )
+    (pin "2"
+      (uuid 58217f65-c09a-5055-8a92-7edaa04f5f9c)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "R31")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (global_label "LIDAR_DATA"
+    (shape output)
+    (at 139.7 57.15 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid 08d3a625-351c-5b44-8ac8-999792262227)
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 0 0 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+  )
+  (label "LIDAR_PWM_J"
+    (at 170.18 68.58 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid df37425a-5fa0-5f25-84d8-1658520332e6)
+  )
+  (symbol
+    (lib_id "dragon:R")
+    (at 163.83 68.58 90)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 9a9de439-56ab-54ce-ba28-93c8fb7cc433)
+    (property "Reference" "R32"
+      (at 163.322 66.675 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "470"
+      (at 164.338 66.675 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Footprint" "dragon:R_0402_1005Metric"
+      (at 163.83 68.58 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 163.83 68.58 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "UNI-ROYAL"
+      (at 163.83 68.58 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "0402WGF4700TCE"
+      (at 163.83 68.58 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C25117"
+      (at 163.83 68.58 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 163.83 68.58 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1 % 0402 resistor of this value"
+      (at 163.83 68.58 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Series resistor, LiDAR motor PWM"
+      (at 163.83 68.58 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid ce5f0f46-7dfd-5ef3-8322-5eec22606100)
+    )
+    (pin "2"
+      (uuid 0a3983a7-ff5d-527e-a398-d1c34cd6601a)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "R32")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (global_label "LIDAR_PWM"
+    (shape input)
+    (at 139.7 68.58 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid 3406b47b-bdd2-51ed-bdef-184af0dff585)
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 0 0 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:R")
+    (at 187.96 72.39 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 93c310b6-f13d-568b-ba18-14f36f3c7aa4)
+    (property "Reference" "R33"
+      (at 189.865 71.247 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "10k"
+      (at 189.865 73.533 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:R_0402_1005Metric"
+      (at 187.96 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 187.96 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "UNI-ROYAL"
+      (at 187.96 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "0402WGF1002TCE"
+      (at 187.96 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C25744"
+      (at 187.96 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 187.96 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1 % 0402 resistor of this value"
+      (at 187.96 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Keeps the LiDAR PWM pin low: LiDAR runs at its own fixed speed"
+      (at 187.96 72.39 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid f52c15e6-69b7-55a7-b606-d72fd3eb2584)
+    )
+    (pin "2"
+      (uuid 477735da-93db-5e40-b4a2-27334ca4c43b)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "R33")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 187.96 76.2 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 0f4014c7-0ec1-5c9a-9b47-5e6130643ece)
+    (property "Reference" "#PWR107"
+      (at 187.96 76.2 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 187.96 79.883 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 187.96 76.2 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 187.96 76.2 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 096e4738-f604-5a2b-860e-0edaecd9cdba)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/49c0472c-e5f7-54d8-8d2d-fcbf58df9e51"
+          (reference "#PWR107")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (text "J6 pins, in the order of the LD19 manual:\n1  Tx    data out of the LiDAR\n2  PWM   motor speed input\n3  GND\n4  P5V   5 V supply"
+    (at 223.52 53.34 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid 80b26110-548a-54e7-b61c-5a2364591983)
+  )
+  (rectangle
+    (start 12.7 101.6)
+    (end 172.72 196.85)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 2b1fa616-a9c9-575a-8a53-68954dc2a58c)
+  )
+  (text "Notes"
+    (at 13.97 102.87 0)
+    (effects
+      (font
+        (size 1.8 1.8) bold
+      )
+      (justify left top)
+    )
+    (uuid 58721225-f638-53e4-88b7-a1d363d8a36e)
+  )
+  (text "The LiDAR is optional. Leave J6 empty when none is fitted.\n\nU8 is separate from the servo switch U2: a jammed servo does not switch the LiDAR off, and a shorted\nLiDAR cable does not switch the servo off. U8 feeds from the battery converter only, so the LiDAR does\nnot run from USB. U8 has no fault line to the module: a fault shows up as missing LiDAR data.\n\nData: 3.3 V level, 3.5 V at most (LD19 manual). That is below the 3.6 V limit of the module, so a series\nresistor (R31) is enough. 921600 baud for the STL-27L, 230400 baud for the LD19 and STL-19P.\n\nPWM low means that the LiDAR keeps its own fixed speed of 10 turns per second. R33 holds the pin low.\nThe firmware should also drive it low before it turns the supply on."
+    (at 15.24 109.22 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid f54caef1-2ec2-58c0-907d-07ea42ff7665)
+  )
+  (rectangle
+    (start 177.8 101.6)
+    (end 281.94 162.56)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 115199db-a43f-5cff-8b23-b6948c93a28d)
+  )
+  (text "Check before the first connection"
+    (at 179.07 102.87 0)
+    (effects
+      (font
+        (size 1.8 1.8) bold
+      )
+      (justify left top)
+    )
+    (uuid a4461233-526b-5e23-b0cb-a421574c0af4)
+  )
+  (text "The pin order above comes from the LD19 manual v2.5.\nIt was not confirmed in an STL-27L manual.\n\nBefore you plug in the LiDAR, turn the supply on and\nmeasure at the loose end of the cable: 5 V must be on\nthe contact for P5V (pin 4) and GND on the contact\nnext to it (pin 3).\n\nPin 1 is the left pin when you look into the socket\nof the upright LiDAR.\n\nA reversed cable puts 5 V on the data output of the\nLiDAR and can destroy it. U8 does not prevent that."
+    (at 180.34 109.22 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid 39b6bd99-3164-5bfa-beb1-97f6344ffcfd)
+  )
+)

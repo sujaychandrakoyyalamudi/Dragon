@@ -1,0 +1,513 @@
+#!/usr/bin/env python3
+"""Fly the bridge firmware against the real ArduCopter code. See RESULTS.md.
+
+    python run_tests.py                 all tests, then write results.json and the tables in RESULTS.md
+    python run_tests.py arming stop     only these
+    python run_tests.py --list
+    python run_tests.py --report        rebuild the tables from results.json
+
+One simulator runs at a time (instance 60). Needs pymavlink, numpy, pyyaml, the SITL binary
+(sim/setup_ardupilot.sh) and libdragon_link (see ../../CMakeLists.txt).
+"""
+import argparse
+import json
+import math
+import sys
+import time
+
+import numpy as np
+
+from rig import BODY_RADIUS, HERE, Rig, SitlError, dl, flight_params, ml
+from world import Pillar, Plane, Tof, World, ceiling, wall
+
+GUIDED, SMART_RTL, LAND = 4, 21, 9
+SPEEDUP = 10
+TESTS = {}
+
+
+def test(fn):
+    TESTS[fn.__name__] = fn
+    return fn
+
+
+class Checks:
+    def __init__(self):
+        self.rows = []
+
+    def __call__(self, name, ok, detail):
+        self.rows.append({"check": name, "pass": bool(ok), "detail": detail})
+        print(f"  [{'PASS' if ok else 'FAIL'}] {name}: {detail}", flush=True)
+
+
+# ---- a: identities and the ground-station failsafe -----------------------------------------------
+
+def silence(name, seconds=15, **state):
+    """Hover, let the phone fall silent, and see when the flight controller notices."""
+    timeout = state.pop("timeout", None)
+    with Rig("s", World(), speedup=SPEEDUP, name="heartbeat",
+             overrides={"FS_GCS_TIMEOUT": timeout} if timeout else None) as r:
+        r.up_and_ready(4)
+        r.hover(2)
+        r.record_uart = True
+        r.hover(2.5)
+        for k, v in state.items():
+            setattr(r, k, v)
+        if state.get("only_heartbeats"):
+            r.heartbeat = False
+        frames = [(t, f) for t, f in r.uart_log if f[5] == 255 and f[7:10] == b"\0\0\0"]
+        last_beat = (frames[-1][0] - r._offset) / 1000
+        r.uart_log.clear()
+        t0 = r.state.t
+        step = (lambda h, s: h.send_velocity_yaw(0, 0, 0, yaw=0.0)) if state.get("only_heartbeats") else None
+        r.run(seconds, on_step=step, until=lambda s: any("Failsafe" in x for x in r.texts(t0)))
+        hit = [(t, x) for t, x in r.events if t >= t0 and "Failsafe" in x]
+        r.run(1.5, on_step=step)
+        own = [f for _, f in r.uart_log if f[6] == 196]
+        out = {"case": name, "after_s": round(hit[0][0] - last_beat, 2) if hit else None,
+               "text": hit[0][1] if hit else "", "mode": r.state.mode,
+               "bridge_heartbeats": sum(f[7:10] == b"\0\0\0" for f in own),
+               "bridge_obstacle_frames": sum(f[7:10] != b"\0\0\0" for f in own),
+               "ids": sorted({(f[5], f[6]) for _, f in r.uart_log})}
+        if hit and not timeout and name.startswith("phone"):
+            home = r.run(60, until=lambda s: not s.armed)
+            out["landed_m_from_home"] = round(math.hypot(r.state.t_n, r.state.t_e), 2) if home else None
+        return out
+
+
+@test
+def heartbeat(check):
+    timeout = flight_params("s")["FS_GCS_TIMEOUT"]
+    rows = [silence("phone goes silent, bridge keeps talking", phone_on=False),
+            silence("app still sends velocity commands but no heartbeats", only_heartbeats=True),
+            silence("phone silent, monitor laptop (254) sends heartbeats", phone_on=False, laptop=True),
+            silence("the whole bridge dies", bridge_on=False),
+            silence("RULE BROKEN ON PURPOSE: a heartbeat with id 255 from the bridge", phone_on=False, fake_gcs=True)]
+    for r in rows[:4]:
+        check(r["case"], r["after_s"] is not None and timeout <= r["after_s"] <= timeout + 1.0 and r["mode"] != GUIDED,
+              f"\"{r['text']}\" {r['after_s']} s after the last phone heartbeat (FS_GCS_TIMEOUT {timeout:g}), mode {r['mode']}")
+    check("the bridge was talking all the while", rows[0]["bridge_heartbeats"] >= 3 and rows[0]["bridge_obstacle_frames"] >= 30,
+          f"{rows[0]['bridge_heartbeats']} heartbeats and {rows[0]['bridge_obstacle_frames']} obstacle frames, "
+          f"ids on the wire {rows[0]['ids']}")
+    check("counter-test: with the rule broken the failsafe stays silent", rows[4]["after_s"] is None and rows[4]["mode"] == GUIDED,
+          f"15 s without phone, mode still {rows[4]['mode']}")
+    for t in (2, 5):
+        r = silence(f"phone goes silent, FS_GCS_TIMEOUT {t}", phone_on=False, timeout=t)
+        rows.append(r)
+        check(r["case"], r["after_s"] is not None and t <= r["after_s"] <= t + 1.0, f"{r['after_s']} s")
+    return rows
+
+
+# ---- arming and the proximity "sign of life" -------------------------------------------------------
+
+def try_to_arm(r):
+    """(armed?, reasons given)"""
+    t0 = r.state.t
+    result = r.command(ml.MAV_CMD_COMPONENT_ARM_DISARM, 1, check=False)
+    r.run(1.0)
+    armed = r.state.armed
+    if armed:
+        r.command(ml.MAV_CMD_COMPONENT_ARM_DISARM, 0)
+        r.run(2.0)
+    return armed, result, sorted({x.split(": ", 1)[-1] for x in r.texts(t0) if "rm: " in x})
+
+
+@test
+def arming(check):
+    world = World()
+    with Rig("s", world, speedup=SPEEDUP, name="arming") as r:
+        r.wait_ready()
+        r.set_mode(GUIDED)
+        r.run(2)
+        up = r.reported("up")
+        armed, _, why = try_to_arm(r)
+        check("nothing in range anywhere: proximity healthy, arms", armed and r.health["healthy"] and up is None,
+              f"healthy={r.health['healthy']}, armed={armed}, {why or 'no complaints'}")
+
+        def until_unhealthy():
+            t0 = r.state.t
+            r.run(5, until=lambda s: not r.health["healthy"])
+            return round(r.state.t - t0, 1)
+
+        for label, switch in (("one of seven sensors dies on the ground (bridge holds back)", ("sensors_on", 0x7F & ~0x08, 0x7F)),
+                              ("only the upward sensor dies on the ground", ("sensors_on", 0x3F, 0x7F)),
+                              ("no obstacle frames at all", ("obstacles_on", False, True))):
+            setattr(r, switch[0], switch[1])
+            wait = until_unhealthy()
+            armed, result, why = try_to_arm(r)
+            check(label + ": refuses to arm", not armed and not r.health["healthy"] and any("PRX1" in x for x in why),
+                  f"unhealthy after {wait} s, arm command result {result}, reason {why}")
+            setattr(r, switch[0], switch[2])
+            r.run(3)
+            armed, _, why = try_to_arm(r)
+            check("  back again: arms", armed and r.health["healthy"], f"healthy={r.health['healthy']}, armed={armed}")
+
+        world.obstacles.append(wall(0, 0.45, half_width=0.15))      # a person's leg in front of the nose
+        r.run(2)
+        armed, _, why = try_to_arm(r)
+        check("something 0.45 m in front: refuses to arm", not armed and any("Proximity" in x for x in why), f"{why}")
+        world.obstacles.clear()
+    return None
+
+
+# ---- b: what ArduPilot makes of the grids -----------------------------------------------------------
+
+def expected_sectors(r, yaw):
+    """Distance per sector that a perfect sensor ring would find in ArduPilot's horizontal layer."""
+    p = r.pose[0]
+    out = {}
+    for sector in range(8):
+        az = np.radians(sector * 45 + np.linspace(-22.4, 22.4, 181)) + yaw
+        el = np.radians(np.linspace(-14.9, 14.9, 25))
+        a, e = np.meshgrid(az, el)
+        rays = np.stack([np.cos(e) * np.cos(a), np.cos(e) * np.sin(a), -np.sin(e)], -1).reshape(-1, 3)
+        d = r.world.cast(p, rays).min()
+        out[sector] = float(d) if d < 3.3 else None
+    return out
+
+
+@test
+def accuracy(check):
+    scenes = [("wall 1.5 m ahead", [wall(0, 1.5)]), ("wall 3.0 m ahead", [wall(0, 3.0)]),
+              ("corner: 1.6 m and 2.2 m", [wall(0, 1.6), wall(90, 2.2)]),
+              ("tree trunk 0.3 m thick, 2 m away", [Pillar(2.0, 0.0, 0.15)]),
+              ("post 0.1 m thick, 2 m away", [Pillar(2.0, 0.0, 0.05)])]
+    rows = []
+    world = World()
+    with Rig("s", world, speedup=SPEEDUP, name="accuracy") as r:
+        r.up_and_ready(4)
+        for label, things in scenes:
+            errors, nearest_err, bearing_err, missed, sectors_wrong, n = [], [], [], 0, 0, 0
+            world.obstacles[:] = things
+            for yaw_deg in (0, 10, 30, 50, 90, 135, 200, 300):
+                r.hover(4, yaw=math.radians(yaw_deg))
+                for _ in range(12):
+                    r.hover(0.35, yaw=math.radians(yaw_deg))
+                    want = expected_sectors(r, r.true_yaw)
+                    seen = {k: r.reported(k) for k in range(8)}
+                    n += 1
+                    for k in range(8):
+                        if want[k] is not None and want[k] < 3.0 and seen[k] is not None:
+                            errors.append(seen[k] - want[k])
+                    near = min((k for k in want if want[k] is not None), key=want.get)
+                    got = min((k for k in seen if seen[k] is not None), key=seen.get, default=None)
+                    if got is None:
+                        missed += 1
+                        continue
+                    nearest_err.append(seen[got] - want[near])
+                    ties = [k for k in want if want[k] is not None and want[k] < want[near] + 0.15]
+                    sectors_wrong += got not in ties
+                    st = r.link.status(r.now)
+                    true = min(things, key=lambda o: o.distance(r.pose[0]))
+                    b = math.degrees(math.atan2(*(((true.p - r.pose[0][:2]) if isinstance(true, Pillar) else true.n[:2])[::-1])))
+                    e = (st.nearest_deg - (b - math.degrees(r.true_yaw)) + 180) % 360 - 180
+                    bearing_err.append(e)
+            row = {"scene": label, "samples": n, "missed": missed, "wrong_sector": sectors_wrong,
+                   "nearest_median_cm": round(100 * float(np.median(nearest_err)), 1),
+                   "nearest_worst_cm": round(100 * max(nearest_err, key=abs), 1),
+                   "sector_rms_cm": round(100 * float(np.sqrt(np.mean(np.square(errors)))), 1),
+                   "bearing_worst_deg": round(max(bearing_err, key=abs), 1)}
+            rows.append(row)
+            print("   ", row, flush=True)
+        good = [x for x in rows if "post" not in x["scene"]]
+        check("nearest distance reported by ArduPilot", all(abs(x["nearest_worst_cm"]) <= 25 and x["missed"] == 0 for x in good),
+              f"worst error {max((x['nearest_worst_cm'] for x in good), key=abs)} cm, median "
+              f"{max((x['nearest_median_cm'] for x in good), key=abs)} cm, {sum(x['samples'] for x in good)} samples")
+        check("in the right direction", all(x["wrong_sector"] == 0 for x in good),
+              f"{sum(x['wrong_sector'] for x in good)} samples in a wrong 45 degree sector")
+        ups = []
+        for h in (1.2, 2.0, 3.0):
+            world.obstacles[:] = [ceiling(4 + h)]
+            r.hover(2)
+            for _ in range(10):
+                r.hover(0.35)
+                ups.append((r.reported("up") or 99) - r.clear)
+        check("upward distance", max(map(abs, ups)) < 0.12,
+              f"worst error {100 * max(ups, key=abs):.1f} cm, median {100 * float(np.median(ups)):.1f} cm, {len(ups)} samples")
+        world.obstacles.clear()
+        r.hover(3)
+        check("nothing there, nothing reported", all(r.reported(k) is None for k in list(range(8)) + ["up"]),
+              f"{ {k: r.reported(k) for k in list(range(8)) + ['up']} }")
+    return rows
+
+
+# ---- c: stopping in front of a wall ------------------------------------------------------------------
+
+def go_to(r, n, e, d, yaw=0.0, seconds=30):
+    """Fly to a point with position targets and wait until it is reached and calm."""
+    def step(h, s):
+        h._mav.set_position_target_local_ned_send(int(s.t * 1000), 1, 1, ml.MAV_FRAME_LOCAL_NED, 0x9F8, n, e, d,
+                                                  0, 0, 0, 0, 0, 0, yaw, 0)
+    r.run(seconds, on_step=step, until=lambda s: math.dist((s.n, s.e, s.d), (n, e, d)) < 0.25 and r.speed() < 0.1)
+    r.hover(1.0, yaw=yaw)
+
+
+def approach(r, distance, speed, yaw=0.0, hold=5.0):
+    """From rest at the origin, fly north at `speed` into a wall `distance` ahead and keep pushing."""
+    r.min_clear = math.inf
+    seen = {}
+
+    def step(h, s):
+        h.send_velocity_yaw(speed, 0, 0, yaw=yaw)
+        if r.clear > r.tof.reach_m + 0.3:
+            seen["speed"] = s.t_vn
+        return s.mode == GUIDED and r.clear > 0.02
+    r.run(distance / speed + hold + 2, on_step=step)
+    tail = [x[7] for x in r.track[-50:]]
+    return {"speed": speed, "real_speed": round(seen.get("speed", 0), 2), "closest_m": round(r.min_clear, 2),
+            "holds_at_m": round(float(np.mean(tail)), 2), "mode": r.state.mode}
+
+
+def stop_series(drone, speeds, *, tof=None, overrides=None, yaw_deg=0.0, repeats=1, seed=1, label=""):
+    """Closest approach to the wall for each speed (worst of `repeats`)."""
+    out = {}
+    world = World()
+    with Rig(drone, world, tof=tof, overrides=overrides, seed=seed, speedup=SPEEDUP, name="stop") as r:
+        r.up_and_ready(5)
+        for speed in speeds:
+            for _ in range(repeats):
+                world.obstacles.clear()
+                go_to(r, 0, 0, -5, yaw=math.radians(yaw_deg))
+                far = 6 + 3.2 * speed
+                world.obstacles[:] = [wall(0, far)]
+                a = approach(r, far, speed, yaw=math.radians(yaw_deg))
+                if r.state.mode != GUIDED:
+                    raise SitlError(f"left GUIDED: {r.texts()[-3:]}")
+                if speed not in out or a["closest_m"] < out[speed]["closest_m"]:
+                    out[speed] = a
+                    out[speed]["runs"] = repeats
+    limit = BODY_RADIUS[drone]
+    for a in out.values():
+        a["result"] = "HIT" if a["closest_m"] <= limit else "stopped"
+    print(f"    {drone.upper()} {label or 'as configured'}: " +
+          ", ".join(f"{s:g} m/s -> {a['closest_m']:.2f} m{'' if a['result'] == 'stopped' else ' HIT'}" for s, a in out.items()),
+          flush=True)
+    return {"drone": drone, "label": label, "runs": list(out.values())}
+
+
+@test
+def stop(check):
+    rows = [stop_series("s", (1, 2, 3, 4), repeats=3, label="nose first"),
+            stop_series("s", (1, 2, 3, 4), repeats=2, yaw_deg=30, label="turned 30 deg (between two sensors)"),
+            stop_series("l", (1, 2, 3, 4, 5, 6), repeats=3, label="nose first"),
+            stop_series("l", (1, 2, 3, 4, 5, 6), repeats=2, yaw_deg=30, label="turned 30 deg (between two sensors)")]
+    for row in rows:
+        for a in row["runs"]:
+            if a["speed"] <= 3:
+                check(f"{row['drone'].upper()} {row['label']}, {a['speed']} m/s", a["result"] == "stopped",
+                      f"closest {a['closest_m']} m from the centre (body {BODY_RADIUS[row['drone']]:.2f} m), "
+                      f"holds at {a['holds_at_m']} m, {a['runs']} runs")
+    return rows
+
+
+@test
+def stop_reach(check):
+    """Sunlight and dark surfaces shorten the sensors' range."""
+    rows = []
+    for drone in "sl":
+        for reach in (3.5, 3.0, 2.5, 2.0, 1.5):
+            row = stop_series(drone, (1, 1.5, 2, 2.5, 3, 4), tof=Tof(reach_m=reach), repeats=2, label=f"range {reach:g} m")
+            row["reach_m"] = reach
+            rows.append(row)
+    return rows
+
+
+@test
+def stop_params(check):
+    """One setting changed at a time, against the repository's parameter files."""
+    rows = []
+    for drone, speeds in (("s", (2, 3, 4)), ("l", (2, 3, 4))):
+        rows.append(stop_series(drone, speeds, repeats=2, label="as configured"))
+        for changes in ({"PRX_FILT": 0.25}, {"PRX_FILT": 1}, {"PRX_FILT": 0}, {"AVOID_ACCEL_MAX": 3}, {"AVOID_ACCEL_MAX": 8},
+                        {"PSC_NE_JERK": 5}, {"PSC_NE_JERK": 30}, {"AVOID_BEHAVE": 0}, {"AVOID_MARGIN": 1.5}, {"AVOID_MARGIN": 2.0},
+                        {"PRX_FILT": 0.25, "AVOID_ACCEL_MAX": 3, "PSC_NE_JERK": 5}):
+            text = ", ".join(f"{k} {v:g}" for k, v in changes.items())
+            rows.append(stop_series(drone, speeds, repeats=2, overrides=changes, label=text))
+    return rows
+
+
+# ---- obstacle messages stop in flight -------------------------------------------------------------------
+
+@test
+def frames_stop(check):
+    out = {}
+    world = World()
+    with Rig("s", world, speedup=SPEEDUP, name="frames_stop") as r:
+        r.up_and_ready(5)
+        # 1. open air, hovering
+        r.hover(3)
+        t0 = r.state.t
+        r.obstacles_on = False
+        r.hover(20, on_step=lambda h, s: out.setdefault("unhealthy_after_s", round(s.t - t0, 2)) and None
+                if not r.health["healthy"] else None)
+        texts = [x for x in r.texts(t0)]
+        check("frames stop while hovering: ArduCopter does nothing by itself", r.state.mode == GUIDED and not texts,
+              f"mode still {r.state.mode} after 20 s, messages {texts}")
+        check("but reports it: proximity bit in SYS_STATUS turns unhealthy", out.get("unhealthy_after_s", 99) < 2,
+              f"{out.get('unhealthy_after_s')} s after the last frame")
+        out["mode"], out["texts"] = r.state.mode, texts
+        r.obstacles_on = True
+        # 2. held in front of a wall while the phone keeps commanding 1 m/s into it
+        go_to(r, 0, 0, -5)
+        world.obstacles[:] = [wall(0, 8)]
+        a = approach(r, 8, 1.0, hold=4)
+        out["held_at_m"] = a["holds_at_m"]
+        t0 = r.state.t
+        r.obstacles_on = False
+        moved = {}
+
+        def push(h, s):
+            h.send_velocity_yaw(1.0, 0, 0, yaw=0.0)
+            if r.clear < a["holds_at_m"] - 0.1:
+                moved.setdefault("t", round(s.t - t0, 2))
+            return r.clear > BODY_RADIUS["s"]
+        r.run(8, on_step=push)
+        out["moves_again_after_s"], out["hits_after_s"] = moved.get("t"), round(r.state.t - t0, 2) if r.clear <= 0.2 else None
+        check("frames stop in front of a wall, phone keeps pushing: protection is gone", out["hits_after_s"] is not None,
+              f"held at {a['holds_at_m']} m, moves on {out['moves_again_after_s']} s after the last frame, "
+              f"reaches the wall after {out['hits_after_s']} s (expected behaviour of ArduCopter, the app must react)")
+    return out
+
+
+# ---- the sensor on top ------------------------------------------------------------------------------------
+
+@test
+def ceiling_test(check):
+    rows = []
+    for top_faces in (False, True):
+        world = World()
+        cfg = dl.DragonLink("S").config()
+        if top_faces:
+            cfg.mount[6].flags |= dl.MOUNT_FACES
+        with Rig("s", world, speedup=SPEEDUP, name="ceiling", bridge_config=cfg) as r:
+            r.up_and_ready(3)
+            for gap in (1.2, 1.5, 2.0, 2.5, 3.0):
+                world.obstacles.clear()
+                go_to(r, 0, 0, -3)
+                world.obstacles[:] = [ceiling(3 + gap)]
+                r.hover(3)
+                n0, v = r.state.t_n, []
+                r.run(5, on_step=lambda h, s: (h.send_velocity_yaw(1.0, 0, 0, yaw=0.0), v.append(s.t_vn))[0])
+                rows.append({"top_sensor": "up + faces" if top_faces else "up only", "gap_m": gap,
+                             "reached_ms": round(max(v), 2), "moved_m": round(r.state.t_n - n0, 2)})
+            if not top_faces:
+                world.obstacles.clear()
+                go_to(r, 0, 0, -3)
+                world.obstacles[:] = [ceiling(9)]
+                r.min_clear = math.inf
+                r.run(12, on_step=lambda h, s: h.send_velocity_yaw(0, 0, -2.0, yaw=0.0))
+                rows.append({"climb_ms": 2.0, "closest_m": round(r.min_clear, 2), "holds_at_m": round(r.clear, 2)})
+                check("climbing at 2 m/s towards a ceiling: stops below it", r.min_clear > 0.5,
+                      f"closest {r.min_clear:.2f} m, holds at {r.clear:.2f} m (AVOID_MARGIN {flight_params('s')['AVOID_MARGIN']:g})")
+    up_only = [x for x in rows if x.get("top_sensor") == "up only"]
+    check("flies sideways at 1 m/s under a ceiling", all(x["reached_ms"] > 0.9 for x in up_only),
+          "speed reached: " + ", ".join(f"{x['reached_ms']} m/s with {x['gap_m']} m above" for x in up_only))
+    return rows
+
+
+# ---- the ground ---------------------------------------------------------------------------------------------
+
+@test
+def ground(check):
+    rows = []
+    for drone in "sl":
+        for ignore in (1, 0):
+            with Rig(drone, World(), speedup=SPEEDUP, name="ground", overrides={"PRX_IGN_GND": ignore}) as r:
+                r.up_and_ready(2.5)
+                for height in (2.5, 1.5, 1.0, 0.7):
+                    go_to(r, 0, 0, -height)
+                    d0, v = r.state.t_d, []
+                    r.run(5, on_step=lambda h, s: (h.send_velocity_yaw(1.0, 0, 0, yaw=0.0), v.append(s.t_vn))[0])
+                    rows.append({"drone": drone, "PRX_IGN_GND": ignore, "height_m": height, "reached_ms": round(max(v), 2),
+                                 "height_change_m": round(d0 - r.state.t_d, 2)})
+    ok = [x for x in rows if x["PRX_IGN_GND"] == 1]
+    check("low over flat ground at 1 m/s: the ground does not brake the drone", all(x["reached_ms"] > 0.9 for x in ok),
+          "; ".join(f"{x['drone'].upper()} {x['height_m']} m: {x['reached_ms']} m/s" for x in ok))
+    return rows
+
+
+# ---- d: position target behind an obstacle ---------------------------------------------------------------------
+
+OA = {"OA_TYPE": 1, "GUID_OPTIONS": 64}
+
+
+def pass_obstacle(drone, things, goal_n, overrides, label, seconds=60, slow=None):
+    params = dict(overrides)
+    if slow:
+        params["WP_SPD"] = slow
+    world = World(list(things))
+    with Rig(drone, world, speedup=SPEEDUP, name="pillar", overrides=params) as r:
+        r.up_and_ready(4)
+        r.hover(2)
+        r.min_clear = math.inf
+        t0 = r.state.t
+        track0 = len(r.track)
+
+        def step(h, s):
+            h._mav.set_position_target_local_ned_send(int(s.t * 1000), 1, 1, ml.MAV_FRAME_LOCAL_NED, 0xDF8, goal_n, 0, -4,
+                                                      0, 0, 0, 0, 0, 0, 0, 0)
+        arrived = r.run(seconds, on_step=step, until=lambda s: math.hypot(s.t_n - goal_n, s.t_e) < 0.5 and r.speed() < 0.3)
+        path = np.array([x[1:3] for x in r.track[track0:]])
+        length = float(np.linalg.norm(np.diff(path, axis=0), axis=1).sum())
+        out = {"drone": drone, "label": label, "speed": r.get_param("WP_SPD"), "arrived": arrived,
+               "seconds": round(r.state.t - t0, 1), "closest_m": round(r.min_clear, 2),
+               "hit": bool(r.min_clear <= BODY_RADIUS[drone]), "path_m": round(length, 1),
+               "sideways_m": round(float(np.abs(path[:, 1]).max()), 1),
+               "stopped_at_m": None if arrived else round(goal_n - r.state.t_n, 1), "mode": r.state.mode}
+        print("   ", out, flush=True)
+        return out
+
+
+@test
+def around(check):
+    tree = [Pillar(10, 0.05, 0.25)]
+    wide = [Plane((1, 0, 0), 10, centre=(10, 0.1, 0), half_width=1.5)]
+    broad = [Plane((1, 0, 0), 10, centre=(10, 0.1, 0), half_width=4.0)]
+    rows = []
+    for drone in "sl":
+        rows.append(pass_obstacle(drone, tree, 20, {}, "tree 0.5 m thick; as configured (OA_TYPE 0)", slow=2))
+        for speed in (1, 2, 3):
+            rows.append(pass_obstacle(drone, tree, 20, OA, "tree 0.5 m thick; BendyRuler defaults", slow=speed))
+        tuned = {**OA, "OA_MARGIN_MAX": 1.0 if drone == "s" else 1.6, "OA_BR_LOOKAHEAD": 5}
+        for speed in (1, 2, 3):
+            rows.append(pass_obstacle(drone, tree, 20, tuned, "tree 0.5 m thick; BendyRuler tuned", slow=speed))
+        rows.append(pass_obstacle(drone, wide, 20, tuned, "wall 3 m wide; BendyRuler tuned", slow=1))
+        rows.append(pass_obstacle(drone, broad, 20, tuned, "wall 8 m wide; BendyRuler tuned", slow=1))
+    return rows
+
+
+# ---- report -----------------------------------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("tests", nargs="*")
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--report", action="store_true")
+    args = ap.parse_args()
+    if args.list:
+        print("\n".join(TESTS))
+        return 0
+    path = HERE / "results.json"
+    results = json.loads(path.read_text()) if path.exists() else {}
+    failed = 0
+    if not args.report:
+        for name in args.tests or TESTS:
+            print(name, flush=True)
+            t0 = time.time()
+            check = Checks()
+            try:
+                data = TESTS[name](check)
+            except SitlError as err:
+                check(name, False, f"simulation error: {err}")
+                data = None
+            results[name] = {"checks": check.rows, "data": data, "date": time.strftime("%Y-%m-%d"),
+                             "wall_s": round(time.time() - t0)}
+            failed += sum(not c["pass"] for c in check.rows)
+            path.write_text(json.dumps(results, indent=1) + "\n")
+    total = sum(len(r["checks"]) for r in results.values())
+    bad = sum(not c["pass"] for r in results.values() for c in r["checks"])
+    print(f"{total - bad}/{total} checks passed; details in {path}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

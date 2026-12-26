@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "dragon")(type "KiCad")(uri "${KIPRJMOD}/../lib/dragon.pretty")(options "")(descr "Parts used by the Dragon boards"))
+)
