@@ -32,3 +32,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 ardupilot/tools/check_params.py
+
+  core:
+    name: Tracking core (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: gcc, cc: gcc, cxx: g++, sanitize: "OFF"}
+          - {name: clang with sanitizers, cc: clang, cxx: clang++, sanitize: "ON"}
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S core -B build/core -DDRAGON_SANITIZE=${{ matrix.sanitize }}
+      - run: cmake --build build/core -j4
+      - run: ctest --test-dir build/core --output-on-failure
