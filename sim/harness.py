@@ -35,6 +35,7 @@ import vehicle_model as vm  # noqa: E402
 from wind import Gust, WindModel  # noqa: E402
 
 SITL_BINARY = Path(os.environ.get("ARDUPILOT_DIR", "/home/user/ardupilot")) / "build/sitl/bin/arducopter"
+GUARD_SCRIPTS = Path(__file__).resolve().parent.parent / "ardupilot" / "scripts"
 RUNS_DIR = vm.SIM_DIR / "runs"
 HOME = (40.0, -100.0, 0.0, 0.0)             # lat, lon, altitude AMSL [m], heading [deg]
 M_PER_DEG = 111318.84502145034              # ArduPilot's LATLON_TO_M
@@ -176,6 +177,11 @@ class Harness:
         if self.run_dir.exists():
             shutil.rmtree(self.run_dir)
         paths = vm.write_vehicle_files(self.vehicle, self.run_dir, overrides=overrides, prefix="run", **model)
+        if overrides and overrides.get("SCR_ENABLE") == 1:
+            # the real settings refuse to arm without the guard script: give SITL the same file
+            (self.run_dir / "scripts").mkdir()
+            for lua in sorted(GUARD_SCRIPTS.glob("*.lua")):
+                shutil.copy(lua, self.run_dir / "scripts" / lua.name)
         try:
             self._launch(binary, paths, instance)
         except BaseException:

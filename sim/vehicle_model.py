@@ -164,8 +164,8 @@ def load_vehicle(name_or_path: str | Path) -> Vehicle:
     if not 0.2 < v.power_ratio < 0.9:
         raise ValueError(f"{path}: hover power {v.hover_power:.0f} W is implausible, "
                          f"an ideal rotor needs {v.ideal_hover_power:.0f} W")
-    if v.hover_thrust_fraction > 0.65:
-        raise ValueError(f"{path}: thrust-to-weight ratio below 1.5")
+    if v.hover_thrust_fraction > 0.75:     # the pack-limited variants go down to about 1.5
+        raise ValueError(f"{path}: thrust-to-weight ratio below 1.33")
     return v
 
 

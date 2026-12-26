@@ -10,7 +10,7 @@
 name: dragon_s
 title: Dragon-S
 
-mass_kg: 0.701                # [sizing] all-up with the 211 g phone and the 4S Li-ion 3000 mAh pack
+mass_kg: 0.742                # [sizing] all-up with the 211 g phone and the 4S Li-ion 3000 mAh pack
 
 geometry:
   diagonal_m: 0.153           # [sizing] motor shaft to motor shaft
@@ -23,7 +23,7 @@ geometry:
 inertia_kgm2: [0.0022, 0.0026, 0.0027]
 
 power:
-  hover_power_w: 193          # [sizing] electrical, whole vehicle, still air, sea level
+  hover_power_w: 210          # [sizing] electrical, whole vehicle, still air, sea level
   max_thrust_kgf: 3.01        # [sizing] total static thrust from the bench curve...
   max_thrust_voltage_v: 16.8  # [sizing] ...with this voltage at the ESCs (full pack, no sag)
 
@@ -34,14 +34,14 @@ battery:
   resistance_ohm: 0.065       # [sizing] whole pack
   cell_full_v: 4.2
   cell_nominal_v: 3.6
-  cell_empty_v: 2.8           # Mission Planner's Li-ion minimum
+  cell_empty_v: 2.7           # Mission Planner's Li-ion minimum
   usable_fraction: 0.80       # [sizing] share of the capacity used before landing
 
 aero:
   # Fitted so that this rig's drag formula gives the same lean as the sizing model
   # (body 0.009 m2 + phone flat plate 0.0126 m2 + rotor drag), within 0.6 deg from 5 to 20 m/s.
-  cda_m2: 0.0195              # [sizing]
-  momentum_drag_coef: 0.40    # [sizing] ring guards; 0.1 = open prop, 1.0 = ideal duct. Estimate: check in flight
+  cda_m2: 0.0180              # [sizing]
+  momentum_drag_coef: 0.55    # [sizing] ring guards; 0.1 = open prop, 1.0 = ideal duct. Estimate: check in flight
   momentum_drag_height_m: 0.03 # [est] height of that force above the centre of mass (prop plane + guard lip)
 
 motor:

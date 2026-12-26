@@ -1,15 +1,17 @@
 # Wind-test rig
 
 Flies the real ArduCopter code (release 4.7.3, in ArduPilot's own simulator, SITL) with a model of each Dragon drone and
-measures in how much wind it holds its position. It needs no screen, and the 140 flights of both wind sweeps take a few
-minutes on 4 cores.
+measures in how much wind it holds its position. It needs no screen. `./run_all.sh` repeats every step below after a
+change in `sizing/` or in a vehicle file (about an hour on 4 free cores).
 
 ```
 sim/setup_ardupilot.sh                         # once, 4 min: ArduPilot into /home/user/ardupilot, Python into /home/user/venvs/sim
 cd sim && . /home/user/venvs/sim/bin/activate
+/home/user/venvs/sizing/bin/python sync_from_sizing.py   # masses, hover power, drag and pack-limited thrust from sizing/ -> vehicles/*.yaml
 python vehicle_model.py                        # spec files -> frame models and autopilot parameters, vehicles/generated/
 python verify_vehicle.py                       # does the simulated drone match its spec?       2 min
-python run_wind_hold.py dragon_s dragon_l      # the wind sweeps, with plots                    2 min
+python run_wind_hold.py dragon_s dragon_l      # the wind sweeps with full motor thrust, with plots
+python run_wind_hold.py dragon_s_liion20 dragon_s_lipo20 dragon_l_liion20 dragon_l_lipo20   # ... with what each pack can hold
 python run_sensitivity.py dragon_s dragon_l    # what the wind limits depend on                15 min
 python make_report.py                          # result tables of this file, from results/*.json
 python export_tune.py                          # model-derived tuning -> ardupilot/params/15_*_tune.parm
@@ -35,24 +37,24 @@ python export_tune.py                          # model-derived tuning -> ardupil
 
 |  | Dragon-S spec | Dragon-S sim | Dragon-L spec | Dragon-L sim |
 |---|---|---|---|---|
-| hover thrust, share of maximum | 0.233 | 0.233 | 0.144 | 0.144 |
-| hover power [W] | 193 | 193 | 239 | 239 |
-| hover current [A] | 12.2 | 12.2 | 9.9 | 9.9 |
-| static thrust, full pack without sag [kgf] | 3.01 | 3.01 | 8.76 | 8.85 |
-| static thrust at the sagging pack voltage [kgf] | 2.14 | 2.15 | 6.2 | 6.27 |
-| roll acceleration per unit of control [rad/s²] | 363 | 343 | 844 | 811 |
+| hover thrust, share of maximum | 0.246 | 0.247 | 0.154 | 0.154 |
+| hover power [W] | 210 | 210 | 265 | 265 |
+| hover current [A] | 13.4 | 13.3 | 11 | 11 |
+| static thrust, full pack without sag [kgf] | 3.01 | 3.01 | 8.76 | 8.82 |
+| static thrust at the sagging pack voltage [kgf] | 2.12 | 2.12 | 6.09 | 6.13 |
+| roll acceleration per unit of control [rad/s²] | 363 | 343 | 844 | 806 |
 | motor time constant [ms] | 30 | 31 | 50 | 51 |
 
 Lean needed to stand still in a steady wind:
 
 | Dragon-S wind [m/s] | Dragon-S lean, sizing model [deg] | Dragon-S lean, simulated [deg] | Dragon-L wind [m/s] | Dragon-L lean, sizing model [deg] | Dragon-L lean, simulated [deg] |
 |---|---|---|---|---|---|
-| 2.6 | 4.6 | 4.8 | 4 | 6.6 | 7.1 |
-| 5.1 | 10.5 | 11.2 | 8 | 14.8 | 16.6 |
-| 7.7 | 17.5 | 18.8 | 12 | 24.4 | 27.1 |
-| 10.3 | 25.4 | 26.7 | 16 | 34.6 | 37.2 |
-| 12.9 | 33.7 | 34.4 | 20 | 44.5 | 46.1 |
-|  |  |  | 24 | 53.2 | 53.5 |
+| 2.6 | 5.9 | 6.1 | 4 | 6.3 | 6.9 |
+| 5.1 | 12.8 | 13.4 | 8 | 14.3 | 16.1 |
+| 7.7 | 20.7 | 21.6 | 12 | 23.6 | 26.3 |
+| 10.3 | 29.1 | 29.8 | 16 | 33.5 | 36.2 |
+| 12.9 | 37.6 | 37.7 | 20 | 43.2 | 45 |
+|  |  |  | 24 | 52 | 52.4 |
 
 ### In how much wind does it hold?
 
@@ -60,59 +62,79 @@ Each flight: take off to 15 m, note the hover point in still air, raise the wind
 for 60 s on zero-velocity GUIDED setpoints. *Held* means at most 1 m RMS and 3 m peak horizontal error, at most 1.5 m height
 error, and no crash, failsafe or mode change, all judged on simulator truth. The wind blows on the nose. *Turbulent* is Dryden
 turbulence with a standard deviation of 18% of the mean wind, flown with three different wind histories that must all be
-held. *Gusts* are five gusts of 1.5 to 6 s, three along the wind to 1.5 (S) and 1.33 (L) times the mean and two from the side.
+held. *Gusts* are five gusts of 1.5 to 6 s, three along the wind up to the design gust speed (scaled with the mean wind) and
+two from the side.
 
-| Strongest mean wind held [m/s] | target | lean limit [deg] | steady | turbulent | gusts | what gives way first |
+**With the thrust each battery can hold when 20 % of its charge is left** (`vehicles/*20.yaml`, written by
+`sync_from_sizing.py`). This is the table to plan with:
+
+| Strongest mean wind held [m/s] | static thrust / weight | design wind [m/s] | steady | turbulent | gusts | what gives way first |
 |---|---|---|---|---|---|---|
-| Dragon-S | 8, gusts 12 | 40 | **14** | **11** | **10** | lean angle limit |
-| Dragon-L | 15, gusts 20 | 55 | **22** | **17** | **19** | lean angle limit, position error |
+| Dragon-S, Li-ion | 1.7 | 8, gusts 12 | **11** | **8** | **8** | thrust reserve + motor saturation, thrust reserve + motor saturation / blown away |
+| Dragon-S, LiPo | 2.9 | 8, gusts 12 | **13** | **10** | **9** | lean angle limit |
+| Dragon-L, Li-ion | 2.1 | 12, gusts 17 | **15** | **12** | **12** | thrust reserve, thrust reserve + motor saturation |
+| Dragon-L, LiPo | 3.6 | 15, gusts 20 | **20** | **16** | **17** | thrust reserve, thrust reserve + motor saturation |
 
-At the target wind (turbulent: worst of three; endurance from rotor theory with the battery's usable energy):
+At the design wind (turbulent: worst of three):
 
-|  | held | error RMS [m] | error peak [m] | lean mean / peak [deg] | heading error peak [deg] | highest motor command | endurance, estimated [min] |
-|---|---|---|---|---|---|---|---|
-| Dragon-S, 8 m/s steady | yes | 0.04 | 0.06 | 20 / 20 | 0.4 | 43% | 10 |
-| Dragon-S, 8 m/s turbulent | yes | 0.2 | 0.52 | 22 / 32 | 2 | 51% | 9.5 |
-| Dragon-S, 8 m/s gusts | yes | 0.26 | 0.81 | 21 / 34 | 3.1 | 50% | 9.8 |
-| Dragon-L, 15 m/s steady | yes | 0.04 | 0.07 | 35 / 35 | 1.2 | 40% | 10.4 |
-| Dragon-L, 15 m/s turbulent | yes | 0.59 | 1.21 | 38 / 54 | 10.8 | 68% | 8.5 |
-| Dragon-L, 15 m/s gusts | yes | 0.33 | 1 | 36 / 47 | 6.1 | 59% | 9.7 |
+|  | held | error RMS [m] | error peak [m] | lean mean / peak [deg] | heading error peak [deg] | highest motor command |
+|---|---|---|---|---|---|---|
+| Dragon-S, Li-ion, 8 m/s steady | yes | 0.06 | 0.1 | 22 / 23 | 1.1 | 90% |
+| Dragon-S, Li-ion, 8 m/s turbulent | yes | 0.64 | 2.8 | 25 / 40 | 3.5 | 100% |
+| Dragon-S, Li-ion, 8 m/s gusts | yes | 0.39 | 1.67 | 24 / 36 | 3.8 | 100% |
+| Dragon-S, LiPo, 8 m/s steady | yes | 0.05 | 0.07 | 23 / 23 | 0.6 | 59% |
+| Dragon-S, LiPo, 8 m/s turbulent | yes | 0.24 | 0.58 | 25 / 35 | 2.5 | 68% |
+| Dragon-S, LiPo, 8 m/s gusts | yes | 0.3 | 0.92 | 24 / 37 | 3.9 | 68% |
+| Dragon-L, Li-ion, 12 m/s steady | yes | 0.06 | 0.09 | 26 / 26 | 1.4 | 78% |
+| Dragon-L, Li-ion, 12 m/s turbulent | yes | 0.62 | 2.86 | 29 / 49 | 6 | 100% |
+| Dragon-L, Li-ion, 12 m/s gusts | yes | 0.38 | 1.64 | 27 / 40 | 4.5 | 100% |
+| Dragon-L, LiPo, 15 m/s steady | yes | 0.05 | 0.1 | 35 / 35 | 1.4 | 62% |
+| Dragon-L, LiPo, 15 m/s turbulent | yes | 0.59 | 1.2 | 38 / 54 | 10.9 | 100% |
+| Dragon-L, LiPo, 15 m/s gusts | yes | 0.33 | 1.01 | 36 / 48 | 6.2 | 88% |
 
-![Dragon-S](results/dragon_s/wind_hold.png)
-![Dragon-L](results/dragon_l/wind_hold.png)
+**With everything the motors can give on a full pack** (`vehicles/dragon_s.yaml`, `dragon_l.yaml`). Only the lean limit
+(40° on S, 55° on L) stops these; no real battery sustains it on Dragon-L:
 
-`gust_response.png` in the same folders shows the gust flight at the target wind over time.
+| Strongest mean wind held [m/s] | static thrust / weight | design wind [m/s] | steady | turbulent | gusts | what gives way first |
+|---|---|---|---|---|---|---|
+| Dragon-S | 4.1 | 8, gusts 12 | **13** | **10** | **9** | lean angle limit |
+| Dragon-L | 6.5 | 15, gusts 20 | **23** | **18** | **19** | lean angle limit + thrust reserve, position error |
+
+![Dragon-S](results/dragon_s_liion20/wind_hold.png)
+![Dragon-L](results/dragon_l_liion20/wind_hold.png)
+
+`gust_response.png` in the same folders shows the gust flight at the design wind over time.
 
 ### What the limits depend on
 
-Strongest mean wind held [m/s], one thing changed at a time. "Airframe" rows change the simulated drone but not the
-autopilot's parameters, as when a spec value turns out wrong.
+Strongest mean wind held [m/s] with full motor thrust, one thing changed at a time. "Airframe" rows change the simulated
+drone but not the autopilot's parameters, as when a spec value turns out wrong.
 
 |  | S steady | S turbulent | S gusts | L steady | L turbulent | L gusts |
 |---|---|---|---|---|---|---|
-| baseline | 14 | 11 | 10 | 22 | 17 | 19 |
-| lean limit 30° (ArduCopter default) | 11 | 8 | 8 | 13 | 10 | 11 |
-| lean limit 60° | 19 | 16 | 15 | 22 | 19 | 20 |
-| airframe: drag +50% | 11 | 8 | 8 | 16 | 13 | 14 |
-| airframe: max thrust -20% | 14 | 11 | 10 | 22 | 17 | 19 |
-| airframe: mass +15% | 15 | 12 | 11 | 24 | 19 | 20 |
-| airframe: inertia +50% | 14 | 11 | 10 | 22 | 17 | 19 |
-| airframe: motors half as quick | 14 | 11 | 10 | 22 | 17 | 19 |
-| wind from 45° off the nose | 16 | 12 | 11 | 24 | 18 | 20 |
-| wind from the side | 14 | 11 | 10 | 22 | 17 | 19 |
-| battery at 45% when the test starts | 14 | 11 | 10 | 22 | 17 | 19 |
-| field at 3000 m elevation | 17 | 13 | 12 | 26 | 20 | 22 |
-| turbulence 0.30 instead of 0.18 | 14 | 9 | 10 | 22 | 14 | 19 |
-| LOITER instead of GUIDED | 14 | 11 | 10 | 22 | 17 | 19 |
-| rate gains halved | 14 | 11 | 10 | 21 | 16 | 19 |
-| rate gains doubled | 14 | 11 | 10 | 22 | 17 | 19 |
-| model: SITL's instant motors | 14 | 11 | 10 | 22 | 17 | 19 |
-| model: electrical power in rotor formula | 14 | 11 | 10 | 22 | 17 | 19 |
+| baseline | 13 | 10 | 9 | 23 | 18 | 19 |
+| lean limit 30° (ArduCopter default) | 10 | 8 | 7 | 13 | 10 | 11 |
+| lean limit 60° | 17 | 14 | 14 | 23 | 19 | 21 |
+| airframe: drag +50% | 9 | 7 | 7 | 17 | 13 | 15 |
+| airframe: max thrust -20% | 13 | 10 | 9 | 23 | 17 | 19 |
+| airframe: mass +15% | 14 | 11 | 10 | 24 | 19 | 21 |
+| airframe: inertia +50% | 13 | 10 | 9 | 23 | 18 | 19 |
+| airframe: motors half as quick | 13 | 10 | 9 | 23 | 18 | 19 |
+| wind from 45° off the nose | 14 | 11 | 10 | 24 | 19 | 20 |
+| wind from the side | 13 | 10 | 9 | 22 | 18 | 19 |
+| battery at 45% when the test starts | 13 | 10 | 9 | 23 | 18 | 19 |
+| field at 3000 m elevation | 15 | 12 | 11 | 26 | 21 | 22 |
+| turbulence 0.30 instead of 0.18 | 13 | 8 | 9 | 23 | 14 | 19 |
+| LOITER instead of GUIDED | 13 | 10 | 9 | 23 | 17 | 19 |
+| rate gains halved | 13 | 10 | 9 | 21 | 16 | 19 |
+| rate gains doubled | 13 | 10 | 10 | 23 | 17 | 20 |
+| model: SITL's instant motors | 13 | 10 | 9 | 23 | 18 | 19 |
+| model: electrical power in rotor formula | 13 | 10 | 9 | 23 | 18 | 19 |
 
 ### Fence and lost phone (rig defaults)
 
-- Dragon-S: stopped at 118 m height and 148 m distance with the rig's own fence (120 m / 150 m); without phone heartbeats it turned back after 4.8 s and landed 0.0 m from the take-off point.
-- Dragon-L: stopped at 118 m height and 148 m distance with the rig's own fence (120 m / 150 m); without phone heartbeats it turned back after 4.7 s and landed 0.1 m from the take-off point.
+- Dragon-S: stopped at 118 m height and 148 m distance with the rig's own fence (120 m / 150 m); without phone heartbeats it turned back after 5.3 s and landed 0.0 m from the take-off point.
+- Dragon-L: stopped at 118 m height and 148 m distance with the rig's own fence (120 m / 150 m); without phone heartbeats it turned back after 4.3 s and landed 0.1 m from the take-off point.
 
 The real no-remote configuration is flown separately: `ardupilot/tests/test_config_sitl.py`.
 
@@ -120,26 +142,32 @@ The real no-remote configuration is flown separately: `ardupilot/tests/test_conf
 
 What follows from this:
 
-- **Both drones meet their wind targets with margin.** Dragon-S (target 8 m/s, gusts 12) holds 10 to 11 m/s in rough air and
-  14 m/s in a steady wind; Dragon-L (target 15 m/s, gusts 20) holds 17 to 19 m/s and 22 m/s.
-- **The lean limit gives way first.** In flights that were held no motor went above 68% (S) and 81% (L) of full command.
-  Dragon-L at 55° is close to where ArduCopter stops leaning anyway to keep thrust in reserve, so a higher limit buys little
-  there; for Dragon-S 60° would bring about 5 m/s more but is not used: the ring guards and the slung phone are not meant
-  for that attitude.
-- **ArduCopter's default limit of 30° is too low for Dragon-L** (10 to 11 m/s in rough air) and leaves Dragon-S no margin
-  (8 m/s). Hence 40° and 55°, set in `ardupilot/params/15_*_tune.parm`, which `export_tune.py` writes from the vehicle files here.
-- **The camera has to cope with the lean.** At the target wind the drones lean 20 to 22° (S) and 35 to 38° (L) on average and
-  32 to 34° (S) and 47 to 54° (L) at the peaks. The cradle tilts up against it (its up-travel is the limit) and the app levels
+- **These flights test the control; the inputs come from the sizing model.** Drag, and the thrust each pack can hold, are
+  taken from `sizing/`. The simulator charges a fixed current per newton and cannot find a battery's limit by itself. So
+  the agreement of the lean angles with the sizing model checks that the two are consistent; it is not a second opinion on
+  thrust or drag. What the simulator adds is ArduCopter's own behaviour: how much of the available thrust and lean it uses
+  up in turbulence and gusts, and that it stays stable when the motors reach their limit.
+- **Rated wind** (what the app allows) is 1 m/s under the worse of *turbulent* and *gusts* in the first table: Dragon-S
+  7 m/s (gusts to 10) on Li-ion and 8 (12) on LiPo; Dragon-L 11 (15) on Li-ion and 15 (20) on LiPo. At the Li-ion design
+  winds of 8 and 12 m/s the flights were held, but with the motors at 100% in the peaks and position errors of up to 2.8 m
+  of the 3 m allowed. That is no margin, hence the 1 m/s.
+- **The battery decides, not the motors.** With full motor thrust only the lean limit stops both drones (second table). On
+  a Li-ion pack with 20% left, thrust gives way first: 1 to 2 m/s earlier on Dragon-S and 6 to 8 m/s earlier on Dragon-L.
+- **ArduCopter's default lean limit of 30° is too low** (7 to 8 m/s on S and 10 to 11 on L in rough air). Hence 40° and 55°,
+  set in `ardupilot/params/15_*_tune.parm`, which `export_tune.py` writes from the vehicle files here.
+- **The camera has to cope with the lean.** At the design wind the drones lean 22 to 25° (S) and 26 to 38° (L) on average and
+  35 to 40° (S) and 40 to 54° (L) at the peaks. The cradle tilts up against it (its up-travel is the limit) and the app levels
   the horizon in the recording.
-- **Drag is the number to get right.** With 50% more of it Dragon-S just holds 8 m/s in turbulence and gusts and Dragon-L
-  reaches 13 to 14 of its 15 m/s. The first outdoor flights can check it: compare the lean angle in a known wind with the
-  lean table above.
-- **Rough air uses up the margin.** With a turbulence of 0.30, as behind buildings or ridges, the limits are 9 and 14 m/s.
-- **Wind costs flight time.** At the target wind the estimate is about 10 minutes for either drone, against 10.7 (S) and
-  19.5 (L) in calm air. The sizing model in `sizing/` gives 10.1 and 11.6 minutes with its own formula.
-- Nothing else in the list lowers a limit by more than 1 m/s. Thin air even helps, because drag falls with density. The better
-  result for diagonal wind is an artefact of SITL's drag model, see below.
+- **Drag is the number to get right.** With 50% more of it Dragon-S holds only 7 m/s in rough air even with full thrust, and
+  Dragon-L 13 to 15. The first outdoor flights can check it: compare the lean angle in a known wind with the lean table
+  above. The app's wind estimate uses the same table (`sizing/results/lean_vs_airspeed.json`).
+- **Rough air uses up the margin.** With a turbulence of 0.30, as behind buildings or ridges, the full-thrust limits fall
+  to 8 and 14 m/s.
+- Nothing else in the list lowers a limit by more than 2 m/s. Thin air helps here because drag falls with density, but the
+  thrust a pack can hold falls too (`sizing/README.md`). The better result for diagonal wind is an artefact of SITL's drag
+  model, see below.
 - What counts is air speed: following someone upwind at 3 m/s in 8 m/s of wind takes the lean of a hover in 11 m/s.
+- Flight time in wind is in `sizing/README.md`; the simulator's own current is not usable for it (see below).
 
 ## How SITL turns the frame file into physics
 
@@ -226,11 +254,10 @@ phone's heartbeat they turn back after about 5 s and land where they took off.
   body. The rig matches the spec at the lean limit. Above that, drag is slightly too low, so the 60° rows are optimistic.
 - **Prop guards.** Their pitching moment appears only as momentum drag acting 3 cm above the centre of mass. Its size, the
   inertia and the motor time constant are my estimates.
-- **Power.** SITL's current grows with thrust, not with thrust^1.5, and drag costs nothing. Endurance in wind is therefore
-  computed from the flight log with rotor theory, good to perhaps 20-30%. For Dragon-L in 23 m/s that gives 620 W where SITL
-  shows 250 W. The extra voltage sag costs about 10% of the thrust, less than the "max thrust -20%" row, which changes
-  nothing. By the same theory (calculated, not simulated) full throttle of Dragon-L settles at 21.3 V, 51 A and 4.6 kgf; the
-  simulator shows 5.3 kgf.
+- **Power and battery limits.** SITL's current grows with thrust, not with thrust^1.5, and drag costs nothing. Flight time
+  and the thrust a pack can hold therefore come from the sizing model: the `*20.yaml` vehicles cap the simulated motors at
+  what the pack holds at the design wind with 20% of its charge left. In a real flight ArduCopter reduces the lean limit
+  when it has to cut thrust for the battery; here the cap is fixed, which is the harsher case.
 - **Loop delay.** 1 to 3 ms measured in the simulator; the gains allow for 3.75 ms, a guess for real hardware. There is no
   frame flex and no vibration. Expect smaller stability margins in reality.
 - **Sensors.** GPS does not wander sideways and wind does not disturb the barometer. Add the usual 1-2 m of GPS drift to the

@@ -10,7 +10,7 @@
 name: dragon_l
 title: Dragon-L
 
-mass_kg: 1.260                # [sizing] all-up with the 211 g phone and the 6S Li-ion 4500 mAh pack
+mass_kg: 1.351                # [sizing] all-up with the 211 g phone and the 6S Li-ion 4500 mAh pack
 
 geometry:
   diagonal_m: 0.300           # [sizing] motor shaft to motor shaft
@@ -23,7 +23,7 @@ geometry:
 inertia_kgm2: [0.0054, 0.0098, 0.0119]
 
 power:
-  hover_power_w: 239          # [sizing] electrical, whole vehicle, still air, sea level
+  hover_power_w: 265          # [sizing] electrical, whole vehicle, still air, sea level
   max_thrust_kgf: 8.76        # [sizing] total static thrust from the bench curve...
   max_thrust_voltage_v: 25.2  # [sizing] ...with this voltage at the ESCs (full pack, no sag)
 
@@ -34,13 +34,13 @@ battery:
   resistance_ohm: 0.090       # [sizing] whole pack
   cell_full_v: 4.2
   cell_nominal_v: 3.6
-  cell_empty_v: 2.8           # Mission Planner's Li-ion minimum
+  cell_empty_v: 2.7           # Mission Planner's Li-ion minimum
   usable_fraction: 0.80       # [sizing] share of the capacity used before landing
 
 aero:
   # Fitted so that this rig's drag formula gives the same lean as the sizing model
   # (body 0.011 m2 + phone flat plate 0.0126 m2 + rotor drag), within 0.6 deg from 5 to 20 m/s.
-  cda_m2: 0.0199              # [sizing]
+  cda_m2: 0.0205              # [sizing]
   momentum_drag_coef: 0.25    # [sizing] open props, deliberately high (ArduPilot's own open-prop models use 0.10). Estimate: check in flight
   momentum_drag_height_m: 0.03 # [est] height of that force above the centre of mass (prop plane)
 

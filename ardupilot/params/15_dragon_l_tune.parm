@@ -4,7 +4,7 @@
 
 # Motors. Expo: Mission Planner formula for the prop size. Hover: weight / max thrust from the spec (MOT_HOVER_LEARN refines it in flight)
 MOT_THST_EXPO,0.54
-MOT_THST_HOVER,0.1438
+MOT_THST_HOVER,0.1542
 MOT_SPIN_ARM,0.1
 MOT_SPIN_MIN,0.15
 MOT_SPIN_MAX,0.95
@@ -40,5 +40,5 @@ ATC_RAT_YAW_D,0
 ATC_ANGLE_MAX,55
 
 # Vertical acceleration loop: ArduPilot's rule, P = 0.1 x hover throttle, I = 0.2 x hover throttle
-PSC_D_ACC_P,0.0144
-PSC_D_ACC_I,0.0288
+PSC_D_ACC_P,0.0154
+PSC_D_ACC_I,0.0308

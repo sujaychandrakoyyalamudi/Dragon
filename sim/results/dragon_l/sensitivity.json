@@ -1,12 +1,12 @@
 [
  {
   "variant": "baseline",
-  "steady_ms": 22,
-  "turbulent_ms": 17,
+  "steady_ms": 23,
+  "turbulent_ms": 18,
   "gusts_ms": 19,
   "steady_fails_next": "position error",
   "turbulent_fails_next": "position error",
-  "gusts_fails_next": "lean angle limit"
+  "gusts_fails_next": "lean angle limit + thrust reserve"
  },
  {
   "variant": "lean limit 30 deg (ArduCopter default)",
@@ -19,71 +19,71 @@
  },
  {
   "variant": "lean limit 60 deg",
-  "steady_ms": 22,
+  "steady_ms": 23,
   "turbulent_ms": 19,
-  "gusts_ms": 20,
+  "gusts_ms": 21,
   "steady_fails_next": "position error",
   "turbulent_fails_next": "thrust reserve",
   "gusts_fails_next": "thrust reserve"
  },
  {
   "variant": "airframe: drag +50%",
-  "steady_ms": 16,
+  "steady_ms": 17,
   "turbulent_ms": 13,
-  "gusts_ms": 14,
+  "gusts_ms": 15,
   "steady_fails_next": "position error",
   "turbulent_fails_next": "lean angle limit",
   "gusts_fails_next": "lean angle limit"
  },
  {
   "variant": "airframe: max thrust -20%",
-  "steady_ms": 22,
+  "steady_ms": 23,
   "turbulent_ms": 17,
   "gusts_ms": 19,
   "steady_fails_next": "thrust reserve",
   "turbulent_fails_next": "thrust reserve",
-  "gusts_fails_next": "lean angle limit + thrust reserve"
+  "gusts_fails_next": "thrust reserve"
  },
  {
   "variant": "airframe: mass +15%",
   "steady_ms": 24,
   "turbulent_ms": 19,
-  "gusts_ms": 20,
+  "gusts_ms": 21,
   "steady_fails_next": "thrust reserve",
-  "turbulent_fails_next": "lean angle limit",
+  "turbulent_fails_next": "lean angle limit + thrust reserve",
   "gusts_fails_next": "lean angle limit + thrust reserve"
  },
  {
   "variant": "airframe: inertia +50%",
-  "steady_ms": 22,
-  "turbulent_ms": 17,
+  "steady_ms": 23,
+  "turbulent_ms": 18,
   "gusts_ms": 19,
   "steady_fails_next": "position error",
   "turbulent_fails_next": "position error",
-  "gusts_fails_next": "lean angle limit"
+  "gusts_fails_next": "lean angle limit + thrust reserve"
  },
  {
   "variant": "airframe: motors half as quick",
-  "steady_ms": 22,
-  "turbulent_ms": 17,
+  "steady_ms": 23,
+  "turbulent_ms": 18,
   "gusts_ms": 19,
   "steady_fails_next": "position error",
   "turbulent_fails_next": "position error",
-  "gusts_fails_next": "lean angle limit"
+  "gusts_fails_next": "lean angle limit + thrust reserve"
  },
  {
   "variant": "wind from 45 deg off the nose",
   "steady_ms": 24,
-  "turbulent_ms": 18,
+  "turbulent_ms": 19,
   "gusts_ms": 20,
   "steady_fails_next": "position error",
-  "turbulent_fails_next": "position error",
+  "turbulent_fails_next": "lean angle limit",
   "gusts_fails_next": "lean angle limit + thrust reserve"
  },
  {
   "variant": "wind from the side",
   "steady_ms": 22,
-  "turbulent_ms": 17,
+  "turbulent_ms": 18,
   "gusts_ms": 19,
   "steady_fails_next": "position error",
   "turbulent_fails_next": "position error",
@@ -91,34 +91,34 @@
  },
  {
   "variant": "battery at 45% when the test starts",
-  "steady_ms": 22,
-  "turbulent_ms": 17,
+  "steady_ms": 23,
+  "turbulent_ms": 18,
   "gusts_ms": 19,
-  "steady_fails_next": "thrust reserve",
-  "turbulent_fails_next": "thrust reserve",
-  "gusts_fails_next": "lean angle limit + thrust reserve"
- },
- {
-  "variant": "field at 3000 m elevation",
-  "steady_ms": 26,
-  "turbulent_ms": 20,
-  "gusts_ms": 22,
   "steady_fails_next": "thrust reserve",
   "turbulent_fails_next": "lean angle limit + thrust reserve",
   "gusts_fails_next": "lean angle limit + thrust reserve"
  },
  {
+  "variant": "field at 3000 m elevation",
+  "steady_ms": 26,
+  "turbulent_ms": 21,
+  "gusts_ms": 22,
+  "steady_fails_next": "thrust reserve",
+  "turbulent_fails_next": "lean angle limit + thrust reserve",
+  "gusts_fails_next": "lean angle limit + thrust reserve + motor saturation"
+ },
+ {
   "variant": "turbulence 0.30 instead of 0.18",
-  "steady_ms": 22,
+  "steady_ms": 23,
   "turbulent_ms": 14,
   "gusts_ms": 19,
   "steady_fails_next": "position error",
   "turbulent_fails_next": "lean angle limit",
-  "gusts_fails_next": "lean angle limit"
+  "gusts_fails_next": "lean angle limit + thrust reserve"
  },
  {
   "variant": "LOITER instead of GUIDED",
-  "steady_ms": 22,
+  "steady_ms": 23,
   "turbulent_ms": 17,
   "gusts_ms": 19,
   "steady_fails_next": "position error",
@@ -131,22 +131,22 @@
   "turbulent_ms": 16,
   "gusts_ms": 19,
   "steady_fails_next": "lean angle limit / flipped",
-  "turbulent_fails_next": "lean angle limit / flipped",
-  "gusts_fails_next": "lean angle limit"
+  "turbulent_fails_next": "lean angle limit + thrust reserve + motor saturation / flipped",
+  "gusts_fails_next": "lean angle limit / flipped"
  },
  {
   "variant": "rate gains doubled",
-  "steady_ms": 22,
+  "steady_ms": 23,
   "turbulent_ms": 17,
-  "gusts_ms": 19,
+  "gusts_ms": 20,
   "steady_fails_next": "position error",
   "turbulent_fails_next": "position error",
-  "gusts_fails_next": "lean angle limit"
+  "gusts_fails_next": "lean angle limit + thrust reserve"
  },
  {
   "variant": "model: SITL's instant motors",
-  "steady_ms": 22,
-  "turbulent_ms": 17,
+  "steady_ms": 23,
+  "turbulent_ms": 18,
   "gusts_ms": 19,
   "steady_fails_next": "position error",
   "turbulent_fails_next": "position error",
@@ -154,8 +154,8 @@
  },
  {
   "variant": "model: electrical power in rotor formula",
-  "steady_ms": 22,
-  "turbulent_ms": 17,
+  "steady_ms": 23,
+  "turbulent_ms": 18,
   "gusts_ms": 19,
   "steady_fails_next": "position error",
   "turbulent_fails_next": "position error",
