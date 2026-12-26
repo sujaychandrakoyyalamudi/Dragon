@@ -210,10 +210,11 @@ public struct CoreConfiguration {
 
     /// The flight controller's own height fence is at 110 m and acts 2 m below that; the core has to stop first.
     static let highestCeiling = 107.0
+    static let usualCeiling = 105.0
 
     public init(_ drone: Drone) {
         c = dr_vehicle_config(Int32((drone == .small ? DR_VEHICLE_S : DR_VEHICLE_L).rawValue))
-        ceiling = 105
+        ceiling = Self.usualCeiling
     }
 
     public var minDistance: Double { c.limits.min_distance }
@@ -244,8 +245,27 @@ public struct CoreConfiguration {
     public var lostTime: Double { c.lost_time }
 }
 
+/// What the flight logic needs from the autonomy core; tests put a scripted one in its place.
+public protocol Autonomy: AnyObject {
+    var subject: SubjectTrack { get }
+    var mission: MissionStatus { get }
+
+    func configure(_ configuration: CoreConfiguration)
+    func vehicle(_ s: VehicleState, armed: Bool, guided: Bool)
+    func camera(_ a: CameraAttitude)
+    func lock(_ time: Double, _ detections: [Detection], _ index: Int) -> Bool
+    func release()
+    func frame(_ time: Double, _ detections: [Detection]) -> Int?
+    func obstacles(_ time: Double, _ source: ObstacleSource, _ frame: ObstacleFrame, _ points: [ObstaclePoint])
+    func fly(_ shot: Shot, at time: Double)
+    func setTask(_ task: FlightTask)
+    func start(_ plan: [PlanItem], at time: Double) -> Bool
+    func nextItem()
+    func step(_ time: Double) -> CoreCommand
+}
+
 /// The autonomy core. All calls from one queue.
-public final class DragonCore {
+public final class DragonCore: Autonomy {
     private let core: OpaquePointer
 
     /// Fails when the compiled core does not match this file, or when out of memory.

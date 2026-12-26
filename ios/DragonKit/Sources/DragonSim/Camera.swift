@@ -55,18 +55,19 @@ public struct SimPose: Sendable {
     }
 }
 
-/// The tilt servo as ArduPilot drives it: angle = wanted elevation minus the drone's own pitch.
+/// The tilt servo of the cradle.
 struct SimCradle {
+    /// Angle of the camera above the drone's nose, rad.
     private(set) var tilt = 0.0
     private var command = 0.0, next = 0.0
     let offset: Double
 
     init(_ random: inout SimRandom) { offset = random.normal(radians(1.5)) }
 
-    mutating func step(_ t: Double, _ dt: Double, elevation: Double, pitch: Double) {
+    /// `wanted`: the angle that the flight controller commands.
+    mutating func step(_ t: Double, _ dt: Double, _ wanted: Double) {
         if t >= next {      // 50 Hz servo frame, 0.2° dead band
             next = t + 0.02
-            let wanted = min(max(elevation - pitch, radians(-90)), radians(30))
             if abs(wanted - command) > radians(0.2) { command = wanted }
         }
         tilt += min(max((command + offset - tilt) / 0.05, -7), 7) * dt        // 60° in 0.15 s under load

@@ -1,0 +1,603 @@
+import Foundation
+
+/// Limits of the failsafes. Times in seconds.
+enum Rules {
+    /// Come back when the battery would reach the flight controller's own limit this long after arriving.
+    static let batteryReserve = 45.0
+    static let phoneReturns = 0.15, phoneLands = 0.05
+    /// Nothing from the flight controller although we send.
+    static let silence = 5.0
+    /// Pauses of more than a second in the telemetry per minute that count as a bad link.
+    static let gap = 1.0, gapsPerMinute = 3
+    static let blind = 3.0
+    /// The phone does not point where the cradle was told to, rad and s.
+    static let cradleError = radians(12), cradleTime = 4.0
+    static let noPosition = 1.5
+    /// On top of the second after which a sensor counts as silent.
+    static let ringSilence = 1.0, sensorFault = 3.0
+    /// Shaking of the phone, m/s² effective above 10 Hz. Provisional: Apple names no number, only that lasting strong
+    /// vibration can damage the camera.
+    static let vibration = 10.0, vibrationTime = 5.0
+    /// Hold without seeing the person.
+    static let holdPatience = 60.0
+    /// No headway on the direct way back.
+    static let noProgress = 25.0
+    /// After "stop" a reason to come back rests for this long.
+    static let overruled = 10.0
+    static let fullPhone: Int64 = 300_000_000
+}
+
+/// Pictures all round while the drone hovers and turns.
+struct Panorama {
+    var headings: [Double]
+    let start, began: Double
+    let before: FlightState.Activity
+    var steadySince: Double?
+
+    /// Pictures that overlap by a third and cover 200 degrees.
+    init(yaw: Double, picture angle: Double, before: FlightState.Activity, _ now: Double) {
+        let step = 0.65 * angle, more = max(Int(((radians(200) - angle) / step).rounded(.up)), 0)
+        headings = (0...more).map { wrapPi(yaw + (Double($0) - Double(more) / 2) * step) }
+        (start, began, self.before) = (yaw, now, before)
+    }
+}
+
+/// Keeps the point of the flight controller's own return near the person (profile "open").
+struct HomeMover {
+    /// The last point sent, from the take-off point.
+    var sent: Vec3?
+    var sentAt = -Double.infinity
+    var waiting = false
+    var refusals = 0
+
+    static let interval = 10.0, distance = 5.0, hurry = 3.0
+
+    func isDue(_ target: Vec3, person: Vec3, keepOut: Double, _ now: Double) -> Bool {
+        guard !waiting, now - sentAt >= Self.hurry else { return false }
+        guard let sent else { return true }
+        let moved = (target - sent).horizontal
+        if moved > Self.distance, now - sentAt >= Self.interval { return true }
+        // The person walks towards the old point: the drone must not come down on them.
+        return moved > 1 && (person - sent).horizontal < keepOut
+    }
+}
+
+// ----------------------------------------------------------------------------------------------- commands
+
+extension Director {
+    /// A wish of the owner, whichever way it came.
+    public func command(_ intent: Intent, _ source: CommandSource) {
+        log.write("command", now, ["intent": .text("\(intent)"), "source": .text(source.rawValue)])
+        switch intent {
+        case .yes: _ = answer(true)
+        case .no: if !answer(false), state == .starting { cancelStart() }
+        case .status: say(report)
+        case .photo: photo(source)
+        case .burst:
+            camera.takeBurst()
+            say("Burst.")
+        default:
+            switch state {
+            case .takingOff: whileTakingOff(intent)
+            case .landing: whileLanding(intent)
+            case .flying(.autopilot): whileTheAutopilotFlies(intent)
+            case .flying: inFlight(intent)
+            default: onGround(intent, source)
+            }
+        }
+    }
+
+    public func gesture(_ g: Gesture) {
+        guard settings.gestures else { return }
+        log.write("gesture", now, ["sign": .text(g.rawValue)])
+        switch g {
+        case .bothArmsUp: state.isInAir ? command(.comeBack(land: nil), .gesture) : begin(.gesture)
+        case .oneArmUp: command(.photo, .gesture)
+        case .armsOut: if state.isInAir || state == .starting || state == .arming { command(.stop, .gesture) }
+        case .armsCrossed: if state.isInAir || state == .starting || state == .arming { command(.land, .gesture) }
+        }
+    }
+
+    /// Experimental, and only when switched on in the settings.
+    public func stem(_ press: StemPress) { if settings.stemPresses { command(press.intent, .airpods) } }
+
+    private func onGround(_ intent: Intent, _ source: CommandSource) {
+        switch intent {
+        case .takeOff:
+            // Speech can be misheard: ask back. `begin` says why it is not possible.
+            guard state == .ready, source == .voice || source == .language else { return begin(source) }
+            ask("Shall I take off? Say: Dragon, yes.") { [weak self] in self?.begin(source) }
+        case .stop, .land, .comeBack:
+            switch state {
+            case .starting: cancelStart()
+            case .arming: abortTakeOff("Cancelled.")
+            default: say("I am on the ground.")
+            }
+        case let .shot(r): choose(first: .shot(r))
+        case .showTime: choose(first: .plan(.showTime(settings.drone)))
+        case let .flyPlan(name): if let p = plan(named: name) { choose(first: .plan(p)) }
+        default: say("I can do that in the air.")
+        }
+    }
+
+    private func choose(first m: Mission) {
+        choose(m)
+        say("First: \(m.title).")
+    }
+
+    private func plan(named name: String) -> FlightPlan? {
+        let found = plans.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+        if found == nil { say("I have no plan called \(name).") }
+        return found
+    }
+
+    private func whileTakingOff(_ intent: Intent) {
+        switch intent {
+        case .stop, .land: land("Landing.", .asked)
+        case let .shot(r): mission = .shot(r)
+        default: say("One moment, I am still climbing.")
+        }
+    }
+
+    private func whileLanding(_ intent: Intent) {
+        guard intent != .land else { return }
+        guard intent == .stop, !landingCause.endsFlight, autopilot.telemetry.state?.height ?? 0 > 1.5 else { return say("I am landing.") }
+        takeBack { [weak self] in self?.hold("Holding.") }
+    }
+
+    private func whileTheAutopilotFlies(_ intent: Intent) {
+        switch intent {
+        case .stop: takeBack { [weak self] in self?.hold("I am in command again and hold the position.") }
+        case .land: land("Landing.", .asked)
+        default: say("The flight controller is flying. Say: Dragon, stop, and I take over.")
+        }
+    }
+
+    private func inFlight(_ intent: Intent) {
+        switch intent {
+        case .stop: return stop()
+        case .land: return land("Landing. Keep your distance.", .asked)
+        case let .comeBack(land): return comeBack("Coming back.", .asked, land: land ?? settings.landAfterReturn)
+        case .startVideo:
+            startFilming()
+            return say("Recording.")
+        case .stopVideo:
+            stopFilming()
+            return say("Recording stopped.")
+        default: break
+        }
+        // Some reasons to come back cannot be talked away.
+        if let r = returning, r.cause.endsFlight { return say("I have to land first.") }
+        switch intent {
+        case let .shot(r): fly(r)
+        case .lookAtMe: fly(ShotRequest(.stay))
+        case let .adjust(a, metres): adjust(a, metres)
+        case let .station(d, h):
+            var r = state == .flying(.shot) && !shot.kind.isMove && shot.kind != .stay ? shot : ShotRequest(.keep)
+            (r.distance, r.height) = (d ?? r.distance ?? distance, h ?? r.height ?? heightAbovePerson)
+            fly(r, announced: "")
+            let at = r.station(settings.drone, limits)
+            say([d.map { _ in "\(length(at.distance)) away" }, h.map { _ in "\(length(at.height)) high" }].compactMap { $0 }.joined(separator: ", ") + ".")
+        case .faster: changePace(1.25)
+        case .slower: changePace(0.8)
+        case .panorama: beginPanorama()
+        case .showTime: fly(.showTime(settings.drone))
+        case let .flyPlan(name): if let p = plan(named: name) { fly(p) }
+        case .next: if state == .flying(.plan) { core.nextItem() } else { say("No plan is running.") }
+        case .carryOn: carryOn()
+        default: say("I am flying already.")
+        }
+    }
+
+    // -------------------------------------------------------------------------------------------- flying
+
+    func fly(_ r: ShotRequest, announced text: String? = nil) {
+        panorama = nil
+        if state == .flying(.plan) { interrupted = .plan }
+        (shot, returning) = (r, nil)
+        core.fly(r.shot(settings.drone, limits), at: now)
+        moveEnds = r.duration(settings.drone).map { now + $0 + 1.5 }
+        enter(.flying(.shot))
+        if text != "" { say(text ?? "\(r.kind.title).") }
+    }
+
+    private func adjust(_ a: Adjustment, _ metres: Double?) {
+        guard let d = distance, let h = heightAbovePerson, subject.status == .tracking || subject.status == .coasting else {
+            return say("I have to see you for that.")
+        }
+        let from = state == .flying(.shot) ? shot : ShotRequest(.keep)
+        guard let new = from.adjusted(a, by: metres, from: (d, h), settings.drone, limits) else {
+            switch a {
+            case .closer: return say("I may not come closer.")
+            case .farther: return say("I may not go farther away.")
+            case .higher: return say("I may not go higher.")
+            case .lower: return say("I may not go lower.")
+            }
+        }
+        let at = new.station(settings.drone, limits)
+        fly(new, announced: a == .closer || a == .farther ? "\(length(at.distance)) away." : "\(length(at.height)) high.")
+    }
+
+    private func changePace(_ factor: Double) {
+        guard state == .flying(.shot), [.orbitLeft, .orbitRight].contains(shot.kind) else { return say("I can do that only while I circle you.") }
+        var new = shot
+        new.pace = (shot.pace * factor).clamped(0.4, 2)
+        fly(new, announced: factor > 1 ? "Faster." : "Slower.")
+    }
+
+    func hold(_ text: String) {
+        (panorama, returning, moveEnds) = (nil, nil, nil)
+        core.setTask(.hold)
+        enter(.flying(.hold))
+        say(text, urgent: true)
+    }
+
+    private func stop() {
+        cancelTimers("photo")
+        // Something that needs the drone back is only put off.
+        if let r = returning { overruled[r.cause] = now + Rules.overruled }
+        if case let .flying(a) = state, a == .shot || a == .plan { interrupted = a }
+        hold("Holding.")
+    }
+
+    private func carryOn() {
+        if interrupted == .plan, plan != nil {
+            interrupted = nil
+            resume(.plan)
+            say("Going on with the plan.")
+        } else {
+            resume(.shot)
+            say("\(shot.kind.title).")
+        }
+    }
+
+    /// Go back to what was flown before a pause.
+    private func resume(_ a: FlightState.Activity) {
+        returning = nil
+        switch a {
+        case .plan:
+            core.setTask(.plan)
+            enter(.flying(.plan))
+            planStep.map(film)
+        case .shot:
+            core.setTask(.shot)
+            enter(.flying(.shot))
+        default:
+            core.setTask(.hold)
+            enter(.flying(.hold))
+        }
+    }
+
+    func comeBack(_ text: String, _ cause: Cause, land: Bool) {
+        guard state.isSteering else { return }
+        if let r = returning {
+            if r.arrived, land { return self.land("\(text) Landing.", cause) }
+            // On its way already; the more pressing reason counts.
+            guard (land && !r.land) || (cause.endsFlight && !r.cause.endsFlight) else {
+                if cause == .asked { say("I am on my way.") }
+                return
+            }
+            returning = (cause.endsFlight ? cause : r.cause, r.land || land, false)
+            return say(text, urgent: true)
+        }
+        if case let .flying(a) = state, a == .shot || a == .plan { interrupted = a }
+        (panorama, moveEnds, closest) = (nil, nil, .infinity)
+        returning = (cause, land, false)
+        core.setTask(.comeBack)
+        enter(.flying(.returning))
+        say(text, urgent: true)
+    }
+
+    // --------------------------------------------------------------------------------------------- plans
+
+    func fly(_ p: FlightPlan) {
+        if let problem = problems(p).first(where: \.blocks) { return hold("I cannot fly this plan. \(problem.text)") }
+        guard let place = takeOffPlace, core.start(p.items(settings.drone, limits, datum: place.point), at: now) else {
+            return hold("I cannot fly this plan. I hold the position.")
+        }
+        (panorama, returning, interrupted, moveEnds, plan, planStep) = (nil, nil, nil, nil, p, 0)
+        enter(.flying(.plan))
+        say("Plan \(p.name).")
+        film(0)
+    }
+
+    /// What the camera does in a step of the plan.
+    private func film(_ step: Int) {
+        guard let p = plan, p.steps.indices.contains(step) else { return }
+        nextPlanPhoto = .infinity
+        switch p.steps[step].recording {
+        case .nothing: stopFilming()
+        case .video: startFilming()
+        case .photos:
+            stopFilming()
+            nextPlanPhoto = now + 1
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------ pictures
+
+    private func photo(_ source: CommandSource) {
+        guard source == .gesture else {
+            camera.takePhoto()
+            return say("Photo.")
+        }
+        // Time to take the arm down.
+        cancelTimers("photo")
+        say("3")
+        after(1, "photo") { [weak self] in self?.say("2") }
+        after(2, "photo") { [weak self] in self?.say("1") }
+        after(3, "photo") { [weak self] in self?.camera.takePhoto() }
+    }
+
+    private func beginPanorama() {
+        guard case let .flying(a) = state, a != .panorama, let yaw = autopilot.telemetry.state?.yaw else { return }
+        panorama = Panorama(yaw: yaw, picture: camera.pictureAngle, before: a == .returning ? .hold : a, now)
+        returning = nil
+        core.setTask(.hold)
+        enter(.flying(.panorama))
+        say("Panorama. I am turning round once.")
+    }
+
+    /// Rate of turn for the panorama, and the pictures when it stands still.
+    private func turn(_ now: Double) -> Double? {
+        guard var p = panorama, let yaw = autopilot.telemetry.state?.yaw else { return nil }
+        let error = wrapPi((p.headings.first ?? p.start) - yaw)
+        p.steadySince = abs(error) < radians(2.5) ? p.steadySince ?? now : nil
+        if let s = p.steadySince, now - s >= 0.8 {
+            p.steadySince = nil
+            if p.headings.isEmpty { return endPanorama("Panorama done.") }
+            p.headings.removeFirst()
+            camera.takePhoto()
+        }
+        panorama = p
+        if now - p.began > 60 { return endPanorama("I could not finish the panorama.") }
+        return (1.5 * error).clamped(-0.8, 0.8)
+    }
+
+    private func endPanorama(_ text: String) -> Double? {
+        let before = panorama?.before ?? .hold
+        panorama = nil
+        // The camera looked away on purpose: give it time to find the person again.
+        overruled[.lost] = now + 8
+        resume(before)
+        say(text)
+        return nil
+    }
+
+    // ------------------------------------------------------------------------------------------ the loop
+
+    /// Sends the core's command. Without a valid one nothing is sent, and the flight controller stops within a second.
+    func steer(_ now: Double) {
+        if state == .flying(.plan), now >= nextPlanPhoto {
+            nextPlanPhoto = now + 3
+            camera.takePhoto()
+        }
+        let turning = turn(now)
+        // "Stop" means stop, whatever the core has on its mind.
+        let mayMove = state != .flying(.hold) && state != .flying(.panorama) || command.task == .hold
+        if command.isValid { autopilot.fly(velocity: mayMove ? command.velocity : .zero, yawRate: turning ?? command.yawRate) }
+        tilt(to: turning == nil ? command.cameraElevation : radians(-10))
+    }
+
+    /// What the core reports.
+    func react(to c: CoreCommand, _ now: Double) {
+        if c.events.contains(.windLimit) { rarely("wind", "Strong wind. I am flying slower.") }
+        if c.events.contains(.blocked) { rarely("blocked", "Something is in my way.") }
+        if watches.time(.edge, c.limits.contains(.geofence), now) > 2 {
+            rarely("edge", "I am at the edge of my area, \(length(limits.maxRadius)) from the take-off point. I cannot follow you any farther.")
+        }
+        if c.events.contains(.returnFailed) { return handOver("I cannot find you. \(ownReturn)") }
+        if state == .flying(.plan) {
+            if c.events.contains(.arrived) {
+                interrupted = nil
+                return settings.landAfterReturn ? land("I am back. Landing.", .plan) : hold("I am back, and the plan is finished.")
+            }
+            if c.events.contains(.planDone) {
+                interrupted = nil
+                return hold("The plan is finished. I am holding the position.")
+            }
+            if c.task == .comeBack {        // the core gave up the plan because it cannot find the person
+                returning = (.lost, false, false)
+                interrupted = .plan
+                enter(.flying(.returning))
+                return say("I have lost you. I am coming to look for you.", urgent: true)
+            }
+            if c.events.contains(.itemChanged), let i = core.mission.item, i != planStep {
+                planStep = i
+                film(i)
+                if let step = plan?.steps[safe: i] { say("\(step.title).") }
+            }
+        } else if state == .flying(.returning), let r = returning, !r.arrived, c.events.contains(.arrived) {
+            if r.land { return land("I am back. Landing. Keep your distance.", r.cause) }
+            returning?.arrived = true
+            say(r.cause == .lost ? "I have found you." : "I am back.")
+        }
+        if let end = moveEnds, now >= end, state == .flying(.shot) {
+            moveEnds = nil
+            say("\(shot.kind.title) done.")
+        }
+    }
+
+    /// Everything that can go wrong while the app steers, the worst first.
+    func lookAfter(_ t: Telemetry, _ now: Double) {
+        func lasts(_ item: Stopwatches.Item, _ on: Bool) -> Double { watches.time(item, on, now) }
+
+        // The flight controller and the way to it
+        if t.age(now) > Rules.silence {
+            // We may still reach it without hearing it. Silence on both sides makes it return by itself.
+            sendsHeartbeats = false
+            return handOver("I hear nothing from the flight controller. It has to come back by itself.")
+        }
+        if lasts(.position, !t.positionGood) > Rules.noPosition { return land("I do not know my position any more. I am landing.", .position) }
+        if lasts(.silence, t.age(now) > Rules.gap) > 0, gaps.last.map({ now - $0 > 2 * Rules.gap }) ?? true { gaps.append(now) }
+        gaps.removeAll { now - $0 > 60 }
+
+        // The phone
+        if phone.battery <= Rules.phoneLands { return land("The phone is almost empty. I am landing.", .phone) }
+        if phone.heat >= .critical { return land("The phone is too hot. I am landing.", .phone) }
+        if now - min(lastFrame, lastAttitude) > Rules.blind { return handOver("The camera has stopped. \(ownReturn)") }
+        if phone.freeBytes < Rules.fullPhone, isFilming {
+            stopFilming()
+            say("The phone is full. I have stopped recording.")
+        }
+
+        // Reasons to come back and land
+        let back = core.mission.returnTime ?? (distance.map { $0 / limits.returnSpeed + 10 } ?? 30)
+        let low = gauge.voltageIsLow(now) || gauge.secondsToLow.map { $0 < back + Rules.batteryReserve } ?? false
+        let jammed = lasts(.cradle, sensors?.cradleOverload == true || abs(elevation - wantedElevation) > Rules.cradleError) > Rules.cradleTime
+        let shaking = lasts(.vibration, phone.vibration ?? 0 > Rules.vibration) > Rules.vibrationTime
+        let ringSilent = lasts(.ring, !feed.isAlive(.ring, now)) > Rules.ringSilence
+        let sensorFault = lasts(.sensorFault, sensors?.fault != nil) > Rules.sensorFault
+        if lasts(.battery, low) > 3 { need(.battery, "The battery is low. I am coming back to land.") }
+        if phone.heat >= .hot {
+            stopFilming()
+            need(.phone, "The phone is too hot. I am coming back to land.")
+        }
+        if phone.battery <= Rules.phoneReturns { need(.phone, "The phone's battery is low. I am coming back to land.") }
+        if shaking { need(.phone, "The phone is shaking too much. I am coming back to land. Check the propellers and the cradle.") }
+        if jammed { need(.cradle, "The cradle does not turn the phone any more. I am coming back to land.") }
+        if gaps.count >= Rules.gapsPerMinute { need(.link, "The link to the flight controller is unreliable. I am coming back to land.") }
+        if ringSilent || sensorFault {
+            if settings.obstacles == .careful {
+                need(.sensors, "The obstacle sensors do not work. I am coming back slowly to land.")
+            } else {
+                rarely("sensors", "The obstacle sensors do not work.", every: 120)
+            }
+        }
+        heedWind()
+        guard state.isSteering else { return }
+        followOrFind(now)
+        checkProgress(now)
+    }
+
+    /// Come back and land, unless the owner has just said "stop".
+    private func need(_ cause: Cause, _ text: String) {
+        guard now >= overruled[cause] ?? -.infinity else { return }
+        if let r = returning, r.cause.endsFlight { return }
+        comeBack(text, cause, land: true)
+    }
+
+    /// The rating counts against the air that streams at the drone: its own speed upwind is part of it.
+    private func heedWind() {
+        let pack = gauge.pack, air = wind.air
+        guard heedsWindRating else { return }
+        if wind.isSettled, air.mean > pack.wind * windShare {
+            need(.wind, "The wind is too strong for me: \(speed(air.mean)) against the drone. I am coming back to land.")
+        } else if air.gust > pack.gust * windShare {
+            need(.wind, "The gusts are too strong for me: \(speed(air.gust)) against the drone. I am coming back to land.")
+        }
+    }
+
+    /// The person: out of sight, or out of earshot.
+    private func followOrFind(_ now: Double) {
+        let status = subject.status, waits = state == .flying(.hold)
+        let gone = watches.time(.lost, status == .lost || status == .idle, now)
+        if state == .flying(.shot), gone > 0, now >= overruled[.lost] ?? -.infinity {
+            if status == .idle { return hold("I am not following anybody. I hold the position.") }
+            return comeBack("I have lost you. I am coming to look for you.", .lost, land: false)
+        }
+        if waits, gone > Rules.holdPatience {
+            return status == .idle ? handOver("Nobody tells me what to do. \(ownReturn)")
+                : comeBack("I have not seen you for a while. I am coming to look for you.", .lost, land: false)
+        }
+        let deaf = watches.time(.voice, !phone.voiceLink, now)
+        if deaf > 0 { rarely("voice", "I cannot hear you any more. Use your arms.", every: 60) }
+        // A plan may end first: that is what it was made for.
+        if deaf > settings.voicePatience, state != .flying(.plan), state != .flying(.panorama), returning == nil,
+           distance ?? .infinity > settings.leash, now >= overruled[.voice] ?? -.infinity {
+            comeBack("You are far away and I cannot hear you. I am coming closer.", .voice, land: false)
+        }
+    }
+
+    /// The straight way back has to get shorter.
+    private func checkProgress(_ now: Double) {
+        let way = distance.flatMap { d in returning.map { !$0.arrived && core.mission.returnPhase == .direct ? d : nil } ?? nil }
+        if let d = way, d < closest - 1 {
+            closest = d
+            watches.restart(.noProgress)
+        }
+        guard watches.time(.noProgress, way != nil, now) > Rules.noProgress, let r = returning else { return }
+        if r.cause == .wind {
+            land("I cannot fly against this wind. I am landing here.", .wind)
+        } else {
+            handOver("I cannot get to you. \(ownReturn)")
+        }
+    }
+
+    /// What the flight controller does when it returns by itself.
+    var ownReturn: String {
+        settings.profile == .retrace ? "I fly back the way I came and land where I started." : "I fly to where I last knew you and land there."
+    }
+
+    private func rarely(_ key: String, _ text: String, every seconds: Double = 30) {
+        guard now - (saidAt[key] ?? -.infinity) >= seconds else { return }
+        saidAt[key] = now
+        say(text)
+    }
+
+    // --------------------------------------------------------------------------------------- moving home
+
+    func moveHome(_ now: Double) {
+        guard let place = takeOffPlace, let target = core.mission.homePoint else { return }
+        let person = subject.position
+        guard homeMover.isDue(target, person: person, keepOut: limits.minDistance, now) else { return }
+        (homeMover.sent, homeMover.sentAt, homeMover.waiting) = (target, now, true)
+        // The ground at the person's feet becomes height zero for the flight controller's return and for its ceiling.
+        autopilot.setHome(place.geo(target + place.local), altitude: place.altitude - person.z) { [weak self] r in
+            guard let self else { return }
+            self.homeMover.waiting = false
+            if r == .accepted {
+                self.homeMover.refusals = 0
+                self.limits.ceiling = CoreConfiguration.usualCeiling - max(person.z, 0)
+                self.core.configure(self.limits)
+                self.log.write("home", self.now, ["point": .list([target.x, target.y]), "ground": .number(-person.z)])
+            } else {
+                self.homeMover.refusals += 1
+                if self.homeMover.refusals >= 3 {
+                    self.need(.link, "The flight controller refuses to move its return point. I am coming back to land.")
+                }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------------------------- status
+
+    private func speed(_ v: Double) -> String {
+        settings.feet ? "\(Int((v * 2.237).rounded())) miles per hour" : "\(Int(v.rounded())) metres per second"
+    }
+
+    /// The answer to "Dragon, status".
+    public var report: String {
+        var parts: [String] = []
+        switch state {
+        case .disconnected, .connecting: return "I am not connected to the flight controller."
+        case .checking: return "I am checking the settings of the flight controller."
+        case .preflight: return gates.first(where: \.stopsFlight)?.text ?? "Almost ready."
+        case .ready, .starting: parts.append("Ready. First: \(mission.title).")
+        case .arming, .takingOff: parts.append("Taking off.")
+        case .flying(.shot): parts.append("\(shot.kind.title).")
+        case .flying(.plan): parts.append("Plan \(plan?.name ?? ""), step \((planStep ?? 0) + 1) of \(plan?.steps.count ?? 0).")
+        case .flying(.hold): parts.append("Holding.")
+        case .flying(.returning): parts.append(returning?.arrived == true ? "I am near you." : "Coming back.")
+        case .flying(.panorama): parts.append("Taking a panorama.")
+        case .flying(.autopilot): parts.append("The flight controller is flying by itself.")
+        case .landing: parts.append("Landing.")
+        case .landed: parts.append("Landed.")
+        case let .fault(text): return text
+        }
+        if let c = gauge.charge { parts.append("Battery \(Int((c * 100).rounded())) percent.") }
+        guard state.isInAir else { return parts.joined(separator: " ") }
+        if let s = gauge.secondsToLow { parts.append(s < 90 ? "About a minute left." : "About \(Int(s / 60)) minutes left.") }
+        switch subject.status {
+        case .tracking, .coasting: if let d = distance, let h = heightAbovePerson { parts.append("\(length(d)) away, \(length(h)) high.") }
+        case .searching, .lost: parts.append("I cannot see you.")
+        case .idle: break
+        }
+        if wind.wind.mean > 1.5 { parts.append("Wind about \(speed(wind.wind.mean)).") }
+        return parts.joined(separator: " ")
+    }
+}
+
+extension Array {
+    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
+}

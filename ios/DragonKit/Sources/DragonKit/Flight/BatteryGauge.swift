@@ -52,7 +52,8 @@ public struct BatteryGauge: Sendable {
     }
 
     static func charge(_ type: BatteryType, cellVoltage v: Double) -> Double { interpolate(v, curves[type]?.map { ($0.volts, $0.charge) } ?? []) }
-    static func cellVoltage(_ type: BatteryType, charge c: Double) -> Double { interpolate(c, curves[type]?.map { ($0.charge, $0.volts) } ?? []) }
+    /// Volts of a cell at rest.
+    public static func cellVoltage(_ type: BatteryType, charge c: Double) -> Double { interpolate(c, curves[type]?.map { ($0.charge, $0.volts) } ?? []) }
 
     public mutating func update(_ t: Telemetry, _ now: Double) {
         let dt = min(max(now - (time ?? now), 0), 1)

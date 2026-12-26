@@ -59,11 +59,12 @@ public struct Preflight {
     var ringAlive: Bool
     var phone: PhoneStatus
     var remoteIDConfirmed: Bool
+    var cradle: CradleCheck.Result
     var person: PersonCheck
 
     /// Where the person to film is.
     enum PersonCheck: Equatable {
-        case nobody, several, notSeen
+        case nobody, notSeen
         case tooClose(Double, needed: Double)
         case tooFar(Double, most: Double)
         case good(Double)
@@ -174,7 +175,15 @@ public struct Preflight {
 
     private var camera: Gate {
         if phone.mounting == nil { return Gate(.camera, .blocked, "Put the phone into its cradle; it has to hang in landscape.") }
-        return phone.cameraRunning ? Gate(.camera, .good, "The camera runs.") : Gate(.camera, .waiting, "The camera is starting.")
+        if !phone.cameraRunning { return Gate(.camera, .waiting, "The camera is starting.") }
+        if sensors?.cradleOverload == true {
+            return Gate(.camera, .blocked, "The cradle's servo is overloaded. Something blocks it, or its cable has a short circuit.")
+        }
+        switch cradle {
+        case .works: return Gate(.camera, .good, "The camera runs, and the cradle moves.")
+        case .running: return Gate(.camera, .waiting, "The cradle nods once, to show that it moves.")
+        case .fails: return Gate(.camera, .blocked, "The cradle does not turn the phone to the right angle. Check the servo's cable, its direction and that nothing is in its way.")
+        }
     }
 
     private var phoneBattery: Gate {
@@ -201,8 +210,7 @@ public struct Preflight {
 
     private var personGate: Gate {
         switch person {
-        case .nobody, .notSeen: return Gate(.person, .hint, "Nobody is chosen yet. You can also do that after pressing Start.")
-        case .several: return Gate(.person, .hint, "Several people are in the picture. Tap yourself.")
+        case .nobody, .notSeen: return Gate(.person, .hint, "Nobody is chosen yet. Tap yourself in the picture, or press Start and stand in front of the camera.")
         case let .tooClose(d, need): return Gate(.person, .hint, String(format: "%.0f metres away. Step back to at least %.0f metres.", d, need.rounded(.up)))
         case let .tooFar(d, most): return Gate(.person, .hint, String(format: "%.0f metres away. Come closer than %.0f metres.", d, most))
         case let .good(d): return Gate(.person, .good, String(format: "In view, %.0f metres away.", d))

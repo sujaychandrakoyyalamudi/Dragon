@@ -6,15 +6,15 @@ import Foundation
 ///
 /// It must not lie either: when the flight logic has not run for `patience` seconds, the heartbeats stop.
 public final class HeartbeatPump: @unchecked Sendable {
-    static let patience = 5.0
+    private let patience: Double
     private let lock = NSLock()
     private var alive: DispatchTime = .now()
     private var allowed = true
     private let writer: LinkWriter
     private let timer: DispatchSourceTimer
 
-    public init(_ writer: LinkWriter, interval: Double = 0.8) {
-        self.writer = writer
+    public init(_ writer: LinkWriter, interval: Double = 0.8, patience: Double = 5) {
+        (self.writer, self.patience) = (writer, patience)
         timer = DispatchSource.makeTimerSource(flags: .strict, queue: DispatchQueue(label: "dragon.heartbeat", qos: .userInteractive))
         timer.schedule(deadline: .now(), repeating: interval, leeway: .milliseconds(20))
         timer.setEventHandler { [weak self] in self?.beat() }
@@ -32,7 +32,7 @@ public final class HeartbeatPump: @unchecked Sendable {
 
     private func beat() {
         lock.lock()
-        let silent = Double(DispatchTime.now().uptimeNanoseconds &- alive.uptimeNanoseconds) * 1e-9, send = allowed && silent < Self.patience
+        let silent = Double(DispatchTime.now().uptimeNanoseconds &- alive.uptimeNanoseconds) * 1e-9, send = allowed && silent < patience
         lock.unlock()
         if send { writer.sendHeartbeat() }
     }

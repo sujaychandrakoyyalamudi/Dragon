@@ -1,0 +1,236 @@
+import DragonKit
+import Foundation
+
+/// A point mass that behaves like ArduCopter as far as the app can tell. For unit tests in no time; what counts as evidence
+/// are the sessions of dragon-sitl with the real ArduCopter.
+public final class SimDrone: Autopilot {
+    public private(set) var telemetry = Telemetry()
+    public private(set) var motion: SimMotion
+    public private(set) var time = 0.0
+    public private(set) var mode = FlightMode.other(5)
+    public private(set) var armed = false
+    /// Angle that the cradle servo is sent to.
+    public private(set) var tilt = 0.0
+
+    // What the test sets
+    public var wind = Vec3.zero
+    /// Commands that are refused: "guided", "land", "smartReturn", "returnToLaunch", "arm", "takeOff", "setHome".
+    public var refuses: Set<String> = []
+    /// Nothing comes from the drone any more; it still hears the app.
+    public var isMute = false
+    public var positionGood = true
+    public var satellites = 17
+    /// Charge now, 0...1. Setting it in flight takes it out of the pack, and the flight controller counts it.
+    public var charge: Double {
+        get { max(full - used / capacity, 0) }
+        set {
+            if armed { used = (full - newValue) * capacity } else { (full, used) = (newValue, 0) }
+        }
+    }
+    private var full = 0.95
+    public var resistance: Double
+
+    /// Everything that was asked for, with its time.
+    public private(set) var requests: [(time: Double, what: String)] = []
+    public private(set) var homes: [GeoPoint] = []
+    public private(set) var lastVelocity: (time: Double, velocity: Vec3, yawRate: Double)?
+    public private(set) var landedAt: Vec3?
+
+    private let drone: Drone, pack: Pack, type: BatteryType
+    private var answers: [(at: Double, run: () -> Void)] = []
+    private var climbTo: Double?
+    private var home = Vec3.zero
+    private var heartbeat = 0.0, elevation = 0.0, used = 0.0, groundTime = 0.0
+    private var next: [String: Double] = [:]
+    private var datum: Vec3?
+    static let place = GeoPoint(latitude: 40, longitude: -100)
+
+    public init(_ drone: Drone, _ type: BatteryType = .liion, at position: Vec3 = .zero, yaw: Double = 0) {
+        (self.drone, self.type, pack) = (drone, type, .of(drone, type))
+        resistance = pack.resistance
+        motion = SimMotion(position: position, yaw: yaw)
+        // The flight controller's own origin is somewhere else than the take-off point.
+        telemetry.prearmOK = true
+        (telemetry.gpsFix, telemetry.satellites, telemetry.hdop) = (4, 17, 0.8)
+    }
+
+    // ------------------------------------------------------------------------------------------- commands
+
+    private func ask(_ what: String, _ done: @escaping (CommandOutcome) -> Void, _ apply: @escaping () -> Bool) {
+        requests.append((time, what))
+        answers.append((time + 0.04, { [self] in
+            let ok = !refuses.contains(what) && apply()
+            // It has heard the command, but nobody learns that: the real client gives up after five attempts.
+            if isMute { return answers.append((time + 3.5, { done(.noAnswer) })) }
+            done(ok ? .accepted : .refused(4))
+        }))
+    }
+
+    public func arm(_ done: @escaping (CommandOutcome) -> Void) {
+        ask("arm", done) { [self] in
+            guard telemetry.prearmOK, mode == .guided else { return false }
+            (armed, home) = (true, motion.position)
+            return true
+        }
+    }
+
+    public func disarm(_ done: @escaping (CommandOutcome) -> Void) {
+        ask("disarm", done) { [self] in
+            guard onGround else { return false }
+            armed = false
+            return true
+        }
+    }
+
+    public func takeOff(to height: Double, _ done: @escaping (CommandOutcome) -> Void) {
+        ask("takeOff", done) { [self] in
+            guard armed, mode == .guided else { return false }
+            climbTo = home.z - height
+            return true
+        }
+    }
+
+    public func setMode(_ m: FlightMode, _ done: @escaping (CommandOutcome) -> Void) {
+        ask("\(m)", done) { [self] in
+            (mode, climbTo) = (m, nil)
+            return true
+        }
+    }
+
+    public func setHome(_ point: GeoPoint, altitude: Double, _ done: @escaping (CommandOutcome) -> Void) {
+        ask("setHome", done) { [self] in
+            homes.append(point)
+            let f = LocalFrame(origin: Self.place)
+            home = Vec3(f.north(point), f.east(point), 100 - altitude)
+            return true
+        }
+    }
+
+    public func runArmingChecks() { requests.append((time, "checks")) }
+    public func tiltCamera(to elevation: Double) { self.elevation = elevation }
+    public func setDatum(_ local: Vec3?) { datum = local }
+
+    public func fly(velocity: Vec3, yawRate: Double) { lastVelocity = (time, velocity, yawRate) }
+
+    /// The app's sign of life.
+    public func hearHeartbeat() { heartbeat = time }
+
+    /// One of the flight controller's own failsafes.
+    public func failsafe(_ m: FlightMode) { mode = m }
+    public func stopMotors() { armed = false }
+
+    public func setComplaint(_ text: String?) {
+        telemetry.prearmOK = text == nil
+        telemetry.armingProblems = text.map { [$0] } ?? []
+    }
+
+    // -------------------------------------------------------------------------------------------- physics
+
+    private var onGround: Bool { motion.position.z >= -0.02 }
+
+    /// Advances the drone; returns true when there is a new vehicle state.
+    public func step(_ dt: Double) -> Bool {
+        time += dt
+        while let i = answers.firstIndex(where: { $0.at <= time }) { answers.remove(at: i).run() }
+        if armed, mode == .guided || climbTo != nil, time - heartbeat > 3 { mode = .smartReturn }
+        let was = motion.velocity
+        fly(dt)
+        lean((motion.velocity - was) * (1 / dt))
+        used += current * dt / 3.6
+        tilt = min(max(elevation - motion.pitch, radians(-90)), radians(30))
+        return isMute ? false : report()
+    }
+
+    private var current: Double {
+        guard armed else { return 0.6 }
+        let hover = drone == .small ? 15.7 : 13.0
+        return onGround ? 1.5 : hover * (1 + 0.02 * max((motion.velocity - wind).horizontal - 6, 0))
+    }
+
+    private func fly(_ dt: Double) {
+        var target = Vec3.zero, yawRate = 0.0
+        let p = motion.position
+        let climb = min(max((climbTo ?? p.z) - p.z, -1.5), 1.5)
+        switch mode {
+        case _ where !armed: break
+        case .guided:
+            if climbTo != nil {
+                target = Vec3(0, 0, climb)
+                if abs(climb) < 0.05 { climbTo = nil }
+            } else if let v = lastVelocity, time - v.time < 1, !onGround {
+                (target, yawRate) = (v.velocity, v.yawRate)
+            }
+        case .smartReturn, .returnToLaunch:
+            let way = home - p
+            if way.horizontal > 0.5 { target = Vec3(way.x, way.y, 0) * (min(way.horizontal, 2.5) / way.horizontal) } else { mode = .land }
+        case .land: target = Vec3(0, 0, 0.6)
+        default: break
+        }
+        let limit = drone == .small ? 3.5 : 4.0, change = target - motion.velocity
+        let wish = Vec3(change.x, change.y, 0) * 2.5, size = wish.horizontal
+        let push = size > limit ? wish * (limit / size) : wish
+        motion.velocity = motion.velocity + Vec3(push.x, push.y, min(max(change.z * 3, -1.5), 1.5)) * dt
+        motion.position = motion.position + motion.velocity * dt
+        motion.yaw = wrapPi(motion.yaw + yawRate * dt)
+        if motion.position.z >= 0 {
+            (motion.position.z, motion.velocity) = (0, .zero)
+            groundTime += dt
+            if armed, mode == .land, groundTime > 1 { (armed, landedAt) = (false, motion.position) }
+            if armed, case .guided = mode, climbTo != nil { groundTime = 0 }
+        } else {
+            groundTime = 0
+        }
+    }
+
+    private func lean(_ acceleration: Vec3) {
+        guard !onGround else { return (motion.roll, motion.pitch) = (0, 0) }
+        let through = motion.velocity - wind, speed = through.horizontal, g = 9.80665
+        var push = Vec3(acceleration.x, acceleration.y, 0) * (1 / g)
+        if speed > 0 { push = push + Vec3(through.x, through.y, 0) * (tan(pack.lean(airspeed: speed)) / speed) }
+        let ahead = push.x * cos(motion.yaw) + push.y * sin(motion.yaw), right = push.y * cos(motion.yaw) - push.x * sin(motion.yaw)
+        motion.pitch = -atan(ahead)
+        motion.roll = atan(right * cos(motion.pitch))
+    }
+
+    // ------------------------------------------------------------------------------------------ telemetry
+
+    private func due(_ what: String, _ hz: Double) -> Bool {
+        guard time >= next[what] ?? 0 else { return false }
+        next[what] = time + 1 / hz - 1e-9
+        return true
+    }
+
+    private func report() -> Bool {
+        /// Where the flight controller's origin is, seen from the origin of this world.
+        let origin = Vec3(-3, 2, 0.4)
+        if due("heartbeat", 4) {
+            (telemetry.lastHeartbeat, telemetry.mode, telemetry.armed) = (time, mode, armed)
+        }
+        if due("slow", 2) {
+            let f = MAV.EKFFlag.self
+            telemetry.estimatorFlags = positionGood ? f.attitude | f.velocityHoriz | f.velocityVert | f.posHorizAbs | f.predPosHorizAbs : f.attitude
+            (telemetry.current, telemetry.usedMAh, telemetry.satellites) = (current, used, satellites)
+            telemetry.voltage = cells * BatteryGauge.cellVoltage(type, charge: charge) - current * (resistance + 0.005)
+            telemetry.place = LocalFrame(origin: Self.place).geo(north: motion.position.x, east: motion.position.y)
+            telemetry.altitude = 100 - motion.position.z
+            telemetry.landed = onGround ? MAV.LandedState.onGround : climbTo != nil ? MAV.LandedState.takeoff
+                : mode == .land ? MAV.LandedState.landing : MAV.LandedState.inAir
+            if telemetry.home?.local != home - origin || armed != telemetry.armed {
+                telemetry.home = HomePosition(point: LocalFrame(origin: Self.place).geo(north: home.x, east: home.y), altitude: 100 - home.z,
+                                              local: home - origin, time: time)
+            }
+        }
+        telemetry.lastHeard = time
+        guard due("state", 25) else { return false }
+        telemetry.local = motion.position - origin
+        let standing = datum == nil && !armed
+        let base = datum ?? telemetry.home?.local ?? .zero
+        telemetry.state = VehicleState(time: time, position: standing ? .zero : motion.position - origin - base, velocity: standing ? .zero : motion.velocity,
+                                       roll: motion.roll, pitch: motion.pitch, yaw: motion.yaw, heightAboveGround: -motion.position.z)
+        return true
+    }
+
+    private var cells: Double { drone == .small ? 4 : 6 }
+    private var capacity: Double { ParameterSet(drone: drone, battery: type, profile: .retrace)["BATT_CAPACITY"] ?? 3000 }
+
+}

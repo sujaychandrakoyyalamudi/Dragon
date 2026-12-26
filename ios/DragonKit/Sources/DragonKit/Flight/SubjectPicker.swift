@@ -11,6 +11,11 @@ struct SubjectPicker {
             case let .only(i), let .raisedArms(i): return i
             }
         }
+
+        var raisedArms: Bool {
+            if case .raisedArms = self { return true }
+            return false
+        }
     }
 
     /// Seconds a person has to be alone in the picture, or hold up both arms.

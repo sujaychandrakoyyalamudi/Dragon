@@ -144,7 +144,8 @@ public final class AutopilotClient: Autopilot {
             let slant = Double(m.distance)
             // Sensors report their limit when nothing is in range.
             let usable = healthy && slant > 0.01 && slant < (parameters.known["RNGFND1_MAX"] ?? 5) * 0.98
-            telemetry.state?.heightAboveGround = usable ? slant * tilt : nil
+            let height = usable ? slant * tilt : nil
+            telemetry.state?.heightAboveGround = height
         } else if let m = f.decode(MAV.ExtendedSysState.self) {
             telemetry.landed = m.landedState
         } else if let m = f.decode(MAV.GlobalPositionInt.self) {

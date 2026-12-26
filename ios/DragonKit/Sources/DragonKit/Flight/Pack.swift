@@ -41,6 +41,12 @@ public struct Pack: Equatable, Sendable {
         }
     }
 
+    /// Lean (radians) that holds against an airspeed, m/s.
+    public func lean(airspeed v: Double) -> Double {
+        let i = min(Int(max(v, 0)), lean.count - 2)
+        return radians(lean[i] + (lean[i + 1] - lean[i]) * (min(max(v, 0), Double(lean.count - 1)) - Double(i)))
+    }
+
     /// Airspeed that needs this lean (radians), m/s. Beyond the table: its last value.
     func airspeed(lean angle: Double) -> Double {
         let a = degrees(angle)

@@ -6,8 +6,8 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     public var battery = BatteryType.liion
     public var profile = ReturnProfile.retrace
     public var obstacles = ObstacleMode.careful
-    /// The shot that starts after take-off.
-    public var firstShot = ShotRequest(.follow)
+    /// Start the video with the take-off.
+    public var filmsAtOnce = true
 
     /// Farther away than this the drone needs the voice link; without it, it comes back. Metres.
     public var leash = 25.0
@@ -32,6 +32,11 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     public init(_ drone: Drone) {
         self.drone = drone
         leash = drone == .small ? 15 : 40
+    }
+
+    /// What the flight controller has to be set to.
+    func parameters(simulated: Bool = false) -> ParameterSet {
+        ParameterSet(drone: drone, battery: battery, profile: profile, simulated: simulated)
     }
 
     /// Limits for the core.
@@ -63,31 +68,68 @@ public struct PhoneStatus: Equatable, Sendable {
     public var mounting: Mounting? = .upright
     public var cameraRunning = true
     public var hasDepth = false
+    /// The scene is dim (overcast, shade, dusk): laser sensors reach farther than in the sun.
+    public var isDim = false
     /// Shaking of the phone, m/s² (effective value above 10 Hz); nil = not measured.
     public var vibration: Double?
     /// AirPods or another headset with a microphone are connected.
     public var voiceLink = true
 
-    public init() {}
+    public init(battery: Double = 1, freeBytes: Int64 = 100_000_000_000, heat: Heat = .normal, vibration: Double? = nil, voiceLink: Bool = true) {
+        (self.battery, self.freeBytes, self.heat, self.vibration, self.voiceLink) = (battery, freeBytes, heat, vibration, voiceLink)
+    }
 }
 
-/// State of the obstacle sensors on the link board.
+/// State of the obstacle sensors and of the cradle's supply, as the link board reports it.
 public struct SensorHealth: Equatable, Sendable {
     public var fitted = 0
-    /// What is wrong, in words.
+    /// What is wrong with the sensors, in words.
     public var fault: String?
+    /// The servo that tilts the phone draws too much: it is blocked, or its cable has a short circuit.
+    public var cradleOverload = false
     /// The board makes the flight controller refuse to arm because a sensor is dead.
     public var blocksArming = false
 
-    public init(fitted: Int = 0, fault: String? = nil, blocksArming: Bool = false) {
-        (self.fitted, self.fault, self.blocksArming) = (fitted, fault, blocksArming)
+    public init(fitted: Int = 0, fault: String? = nil, cradleOverload: Bool = false, blocksArming: Bool = false) {
+        (self.fitted, self.fault, self.cradleOverload, self.blocksArming) = (fitted, fault, cradleOverload, blocksArming)
     }
 
     public init(_ s: LinkStatus) {
         fitted = s.sensorsFitted.nonzeroBitCount
         let dead = s.deadSensors
-        fault = s.faultText ?? (dead.isEmpty ? nil : "Obstacle sensor \(dead.map(String.init).joined(separator: ", ")) is not working.")
+        cradleOverload = s.servoRailFault || s.faultCode == 8
+        fault = s.faultCode == 8 ? nil : s.faultText
+        // The same numbers as the blinks of the board's red light.
+        if fault == nil, !dead.isEmpty { fault = "Obstacle sensor \(dead.map { String($0 + 1) }.joined(separator: ", ")) is not working." }
         if fault == nil, s.lidarFitted, !s.lidarOK { fault = "The scanning LiDAR is not working. Check its cable and that it turns." }
         blocksArming = s.proximityHeld
+    }
+}
+
+/// Nods the phone before the flight and looks at its own motion sensors: the servo is connected, turns the right way, is
+/// adjusted, and nothing is in its way.
+struct CradleCheck {
+    enum Result { case running, works, fails }
+
+    static let angles = [radians(5), radians(22)], tolerance = radians(6), hold = 0.5, patience = 6.0
+    private(set) var result = Result.running
+    private var step = 0
+    private var good: Double?, began: Double?
+
+    /// Where the camera should look now, above the horizon.
+    var angle: Double { Self.angles[min(step, Self.angles.count - 1)] }
+
+    mutating func update(_ elevation: Double, _ now: Double) {
+        guard result != .works else { return }
+        let start = began ?? now
+        began = start
+        good = abs(elevation - angle) < Self.tolerance ? good ?? now : nil
+        if let g = good, now - g >= Self.hold {
+            (good, began) = (nil, now)
+            step += 1
+            if step == Self.angles.count { result = .works }
+        } else if now - start > Self.patience {     // and once more from the start
+            (result, step, good, began) = (.fails, 0, nil, nil)
+        }
     }
 }

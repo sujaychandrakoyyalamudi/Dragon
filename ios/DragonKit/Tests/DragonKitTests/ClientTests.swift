@@ -1,0 +1,252 @@
+import XCTest
+@testable import DragonKit
+
+/// The MAVLink client against a flight controller that is played by the test.
+final class ClientTests: XCTestCase {
+    /// Both ends of a link and one clock.
+    private final class Bench {
+        var now = 100.0
+        /// The flight controller's clock is behind the phone's by this.
+        let offset = 60.0
+        var sent: [MAVFrame] = []
+        private(set) var client: AutopilotClient!
+        private var parser = MAVLinkParser(), sequence: UInt8 = 0
+
+        init() {
+            client = AutopilotClient(writer: LinkWriter { [unowned self] bytes, _ in parser.feed(bytes) { self.sent.append($0) } })
+            client.sendsHeartbeats = false
+        }
+
+        func receive<M: MAVLinkMessage>(_ m: M, system: UInt8 = 1, component: UInt8 = 1) {
+            sequence &+= 1
+            client.receive(MAVLinkEncoder.frame(m, sequence: sequence, system: system, component: component), at: now)
+        }
+
+        func heartbeat(_ mode: UInt32 = 4, armed: Bool = false, system: UInt8 = 1, component: UInt8 = 1) {
+            receive(MAV.Heartbeat(customMode: mode, type: 2, autopilot: MAV.Autopilot.ardupilotmega, baseMode: armed ? 0x80 | 1 : 1), system: system, component: component)
+        }
+
+        /// The flight controller answers clock requests as ArduPilot does.
+        func answerClock() {
+            for f in sent { if let r = f.decode(MAV.Timesync.self), r.tc1 == 0 { receive(MAV.Timesync(tc1: Int64((now - offset) * 1e9), ts1: r.ts1)) } }
+            sent.removeAll { $0.message == MAV.Timesync.id }
+        }
+
+        func tick(_ seconds: Double = 0.05) {
+            now += seconds
+            client.tick(now)
+        }
+
+        func commands(_ id: UInt16) -> [MAV.CommandLong] { sent.compactMap { $0.decode(MAV.CommandLong.self) }.filter { $0.command == id } }
+    }
+
+    func testCommandsAreRepeatedUntilAnswered() {
+        let b = Bench()
+        b.heartbeat()
+        var outcome: CommandOutcome?
+        b.client.arm { outcome = $0 }
+        XCTAssertEqual(b.commands(400).count, 1)
+        for _ in 0..<16 { b.tick(0.1) }
+        XCTAssertEqual(b.commands(400).map(\.confirmation), [0, 1, 2])
+        XCTAssertNil(outcome)
+        // Answers for another command, or to another ground station, do not count.
+        b.receive(MAV.CommandAck(command: 176, result: 0))
+        b.receive(MAV.CommandAck(command: 400, result: 0, targetSystem: 42))
+        XCTAssertNil(outcome)
+        b.receive(MAV.CommandAck(command: 400, result: 4, targetSystem: 255))
+        XCTAssertEqual(outcome, .refused(4))
+        // No answer at all: five attempts.
+        outcome = nil
+        b.sent.removeAll()
+        b.client.disarm { outcome = $0 }
+        for _ in 0..<50 { b.tick(0.1) }
+        XCTAssertEqual(b.commands(400).count, 5)
+        XCTAssertEqual(outcome, .noAnswer)
+        // "In progress" buys time.
+        outcome = nil
+        b.sent.removeAll()
+        b.client.takeOff(to: 3) { outcome = $0 }
+        b.receive(MAV.CommandAck(command: 22, result: 5))
+        for _ in 0..<30 { b.tick(0.1) }
+        XCTAssertEqual(b.commands(22).count, 1)
+        b.receive(MAV.CommandAck(command: 22, result: 0))
+        XCTAssertEqual(outcome, .accepted)
+    }
+
+    func testOneCommandOfAKindAtATime() {
+        let b = Bench()
+        b.heartbeat()
+        var order: [String] = []
+        b.client.command(511, [30]) { _ in order.append("first") }
+        b.client.command(511, [32]) { _ in order.append("second") }
+        XCTAssertEqual(b.commands(511).map(\.param1), [30])
+        b.receive(MAV.CommandAck(command: 511, result: 0))
+        XCTAssertEqual(b.commands(511).map(\.param1), [30, 32])
+        b.receive(MAV.CommandAck(command: 511, result: 0))
+        XCTAssertEqual(order, ["first", "second"])
+        // Only the newest wish for a flight mode counts.
+        var old = 0, new = 0
+        b.client.setMode(.guided) { _ in old += 1 }
+        b.client.setMode(.land) { _ in new += 1 }
+        b.receive(MAV.CommandAck(command: 176, result: 0))
+        XCTAssertEqual([old, new], [0, 1])
+        XCTAssertEqual(b.commands(176).last?.param2, 9)
+    }
+
+    func testStateFromTelemetry() throws {
+        let b = Bench()
+        var states: [VehicleState] = []
+        b.client.onState = { states.append($0) }
+        b.heartbeat()
+        for _ in 0..<5 {
+            b.tick(0.1)
+            b.answerClock()
+        }
+        assertClose(b.client.clock.offset, b.offset, 0.002)
+        func fly(_ x: Float, _ vx: Float) {
+            let boot = UInt32(((b.now - b.offset) * 1000).rounded())
+            b.receive(MAV.LocalPositionNed(timeBootMs: boot - 40, x: x, y: 2, z: -3, vx: vx, vy: 0, vz: 0))
+            b.receive(MAV.Attitude(timeBootMs: boot, roll: 0.1, pitch: -0.2, yaw: 1.5))
+        }
+        // Disarmed: it stands at zero.
+        fly(7, 0.3)
+        XCTAssertEqual(states.last?.position, .zero)
+        XCTAssertEqual(states.last?.velocity, .zero)
+        // With a take-off point: relative to it, and carried on to the moment of the attitude.
+        b.client.setDatum(Vec3(5, 2, 0))
+        b.heartbeat(armed: true)
+        b.tick()
+        fly(8, 2)
+        let s = try XCTUnwrap(states.last)
+        assertClose(s.position, Vec3(3.08, 0, -3), 1e-3)
+        assertClose(s.time, b.now, 0.003)
+        assertClose(s.pitch, -0.2, 1e-6)
+        // Height above ground only when the sensor is healthy and in its range.
+        b.receive(MAV.SysStatus(onboardControlSensorsHealth: MAV.SysSensor.sensorLaserPosition | MAV.SysSensor.prearmCheck, voltageBattery: 15400, currentBattery: 1520, batteryRemaining: 80))
+        b.receive(MAV.Rangefinder(distance: 3))
+        assertClose(b.client.telemetry.state?.heightAboveGround, 3 * cos(0.1) * cos(0.2), 1e-6)
+        b.receive(MAV.Rangefinder(distance: 5))
+        XCTAssertNil(b.client.telemetry.state?.heightAboveGround)
+        XCTAssert(b.client.telemetry.prearmOK)
+        assertClose(b.client.telemetry.voltage, 15.4)
+        assertClose(b.client.telemetry.current, 15.2)
+        // Garbage in the numbers never gets through.
+        let count = states.count
+        b.receive(MAV.LocalPositionNed(timeBootMs: UInt32((b.now - b.offset) * 1000), x: .nan, y: 0, z: 0, vx: 0, vy: 0, vz: 0))
+        b.receive(MAV.Attitude(timeBootMs: UInt32((b.now - b.offset) * 1000), roll: 0, pitch: 0, yaw: 0))
+        XCTAssertEqual(states.count, count)
+    }
+
+    func testOthersOnTheLinkAreIgnored() {
+        let b = Bench()
+        b.heartbeat(4)
+        // The obstacle board shares the system id; another ground station has its own.
+        b.receive(MAV.Heartbeat(customMode: 9, type: 18, autopilot: 8, baseMode: 0), component: 196)
+        b.receive(MAV.Heartbeat(customMode: 0, type: 6, autopilot: 8, baseMode: 0x80), system: 254, component: 190)
+        XCTAssertEqual(b.client.telemetry.mode, .guided)
+        XCTAssert(!b.client.telemetry.armed)
+        b.receive(MAV.SysStatus(voltageBattery: 11000), component: 196)
+        XCTAssertNil(b.client.telemetry.voltage)
+    }
+
+    func testMessageRatesAreAskedForAgainAfterARestart() {
+        let b = Bench()
+        b.heartbeat()
+        func answerAll(_ seconds: Double) {
+            var done = 0
+            for _ in 0..<Int(seconds / 0.05) {
+                b.tick()
+                b.answerClock()
+                let asked = b.commands(511).count + b.commands(512).count
+                while done < asked {
+                    done += 1
+                    b.receive(MAV.CommandAck(command: 511, result: 0))
+                    b.receive(MAV.CommandAck(command: 512, result: 0))
+                }
+                let boot = UInt32(max(b.now - b.offset, 0) * 1000)
+                b.receive(MAV.LocalPositionNed(timeBootMs: boot))
+                b.receive(MAV.Attitude(timeBootMs: boot))
+            }
+        }
+        answerAll(4)
+        XCTAssertEqual(Set(b.commands(511).map { UInt32($0.param1) }), Set(AutopilotClient.streams.map(\.message)))
+        b.sent.removeAll()
+        answerAll(10)
+        XCTAssertEqual(b.commands(511).count, 0, "asked once, not all the time")
+        // Its clock starts again at zero.
+        b.receive(MAV.Attitude(timeBootMs: 500))
+        b.tick(2.5)
+        b.tick()
+        XCTAssertGreaterThan(b.commands(511).count, 0)
+    }
+
+    func testTextsAndArmingProblems() {
+        let b = Bench()
+        var texts: [String] = []
+        b.client.onText = { texts.append($0.text) }
+        b.heartbeat()
+        b.receive(MAV.Statustext(severity: 2, text: "PreArm: Compass not calibrated"))
+        b.receive(MAV.Statustext(severity: 2, text: "PreArm: Compass not calibrated"))
+        // A long one comes in pieces, here in the wrong order.
+        let long = "PreArm: Proximity 45 deg, 0.35m (want > 0.60m) and some more words"
+        b.receive(MAV.Statustext(severity: 2, text: String(long.prefix(50)), id: 7, chunkSeq: 0))
+        b.receive(MAV.Statustext(severity: 2, text: String(long.dropFirst(50)), id: 7, chunkSeq: 1))
+        XCTAssertEqual(texts.last, long)
+        XCTAssertEqual(b.client.telemetry.armingProblems, ["Compass not calibrated", String(long.dropFirst(8))])
+        b.receive(MAV.SysStatus(onboardControlSensorsHealth: MAV.SysSensor.prearmCheck))
+        XCTAssertEqual(b.client.telemetry.armingProblems, [])
+    }
+
+    func testFlightCommandsOnTheWire() throws {
+        let b = Bench()
+        b.heartbeat()
+        b.client.fly(velocity: Vec3(1, -2, 0.5), yawRate: 0.3)
+        let v = try XCTUnwrap(b.sent.last?.decode(MAV.SetPositionTargetLocalNed.self))
+        XCTAssertEqual(v.typeMask, 0b0101_1100_0111, "velocity and yaw rate only")
+        XCTAssertEqual([v.vx, v.vy, v.vz, v.yawRate], [1, -2, 0.5, 0.3])
+        XCTAssertEqual(v.coordinateFrame, 1)
+        b.client.tiltCamera(to: radians(-20))
+        let g = try XCTUnwrap(b.sent.last?.decode(MAV.GimbalManagerSetPitchyaw.self))
+        assertClose(Double(g.pitch), radians(-20), 1e-6)
+        b.client.setHome(GeoPoint(latitude: 47.123456789, longitude: -8.5), altitude: 431.5) { _ in }
+        let h = try XCTUnwrap(b.sent.last?.decode(MAV.CommandInt.self))
+        XCTAssertEqual([h.x, h.y], [471_234_568, -85_000_000])
+        XCTAssertEqual(h.z, 431.5)
+        XCTAssertEqual(h.frame, 0, "above mean sea level")
+        // Nonsense is not sent.
+        let n = b.sent.count
+        b.client.fly(velocity: Vec3(.nan, 0, 0), yawRate: 0)
+        b.client.tiltCamera(to: .infinity)
+        var refused: CommandOutcome?
+        b.client.setHome(GeoPoint(latitude: 0, longitude: 0), altitude: 0) { refused = $0 }
+        XCTAssertEqual(b.sent.count, n)
+        XCTAssertNotNil(refused)
+        // The mission is over: whoever waits for an answer hears about it.
+        var outcome: CommandOutcome?
+        b.client.arm { outcome = $0 }
+        b.client.reset()
+        XCTAssertEqual(outcome, .noAnswer)
+        XCTAssertNil(b.client.telemetry.lastHeartbeat)
+    }
+
+    func testNoiseOnTheLine() {
+        let b = Bench()
+        var dice = Dice(5)
+        for _ in 0..<3000 {
+            b.now += 0.01
+            b.client.receive((0..<Int.random(in: 0...60, using: &dice)).map { _ in UInt8.random(in: 0...255, using: &dice) }, at: b.now)
+            b.client.tick(b.now)
+        }
+        XCTAssertNil(b.client.telemetry.lastHeartbeat)
+        // Right frame, random content: every message with every value must be survived.
+        b.heartbeat()
+        for id in [30, 32, 74, 111, 77, 22, 253, 1, 147, 173, 245, 33, 24, 193, 242, 241, 162, 36, 148] as [UInt32] {
+            for _ in 0..<200 {
+                let payload = (0..<Int.random(in: 1...60, using: &dice)).map { _ in UInt8.random(in: 0...255, using: &dice) }
+                b.now += 0.001
+                b.client.receive(MAVFrame(sequence: 0, system: 1, component: 1, message: id, payload: payload), at: b.now)
+            }
+        }
+        if let s = b.client.telemetry.state { XCTAssert(s.position.isFinite && s.velocity.isFinite && s.roll.isFinite) }
+    }
+}
