@@ -1,0 +1,61 @@
+# Dragon-S: small quad with ring guards, for tight or crowded places in light wind.
+#
+# This file is the only place where the simulated vehicle's physics is defined. The frame
+# model, the ArduCopter tuning parameters and the test limits are all derived from it by
+# vehicle_model.py. Change a number here, re-run, and everything follows.
+#
+# [sizing] = from the sizing model (sizing/vehicles/dragon_s.yaml, bench data, mass budget)
+# [est]    = estimate, replace with a CAD, bench or flight value when there is one
+
+name: dragon_s
+title: Dragon-S
+
+mass_kg: 0.701                # [sizing] all-up with the 211 g phone and the 4S Li-ion 3000 mAh pack
+
+geometry:
+  diagonal_m: 0.153           # [sizing] motor shaft to motor shaft
+  prop_diameter_in: 3.54      # [sizing] 90 mm
+
+# Principal inertia about the centre of mass: roll (x), pitch (y), yaw (z).
+# [est] point-mass stack-up: phone 211 g slung 45 mm ahead and 51 mm below the centre of
+# mass (landscape, 150 mm across), 208 g pack 46 mm behind and 36 mm above it, 4 x 20 g
+# motor+prop at the arm tips, 60 g of ring guards, cradle, legs. Use the CAD value when it exists.
+inertia_kgm2: [0.0022, 0.0026, 0.0027]
+
+power:
+  hover_power_w: 193          # [sizing] electrical, whole vehicle, still air, sea level
+  max_thrust_kgf: 3.01        # [sizing] total static thrust from the bench curve...
+  max_thrust_voltage_v: 16.8  # [sizing] ...with this voltage at the ESCs (full pack, no sag)
+
+battery:
+  chemistry: LiIon
+  cells: 4                    # [sizing]
+  capacity_mah: 3000          # [sizing]
+  resistance_ohm: 0.065       # [sizing] whole pack
+  cell_full_v: 4.2
+  cell_nominal_v: 3.6
+  cell_empty_v: 2.8           # Mission Planner's Li-ion minimum
+  usable_fraction: 0.80       # [sizing] share of the capacity used before landing
+
+aero:
+  # Fitted so that this rig's drag formula gives the same lean as the sizing model
+  # (body 0.009 m2 + phone flat plate 0.0126 m2 + rotor drag), within 0.6 deg from 5 to 20 m/s.
+  cda_m2: 0.0195              # [sizing]
+  momentum_drag_coef: 0.40    # [sizing] ring guards; 0.1 = open prop, 1.0 = ideal duct. Estimate: check in flight
+  momentum_drag_height_m: 0.03 # [est] height of that force above the centre of mass (prop plane + guard lip)
+
+motor:
+  time_constant_s: 0.030      # [est] first-order thrust response of motor + prop
+  torque_per_thrust_d: 0.075  # [est] reaction torque / (thrust x prop diameter)
+  drive_efficiency: 0.68      # [sizing] ESC x motor; only used to estimate power in wind
+
+control:
+  rate_crossover_rads: 30     # target roll/pitch rate-loop crossover, about 1/time_constant
+  yaw_crossover_rads: 6
+  angle_max_deg: 40           # ArduCopter default is 30; see README "What was tuned"
+  max_speed_ms: 4
+
+wind:
+  target_ms: 8                # design wind: must hold position in this
+  gust_ms: 12                 # 1.5 x target
+  sweep_max_ms: 18
