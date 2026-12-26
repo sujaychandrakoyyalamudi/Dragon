@@ -3,8 +3,9 @@
 Dragon Link is the only custom electronics on the drones: a small board with an
 ESP32-S3 that (1) carries MAVLink between the iPhone (Bluetooth LE) and the
 flight controller (UART), (2) reads the ring of time-of-flight obstacle sensors
-and turns it into obstacle messages, and (3) makes clean 5 V for the cradle
-servo and 3.3 V for the sensors.
+(and an optional 360-degree scanning LiDAR) and turns them into obstacle
+messages, and (3) makes clean 5 V for the cradle servo and the LiDAR and 3.3 V
+for the sensors.
 
 This file is the contract between the firmware (`firmware/link/`), the circuit
 board (`hardware/pcb/`) and the iOS app (`ios/`). Binary layouts live in one C
@@ -16,6 +17,7 @@ must be fixed.
 
 ```
  battery (4S-6S) ─ fuse ─ reverse block ─► 5.0 V 3 A buck ─┬─► limit switch ─► servo header (5 V)
+                                                           ├─► limit switch ─► LiDAR connector (5 V, optional)
                                                            │
  USB-C 5 V (bench power, flash, logs) ──────────────► OR ──┴─► 3.3 V 2 A buck ─┬─► ESP32-S3-MINI-1 + I2C mux
                                                                                └─► limit switch ─► 7 sensor ports + 1 spare
@@ -28,6 +30,7 @@ must be fixed.
 | Sensor hub | TCA9548A I2C mux, one channel per sensor | sensors keep their default address; 4-wire cables; a shorted cable cannot hang the others |
 | Sensors | 7 x ST VL53L7CX (8x8 zones, 60 x 60 degree view, 3.5 m) | 6 around + 1 up, about 1 g each |
 | Sensor cable | JST-SH 4-pin, order GND, 3V3, SDA, SCL (Qwiic compatible) | bought breakouts plug in directly |
+| Long-range sensor (optional) | LDROBOT STL-27L scanning LiDAR (LD19 / STL-19P also work): 360 degrees in one plane, 10 turns/s, one-way UART at 921600 (230400), 5 V 0.3 A, 46 g | the ring reaches 2.5 m in sunlight, which caps safe speed at about 1.5 m/s (S) and near zero (L); the LiDAR sees walls, trunks and poles 8 m and more away. It does not see overhangs, thin branches or wires |
 | Servo power | 5.0 V 3 A from the flight battery, through a current-limited switch | a stalled or shorted servo cannot brown out the flight controller or this board |
 | Sensor power | 3.3 V through a second current-limited switch | a shorted sensor cable cannot take the radio down |
 | Input | 10–26 V (4S–6S), rated for 36 V or more | braking spikes on 6S |
@@ -43,6 +46,9 @@ must be fixed.
 | Servo 5 V switch fault (low = fault) | GPIO11 | not fitted |
 | Sensor 3.3 V switch enable (high = on) | GPIO12 | not fitted (always on) |
 | Sensor 3.3 V switch fault (low = fault) | GPIO13 | not fitted |
+| LiDAR 5 V switch enable (high = on) | GPIO14 | not fitted (XIAO 5 V pin) |
+| LiDAR data in (UART2 RX) | GPIO15 | D1 GPIO2 |
+| LiDAR motor PWM out (optional) | GPIO16 | D0 GPIO1 |
 | Status LED | RGB, active low: GPIO5 red, GPIO6 green, GPIO7 blue | GPIO21, single LED, active low (blink codes only) |
 | Pair / boot button | GPIO0 | BOOT button, GPIO0 |
 | USB D- / D+ | GPIO19 / GPIO20 | on-board USB-C |
@@ -81,6 +87,7 @@ JST-SH socket; about 13 x 11 mm.
 | RANGES | `D7A60003-…` | notify (one per sensor per cycle) | `dl_ranges_t`: 8x8 distances in mm |
 | CONFIG | `D7A60004-…` | write with response | `dl_config_cmd_t`: opcode + payload |
 | INFO | `D7A60005-…` | read | `dl_info_t`: protocol and firmware version, airframe, layout |
+| SCAN | `D7A60006-…` | notify (one per LiDAR turn, 10 Hz) | header + one byte per 2-degree bin: nearest distance in 5 cm steps, clockwise from the nose (0 = nothing seen, 255 = 12.75 m or more) |
 
 Stream rules:
 
@@ -122,6 +129,14 @@ Every ranging cycle (10 Hz default) the firmware:
    `MAV_FRAME_BODY_FRD`, the same `time_boot_ms` for the whole cycle), and the
    nearest upward distance as `DISTANCE_SENSOR` with orientation 24 (`MAV_SENSOR_ROTATION_PITCH_90`, up);
 4. to the phone sends one RANGES notification per sensor with the raw grid.
+
+With a LiDAR fitted the firmware also checks each packet's CRC, removes noise
+(intensity and consistency filter: in bright light this sensor family reports
+false close returns), keeps the nearest return per 2-degree bin for each turn,
+adds the nearest LiDAR return of each 45-degree sector to the
+`OBSTACLE_DISTANCE_3D` set, and sends the bins to the phone as one SCAN
+notification per turn. A board without LiDAR reports "not present" in STATUS
+and behaves as described above.
 
 The flight controller uses these for its own stop-or-slide avoidance
 (`PRX1_TYPE = 2`); the phone uses the grids, together with its own depth

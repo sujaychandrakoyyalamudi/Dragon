@@ -24,7 +24,7 @@ typedef struct {
     double  radius;        /* m, half-width of what this point stands for (beam footprint); 0 = use cfg.obstacle_radius */
 } dr_obstacle;
 
-enum { DR_OBS_SOURCES = 4 };   /* 0 = proximity ring, 1 = forward depth, 2 = rear depth, 3 = spare */
+enum { DR_OBS_SOURCES = 4 };   /* 0 = proximity ring, 1 = forward depth, 2 = rear depth, 3 = 360-degree planar scanner */
 
 /* Give the core everything one sensor saw at time t (replaces nothing: points are
  * merged into the obstacle memory and expire cfg.obstacle_memory seconds after
@@ -133,6 +133,7 @@ Additions to existing structs (append at the end, defaults in dr_default_config)
     double sense_range;           /* m, how far the all-round ring reaches; caps speed (2.2). 0 = no cap ("open field" mode) */
     double depth_range;           /* m, reach of the forward depth sensor along the camera axis (source 1); 0 = none */
     double depth_half_fov;        /* rad, half field of view of that sensor */
+    double scan_range;            /* m, reach of the 360-degree planar scanner (source 3); 0 = none. Added after step 0. */
     double return_distance;       /* m from the person where "come back" ends (>= 1.15 * min_distance) */
     double return_height;         /* m above the person's feet at the end of a return */
     double return_speed;          /* m/s */
@@ -193,6 +194,11 @@ depth_half_fov of the camera axis, else sense_range if source 0 reported within 
 last 0.5 s, else 0.5 m/s worth of reach (creep): you cannot out-fly what you can see.
 With sense_range = 0 the user has declared open space: no cap, but remembered
 obstacles still shape the command.
+Addition (scanner): reach(u) is the largest reach among the alive sources that cover u;
+the planar scanner (source 3, scan_range) covers every horizontal direction. Its plane is
+fixed to the body: it sees vertical things (trunks, walls, poles, people), not overhangs,
+branches or wires at flight level, and it meets the ground ahead when the nose is down
+(ground rejection applies to its points as to all others).
 
 ### 2.3 Finding a way round (local planner)
 Used whenever the straight line from the vehicle to its current goal point
