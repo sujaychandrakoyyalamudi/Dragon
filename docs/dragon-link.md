@@ -120,7 +120,7 @@ Every ranging cycle (10 Hz default) the firmware:
 3. to the flight controller sends, for each of ArduPilot's 8 x 5 boundary faces
    that has points, the nearest point as `OBSTACLE_DISTANCE_3D` (frame
    `MAV_FRAME_BODY_FRD`, the same `time_boot_ms` for the whole cycle), and the
-   nearest upward distance as `DISTANCE_SENSOR` with orientation 25 (up);
+   nearest upward distance as `DISTANCE_SENSOR` with orientation 24 (`MAV_SENSOR_ROTATION_PITCH_90`, up);
 4. to the phone sends one RANGES notification per sensor with the raw grid.
 
 The flight controller uses these for its own stop-or-slide avoidance
