@@ -42,15 +42,18 @@ and battery current against the autopilot's limiter.
   air takes 3 to 5 m/s off (`sim/README.md`).
 - Dragon-L's mass includes the 46 g scanning LiDAR and its mount.
 
-**Rated wind** (what the app allows, mean wind at the drone with gusts on top):
+**Rated wind** (what the app allows: mean wind at the drone, with gusts on
+top). It is 1 m/s below the highest mean wind that the simulator held in
+turbulence and in gusts with 20 % of the pack left (`sim/README.md`):
 
 | | Li-ion pack | LiPo pack |
 |---|---|---|
-| Dragon-S | 8 m/s, gusts to 12 | 8 m/s, gusts to 12 |
-| Dragon-L | 12 m/s, gusts to 17 | 15 m/s, gusts to 20 |
+| Dragon-S | 7 m/s, gusts to 10 | 8 m/s, gusts to 12 |
+| Dragon-L | 11 m/s, gusts to 15 | 15 m/s, gusts to 20 |
 
-Flight time in wind (Li-ion): Dragon-S films 7.7 min at 8 m/s; Dragon-L 12.2 min
-at 12 m/s and 9.4 min at 15 m/s.
+Filming time at the rated wind: Dragon-S 7.9 min (Li-ion, 7 m/s) or 4.4 min
+(LiPo, 8 m/s); Dragon-L 13.1 min (Li-ion, 11 m/s) or 4.4 min (LiPo 2200,
+15 m/s). Strong wind is what the LiPo packs are for, and it costs flight time.
 
 **Cold.** At 0 C a Li-ion pack's resistance about doubles. Dragon-S then has
 thrust/weight 1.3 and cannot hold a hover at the end of the pack; Dragon-L has

@@ -5,252 +5,264 @@ only camera and does the tracking, shot planning and obstacle mapping; a small
 flight controller keeps the aircraft stable and safe. There is no handheld
 remote: the pilot commands by voice, AirPods buttons and body gestures.
 
-Evidence level is marked throughout: **[sim]** simulated here, **[model]**
-calculated, **[est]** estimate, **[src]** from a cited source. Nothing has been
-built or flown yet.
+Evidence level is marked throughout: **[sim]** flown in a simulator here,
+**[model]** calculated, **[est]** estimate, **[src]** from a cited source.
+**Nothing has been built or flown yet.** Section 11 says what each claim rests on.
 
 ## 1. Requirements and how the design answers them
 
 | Requirement (owner's words, condensed) | Design answer |
 |---|---|
-| iPhone is the camera and the brain; no case, no extra phone weight | Phone rides in a clamp-by-the-ends cradle; all vision and planning run on it; flight controller only flies |
+| iPhone is the camera and the brain; no case, no extra phone weight | Phone rides in a clamp-by-the-ends cradle; all vision and planning run on it; the flight controller only flies |
 | Small drone for tight spaces and near people, small battery | **Dragon-S**: 90 mm props inside ring guards, 216 mm square, low speed, 4S pack |
-| Big drone for high wind and height | **Dragon-L**: open 7-inch props, 6S, holds 15 m/s with 20 m/s gusts [model] |
+| Big drone for high wind and height | **Dragon-L**: open 7-inch props, 6S. Rated for 15 m/s wind with gusts to 20 on its LiPo pack [sim] |
 | Follows and films me from many angles | Subject tracker + shot planner (`core/`), tilt cradle, electronic horizon levelling |
-| No remote; AI tracking only; gestures and voice via AirPods | Section 7. A receiver port stays free in case a remote is wanted later |
+| No remote; AI tracking only; gestures and voice via AirPods | Sections 7 and 8 |
 | I can plan a flight path and it flies it | Flight-plan editor in the app: a timeline of shots and map waypoints (section 7) |
-| Finds a way round obstacles and comes back to me | Proximity ring + phone depth + retrace-my-path return (section 6) |
-| Small, light, low-power electronics; open source where possible | One H743 flight controller + one small custom link board per drone; ArduPilot |
+| Finds a way round obstacles and comes back to me | Sensor ring + scanning LiDAR + phone depth + retrace-my-path return (section 6) |
+| Small, light, low-power electronics; open source where possible | One H743 flight controller and one small custom link board per drone; ArduPilot |
 | US rules | Section 9 and `research/us-regulations.md` |
-| Order parts online, assemble and solder at home; budget $900–1,500 | Section 10 |
+| Order parts online, assemble and solder at home; budget $900–1,500 | Section 10 and `BOM.md` |
 
 ## 2. The two aircraft
 
+Where two values are given they are for the main (Li-ion) pack / the second (LiPo) pack.
+
 | | Dragon-S | Dragon-L |
 |---|---|---|
-| Role | close, low, slow; trails, courtyards, indoor-size spaces | wind, height, wide scenery |
+| Role | close, low, slow: trails, courtyards, indoor-size spaces | wind, height, wide scenery |
 | Props / motors | 4 x 90 mm 3-blade in ring guards / EMAX ECO II 2004 3000KV | 4 x 7-inch 2-blade open / EMAX ECO II 2807 1300KV |
-| Size (props included) | 216 x 216 x 150 mm [est] | 390 x 390 x 150 mm; body 60 mm wide [est] |
-| Battery (main / second) | 4S Li-ion 3000 mAh / 4S LiPo 1300 mAh | 6S Li-ion 4500 mAh / 6S LiPo 2200 mAh |
-| Take-off mass with 211 g phone | 701 g / 656 g [model] | 1,260 g / 1,174 g [model] |
-| Hover time | 10.7 min / 5.2 min [model] | 19.5 min / 10.7 min [model] |
-| Thrust-to-weight (burst) | 2.3 / 3.3 [model] | 3.1 / 4.8 [model] |
-| Design wind | 8 m/s (model limit 11.7) | 15 m/s steady, 20 m/s gusts (model limit 20.1) |
+| Size, props included | 216 x 216 mm [est] | 390 x 390 mm [est] |
+| Battery | 4S Li-ion 3000 mAh / 4S LiPo 1800 mAh | 6S Li-ion 4500 mAh / 6S LiPo 2200 mAh |
+| Take-off mass with a 211 g phone | 742 g / 739 g [model] | 1,350 g / 1,266 g [model] |
+| Hover power | 210 W (likely range 175–240) [model] | 265 W / 244 W (±15 %) [model] |
+| Hover time to empty | 9.9 / 6.1 min [model] | 17.6 / 9.6 min [model] |
+| Filming time (the return starts with 25 % left) | 8.3 / 4.7 min [model] | 15.5 / 8.0 min [model] |
+| Thrust-to-weight, burst | 2.1 / 3.0 [model] | 2.6 / 3.8 [model] |
+| Thrust-to-weight the Li-ion pack can hold with 20 % left | 1.6 [model] | 2.0 [model] |
+| Rated wind: mean, gusts | 7, 10 m/s / 8, 12 m/s [sim] | 11, 15 m/s / 15, 20 m/s [sim] |
+| Lean limit | 40 degrees | 55 degrees |
 | Working distance from the person | 3.5–10 m | 8–50 m |
-| Lean limit | 30 degrees | 45 degrees |
+| Limits kept by the flight controller | 60 m high, 60 m from the start | 110 m high, 150 m from the start |
 
-Both are over 250 g, so both need FAA registration and Remote ID; a sub-250 g
-phone-carrying drone is not achievable (the phone alone is 187–211 g).
-
-Dragon-S is small in size, not in mass: the phone is 30 % of its weight, which
-is why it hovers at about 190 W. Details and sensitivities: `sizing/README.md`.
+- Both are over 250 g, so both need FAA registration and Remote ID. A phone-carrying drone under 250 g is not
+  possible: the phone alone is 187–211 g.
+- Dragon-S is small in size, not in mass. The phone is 28 % of its weight, which is why it hovers at about 210 W.
+- **The Li-ion packs give the long flights; the LiPo packs give the strength.** A Li-ion pack cannot deliver
+  high current, so the flight controller holds the motors back before the pack sags too far, and the rated wind
+  is lower. Below about 10 °C fly the LiPo packs: a cold Li-ion pack cannot hold Dragon-S in a hover at the end of
+  its charge [model].
+- Rated wind is what the app allows. It is 1 m/s under the highest mean wind held in simulated turbulence and
+  gusts with 20 % of the pack left. Details: `sizing/README.md`, `sim/README.md`.
 
 ## 3. Layout
 
 **Phone under the nose, on a one-axis tilt cradle.**
 
-- *Why under the nose:* the phone and the battery are the two heavy items.
-  Phone low at the front and battery high at the back puts the centre of
-  gravity at the centre of thrust, and the lens gets an unobstructed view from
-  20 degrees up to straight down.
-- *Why landscape with the lens low:* the lens then sits about 100 mm below the
-  prop plane, so props stay out of the main lens's frame until the nose is
-  27 degrees below the camera axis [model]; the ultra-wide is clean when the
-  camera looks at least 10 degrees down.
-- *Why tilt only:* a mechanical roll axis needs a clear circle 170 mm across
-  around the phone, which would double the leg height. Instead the cradle
-  removes pitch (the large, fast motion), and roll is removed electronically by
-  rotating the frame inside the 4:3 sensor area: full 4K near level, about 2.7K
-  at 45 degrees of lean [model]. Vertical video is a centre crop.
-- *Wind-smart framing:* in strong wind the shot planner prefers stations up- or
-  downwind of the person, where the lean is pure pitch and nothing is cropped.
-- *Vibration:* the cradle hangs on four silicone balls tuned to 12–20 Hz, well
-  below rotor frequencies (134 Hz on L, 268 Hz on S at hover). Apple warns that
-  sustained vibration can damage the camera's stabiliser, so the app also
-  measures vibration with the phone's accelerometer before every flight.
-- *Heat:* the phone's back faces the airflow; the app ends the shot and lands on
-  an iOS thermal warning.
+- *Why under the nose:* the phone and the battery are the two heavy items. Phone low at the front and battery
+  high at the back puts the centre of gravity at the centre of thrust, and the lens gets a clear view down to
+  straight below.
+- *Why tilt only:* a mechanical roll axis needs a clear circle 170 mm across around the phone, which would double
+  the leg height. The cradle removes pitch (the large, fast motion), and roll is removed electronically by
+  rotating the frame inside the 4:3 sensor area: full 4K near level, about 2.7K at 45 degrees of lean [model].
+  Vertical video is a centre crop.
+- *Tilting up matters in wind:* to look upwind the drone's nose is down by its lean angle, so the cradle must
+  tilt up by the same amount to keep the camera level. Dragon-L leans 31 degrees in a 15 m/s wind [model].
+- *Wind-smart framing:* in strong wind the shot planner prefers stations up- or downwind of the person, where
+  the lean is pure pitch and nothing is cropped.
+- *Vibration:* the cradle hangs on four silicone balls tuned to 12–20 Hz, well below the rotor frequencies
+  (about 135 Hz on L, 270 Hz on S at hover). Apple warns that sustained vibration can damage the camera's
+  stabiliser, so the app measures vibration with the phone's accelerometer before every flight.
+- *Heat:* the phone's back faces the airflow; the app ends the shot and lands on an iOS thermal warning.
+- *Landing:* the phone clears the ground at every cradle angle, because a dead app leaves the cradle where it was.
 
-Geometry and CAD: `hardware/cad/`.
+Geometry, clearances, mass table and drawings: `hardware/cad/`.
 
 ## 4. Propulsion and power
 
-Chosen from thrust-stand data in `research/propulsion-parts.md`.
+Chosen from thrust-stand data in `research/propulsion-parts.md`; calculated in `sizing/`.
 
-- Dragon-S hovers at 175 g per motor; Dragon-L at 315 g per motor.
-- Li-ion packs double flight time but limit burst thrust (pack sag); LiPo packs
-  give the control authority for gusty days and for altitude.
+- Dragon-S hovers at 186 g per motor; Dragon-L at 338 g per motor.
 - All packs are under 100 Wh (airline carry-on limit).
-- `MOT_BAT_CURR_MAX` is set to each pack's rating so Li-ion cells are never
-  over-drawn.
+- `MOT_BAT_VOLT_MIN` and `MOT_BAT_CURR_MAX` make the flight controller reduce thrust before a pack is
+  over-drawn. The wind figures include this limit.
+- The flight controller refuses to take off on a part-used pack, because it counts charge from "full".
+- The largest unknown is Dragon-S's hover power (ring guards, small props): the model says 175 to 240 W.
+  **Test one motor of each type on a scale before buying the rest.**
 
 ## 5. Electronics
 
 | Function | Dragon-S | Dragon-L |
 |---|---|---|
 | Flight controller + ESC | MicoAir743v2-AIO-45A (10 g) | MicoAir743v2 + 55 A AM32 4-in-1 (24 g) |
-| Firmware | ArduCopter (H743 needed for the camera-mount driver) | same |
+| Firmware | stock ArduCopter 4.7 + one small script (section 8) | same |
 | GPS + compass | HGLRC M100-5883 | Matek SAM-M10Q-5883 |
 | Height + optical flow | MicoAir MTF-02P (6 m) | MicoAir MTF-01P (12 m) |
-| Phone link + sensors hub | Dragon Link board (custom, section 5.1) | same board |
-| Obstacle sensors | 7 x VL53L7CX multizone time-of-flight | same |
+| Phone link + sensor hub | Dragon Link board (custom) | same board |
+| Obstacle sensors, close range | 7 x VL53L7CX time-of-flight pods | same |
+| Obstacle sensor, long range | optional (adds 57 g, costs 0.9 min) | LDROBOT STL-27L scanning LiDAR, 46 g |
 | Cradle servo | KST X08H Plus | same |
-| Remote ID | Dronetag BS, one unit moved between drones | |
-| RC receiver | none (UART6 pads left free) | none |
+| Remote ID | Dronetag BS, one unit moved between the drones | |
+| Radio receiver | none (port left free) | none |
 
-Port plan (same on both): UART1 link board (MAVLink 2, 460800), UART3 GPS,
-UART4 flow sensor, output 5 cradle tilt, outputs 1–4 motors (bidirectional
-DShot). Full table and first-power-up checklist:
-`research/avionics-and-prior-art.md` section 9.
+Port plan (same on both): UART1 link board (MAVLink 2, 460800 baud), UART3 GPS, UART4 flow sensor, output 5
+cradle tilt, outputs 1–4 motors (two-way DShot). Settings and set-up steps: `ardupilot/README.md`.
 
-### 5.1 Dragon Link board (custom PCB, `hardware/pcb/`, firmware `firmware/link/`)
+### 5.1 Dragon Link board (`hardware/pcb/`, firmware `firmware/link/`, contract `dragon-link.md`)
 
-One small board per drone, about 40 x 28 mm, 6 g [est]:
+One board per drone, 42 x 44 mm, about 10 g:
 
-- ESP32-S3-MINI-1 module (pre-certified radio): Bluetooth LE to the phone,
-  UART to the flight controller, optional USB-C Ethernet to the phone later.
-- Hub for the seven time-of-flight sensors (I2C, one enable line each).
-- 5 V 3 A regulator from the flight battery for the cradle servo and sensors,
-  so a stalled servo cannot brown out the flight controller.
-- It is a transparent MAVLink bridge. It never sends ground-station heartbeats,
-  so the flight controller can tell when the app has died.
+- ESP32-S3-MINI-1 module (pre-certified radio): Bluetooth LE to the phone, UART to the flight controller.
+- Hub for the seven time-of-flight pods and the scanning LiDAR. It turns their readings into obstacle messages
+  for the flight controller and a 360-degree scan for the phone.
+- 5 V 3 A supply from the flight battery for the servo, sensors and LiDAR, each behind its own current-limited
+  switch, so a stalled servo cannot reset the flight controller.
+- It passes MAVLink through unchanged and never sends heartbeats of its own, so the flight controller can tell
+  when the app has died.
 
-The first prototype can use a Seeed XIAO ESP32-S3 and bought sensor breakouts
-with the same firmware; the PCB only removes wiring and weight.
+The first prototype can use a Seeed XIAO ESP32-S3 with the same firmware.
 
 ## 6. Obstacles and "come back to me"
 
-A single phone camera sees only where it points, so obstacle handling is
-layered, and its limits are stated plainly.
+A single phone camera sees only where it points, so obstacle handling is layered, and its limits are stated
+plainly.
 
-| Layer | Sensor | Covers | Range | Acts through |
+| Layer | Sensor | Covers | Reach | Acts through |
 |---|---|---|---|---|
 | Line of sight | tracking itself | the straight line to the person is clear whenever the person is visible | to the person | planner: "follow" moves along that line |
-| Proximity ring | 6 x VL53L7CX around + 1 up | all round in the horizontal plane, 60 degrees tall; above | about 3 m, less in direct sun | flight controller stops or slides (ArduPilot avoidance); planner slows |
-| Phone depth, front | iPhone LiDAR + depth-from-image | camera direction | 5 m LiDAR; farther, less certain, from image depth | planner; obstacle messages to flight controller |
-| Phone depth, rear | selfie camera depth-from-image | behind the phone (direction of travel when leading) | coarse | planner |
-| Retrace | flown path memory | the path already flown is known to be clear | whole flight | SmartRTL in the flight controller; trail return in the planner |
+| Sensor ring | 6 time-of-flight pods around + 1 up, 8 x 8 zones each | all round, 60 degrees tall; above | 3.5 m in shade, about 2.5 m in direct sun | flight controller stops; planner caps the speed |
+| Scanning LiDAR (Dragon-L; optional on S) | one beam turning 10 times a second | one level plane through the drone: trunks, walls, poles, people. **Not** overhangs, wires or anything above or below that plane | 6 m used in sun, 10 m in dim light (the sensor reaches 25 m) | same |
+| Phone depth, front | iPhone LiDAR + depth from the image | camera direction | 5 m LiDAR; farther, less certain, from the image | planner |
+| Phone depth, rear | selfie camera depth from the image | behind the phone | coarse | planner |
+| Retrace | memory of the flown path | the path already flown was clear | whole flight | flight controller (SmartRTL); planner (trail return) |
 
-Return to the person:
+**How fast near obstacles.** The speed is capped so the drone can stop inside what its sensors see. In the
+simulator the flight controller needed 1.5 m to stop Dragon-S from 2 m/s and 3.1 m from 3 m/s; Dragon-L needed
+1.8 m and 2.7 m, and stopped from 6 m/s inside 8 m [sim]. From this:
 
-1. Person visible: fly straight along the line of sight, stop at the keep-out
-   radius, descend, land beside them.
-2. Person hidden (something is in between): back up along the drone's own path
-   to where they were last seen, then follow the path *the person walked* at
-   low height and walking speed, with the proximity ring stopping it short of
-   anything in the way, until they are seen again.
-3. Not found within the time limit, or battery low: retrace to the take-off
-   point and land (SmartRTL).
+| "Careful" mode (anything may be nearby) | Sun | Shade or dusk |
+|---|---|---|
+| Dragon-S, ring only | 1.6 m/s | 2.4 m/s |
+| Dragon-S with the LiDAR option | 3.7 m/s | 4 m/s |
+| Dragon-L with LiDAR | 3.3 m/s | 5.5 m/s |
+| Dragon-L without LiDAR | not offered: the ring does not reach far enough for its size | |
 
-Limits: thin branches and wires may not be seen; the ring's range allows about
-2 m/s on Dragon-S and 3 m/s on Dragon-L when flying sideways or among
-obstacles; in open air Dragon-L may fly faster. This is not the six-camera
-obstacle avoidance of commercial drones.
+In "open field" mode the user has declared the area clear; Dragon-S then flies up to 4 m/s and Dragon-L up to 12 m/s.
+
+**Return to the person:**
+
+1. Person visible: fly along the line of sight, stop at the keep-out radius, descend, land beside them.
+2. Person hidden (something is in between): back up along the drone's own path to where they were last seen,
+   then follow the path *the person walked* at low height and walking speed, with the sensors stopping it short
+   of anything in the way, until they are seen again.
+3. Not found within the time limit, or battery low: retrace to the take-off point and land.
+
+**Limits.** Thin branches and wires may not be seen. The flight controller's own obstacle stop acts only while
+the phone is steering; its automatic returns (phone dead, battery low, fence) retrace the flown path without
+looking. This is not the six-camera obstacle avoidance of commercial drones.
 
 ## 7. Software
 
 ```
  iPhone app (Swift)                         Dragon Link (ESP32-S3)        Flight controller (ArduCopter)
  ┌──────────────────────────────┐  BLE     ┌───────────────────────┐ UART ┌──────────────────────────┐
- │ camera + recording           │◄────────►│ MAVLink bridge        │◄────►│ GUIDED velocity control  │
- │ person detect / re-identify  │ MAVLink2 │ 7 ToF sensors ->      │      │ camera-mount stabiliser  │
- │ dragon_core (C++): tracker,  │          │  OBSTACLE_DISTANCE    │      │ avoidance, fence, SmartRTL│
- │   shot planner, safety       │          │ servo + sensor power  │      │ failsafes, Remote ID out │
- │ flight plan, voice, gestures │          └───────────────────────┘      └──────────────────────────┘
- └──────────────────────────────┘
+ │ camera + recording           │◄────────►│ MAVLink bridge        │◄────►│ velocity control (GUIDED)│
+ │ person detect / re-identify  │ MAVLink2 │ 7 ToF pods + LiDAR -> │      │ camera-mount stabiliser  │
+ │ dragon_core (C++): tracker,  │  + scan  │  obstacle messages    │      │ obstacle stop, fence,    │
+ │   shot planner, safety       │          │ servo + sensor power  │      │ returns, failsafes       │
+ │ flight plan, voice, gestures │          └───────────────────────┘      │ guard script             │
+ └──────────────────────────────┘                                         └──────────────────────────┘
 ```
 
-- **`core/`** (C++17, C ABI): subject tracker (extended Kalman filter fusing
-  bearing, apparent size and optional LiDAR range), shot planner in
-  cylindrical coordinates around the person, hard safety barriers (keep-out
-  radius, ceiling, geofence). Identical code on the phone and in simulation.
-- **`ios/`**: app. Capture with AVFoundation; people and body pose with Vision;
-  Bluetooth with CoreBluetooth; on-device speech; MAVLink via the official C
-  headers.
-- **`firmware/link/`**: ESP-IDF firmware for the link board.
-- **`sim/`**: real ArduCopter in software-in-the-loop with each drone's physics,
-  wind and gusts; the same `core` flies it.
+- **`core/`** (C++17, C interface): subject tracker (extended Kalman filter on bearing, apparent size and
+  optional LiDAR range), shot planner in cylindrical coordinates around the person, obstacle map and path
+  finding, hard limits (keep-out radius, ceiling, fence, speed near obstacles). The same code runs on the phone
+  and in simulation.
+- **`ios/`**: the app. `DragonKit` (flight logic, link, autopilot client) builds and is tested on Linux and
+  macOS; the app target adds camera, Vision person detection, speech and the screens.
+- **`firmware/link/`**: firmware for the link board, with a hardware-free core that is tested on a PC.
+- **`ardupilot/`**: settings, guard script and simulator tests for the flight controller.
+- **`sim/`**: real ArduCopter in software-in-the-loop with each drone's physics, wind and gusts.
+- **`sizing/`**: the performance model.
 
-Flight-controller interface: GUIDED mode, `SET_POSITION_TARGET_LOCAL_NED`
-(velocity + yaw rate) at 20 Hz; cradle through the MAVLink gimbal protocol to
-ArduPilot's servo mount, which removes vehicle pitch at 400 Hz while the phone
-trims the slow aim from its own motion sensors.
+Flight-controller interface: GUIDED mode, velocity + yaw-rate setpoints at 20 Hz; cradle through the MAVLink
+gimbal protocol to ArduPilot's servo mount, which removes the drone's pitch at 400 Hz while the phone trims the
+slow aim from its own motion sensors.
 
-**Shots.** Every shot is a station around the person (distance, height,
-azimuth) plus rates: follow, lead, side, orbit, dronie, rocket, helix, tripod,
-top-down. **Flight plan** = ordered list of shots with durations and triggers,
-or a path drawn on the map with a camera target, built in the app before
-take-off and saved for reuse.
+**Shots.** Every shot is a station around the person (distance, height, direction) plus rates: follow, lead,
+side, orbit, dronie, rocket, helix, tripod, top-down. A **flight plan** is an ordered list of shots with
+durations and triggers, or a path drawn on the map with a camera target, built in the app before take-off and
+saved for reuse.
 
 **Commands without a remote.**
 
 | Channel | Range | Examples |
 |---|---|---|
 | Voice through AirPods ("Dragon, ...") | Bluetooth, about 10–30 m | take off, follow me, orbit, photo, come back, land, stop |
-| AirPods stem press (media keys) | same | pause/hover, photo, come back and land |
+| AirPods stem press | same | pause and hover, photo, come back and land |
 | Body gestures seen by the camera | while framed, to about 40 m | both arms up: come back and land; arms crossed: stop; one arm up: photo |
 | Phone screen | before take-off | plan, checklist, countdown start |
 
 ## 8. Safety concept (no manual override)
 
-Without a remote there is no stick-and-switch override. Safety therefore rests
-on automatic behaviour, in two independent places:
+Without a remote nobody can take over by hand. Safety rests on automatic behaviour in two independent places.
 
 | Event | Phone app / core | Flight controller alone |
 |---|---|---|
 | Person lost | stop, search, trail return, land | — |
-| App crash or Bluetooth loss | — | no setpoints for 1 s: stop; no heartbeat for 3 s: SmartRTL, then land |
-| Battery low | return to person and land | low: SmartRTL; critical: land |
-| Obstacle close | slow / re-plan | stop or slide |
-| Ceiling, distance, keep-out | planner barriers | altitude and radius fence |
-| Position estimate bad | end shot | EKF failsafe: land |
-| Phone hot | end shot, land | — |
-| Wind above limit | return and land | — |
-| Voice/gesture/AirPods "stop" or "land" | hover or land at once | — |
+| App crash or Bluetooth loss | — | no command for 1 s: hover; no heartbeat for 3 s: retrace and land |
+| Battery low | return to the person and land | low: retrace and land; critical: land now |
+| Obstacle close | slow down, re-plan | stop (while the phone steers) |
+| Ceiling, distance, keep-out | planner limits | height and radius fence |
+| GPS lost near the ground | limit height | guard script changes to the optical-flow sensor |
+| Position estimate bad | end the shot | land |
+| Landed but motors running (wind) | forced motor stop | guard script stops the motors |
+| Phone hot, wind above the rating | end the shot, return, land | — |
+| "Stop" or "land" by voice, gesture or AirPods | hover or land at once | — |
 
-Residual risks, stated plainly: voice and gestures can fail at distance or in
-noise; an app crash cannot be recovered in flight because the phone is on the
-drone; Dragon-L has open 7-inch props. The design leaves the receiver port and
-firmware settings in place so a pocket radio controller can be added for about
-$85 without redesign. First flights should be made tethered or in a large empty
-field, with the Mac as a monitoring station.
+An independent review flew the flight-controller settings in the simulator and broke them on purpose. It found
+three gaps that no setting closes, and they are now closed by a short script inside the flight controller
+(`ardupilot/scripts/dragon_guard.lua`) and by rules for the app (`ardupilot/README.md`):
+
+1. After a landing in wind the motors kept running.
+2. When GPS was lost the drone did not use its optical-flow sensor and drifted with the wind.
+3. The flight controller's obstacle stop acts only on the phone's velocity commands.
+
+**Risks that remain, stated plainly:**
+
+- Voice and gestures can fail at distance or in noise. An app crash cannot be repaired in flight because the
+  phone is on the drone; the flight controller then brings the drone back by itself.
+- GPS loss above the height sensor's range (4 m on Dragon-S, 9 m on Dragon-L) is a drift with the wind until
+  the ground comes into range: 70 m from 10 m up in a 5 m/s wind [sim].
+- Automatic returns do not look at obstacles.
+- Dragon-L has open 7-inch props.
+- The receiver port and settings are left in place, so a pocket radio (about $85) can be added for the first
+  flights. A helper who can take over is the only real substitute for experience.
 
 ## 9. Flying legally in the US (summary)
 
-Register as a recreational flyer and pass TRUST; mark both drones; fly the
-Remote ID module (a self-built one does not qualify); keep the drone in sight;
-stay under 400 ft above the ground beneath it (the app caps height at 110 m
-above take-off and limits height above the person); never fly over people or
-moving vehicles; check airspace before each flight (LAANC where needed); no
-National Parks, wilderness areas or the Las Vegas Strip. Full report with
-sources: `research/us-regulations.md`.
+Register as a recreational flyer and pass TRUST; mark both drones; fly with the Remote ID module (a self-built
+one does not qualify); keep the drone in sight; stay under 400 ft above the ground beneath it (the app caps
+height at 105 m above take-off on Dragon-L and 55 m on Dragon-S); never fly over people or moving vehicles;
+check airspace before each flight (LAANC where needed); no National Parks, wilderness areas or the Las Vegas
+Strip. Full report with sources: `research/us-regulations.md`.
 
-## 10. Bill of materials (summary)
+## 10. Bill of materials
 
-| | Dragon-S | Dragon-L | Shared |
-|---|--:|--:|--:|
-| Motors, props, frame material, cradle | about $115 | about $180 | |
-| Electronics (FC, GPS, flow, servo, link board) | about $215 | about $285 | |
-| Obstacle sensors (7) | about $90 | about $90 | |
-| Batteries (main + second) | about $73 | about $78 | |
-| Remote ID module | | | $89 |
-| Charger, USB-C supply, adapters, bag | | | about $100 |
+Part-by-part list with prices and sources: `BOM.md`. A 25 % tariff on drone parts starts on 9 February 2027,
+so order before then.
 
-About $1,300 for both [est], inside the $900–1,500 budget; a 25 % tariff on
-drone parts starts on 9 February 2027, so order before then. Part-by-part lists
-with sources: `research/propulsion-parts.md` section 12 and
-`research/avionics-and-prior-art.md` section 8.
-
-## 11. Verification
+## 11. What each claim rests on
 
 | Question | Method | Status |
 |---|---|---|
-| Hover power, flight time, wind limits | sizing model on bench data | done [model] |
-| Does real ArduPilot hold position in wind with these physics? | SITL sweeps with turbulence and gusts | `sim/README.md` |
-| Does tracking keep the person framed (walk, run, hike, occlusion, gusts)? | closed-loop simulation of `core` | `core/README.md` |
-| Same, through real ArduPilot | SITL + `core` | planned |
-| Obstacle stop, trail return | SITL proximity scenarios | planned |
+| Hover power, flight time, thrust, wind limits | performance model on thrust-stand data (`sizing/`), 22 automatic checks | done [model]; reviewed independently, battery limits corrected |
+| Does real ArduPilot hold position in wind with these physics and battery limits? | simulator sweeps with turbulence and gusts (`sim/`) | done [sim] |
+| Does the flight controller do the right thing when the phone dies, the battery runs low, GPS drops, a wall is ahead? | simulator flights of the real settings and guard script (`ardupilot/tests/`), run on every change | done [sim]; reviewed independently |
+| Does tracking keep the person framed (walk, run, hike, hidden behind things, gusts)? | closed-loop simulation of `core` | `core/README.md` |
+| Link board logic: bridge, sensor fusion, LiDAR filter, power sequencing | tests on a PC, and flights through simulated ArduPilot | `firmware/link/README.md` |
+| Link board circuit | electrical and design-rule checks in KiCad | `hardware/pcb/README.md` |
 | Frame strength, clearances, balance | CAD checks and stress tests | `hardware/cad/README.md` |
-| App builds and unit tests pass | GitHub Actions on a Mac runner | `ios/README.md` |
-| Real thrust, mass, vibration, link latency | bench tests after parts arrive | not started |
-| Flight | staged flight-test plan | not started |
+| App logic | unit tests on Linux and macOS; flights through simulated ArduPilot | `ios/README.md` |
+| Real thrust, mass, vibration, sensor range in sunlight, link delay | bench tests after parts arrive | not started |
+| Flight | staged flight-test plan (`flight-test-plan.md`) | not started |
