@@ -78,6 +78,7 @@ final class LinkTests: XCTestCase {
         s.fault_code = 3
         s.flags = UInt16(DL_FLAG_FC_HEARD | DL_FLAG_PHONE_READY | DL_FLAG_RANGING_ON | DL_FLAG_PRX_HELD)
         s.uptime_ms = 61_500
+        (s.lidar_type, s.lidar_turns, s.lidar_errors) = (UInt8(DL_LIDAR_AUTO), 1003, 7)
         s.sensors_fitted = 0x7F
         s.sensors_ok = 0x77
         (s.fc_age_ms, s.phone_age_ms, s.nearest_mm, s.nearest_deg, s.up_mm) = (12, 0xFFFF, 1850, 270, 0xFFFF)
@@ -87,6 +88,9 @@ final class LinkTests: XCTestCase {
         XCTAssertTrue(status.flightControllerHeard && status.phoneReady && status.rangingOn && status.proximityHeld)
         XCTAssertFalse(status.flightControllerArmed || status.sensorRailFault || status.wifiOn)
         XCTAssertEqual(status.deadSensors, [3])
+        XCTAssertTrue(status.lidarFitted && !status.lidarOK)
+        assertClose(status.lidarTurnsPerSecond, 10.03)
+        XCTAssertEqual(status.lidarErrors, 7)
         XCTAssertEqual(status.nearest?.distance, 1.85)
         XCTAssertEqual(status.nearest?.bearing, 270)
         XCTAssertNil(status.clearanceAbove)
@@ -126,12 +130,44 @@ final class LinkTests: XCTestCase {
         XCTAssertNil(RangeGrid([99] + bytes.dropFirst()))
     }
 
+    func testScan() throws {
+        for (count, degrees) in [(180, 2), (120, 3)] {
+            var raw = dl_scan_t()
+            (raw.version, raw.flags, raw.sequence) = (UInt8(DL_PROTOCOL_VERSION), UInt8(DL_SCAN_PARTIAL), 65_535)
+            (raw.time_ms, raw.turn_ms, raw.bin_deg, raw.count) = (61_000, 100, UInt8(degrees), UInt8(count))
+            withUnsafeMutableBytes(of: &raw.bin) { for i in 0..<count { $0[i] = UInt8(i) } }
+            let bytes = Array(encode(raw).prefix(12 + count)), scan = try XCTUnwrap(LinkScan(bytes))
+            XCTAssertEqual(scan.bins, (0..<count).map { UInt8($0) })
+            XCTAssertTrue(scan.partial)
+            XCTAssertNil(scan.distance(0))
+            assertClose(scan.distance(100), 5)
+            assertClose(scan.direction(count / 4), .pi / 2)
+            // A turn starts and ends at the tail: ahead is half a turn old, right of the drone comes last.
+            assertClose(scan.time(0), 60.95)
+            assertClose(scan.time(count / 4), 60.975)
+            assertClose(scan.time(count / 2), 60.9)
+            assertClose(scan.time(count * 3 / 4), 60.925)
+            raw.flags = UInt8(DL_SCAN_COUNTERCLOCKWISE)
+            assertClose(LinkScan(encode(raw))?.time(0), 60.95)
+            assertClose(LinkScan(encode(raw))?.time(count / 4), 60.925)
+            assertClose(LinkScan(encode(raw))?.time(count * 3 / 4), 60.975)
+            XCTAssertNil(LinkScan(Array(bytes.dropLast())), "cut short")
+            raw.count = 200
+            XCTAssertNil(LinkScan(encode(raw)))
+            raw.count = UInt8(count - 1)
+            XCTAssertNil(LinkScan(encode(raw)), "bins that do not make a full turn")
+        }
+        XCTAssertNil(LinkScan([]))
+    }
+
     private func info() -> dl_info_t {
         var i = dl_info_t()
         (i.version, i.board, i.airframe) = (UInt8(DL_PROTOCOL_VERSION), UInt8(DL_BOARD_DRAGON_LINK_V1), UInt8(ascii: "S"))
         (i.fw_major, i.fw_minor, i.fw_patch, i.ranging_hz, i.range_min_mm, i.range_max_mm) = (1, 4, 2, 10, 50, 3500)
         i.flags = UInt8(DL_INFO_LAYOUT_PROVISIONAL)
         i.device_id = (0xA1, 0x0B)
+        i.lidar = dl_lidar_setup_t(type: UInt8(DL_LIDAR_LD19), flags: 0, x_mm: 0, y_mm: 0, z_mm: -70, yaw_cdeg: 9000, min_mm: 200, max_mm: 9000,
+                                   bright: 100, dark: 10, min_points: 2, turns: 2)
         i.sensors.1 = dl_sensor_mount_t(x_mm: 60, y_mm: 80, z_mm: -10, yaw_cdeg: 6000, pitch_cdeg: 500, roll_cdeg: -300,
                                         flags: UInt8(DL_MOUNT_ENABLED | DL_MOUNT_FACES), reserved: 0, mask: (1, 0, 0, 0, 0, 0, 0, 0x80))
         return i
@@ -144,6 +180,7 @@ final class LinkTests: XCTestCase {
         XCTAssertEqual(i.deviceID, "A10B")
         assertClose(i.rangeMax, 3.5)
         XCTAssertTrue(i.provisionalLayout)
+        XCTAssertEqual(i.lidar, LidarMount(.ld19, position: Vec3(0, 0, -0.07), yaw: .pi / 2, reach: 9))
         XCTAssertEqual(i.sensors.count, 8)
         XCTAssertEqual(i.sensors.filter(\.enabled).count, 1)
         assertClose(i.sensors[1].position, Vec3(0.06, 0.08, -0.01))

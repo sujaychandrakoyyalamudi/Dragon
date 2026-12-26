@@ -26,8 +26,9 @@ public protocol Autopilot: AnyObject {
     func fly(velocity: Vec3, yawRate: Double)
     /// Angle of the camera above the horizon, rad. The flight controller takes out the vehicle's own lean.
     func tiltCamera(to elevation: Double)
-    /// The local-frame point that counts as (0, 0, 0) in `telemetry.state` from now on.
-    func setDatum(_ local: Vec3)
+    /// The local-frame point that counts as (0, 0, 0) in `telemetry.state` from now on. Nil: the place where the vehicle
+    /// stands, as long as it is not armed.
+    func setDatum(_ local: Vec3?)
 }
 
 /// The MAVLink side of the app: telemetry in, commands out. No threads and no clock of its own; the caller passes
@@ -69,7 +70,9 @@ public final class AutopilotClient: Autopilot {
     static let commandRetry = 0.7, commandTries = 5
 
     /// Message rates. RANGEFINDER, not DISTANCE_SENSOR: the latter would also bring nine copies of the obstacle ring.
+    /// More heartbeats than usual, because they are what tells that the flight controller has changed its mode.
     static let streams: [(message: UInt32, hz: Double)] = [
+        (MAV.Heartbeat.id, 4),
         (MAV.Attitude.id, 25), (MAV.LocalPositionNed.id, 12.5), (MAV.Rangefinder.id, 10), (MAV.ExtendedSysState.id, 5),
         (MAV.GlobalPositionInt.id, 2), (MAV.GpsRawInt.id, 2), (MAV.SysStatus.id, 2), (MAV.EkfStatusReport.id, 2), (MAV.BatteryStatus.id, 1),
         (MAV.HomePosition.id, 1), (MAV.Vibration.id, 1), (MAV.FenceStatus.id, 1), (MAV.ServoOutputRaw.id, 2),
@@ -92,11 +95,14 @@ public final class AutopilotClient: Autopilot {
     // ------------------------------------------------------------------------------------------- receiving
 
     public func receive(_ bytes: [UInt8], at time: Double) {
-        now = max(now, time)
-        parser.feed(bytes) { handle($0) }
+        var frames: [MAVFrame] = []
+        parser.feed(bytes) { frames.append($0) }
+        for f in frames { receive(f, at: time) }
     }
 
-    private func handle(_ f: MAVFrame) {
+    /// For callers with a parser of their own.
+    public func receive(_ f: MAVFrame, at time: Double) {
+        now = max(now, time)
         onFrame?(f, now)
         if let m = f.decode(MAV.Heartbeat.self) {
             // Not another ground station, and not the obstacle board that shares the system id.
@@ -156,7 +162,7 @@ public final class AutopilotClient: Autopilot {
             let local = Vec3(Double(m.x), Double(m.y), Double(m.z))
             let p = GeoPoint(latitude: Double(m.latitude) * 1e-7, longitude: Double(m.longitude) * 1e-7)
             guard local.isFinite, p.isValid else { return }
-            telemetry.home = HomePosition(point: p, altitude: Double(m.altitude) * 0.001, local: local)
+            telemetry.home = HomePosition(point: p, altitude: Double(m.altitude) * 0.001, local: local, time: now)
         } else if let m = f.decode(MAV.Vibration.self) {
             telemetry.vibration = Vec3(Double(m.vibrationX), Double(m.vibrationY), Double(m.vibrationZ))
             telemetry.clipping = Int(m.clipping0) + Int(m.clipping1) + Int(m.clipping2)
@@ -181,9 +187,12 @@ public final class AutopilotClient: Autopilot {
         boot = time
         lastAttitude = now
         guard let t = clock.phoneTime(boot: time), let local = telemetry.local, let at = telemetry.localTime, abs(t - at) < 0.5 else { return }
-        let moved = local + velocity * (t - at)
-        let state = VehicleState(time: t, position: moved - (telemetry.datum ?? telemetry.home?.local ?? .zero), velocity: velocity,
-                                 roll: Double(m.roll), pitch: Double(m.pitch), yaw: Double(m.yaw),
+        // Without a datum: standing somewhere on the ground, or (app started in mid-air) above the flight controller's home.
+        var position = Vec3.zero, moving = Vec3.zero
+        if let datum = telemetry.datum ?? (telemetry.armed ? telemetry.home?.local ?? local : nil) {
+            (position, moving) = (local + velocity * (t - at) - datum, velocity)
+        }
+        let state = VehicleState(time: t, position: position, velocity: moving, roll: Double(m.roll), pitch: Double(m.pitch), yaw: Double(m.yaw),
                                  heightAboveGround: telemetry.state?.heightAboveGround)
         guard state.position.isFinite, state.velocity.isFinite, state.roll.isFinite, state.pitch.isFinite, state.yaw.isFinite else { return }
         telemetry.state = state
@@ -344,5 +353,5 @@ public final class AutopilotClient: Autopilot {
                                                  targetSystem: telemetry.system, targetComponent: MAV.Component.autopilot1), .cradle)
     }
 
-    public func setDatum(_ local: Vec3) { telemetry.datum = local }
+    public func setDatum(_ local: Vec3?) { telemetry.datum = local }
 }

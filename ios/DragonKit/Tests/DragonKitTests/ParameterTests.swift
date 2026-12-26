@@ -76,7 +76,7 @@ final class ParameterTests: XCTestCase {
     func testTablesAreUpToDate() throws {
         let files: [(Drone, BatteryType, [String])] = [
             (.small, .liion, ["00_common", "10_dragon_s", "15_dragon_s_tune", "20_batt_s_liion_3000"]),
-            (.small, .lipo, ["00_common", "10_dragon_s", "15_dragon_s_tune", "20_batt_s_lipo_1300"]),
+            (.small, .lipo, ["00_common", "10_dragon_s", "15_dragon_s_tune", "20_batt_s_lipo_1800"]),
             (.large, .liion, ["00_common", "10_dragon_l", "15_dragon_l_tune", "20_batt_l_liion_4500"]),
             (.large, .lipo, ["00_common", "10_dragon_l", "15_dragon_l_tune", "20_batt_l_lipo_2200"]),
         ]
@@ -91,7 +91,7 @@ final class ParameterTests: XCTestCase {
             }
             XCTAssertGreaterThan(want.count, 100)
             // The files hold the "retrace" profile.
-            XCTAssertEqual(matching(set(drone, battery)), want, "Run python3 ios/Tools/gen_params.py")
+            XCTAssertEqual(matching(set(drone, battery)), want, "Run python3 ios/Tools/gen_tables.py")
         }
     }
 
@@ -140,7 +140,7 @@ final class ParameterTests: XCTestCase {
         let board = FakeParameterBoard(matching(set()))
         XCTAssertEqual(check(board, set(.small, .lipo, .open)), .ok)
         XCTAssertEqual(board.values["FS_GCS_ENABLE"], 1)
-        XCTAssertEqual(board.values["BATT_LOW_MAH"], 325)
+        XCTAssertEqual(board.values["BATT_LOW_MAH"], 450)
     }
 
     func testGuardDoesNotWriteWhenItMayNot() {

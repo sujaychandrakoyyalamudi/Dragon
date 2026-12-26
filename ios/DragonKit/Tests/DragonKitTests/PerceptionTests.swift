@@ -207,21 +207,25 @@ final class ObstacleTests: XCTestCase {
     }
 
     func testScan() throws {
-        var f = feed()
-        f.expect(.scan, true)
-        XCTAssertEqual(f.reach(.scan), 8)
+        var f = ObstacleFeed()
+        f.configure([nose, right], LidarMount(.ld19, position: Vec3(0, 0, -0.06), reach: 7))
+        XCTAssertEqual(f.expected, [.ring, .scan])
+        XCTAssertEqual(f.reach(.scan), 6)       // in the sun
+        f.isDim = true
+        XCTAssertEqual(f.reach(.scan), 7)       // the board passes on no more than this
         var bins = [UInt8](repeating: 0, count: 180)
-        bins[0] = 100       // 5 m, 1° right of the nose
+        bins[1] = 100       // 5 m, 2° right of the nose
         bins[45] = 40       // 2 m on the right
-        bins[90] = 255      // farther than it can count
-        let r = try XCTUnwrap(f.scan(bins: bins, boardTime: 3, 50))
-        XCTAssertEqual(r.points.count, 2)
-        assertClose(r.points[0].position.x, 5 * cos(radians(1)), 1e-9)
-        assertClose(r.points[0].position.y, 5 * sin(radians(1)), 1e-9)
-        assertClose(r.points[1].position.y, 2, 0.01)
-        XCTAssertLessThan(abs(r.points[1].position.x), 0.05)
+        bins[90] = 255      // farther than it can say
+        let reports = f.scan(LinkScan(sequence: 1, time: 3, bins: bins), 50), points = reports.flatMap(\.points)
+        XCTAssertEqual(reports.map(\.points.count), [1, 1, 0, 0])
+        assertClose(points[0].position, Vec3(5 * cos(radians(2)), 5 * sin(radians(2)), -0.06))
+        assertClose(points[1].position, Vec3(0, 2, -0.06), 1e-9)
+        // The turn ended at the tail when the notification was sent; the quarter right of the nose is 38 ms older than that.
+        assertClose(reports[0].time, 50 - BoardClock.fastest - 0.0375, 0.0006)
+        XCTAssertEqual([1, 0, 3, 2], reports.indices.sorted { reports[$0].time > reports[$1].time }, "right rear is the newest quarter")
         XCTAssertTrue(f.isAlive(.scan, 50.5))
-        XCTAssertNil(f.scan(bins: [], boardTime: 3, 50))
+        XCTAssertEqual(f.scan(LinkScan(sequence: 1, time: 3, bins: []), 50), [])
     }
 
     func testDepthPictureAndRangeToThePerson() throws {

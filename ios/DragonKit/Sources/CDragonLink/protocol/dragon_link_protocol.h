@@ -14,6 +14,10 @@
  *   - Within one protocol version, new fields may only be appended to
  *     dl_status_t and dl_info_t. A reader must accept a longer value and ignore
  *     the tail. Anything else needs a new DL_PROTOCOL_VERSION.
+ *   - The type names are dl_..._t, but the struct tags are dragon_link_...: tags
+ *     starting with dl_ belong to the system. Apple's <dlfcn.h> already has a
+ *     "struct dl_info", and with the same tag here the header could not be
+ *     imported on macOS or iOS. A unit test keeps it that way.
  *
  * Directions: body frame "FRD" means x forward, y right, z down, measured from
  * the centre of gravity. Angles are in hundredths of a degree (cdeg).
@@ -24,7 +28,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define DL_PROTOCOL_VERSION 1
+/* 1 = first version, 2 = scanning LiDAR: SCAN, more STATUS, INFO and CONFIG */
+#define DL_PROTOCOL_VERSION 2
 
 #if defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__)
 #if __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
@@ -37,7 +42,7 @@
 #elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 #define DL_STATIC_ASSERT(cond, name) _Static_assert(cond, #name)
 #else
-#define DL_STATIC_ASSERT(cond, name) typedef char dl_static_assert_##name[(cond) ? 1 : -1]
+#define DL_STATIC_ASSERT(cond, name) typedef char dragon_link_static_assert_##name[(cond) ? 1 : -1]
 #endif
 
 /* ------------------------------------------------------------------------- */
@@ -55,9 +60,10 @@
 #define DL_UUID_RANGES  "D7A60003-5C0F-4E3B-9A51-D2A6000C0DE5" /* notify            */
 #define DL_UUID_CONFIG  "D7A60004-5C0F-4E3B-9A51-D2A6000C0DE5" /* write w. response */
 #define DL_UUID_INFO    "D7A60005-5C0F-4E3B-9A51-D2A6000C0DE5" /* read              */
+#define DL_UUID_SCAN    "D7A60006-5C0F-4E3B-9A51-D2A6000C0DE5" /* notify            */
 
 /* The same UUIDs as byte lists, least significant byte first, for Bluetooth
- * stacks that want them that way. n is the last byte of the first group (1..5).
+ * stacks that want them that way. n is the last byte of the first group (1..6).
  * A unit test checks that they match the strings above. */
 #define DL_UUID_NUS_BYTES(n) \
     0x9E, 0xCA, 0xDC, 0x24, 0x0E, 0xE5, 0xA9, 0xE0, 0x93, 0xF3, 0xA3, 0xB5, (n), 0x00, 0x40, 0x6E
@@ -125,7 +131,7 @@ enum {
 };
 
 /* Where a sensor sits, where it looks and which of its zones to ignore. */
-typedef struct dl_sensor_mount {
+typedef struct dragon_link_sensor_mount {
     int16_t x_mm; /* forward  */
     int16_t y_mm; /* right    */
     int16_t z_mm; /* down     */
@@ -142,7 +148,7 @@ DL_STATIC_ASSERT(sizeof(dl_sensor_mount_t) == 22, dl_sensor_mount_size);
 /* RANGES: one notification per sensor per ranging cycle                     */
 /* ------------------------------------------------------------------------- */
 
-typedef struct dl_ranges {
+typedef struct dragon_link_ranges {
     uint8_t sensor; /* 0..7 = mux channel */
     uint8_t reserved;
     uint16_t cycle;   /* counts ranging cycles, same value for all sensors of a cycle */
@@ -150,6 +156,93 @@ typedef struct dl_ranges {
     uint16_t mm[DL_ZONE_COUNT]; /* distance or DL_MM_ code, zone order as above */
 } dl_ranges_t;
 DL_STATIC_ASSERT(sizeof(dl_ranges_t) == 136, dl_ranges_size);
+
+/* ------------------------------------------------------------------------- */
+/* Scanning LiDAR (optional)                                                 */
+/* ------------------------------------------------------------------------- */
+
+enum {
+    DL_LIDAR_NONE = 0,   /* not fitted; its 5 V stays off */
+    DL_LIDAR_AUTO = 1,   /* fitted; the board finds out which one from its data rate */
+    DL_LIDAR_STL27L = 2, /* 921600 baud, 21600 points/s, 25 m */
+    DL_LIDAR_LD19 = 3    /* 230400 baud, 4500-5000 points/s, 12 m: LD19, LD06, STL-19P */
+};
+
+enum {
+    DL_LIDAR_INVERTED = 0x01 /* mounted upside down */
+};
+
+/* Where the LiDAR sits and what counts as noise. In the last six fields 0
+ * means "the built-in value" for this LiDAR and drone.
+ *
+ * The filter works on groups: neighbouring returns whose distances differ by no
+ * more than 3 cm or 3 %. A group counts as real
+ *   - at once, if it has more than 15 points or is at least `bright` on average
+ *     (so `bright` = 1 switches the filter off);
+ *   - never, if it has fewer than `min_points` points (one more is needed within
+ *     2 m), or is nearer than 5 m and no brighter than `dark`;
+ *   - otherwise as soon as something was there in one of the two turns before
+ *     (`turns` = 2), or at once (`turns` = 1). */
+typedef struct dragon_link_lidar_setup {
+    uint8_t type;       /* DL_LIDAR_ */
+    uint8_t flags;      /* DL_LIDAR_INVERTED */
+    int16_t x_mm;       /* centre of the scan plane: forward, */
+    int16_t y_mm;       /* right */
+    int16_t z_mm;       /* and down from the centre of gravity; negative = on top */
+    int16_t yaw_cdeg;   /* where the LiDAR's own front points: 0 = nose, clockwise from above */
+    uint16_t min_mm;    /* nearer returns are the drone itself: ignored */
+    uint16_t max_mm;    /* farther returns are ignored */
+    uint8_t bright;     /* intensity, 0..255 as the LiDAR reports it */
+    uint8_t dark;       /* intensity */
+    uint8_t min_points; /* 1..15 */
+    uint8_t turns;      /* 1 or 2 */
+} dl_lidar_setup_t;
+DL_STATIC_ASSERT(sizeof(dl_lidar_setup_t) == 18, dl_lidar_setup_size);
+
+/* ------------------------------------------------------------------------- */
+/* SCAN: one notification per turn of the LiDAR (10 a second)                */
+/* ------------------------------------------------------------------------- */
+
+/*
+ * Bin n looks n * bin_deg degrees clockwise from the nose, seen from above, and
+ * covers half a bin to either side: bin 0 is straight ahead. Its value is the
+ * nearest valid return in that direction in steps of 5 cm, rounded down:
+ *     0        no valid return: nothing there, or nothing that can be trusted
+ *     1..254   value * 5 cm
+ *     255      12.75 m or more
+ * Distances are horizontal, from the centre of the drone (not from the LiDAR).
+ * The scan plane is fixed to the drone and leans with it; it passes
+ * dl_lidar_setup_t.z_mm below the centre.
+ *
+ * A notification is only as long as it has to be: 12 + count bytes. The board
+ * uses 2-degree bins (192 bytes) if one notification can hold them, else
+ * 3-degree bins (132 bytes).
+ */
+enum {
+    DL_SCAN_STEP_MM = 50,
+    DL_SCAN_MAX_BINS = 180
+};
+
+enum {
+    DL_SCAN_PARTIAL = 0x01,         /* packets were lost: some empty bins were not looked at */
+    DL_SCAN_COUNTERCLOCKWISE = 0x02 /* the bins were measured in descending order */
+};
+
+typedef struct dragon_link_scan {
+    uint8_t version;   /* DL_PROTOCOL_VERSION */
+    uint8_t flags;     /* DL_SCAN_ */
+    uint16_t sequence; /* counts turns; a gap means that turns were left out */
+    uint32_t time_ms;  /* board uptime at the end of the turn, same clock as dl_ranges_t */
+    uint16_t turn_ms;  /* duration of the turn. It starts and ends at the tail, so what lies
+                          ahead was measured half a turn before time_ms. In general:
+                          turn_ms * (1 - f) before it, f = ((n * bin_deg + 180) % 360) / 360,
+                          or ((540 - n * bin_deg) % 360) / 360 with DL_SCAN_COUNTERCLOCKWISE */
+    uint8_t bin_deg;   /* degrees per bin */
+    uint8_t count;     /* bins that follow, 360 / bin_deg */
+    uint8_t bin[DL_SCAN_MAX_BINS];
+} dl_scan_t;
+DL_STATIC_ASSERT(sizeof(dl_scan_t) == 192, dl_scan_size);
+DL_STATIC_ASSERT(offsetof(dl_scan_t, bin) == 12, dl_scan_header);
 
 /* ------------------------------------------------------------------------- */
 /* STATUS: read, and notified twice a second                                 */
@@ -166,8 +259,10 @@ enum {
     DL_FLAG_SERVO_FAULT = 0x0080,   /* 5 V servo switch reports a short/overload */
     DL_FLAG_WIFI_ON = 0x0100,
     DL_FLAG_CONFIG_UNSAVED = 0x0200, /* settings differ from what is stored in flash */
-    DL_FLAG_PRX_HELD = 0x0400       /* disarmed and a fitted sensor is not working: obstacle
-                                       messages are held back so that arming is refused */
+    DL_FLAG_PRX_HELD = 0x0400,      /* disarmed and a fitted sensor or the LiDAR is not working:
+                                       obstacle messages are held back so that arming is refused */
+    DL_FLAG_LIDAR_OK = 0x0800,      /* the LiDAR finished a turn in the last 500 ms */
+    DL_FLAG_LIDAR_POWER = 0x1000    /* the LiDAR's 5 V is switched on */
 };
 
 /* Mask learning, see DL_OP_LEARN_MASKS. */
@@ -180,11 +275,11 @@ enum {
     DL_LEARN_CANCELLED = 5
 };
 
-typedef struct dl_status {
+typedef struct dragon_link_status {
     uint8_t version;        /* DL_PROTOCOL_VERSION */
     uint8_t fault_code;     /* what the red LED blinks: 0 = nothing, 1..7 = sensor on mux
                                channel 0..6, 8 = 5 V servo rail, 9 = 3.3 V sensor rail,
-                               10 = sensor on spare channel 7 */
+                               10 = sensor on spare channel 7, 11 = LiDAR */
     uint16_t flags;         /* DL_FLAG_ */
     uint32_t uptime_ms;
     uint8_t sensors_fitted; /* bit n = sensor n is enabled in the layout */
@@ -193,7 +288,8 @@ typedef struct dl_status {
     uint8_t ranging_hz;     /* configured cycle rate */
     uint16_t fc_age_ms;     /* since the last valid frame from the FC, 65535 = longer/never */
     uint16_t phone_age_ms;  /* since the last valid frame from the phone, same */
-    uint16_t nearest_mm;    /* nearest obstacle point of the last cycle, 65535 = none */
+    uint16_t nearest_mm;    /* nearest obstacle point of the last cycle, LiDAR included,
+                               65535 = none */
     uint16_t nearest_deg;   /* its bearing, 0..359 clockwise from the nose */
     uint16_t up_mm;         /* free height above the drone, 65535 = nothing in range */
     uint16_t cycle_ms;      /* measured time between the last two ranging cycles */
@@ -214,8 +310,16 @@ typedef struct dl_status {
     uint8_t learn_state;        /* DL_LEARN_ */
     uint8_t learn_percent;
     uint16_t reserved;
+    /* since version 2: the scanning LiDAR, all zero when none is configured */
+    uint8_t lidar_type;     /* DL_LIDAR_ in use; DL_LIDAR_AUTO = no LiDAR heard yet */
+    uint8_t lidar_reserved;
+    uint16_t lidar_turns;   /* turns per second x 100 */
+    uint16_t lidar_points;  /* returns used in the last turn */
+    uint16_t lidar_noise;   /* returns of the last turn that were dropped as noise */
+    uint32_t lidar_errors;  /* damaged packets and junk runs received from the LiDAR */
 } dl_status_t;
-DL_STATIC_ASSERT(sizeof(dl_status_t) == 68, dl_status_size);
+DL_STATIC_ASSERT(sizeof(dl_status_t) == 80, dl_status_size);
+DL_STATIC_ASSERT(offsetof(dl_status_t, lidar_type) == 68, dl_status_v1_part);
 
 /* ------------------------------------------------------------------------- */
 /* INFO: read once after connecting                                          */
@@ -239,7 +343,7 @@ enum {
     DL_INFO_LAYOUT_PROVISIONAL = 0x04 /* built-in sensor positions are not from final CAD */
 };
 
-typedef struct dl_info {
+typedef struct dragon_link_info {
     uint8_t version; /* DL_PROTOCOL_VERSION */
     uint8_t board;   /* DL_BOARD_ */
     uint8_t airframe; /* DL_AIRFRAME_ */
@@ -254,8 +358,11 @@ typedef struct dl_info {
     uint8_t reserved[2];
     char build[16];        /* build description, zero-terminated */
     dl_sensor_mount_t sensors[DL_SENSOR_COUNT];
+    /* since version 2 */
+    dl_lidar_setup_t lidar; /* as configured, with the built-in filter values filled in */
 } dl_info_t;
-DL_STATIC_ASSERT(sizeof(dl_info_t) == 208, dl_info_size);
+DL_STATIC_ASSERT(offsetof(dl_info_t, lidar) == 208, dl_info_v1_part);
+DL_STATIC_ASSERT(sizeof(dl_info_t) == 226, dl_info_size);
 
 /* ------------------------------------------------------------------------- */
 /* CONFIG: write with response                                               */
@@ -273,7 +380,9 @@ enum {
     DL_OP_MASK = 5,            /* dl_op_mask_t: one sensor's zone mask */
     DL_OP_LEARN_MASKS = 6,     /* dl_op_learn_t */
     DL_OP_RESTART_SENSORS = 7, /* dl_op_sensors_t: power-up procedure again */
-    DL_OP_WIFI = 8             /* dl_op_wifi_t: never saved, always off after power-up */
+    DL_OP_WIFI = 8,            /* dl_op_wifi_t: never saved, always off after power-up */
+    DL_OP_LIDAR = 9,           /* dl_op_lidar_t: which LiDAR and where; also restarts it */
+    DL_OP_LIDAR_FILTER = 10    /* dl_op_lidar_filter_t */
 };
 
 enum {
@@ -290,7 +399,7 @@ enum {
     DL_RESULT_FAILED = 6
 };
 
-typedef struct dl_op_ranging {
+typedef struct dragon_link_op_ranging {
     uint8_t enable;        /* 0 = off, 1 = on */
     uint8_t rate_hz;       /* 1..15, 0 = keep */
     uint16_t range_min_mm; /* 0 = keep */
@@ -298,12 +407,12 @@ typedef struct dl_op_ranging {
 } dl_op_ranging_t;
 DL_STATIC_ASSERT(sizeof(dl_op_ranging_t) == 6, dl_op_ranging_size);
 
-typedef struct dl_op_airframe {
+typedef struct dragon_link_op_airframe {
     uint8_t airframe; /* DL_AIRFRAME_ */
 } dl_op_airframe_t;
 DL_STATIC_ASSERT(sizeof(dl_op_airframe_t) == 1, dl_op_airframe_size);
 
-typedef struct dl_op_mount {
+typedef struct dragon_link_op_mount {
     uint8_t sensor;
     uint8_t flags; /* DL_MOUNT_ */
     int16_t x_mm, y_mm, z_mm;
@@ -311,7 +420,7 @@ typedef struct dl_op_mount {
 } dl_op_mount_t;
 DL_STATIC_ASSERT(sizeof(dl_op_mount_t) == 14, dl_op_mount_size);
 
-typedef struct dl_op_mask {
+typedef struct dragon_link_op_mask {
     uint8_t sensor;
     uint8_t reserved;
     uint8_t mask[DL_ZONE_ROWS]; /* as in dl_sensor_mount_t */
@@ -320,24 +429,42 @@ DL_STATIC_ASSERT(sizeof(dl_op_mask_t) == 10, dl_op_mask_size);
 
 /* Finds the zones that see the drone itself. The drone must hang or stand with
  * at least one metre of free space around it (narrow stand, not on the floor). */
-typedef struct dl_op_learn {
+typedef struct dragon_link_op_learn {
     uint8_t start;    /* 1 = start, 0 = cancel */
     uint8_t seconds;  /* 1..60, 0 = 10 s */
     uint16_t near_mm; /* readings closer than this are taken as the drone, 0 = 400 */
 } dl_op_learn_t;
 DL_STATIC_ASSERT(sizeof(dl_op_learn_t) == 4, dl_op_learn_size);
 
-typedef struct dl_op_sensors {
+typedef struct dragon_link_op_sensors {
     uint8_t sensors; /* bit n = sensor n */
 } dl_op_sensors_t;
 DL_STATIC_ASSERT(sizeof(dl_op_sensors_t) == 1, dl_op_sensors_size);
 
-typedef struct dl_op_wifi {
+typedef struct dragon_link_op_wifi {
     uint8_t enable;
 } dl_op_wifi_t;
 DL_STATIC_ASSERT(sizeof(dl_op_wifi_t) == 1, dl_op_wifi_size);
 
-typedef struct dl_config_cmd {
+typedef struct dragon_link_op_lidar {
+    uint8_t type;  /* DL_LIDAR_ */
+    uint8_t flags; /* DL_LIDAR_INVERTED */
+    int16_t x_mm, y_mm, z_mm;
+    int16_t yaw_cdeg;
+} dl_op_lidar_t; /* fields as in dl_lidar_setup_t */
+DL_STATIC_ASSERT(sizeof(dl_op_lidar_t) == 10, dl_op_lidar_size);
+
+typedef struct dragon_link_op_lidar_filter {
+    uint16_t min_mm; /* 0 = the built-in value, also in the other fields */
+    uint16_t max_mm;
+    uint8_t bright;
+    uint8_t dark;
+    uint8_t min_points;
+    uint8_t turns;
+} dl_op_lidar_filter_t; /* fields as in dl_lidar_setup_t */
+DL_STATIC_ASSERT(sizeof(dl_op_lidar_filter_t) == 8, dl_op_lidar_filter_size);
+
+typedef struct dragon_link_config_cmd {
     uint8_t opcode; /* DL_OP_ */
     uint8_t seq;    /* any number; repeated in STATUS */
     uint8_t flags;  /* DL_CMD_ */
@@ -350,6 +477,8 @@ typedef struct dl_config_cmd {
         dl_op_learn_t learn;
         dl_op_sensors_t restart;
         dl_op_wifi_t wifi;
+        dl_op_lidar_t lidar;
+        dl_op_lidar_filter_t lidar_filter;
     } payload;
 } dl_config_cmd_t;
 DL_STATIC_ASSERT(sizeof(dl_config_cmd_t) == 18, dl_config_cmd_size);

@@ -11,14 +11,7 @@ public enum Drone: String, Codable, CaseIterable, Sendable {
 public enum BatteryType: String, Codable, CaseIterable, Sendable {
     case liion, lipo
 
-    public func name(for drone: Drone) -> String {
-        switch (drone, self) {
-        case (.small, .liion): return "Li-ion 3000 mAh (long flights)"
-        case (.small, .lipo): return "LiPo 1300 mAh (short, more power)"
-        case (.large, .liion): return "Li-ion 4500 mAh (long flights)"
-        case (.large, .lipo): return "LiPo 2200 mAh (wind, altitude)"
-        }
-    }
+    public func name(for drone: Drone) -> String { Pack.of(drone, self).name }
 }
 
 /// What the flight controller does by itself when the phone goes quiet, the battery runs low or a fence is broken.

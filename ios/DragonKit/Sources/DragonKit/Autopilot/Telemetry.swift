@@ -59,6 +59,15 @@ public struct HomePosition: Equatable, Sendable {
     public var altitude: Double
     /// From the flight controller's own origin, m.
     public var local: Vec3
+    /// When this was received, phone time.
+    public var time: Double
+
+    public init(point: GeoPoint, altitude: Double, local: Vec3, time: Double) {
+        (self.point, self.altitude, self.local, self.time) = (point, altitude, local, time)
+    }
+
+    /// Map position of a point in the flight controller's local frame.
+    public func geo(_ p: Vec3) -> GeoPoint { LocalFrame(origin: point).geo(north: p.x - local.x, east: p.y - local.y) }
 }
 
 /// Everything the app knows about the flight controller, from its telemetry. Times are phone time.
@@ -74,7 +83,7 @@ public struct Telemetry: Equatable, Sendable {
     /// Position from the flight controller's own origin, and when it was valid.
     public var local: Vec3?
     public var localTime: Double?
-    /// Subtracted from `local` to get `state.position`.
+    /// Subtracted from `local` to get `state.position`; nil = stands on the ground, position zero.
     public var datum: Vec3?
     public var home: HomePosition?
     public var place: GeoPoint?

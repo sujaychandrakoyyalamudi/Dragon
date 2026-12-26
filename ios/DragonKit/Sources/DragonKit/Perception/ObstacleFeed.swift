@@ -23,32 +23,36 @@ public struct ObstacleFeed: Sendable {
 
     struct Source: Sendable {
         var frame: ObstacleFrame
-        /// Distance up to which the sensor sees reliably outdoors, m.
-        var reach: Double
+        /// Distance up to which the sensor sees reliably in sunshine, and in dim light (overcast, shade, dusk), m.
+        var reach, dimReach: Double
         /// Silence after which it counts as dead, s.
         var patience: Double
     }
 
     static let sources: [ObstacleSource: Source] = [
-        .ring: Source(frame: .body, reach: 2.5, patience: 1),       // VL53L7CX in sunlight
-        .depth: Source(frame: .camera, reach: 4, patience: 1),      // the phone's LiDAR outdoors
-        .scan: Source(frame: .body, reach: 8, patience: 1),         // scanning rangefinder on the link board
+        .ring: Source(frame: .body, reach: 2.5, dimReach: 2.5, patience: 1),    // VL53L7CX
+        .depth: Source(frame: .camera, reach: 4, dimReach: 4, patience: 1),     // the phone's LiDAR
+        .scan: Source(frame: .body, reach: 6, dimReach: 10, patience: 1),       // scanning rangefinder on the link board
     ]
 
+    /// The scene is dim enough for the longer reach.
+    public var isDim = false
     /// Sensors that are fitted and have to report. A flight in careful mode needs the ring.
     public private(set) var expected: Set<ObstacleSource> = []
     private var last: [ObstacleSource: Double] = [:]
     private var mounts: [SensorMount] = []
+    private var lidar: LidarMount?
     private var board = BoardClock()
 
     public init() {}
 
     /// The board's description of its sensors, read after connecting.
-    public mutating func configure(_ info: LinkInfo) { configure(info.sensors) }
+    public mutating func configure(_ info: LinkInfo) { configure(info.sensors, info.lidar) }
 
-    public mutating func configure(_ sensors: [SensorMount]) {
-        mounts = sensors
+    public mutating func configure(_ sensors: [SensorMount], _ lidar: LidarMount? = nil) {
+        (mounts, self.lidar) = (sensors, lidar)
         expect(.ring, sensors.contains { $0.enabled && $0.facesObstacles })
+        expect(.scan, lidar != nil)
         board = BoardClock()
     }
 
@@ -62,7 +66,12 @@ public struct ObstacleFeed: Sendable {
     }
 
     /// Reach to tell the core, m; 0 = this drone has no such sensor.
-    public func reach(_ source: ObstacleSource) -> Double { expected.contains(source) ? Self.sources[source]?.reach ?? 0 : 0 }
+    public func reach(_ source: ObstacleSource) -> Double {
+        guard expected.contains(source), let s = Self.sources[source] else { return 0 }
+        let reach = isDim ? s.dimReach : s.reach
+        guard source == .scan, let limit = lidar?.reach, limit > 0 else { return reach }
+        return min(reach, limit)
+    }
 
     public func isAlive(_ source: ObstacleSource, _ now: Double) -> Bool {
         guard let t = last[source], let s = Self.sources[source] else { return false }
@@ -92,17 +101,20 @@ public struct ObstacleFeed: Sendable {
         return report(.ring, board.phoneTime(grid.time, now), now, points)
     }
 
-    /// One turn of the scanner: nearest distance per bin in 5 cm steps, clockwise from the nose. 0 = nothing seen,
-    /// 255 = farther than it can count.
-    public mutating func scan(bins: [UInt8], boardTime: Double, _ now: Double) -> Report? {
-        guard !bins.isEmpty else { return nil }
-        let step = 2 * .pi / Double(bins.count)
-        let points = bins.indices.compactMap { i -> ObstaclePoint? in
-            guard bins[i] != 0, bins[i] != 255 else { return nil }
-            let d = Double(bins[i]) * 0.05, a = (Double(i) + 0.5) * step
-            return ObstaclePoint(Vec3(d * cos(a), d * sin(a), 0), radius: max(d * tan(step / 2), 0.05))
+    /// One turn of the scanner, cut into quarters: the drone moves while it turns.
+    public mutating func scan(_ scan: LinkScan, _ now: Double) -> [Report] {
+        let count = scan.bins.count, quarter = count / 4
+        guard quarter > 0 else { return [] }
+        let arrival = board.phoneTime(scan.time, now), halfBin = Double.pi / Double(count), below = lidar?.position.z ?? 0
+        return (0..<4).map { q in
+            let bins = (q * quarter)..<(q == 3 ? count : (q + 1) * quarter)
+            let points = bins.compactMap { bin -> ObstaclePoint? in
+                guard let d = scan.distance(bin) else { return nil }
+                let a = scan.direction(bin)
+                return ObstaclePoint(Vec3(d * cos(a), d * sin(a), below), radius: max(d * tan(halfBin), 0.05))
+            }
+            return report(.scan, arrival - scan.time + scan.time((bins.lowerBound + bins.upperBound) / 2), now, points)
         }
-        return report(.scan, board.phoneTime(boardTime, now), now, points)
     }
 
     /// The phone's depth picture: the nearest reading of each tile. `depth` is the distance along the optical axis in

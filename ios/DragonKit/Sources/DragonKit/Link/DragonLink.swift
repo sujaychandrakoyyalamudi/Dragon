@@ -11,6 +11,7 @@ public enum DragonLinkUUID {
     public static let ranges = DL_UUID_RANGES
     public static let config = DL_UUID_CONFIG
     public static let info = DL_UUID_INFO
+    public static let scan = DL_UUID_SCAN
 }
 
 /// Copies a C struct out of received bytes. A longer value is fine (newer firmware appended fields), a shorter one
@@ -68,6 +69,42 @@ public struct SensorMount: Equatable, Sendable {
     }
 }
 
+/// The scanning LiDAR on top of the drone, if one is fitted.
+public struct LidarMount: Equatable, Sendable {
+    public enum Model: Int, CaseIterable, Sendable {
+        /// The board finds out by itself.
+        case auto = 1, stl27l, ld19
+
+        public var name: String {
+            switch self {
+            case .auto: return "automatic"
+            case .stl27l: return "STL-27L"
+            case .ld19: return "LD19, LD06 or STL-19P"
+            }
+        }
+    }
+
+    public var model: Model
+    public var inverted: Bool
+    /// Centre of the scan plane: forward, right, down from the centre of gravity, m.
+    public var position: Vec3
+    /// Where its own front points, clockwise from the nose, rad.
+    public var yaw: Double
+    /// Farthest return that the board passes on, m; 0 = the board's own value.
+    public var reach: Double
+
+    public init(_ model: Model, inverted: Bool = false, position: Vec3, yaw: Double = 0, reach: Double = 0) {
+        (self.model, self.inverted, self.position, self.yaw, self.reach) = (model, inverted, position, yaw, reach)
+    }
+
+    init?(_ s: dl_lidar_setup_t) {
+        guard let model = Model(rawValue: Int(s.type)) else { return nil }
+        self.init(model, inverted: Int(s.flags) & Int(DL_LIDAR_INVERTED) != 0,
+                  position: Vec3(Double(s.x_mm), Double(s.y_mm), Double(s.z_mm)) * 0.001, yaw: Double(s.yaw_cdeg) * .pi / 18000,
+                  reach: Double(s.max_mm) * 0.001)
+    }
+}
+
 /// INFO characteristic, read once after connecting.
 public struct LinkInfo: Equatable, Sendable {
     public enum Airframe: String, Sendable { case small = "S", large = "L", unknown = "?" }
@@ -84,6 +121,7 @@ public struct LinkInfo: Equatable, Sendable {
     public var customLayout, provisionalLayout, wifiSupported: Bool
     /// Index = sensor number.
     public var sensors: [SensorMount]
+    public var lidar: LidarMount?
 
     public init?(_ data: [UInt8]) {
         guard let i = copy(data, as: dl_info_t.self), Int(i.version) == Int(DL_PROTOCOL_VERSION) else { return nil }
@@ -105,6 +143,7 @@ public struct LinkInfo: Equatable, Sendable {
         customLayout = f & Int(DL_INFO_LAYOUT_CUSTOM) != 0
         provisionalLayout = f & Int(DL_INFO_LAYOUT_PROVISIONAL) != 0
         wifiSupported = f & Int(DL_INFO_WIFI) != 0
+        lidar = LidarMount(i.lidar)
         let mounts = i.sensors
         sensors = withUnsafeBytes(of: mounts) { raw in
             (0..<Int(DL_SENSOR_COUNT)).map {
@@ -128,6 +167,10 @@ public struct LinkStatus: Equatable, Sendable {
     public var faultCode: Int
     /// Bit n = sensor n.
     public var sensorsFitted, sensorsOK: UInt8
+    /// A scanning LiDAR is configured; it finished a turn in the last half second.
+    public var lidarFitted, lidarOK: Bool
+    public var lidarTurnsPerSecond: Double
+    public var lidarPoints, lidarNoise, lidarErrors: Int
     /// Seconds since the flight controller and the phone were last heard, nil = longer than a minute or never.
     public var flightControllerAge, phoneAge: Double?
     /// Nearest obstacle of the last cycle and its bearing (degrees clockwise from the nose).
@@ -166,6 +209,10 @@ public struct LinkStatus: Equatable, Sendable {
         wifiOn = has(DL_FLAG_WIFI_ON)
         unsavedSettings = has(DL_FLAG_CONFIG_UNSAVED)
         proximityHeld = has(DL_FLAG_PRX_HELD)
+        lidarOK = has(DL_FLAG_LIDAR_OK)
+        lidarFitted = Int(s.lidar_type) != Int(DL_LIDAR_NONE)
+        lidarTurnsPerSecond = Double(s.lidar_turns) * 0.01
+        (lidarPoints, lidarNoise, lidarErrors) = (Int(s.lidar_points), Int(s.lidar_noise), Int(s.lidar_errors))
         faultCode = Int(s.fault_code)
         sensorsFitted = s.sensors_fitted
         sensorsOK = s.sensors_ok
@@ -202,6 +249,7 @@ public struct LinkStatus: Equatable, Sendable {
         case 8: return "The cradle servo's 5 V supply reports an overload."
         case 9: return "The sensors' 3.3 V supply reports an overload."
         case 10: return "The spare obstacle sensor is not working."
+        case 11: return "The scanning LiDAR is not working. Check its cable and that it turns."
         default: return "The link board reports fault \(faultCode)."
         }
     }
@@ -251,6 +299,50 @@ public struct RangeGrid: Equatable, Sendable {
     public var invalidZones: Int { mm.filter { Int($0) == Int(DL_MM_INVALID) }.count }
 }
 
+/// SCAN characteristic: one turn of the scanning LiDAR, already reduced by the board.
+public struct LinkScan: Equatable, Sendable {
+    public var sequence: UInt16
+    /// Board uptime at the end of the turn and length of the turn, s.
+    public var time, duration: Double
+    /// Packets were lost: an empty bin may not have been looked at.
+    public var partial: Bool
+    public var counterclockwise: Bool
+    /// Nearest return per direction in steps of 5 cm; 0 = none, 255 = farther than it can say. Bin 0 = straight ahead.
+    public var bins: [UInt8]
+
+    public init(sequence: UInt16, time: Double, duration: Double = 0.1, partial: Bool = false, counterclockwise: Bool = false, bins: [UInt8]) {
+        (self.sequence, self.time, self.duration) = (sequence, time, duration)
+        (self.partial, self.counterclockwise, self.bins) = (partial, counterclockwise, bins)
+    }
+
+    /// A notification is only as long as it has to be: a header and one byte per bin.
+    public init?(_ data: [UInt8]) {
+        let header = MemoryLayout<dl_scan_t>.offset(of: \.bin) ?? 12, size = MemoryLayout<dl_scan_t>.size
+        guard data.count >= header, let s = copy(data + Array(repeating: 0, count: max(size - data.count, 0)), as: dl_scan_t.self),
+              Int(s.version) == Int(DL_PROTOCOL_VERSION), s.count > 0, Int(s.count) <= Int(DL_SCAN_MAX_BINS), data.count >= header + Int(s.count),
+              Int(s.count) * Int(s.bin_deg) == 360 else { return nil }
+        let f = Int(s.flags)
+        self.init(sequence: s.sequence, time: Double(s.time_ms) * 0.001, duration: Double(s.turn_ms) * 0.001,
+                  partial: f & Int(DL_SCAN_PARTIAL) != 0, counterclockwise: f & Int(DL_SCAN_COUNTERCLOCKWISE) != 0,
+                  bins: Array(data[header..<(header + Int(s.count))]))
+    }
+
+    /// Clockwise from the nose, rad.
+    public func direction(_ bin: Int) -> Double { 2 * .pi * Double(bin) / Double(bins.count) }
+
+    /// Horizontal distance from the centre of the drone, m; nil = nothing seen, or beyond 12.7 m.
+    public func distance(_ bin: Int) -> Double? {
+        guard bins.indices.contains(bin), bins[bin] != 0, bins[bin] != 255 else { return nil }
+        return Double(bins[bin]) * Double(DL_SCAN_STEP_MM) * 0.001
+    }
+
+    /// Board uptime when a bin was measured. A turn starts and ends at the tail, so what lies ahead is half a turn old.
+    public func time(_ bin: Int) -> Double {
+        let sinceTail = counterclockwise ? bins.count * 3 / 2 - bin : bin + bins.count / 2
+        return time - duration * (1 - Double(sinceTail % bins.count) / Double(bins.count))
+    }
+}
+
 /// Why the board refused a CONFIG command.
 public enum LinkResult: Equatable, Sendable {
     case ok, badLength, unknownCommand, badValue, armed, unsupported, failed, other(Int)
@@ -289,6 +381,8 @@ public enum LinkCommand: Equatable, Sendable {
     case cancelLearning
     /// Bit n = sensor n.
     case restartSensors(UInt8)
+    /// Which scanning LiDAR is fitted and where; nil = none.
+    case lidar(LidarMount?)
     case wifi(on: Bool)
 
     public func encoded(sequence: UInt8, save: Bool = false) -> [UInt8] {
@@ -304,6 +398,13 @@ public enum LinkCommand: Equatable, Sendable {
             (op, payload) = (Int(DL_OP_LEARN_MASKS), bytes(of: dl_op_learn_t(start: 1, seconds: UInt8(clamping: seconds), near_mm: 0)))
         case .cancelLearning: (op, payload) = (Int(DL_OP_LEARN_MASKS), bytes(of: dl_op_learn_t(start: 0, seconds: 0, near_mm: 0)))
         case let .restartSensors(bits): (op, payload) = (Int(DL_OP_RESTART_SENSORS), [bits])
+        case let .lidar(m):
+            func mm(_ x: Double) -> Int16 { Int16(clamping: Int((x * 1000).rounded())) }
+            let p = m?.position ?? .zero
+            let yaw = Int16(clamping: Int((degrees(wrapPi(m?.yaw ?? 0)) * 100).rounded()))
+            (op, payload) = (Int(DL_OP_LIDAR), bytes(of: dl_op_lidar_t(type: UInt8(m?.model.rawValue ?? Int(DL_LIDAR_NONE)),
+                                                                      flags: m?.inverted == true ? UInt8(DL_LIDAR_INVERTED) : 0,
+                                                                      x_mm: mm(p.x), y_mm: mm(p.y), z_mm: mm(p.z), yaw_cdeg: yaw)))
         case let .wifi(on): (op, payload) = (Int(DL_OP_WIFI), [on ? 1 : 0])
         }
         return [UInt8(op), sequence, save ? UInt8(DL_CMD_SAVE) : 0, UInt8(payload.count)] + payload

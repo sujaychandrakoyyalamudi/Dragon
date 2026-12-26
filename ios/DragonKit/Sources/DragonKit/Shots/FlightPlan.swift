@@ -75,17 +75,8 @@ public struct PlanProblem: Equatable, Sendable {
 extension FlightPlan {
     static let maxItems = 64, maxPoints = 512
 
-    /// Minutes in the air with a full pack (hover time of the sizing model) of which a plan may use at most 60 %:
-    /// wind, manoeuvres and the way back need the rest.
-    static func endurance(_ drone: Drone, _ battery: BatteryType) -> Double {
-        switch (drone, battery) {
-        case (.small, .liion): return 10.7
-        case (.small, .lipo): return 5.2
-        case (.large, .liion): return 19.5
-        case (.large, .lipo): return 10.7
-        }
-    }
-    static let usableShare = 0.6
+    /// Share of a pack's filming time that a plan may use: wind and manoeuvres need the rest.
+    static let usableShare = 0.8
 
     /// Estimated length in seconds. Steps between stations and the return are allowed for with a fixed time.
     public func duration(_ drone: Drone) -> Double {
@@ -137,7 +128,7 @@ extension FlightPlan {
             }
         }
         if steps.reduce(0, { $0 + ($1.pathPoints?.count ?? 0) }) > Self.maxPoints { stop(nil, "The paths have more than \(Self.maxPoints) points.") }
-        let usable = Self.endurance(drone, battery) * Self.usableShare * 60, needed = duration(drone)
+        let usable = Pack.of(drone, battery).filming * Self.usableShare * 60, needed = duration(drone)
         if needed > usable {
             stop(nil, String(format: "The plan takes about %.0f minutes. This battery is good for %.0f minutes with a reserve for the way back.",
                              needed / 60, usable / 60))
