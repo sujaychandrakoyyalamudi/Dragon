@@ -140,13 +140,28 @@ class PropulsionUnit:
 
         return float(brentq(residual, 1e-9, vh * 1.000001))
 
+    def rpm_ratio_in_flow(self, thrust_n: float, v_axial: float, rho: float = RHO0) -> float:
+        """How much faster a fixed-pitch prop must turn to keep its thrust when air arrives from above.
+
+        Same first-order model as max_thrust_in_flow: T ~ n^2 (1 - J/J0) with J = v_axial / (n D),
+        so n^2 - (v_axial / (J0 D)) n - n_static^2 = 0.
+        """
+        if thrust_n <= 0.0 or v_axial <= 0.0:
+            return 1.0
+        n0 = self.tip_speed(thrust_n, rho) / (math.pi * self.prop_diameter_m)
+        j0 = max(0.5, 1.25 * self.prop_pitch_m / self.prop_diameter_m)
+        a = v_axial / (j0 * self.prop_diameter_m)
+        return 0.5 * (a + math.sqrt(a * a + 4.0 * n0 * n0)) / n0
+
     def flight_power(self, thrust_n: float, v_inplane: float, v_axial: float, rho: float = RHO0) -> float:
         """Electrical power in forward flight (per rotor).
 
         shaft = kappa*T*v_i (induced) + T*v_axial (work against drag)
-                + profile*(1 + 4.65 mu^2)
+                + profile * (rpm ratio)^3 * (1 + 4.65 mu^2)
         The profile term is what is left of the measured hover shaft power
-        after removing ideal induced power; it never goes below 10 %.
+        after removing ideal induced power; it never goes below 10 %. It grows
+        with the cube of the rpm, and a fixed-pitch prop has to spin faster to
+        keep its thrust when the wind blows down through the tilted disc.
         """
         if thrust_n <= 0.0:
             return 0.0
@@ -157,8 +172,10 @@ class PropulsionUnit:
         profile = max(hover_shaft - induced_hover, 0.10 * hover_shaft)
         kappa_eff = (hover_shaft - profile) / (thrust_n * vh)
         vi = self.induced_velocity(thrust_n, v_inplane, v_axial, rho)
-        mu = v_inplane / self.tip_speed(thrust_n, rho)
-        shaft = kappa_eff * thrust_n * vi + thrust_n * max(v_axial, 0.0) + profile * (1.0 + 4.65 * mu * mu)
+        faster = self.rpm_ratio_in_flow(thrust_n, v_axial, rho)
+        mu = v_inplane / (self.tip_speed(thrust_n, rho) * faster)
+        shaft = (kappa_eff * thrust_n * vi + thrust_n * max(v_axial, 0.0)
+                 + profile * faster**3 * (1.0 + 4.65 * mu * mu))
         return shaft / self.drive_efficiency
 
     def max_thrust_in_flow(self, v_axial: float, rho: float = RHO0, voltage: float | None = None) -> float:

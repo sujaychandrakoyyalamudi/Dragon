@@ -55,6 +55,14 @@ def test_glauert_limits():
     assert all(a > b for a, b in zip(vi, vi[1:]))
     # Forward-flight power equals hover power at zero speed
     assert u.flight_power(t, 0, 0) == pytest.approx(u.electrical_power(t), rel=1e-6)
+    # air arriving from above: the prop spins faster, so power rises by more than the work against drag
+    assert u.rpm_ratio_in_flow(t, 0.0) == 1.0
+    assert u.rpm_ratio_in_flow(t, 8.0) > 1.1
+    climb = [u.flight_power(t, 0, v) for v in (0, 4, 8, 12)]
+    assert all(a < b for a, b in zip(climb, climb[1:]))
+    # ... and by more than momentum theory alone (induced + work against drag) would give
+    vi8 = u.induced_velocity(t, 0, 8.0)
+    assert climb[2] > u.flight_power(t, 0, 0) + t * (vi8 + 8.0 - vh) / u.drive_efficiency
 
 
 def test_battery_constant_power_sag():

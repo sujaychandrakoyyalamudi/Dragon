@@ -33,7 +33,7 @@
     "g_per_w": 3.71,
     "tw_burst": 2.26,
     "tw_sustained": 2.08,
-    "max_wind_ms": 11.7,
+    "max_wind_ms": 14.9,
     "max_wind_limit": "tilt",
     "wind": [
      {
@@ -47,7 +47,7 @@
      {
       "wind_ms": 3.0,
       "tilt_deg": 5.6,
-      "power_w": 192,
+      "power_w": 193,
       "thrust_pct": 44,
       "minutes": 10.8,
       "ok": true
@@ -55,34 +55,34 @@
      {
       "wind_ms": 5.0,
       "tilt_deg": 10.3,
-      "power_w": 191,
+      "power_w": 194,
       "thrust_pct": 45,
-      "minutes": 10.9,
+      "minutes": 10.7,
       "ok": true
      },
      {
       "wind_ms": 8.0,
       "tilt_deg": 18.7,
-      "power_w": 195,
+      "power_w": 206,
       "thrust_pct": 47,
-      "minutes": 10.7,
+      "minutes": 10.1,
       "ok": true
      },
      {
       "wind_ms": 10.0,
       "tilt_deg": 24.8,
-      "power_w": 204,
+      "power_w": 223,
       "thrust_pct": 50,
-      "minutes": 10.1,
+      "minutes": 9.3,
       "ok": true
      },
      {
       "wind_ms": 12.0,
       "tilt_deg": 31.1,
-      "power_w": 222,
+      "power_w": 252,
       "thrust_pct": 54,
-      "minutes": 9.3,
-      "ok": false
+      "minutes": 8.2,
+      "ok": true
      }
     ],
     "altitude": [
@@ -91,28 +91,28 @@
       "hover_w": 193,
       "hover_min": 10.7,
       "tw_burst": 2.26,
-      "max_wind_ms": 11.7
+      "max_wind_ms": 14.9
      },
      {
       "alt_m": 1500,
       "hover_w": 207,
       "hover_min": 10.0,
       "tw_burst": 2.11,
-      "max_wind_ms": 12.5
+      "max_wind_ms": 16.0
      },
      {
       "alt_m": 3000,
       "hover_w": 223,
       "hover_min": 9.3,
       "tw_burst": 1.96,
-      "max_wind_ms": 13.5
+      "max_wind_ms": 17.2
      },
      {
       "alt_m": 4300,
       "hover_w": 239,
       "hover_min": 8.7,
       "tw_burst": 1.83,
-      "max_wind_ms": 14.5
+      "max_wind_ms": 17.1
      }
     ]
    },
@@ -126,7 +126,7 @@
     "g_per_w": 3.79,
     "tw_burst": 3.28,
     "tw_sustained": 3.18,
-    "max_wind_ms": 11.3,
+    "max_wind_ms": 14.4,
     "max_wind_limit": "tilt",
     "wind": [
      {
@@ -140,7 +140,7 @@
      {
       "wind_ms": 3.0,
       "tilt_deg": 5.8,
-      "power_w": 176,
+      "power_w": 177,
       "thrust_pct": 31,
       "minutes": 5.2,
       "ok": true
@@ -148,34 +148,34 @@
      {
       "wind_ms": 5.0,
       "tilt_deg": 10.8,
-      "power_w": 175,
+      "power_w": 179,
       "thrust_pct": 31,
-      "minutes": 5.3,
+      "minutes": 5.2,
       "ok": true
      },
      {
       "wind_ms": 8.0,
       "tilt_deg": 19.5,
-      "power_w": 180,
+      "power_w": 191,
       "thrust_pct": 32,
-      "minutes": 5.1,
+      "minutes": 4.8,
       "ok": true
      },
      {
       "wind_ms": 10.0,
       "tilt_deg": 25.8,
-      "power_w": 190,
+      "power_w": 209,
       "thrust_pct": 34,
-      "minutes": 4.9,
+      "minutes": 4.4,
       "ok": true
      },
      {
       "wind_ms": 12.0,
       "tilt_deg": 32.4,
-      "power_w": 208,
+      "power_w": 239,
       "thrust_pct": 37,
-      "minutes": 4.4,
-      "ok": false
+      "minutes": 3.9,
+      "ok": true
      }
     ],
     "altitude": [
@@ -184,28 +184,28 @@
       "hover_w": 177,
       "hover_min": 5.2,
       "tw_burst": 3.28,
-      "max_wind_ms": 11.3
+      "max_wind_ms": 14.4
      },
      {
       "alt_m": 1500,
       "hover_w": 190,
       "hover_min": 4.8,
       "tw_burst": 3.03,
-      "max_wind_ms": 12.1
+      "max_wind_ms": 15.5
      },
      {
       "alt_m": 3000,
       "hover_w": 205,
       "hover_min": 4.5,
       "tw_burst": 2.79,
-      "max_wind_ms": 13.1
+      "max_wind_ms": 16.7
      },
      {
       "alt_m": 4300,
       "hover_w": 219,
       "hover_min": 4.2,
       "tw_burst": 2.58,
-      "max_wind_ms": 14.0
+      "max_wind_ms": 17.8
      }
     ]
    },
@@ -219,7 +219,7 @@
     "g_per_w": 3.88,
     "tw_burst": 3.34,
     "tw_sustained": 2.08,
-    "max_wind_ms": 10.8,
+    "max_wind_ms": 13.8,
     "max_wind_limit": "tilt",
     "wind": [
      {
@@ -233,7 +233,7 @@
      {
       "wind_ms": 3.0,
       "tilt_deg": 6.1,
-      "power_w": 158,
+      "power_w": 160,
       "thrust_pct": 30,
       "minutes": 3.8,
       "ok": true
@@ -241,34 +241,34 @@
      {
       "wind_ms": 5.0,
       "tilt_deg": 11.3,
-      "power_w": 158,
+      "power_w": 162,
       "thrust_pct": 30,
-      "minutes": 3.8,
+      "minutes": 3.7,
       "ok": true
      },
      {
       "wind_ms": 8.0,
       "tilt_deg": 20.5,
-      "power_w": 163,
+      "power_w": 174,
       "thrust_pct": 32,
-      "minutes": 3.7,
+      "minutes": 3.5,
       "ok": true
      },
      {
       "wind_ms": 10.0,
       "tilt_deg": 27.2,
-      "power_w": 174,
+      "power_w": 194,
       "thrust_pct": 34,
-      "minutes": 3.5,
+      "minutes": 3.1,
       "ok": true
      },
      {
       "wind_ms": 12.0,
       "tilt_deg": 34.1,
-      "power_w": 192,
+      "power_w": 224,
       "thrust_pct": 37,
-      "minutes": 3.1,
-      "ok": false
+      "minutes": 2.7,
+      "ok": true
      }
     ],
     "altitude": [
@@ -277,28 +277,28 @@
       "hover_w": 159,
       "hover_min": 3.8,
       "tw_burst": 3.34,
-      "max_wind_ms": 10.8
+      "max_wind_ms": 13.8
      },
      {
       "alt_m": 1500,
       "hover_w": 171,
       "hover_min": 3.5,
       "tw_burst": 3.1,
-      "max_wind_ms": 11.6
+      "max_wind_ms": 14.8
      },
      {
       "alt_m": 3000,
       "hover_w": 184,
       "hover_min": 3.3,
       "tw_burst": 2.86,
-      "max_wind_ms": 12.5
+      "max_wind_ms": 16.0
      },
      {
       "alt_m": 4300,
       "hover_w": 197,
       "hover_min": 3.1,
       "tw_burst": 2.66,
-      "max_wind_ms": 13.4
+      "max_wind_ms": 17.1
      }
     ]
    }
@@ -310,7 +310,7 @@
     "hover_w": 193,
     "hover_min": 10.7,
     "tw_burst": 2.26,
-    "max_wind_ms": 11.7,
+    "max_wind_ms": 14.9,
     "limit": "tilt"
    },
    {
@@ -319,7 +319,7 @@
     "hover_w": 193,
     "hover_min": 10.7,
     "tw_burst": 2.26,
-    "max_wind_ms": 9.8,
+    "max_wind_ms": 12.9,
     "limit": "tilt"
    },
    {
@@ -328,7 +328,7 @@
     "hover_w": 193,
     "hover_min": 10.7,
     "tw_burst": 2.26,
-    "max_wind_ms": 10.9,
+    "max_wind_ms": 13.9,
     "limit": "tilt"
    },
    {
@@ -337,7 +337,7 @@
     "hover_w": 221,
     "hover_min": 9.4,
     "tw_burst": 2.15,
-    "max_wind_ms": 11.7,
+    "max_wind_ms": 14.9,
     "limit": "tilt"
    },
    {
@@ -346,7 +346,7 @@
     "hover_w": 193,
     "hover_min": 10.7,
     "tw_burst": 2.07,
-    "max_wind_ms": 11.7,
+    "max_wind_ms": 14.9,
     "limit": "tilt"
    },
    {
@@ -355,7 +355,7 @@
     "hover_w": 200,
     "hover_min": 10.4,
     "tw_burst": 2.2,
-    "max_wind_ms": 11.8,
+    "max_wind_ms": 15.1,
     "limit": "tilt"
    }
   ]
@@ -394,8 +394,8 @@
     "g_per_w": 5.38,
     "tw_burst": 3.09,
     "tw_sustained": 2.41,
-    "max_wind_ms": 20.1,
-    "max_wind_limit": "tilt",
+    "max_wind_ms": 21.4,
+    "max_wind_limit": "thrust",
     "wind": [
      {
       "wind_ms": 0.0,
@@ -408,41 +408,41 @@
      {
       "wind_ms": 5.0,
       "tilt_deg": 8.7,
-      "power_w": 230,
+      "power_w": 235,
       "thrust_pct": 33,
-      "minutes": 20.3,
+      "minutes": 19.8,
       "ok": true
      },
      {
       "wind_ms": 8.0,
       "tilt_deg": 15.2,
-      "power_w": 231,
+      "power_w": 248,
       "thrust_pct": 34,
-      "minutes": 20.2,
+      "minutes": 18.8,
       "ok": true
      },
      {
       "wind_ms": 12.0,
       "tilt_deg": 25.0,
-      "power_w": 264,
+      "power_w": 310,
       "thrust_pct": 38,
-      "minutes": 17.7,
+      "minutes": 15.0,
       "ok": true
      },
      {
       "wind_ms": 15.0,
       "tilt_deg": 32.6,
-      "power_w": 316,
+      "power_w": 401,
       "thrust_pct": 44,
-      "minutes": 14.8,
+      "minutes": 11.6,
       "ok": true
      },
      {
       "wind_ms": 20.0,
       "tilt_deg": 44.7,
-      "power_w": 457,
+      "power_w": 651,
       "thrust_pct": 65,
-      "minutes": 10.2,
+      "minutes": 7.2,
       "ok": true
      }
     ],
@@ -452,14 +452,14 @@
       "hover_w": 239,
       "hover_min": 19.5,
       "tw_burst": 3.09,
-      "max_wind_ms": 20.1
+      "max_wind_ms": 21.4
      },
      {
       "alt_m": 1500,
       "hover_w": 257,
       "hover_min": 18.2,
       "tw_burst": 2.89,
-      "max_wind_ms": 21.6
+      "max_wind_ms": 22.0
      },
      {
       "alt_m": 3000,
@@ -487,7 +487,7 @@
     "g_per_w": 5.5,
     "tw_burst": 4.83,
     "tw_sustained": 4.43,
-    "max_wind_ms": 19.4,
+    "max_wind_ms": 24.0,
     "max_wind_limit": "tilt",
     "wind": [
      {
@@ -501,42 +501,42 @@
      {
       "wind_ms": 5.0,
       "tilt_deg": 9.1,
-      "power_w": 210,
+      "power_w": 216,
       "thrust_pct": 21,
-      "minutes": 11.2,
+      "minutes": 10.9,
       "ok": true
      },
      {
       "wind_ms": 8.0,
       "tilt_deg": 15.9,
-      "power_w": 212,
+      "power_w": 229,
       "thrust_pct": 22,
-      "minutes": 11.0,
+      "minutes": 10.2,
       "ok": true
      },
      {
       "wind_ms": 12.0,
       "tilt_deg": 26.0,
-      "power_w": 247,
+      "power_w": 294,
       "thrust_pct": 24,
-      "minutes": 9.5,
+      "minutes": 8.0,
       "ok": true
      },
      {
       "wind_ms": 15.0,
       "tilt_deg": 33.9,
-      "power_w": 299,
+      "power_w": 386,
       "thrust_pct": 27,
-      "minutes": 7.8,
+      "minutes": 6.1,
       "ok": true
      },
      {
       "wind_ms": 20.0,
       "tilt_deg": 46.4,
-      "power_w": 439,
+      "power_w": 640,
       "thrust_pct": 38,
-      "minutes": 5.3,
-      "ok": false
+      "minutes": 3.7,
+      "ok": true
      }
     ],
     "altitude": [
@@ -545,28 +545,28 @@
       "hover_w": 218,
       "hover_min": 10.7,
       "tw_burst": 4.83,
-      "max_wind_ms": 19.4
+      "max_wind_ms": 24.0
      },
      {
       "alt_m": 1500,
       "hover_w": 235,
       "hover_min": 10.0,
       "tw_burst": 4.5,
-      "max_wind_ms": 20.9
+      "max_wind_ms": 25.9
      },
      {
       "alt_m": 3000,
       "hover_w": 253,
       "hover_min": 9.3,
       "tw_burst": 4.17,
-      "max_wind_ms": 22.5
+      "max_wind_ms": 27.9
      },
      {
       "alt_m": 4300,
       "hover_w": 270,
       "hover_min": 8.7,
       "tw_burst": 3.9,
-      "max_wind_ms": 24.1
+      "max_wind_ms": 29.4
      }
     ]
    },
@@ -580,7 +580,7 @@
     "g_per_w": 5.25,
     "tw_burst": 4.35,
     "tw_sustained": 3.88,
-    "max_wind_ms": 20.9,
+    "max_wind_ms": 25.9,
     "max_wind_limit": "tilt",
     "wind": [
      {
@@ -594,41 +594,41 @@
      {
       "wind_ms": 5.0,
       "tilt_deg": 8.3,
-      "power_w": 254,
+      "power_w": 260,
       "thrust_pct": 23,
-      "minutes": 13.8,
+      "minutes": 13.5,
       "ok": true
      },
      {
       "wind_ms": 8.0,
       "tilt_deg": 14.5,
-      "power_w": 254,
+      "power_w": 270,
       "thrust_pct": 24,
-      "minutes": 13.9,
+      "minutes": 13.0,
       "ok": true
      },
      {
       "wind_ms": 12.0,
       "tilt_deg": 23.8,
-      "power_w": 285,
+      "power_w": 330,
       "thrust_pct": 26,
-      "minutes": 12.3,
+      "minutes": 10.6,
       "ok": true
      },
      {
       "wind_ms": 15.0,
       "tilt_deg": 31.1,
-      "power_w": 337,
+      "power_w": 419,
       "thrust_pct": 29,
-      "minutes": 10.4,
+      "minutes": 8.4,
       "ok": true
      },
      {
       "wind_ms": 20.0,
       "tilt_deg": 43.0,
-      "power_w": 479,
+      "power_w": 665,
       "thrust_pct": 39,
-      "minutes": 7.3,
+      "minutes": 5.3,
       "ok": true
      }
     ],
@@ -638,28 +638,28 @@
       "hover_w": 264,
       "hover_min": 13.3,
       "tw_burst": 4.35,
-      "max_wind_ms": 20.9
+      "max_wind_ms": 25.9
      },
      {
       "alt_m": 1500,
       "hover_w": 284,
       "hover_min": 12.4,
       "tw_burst": 4.04,
-      "max_wind_ms": 22.5
+      "max_wind_ms": 27.8
      },
      {
       "alt_m": 3000,
       "hover_w": 306,
       "hover_min": 11.5,
       "tw_burst": 3.74,
-      "max_wind_ms": 24.3
+      "max_wind_ms": 28.9
      },
      {
       "alt_m": 4300,
       "hover_w": 327,
       "hover_min": 10.8,
       "tw_burst": 3.49,
-      "max_wind_ms": 26.0
+      "max_wind_ms": 29.7
      }
     ]
    }
@@ -671,8 +671,8 @@
     "hover_w": 239,
     "hover_min": 19.5,
     "tw_burst": 3.09,
-    "max_wind_ms": 20.1,
-    "limit": "tilt"
+    "max_wind_ms": 21.4,
+    "limit": "thrust"
    },
    {
     "case": "rotor drag +50 %",
@@ -680,8 +680,8 @@
     "hover_w": 239,
     "hover_min": 19.5,
     "tw_burst": 3.09,
-    "max_wind_ms": 17.3,
-    "limit": "tilt"
+    "max_wind_ms": 20.8,
+    "limit": "thrust"
    },
    {
     "case": "body drag +50 %",
@@ -689,8 +689,8 @@
     "hover_w": 239,
     "hover_min": 19.5,
     "tw_burst": 3.09,
-    "max_wind_ms": 18.7,
-    "limit": "tilt"
+    "max_wind_ms": 20.1,
+    "limit": "thrust"
    },
    {
     "case": "hover power +15 %",
@@ -699,7 +699,7 @@
     "hover_min": 17.0,
     "tw_burst": 2.88,
     "max_wind_ms": 20.1,
-    "limit": "tilt"
+    "limit": "current"
    },
    {
     "case": "peak thrust -15 %",
@@ -707,8 +707,8 @@
     "hover_w": 239,
     "hover_min": 19.5,
     "tw_burst": 2.89,
-    "max_wind_ms": 20.1,
-    "limit": "tilt"
+    "max_wind_ms": 20.5,
+    "limit": "thrust"
    },
    {
     "case": "dry mass +10 %",
@@ -716,8 +716,8 @@
     "hover_w": 248,
     "hover_min": 18.8,
     "tw_burst": 3.0,
-    "max_wind_ms": 20.4,
-    "limit": "tilt"
+    "max_wind_ms": 21.3,
+    "limit": "thrust"
    }
   ]
  }

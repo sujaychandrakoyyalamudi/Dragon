@@ -35,4 +35,4 @@ masses_g:
   battery_lead_strap_screws: 10    # (e)
 aero: {cda_x: 0.009, cda_z: 0.012, k_momentum: 0.40}   # (e) see sizing/README.md
 avionics_power_w: 4.0
-limits: {tilt_deg: 30, thrust_margin: 0.75}
+limits: {tilt_deg: 40, thrust_margin: 0.75}
