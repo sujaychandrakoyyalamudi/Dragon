@@ -1,27 +1,38 @@
+# Dragon-S: 3.5-inch ring-guarded quad for close, low, slow work.
+# Masses marked (e) are estimates until parts are weighed.
 name: Dragon-S
 wheelbase_mm: 153
-phone: {name: iPhone 17 Pro, mass_g: 206, length_mm: 150.0, width_mm: 71.9, thickness_mm: 8.75}
-rotors: {count: 4, unit: prior_3p5in, overrides: {guard_power_factor: 1.05, guard_max_thrust_factor: 0.95}}
+phone: {name: iPhone 18 Pro (heaviest Pro), mass_g: 211, length_mm: 150.0, width_mm: 71.9, thickness_mm: 8.75}
+rotors:
+  count: 4
+  unit: s_emax2004_d90
+  # Ring guards: about 5 % power saved in still air, 10 % lost to arms/phone in
+  # the wash; peak thrust unchanged (T-Motor duct test, <3 %).
+  overrides: {guard_power_factor: 1.05, guard_max_thrust_factor: 1.0}
 battery:
-  name: 4S 1300 mAh LiPo
-  chemistry: lipo
+  name: 4S1P 18650 Li-ion 3000 mAh 45 A (Auline V45)
+  chemistry: liion
   cells: 4
-  capacity_mah: 1300
-  mass_g: 150
-  resistance_mohm: 24
-  max_continuous_a: 60
+  capacity_mah: 3000
+  mass_g: 208
+  resistance_mohm: 65
+  max_continuous_a: 45
   usable_fraction: 0.80
+  nominal_cell_v: 3.6
 masses_g:
-  frame_guards_legs: 85
-  aio_fc_esc: 10
-  gps_compass: 4
-  rc_receiver: 1
-  remote_id: 5
-  phone_link: 3
-  flow_rangefinder: 3
-  cradle_servo_isolators: 30
-  wiring_connectors_hardware: 14
-  battery_strap_pad: 3
-aero: {cda_x: 0.009, cda_z: 0.012, k_momentum: 0.4}
-avionics_power_w: 3.5
+  frame_ring_guards: 95            # (e) bought ducted frames weigh 114-141 g
+  landing_legs: 12                 # (e) four ~95 mm legs so the phone clears the ground
+  fc_esc_aio: 10.0                 # MicoAir743v2-AIO-45A
+  gps_compass: 7.7                 # HGLRC M100-5883
+  flow_height_sensor: 1.5          # MicoAir MTF-02P
+  link_board: 6                    # (e) custom ESP32-S3 board incl. servo regulator
+  obstacle_sensors: 8              # (e) six multizone ToF sensors + harness
+  cradle_servo: 9.5                # KST X08H Plus
+  cradle_clamp_isolators: 26       # (e)
+  remote_id: 5.0                   # Dronetag BS, moved between the two drones
+  sd_card: 0.5
+  wiring_capacitor: 10             # (e)
+  battery_lead_strap_screws: 10    # (e)
+aero: {cda_x: 0.009, cda_z: 0.012, k_momentum: 0.40}   # (e) see sizing/README.md
+avionics_power_w: 4.0
 limits: {tilt_deg: 30, thrust_margin: 0.75}

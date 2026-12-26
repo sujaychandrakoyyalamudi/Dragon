@@ -1,0 +1,22 @@
+# Dragon-L propulsion unit. Source: docs/research/propulsion-parts.md sections 2 and 11.
+notes: >
+  T-Motor 2807 1250KV manufacturer table (volts x amps), scaled from a 7.5-inch to
+  a 7.0-inch propeller, sea level. The last point is EMAX's own figure for the
+  ECO II 2807 1300KV with a Gemfan 7042 two-blade at 25.2 V.
+prop_diameter_in: 7.0
+prop_pitch_in: 4.2
+blades: 2
+motor_mass_g: 54.0
+prop_mass_g: 5.5
+kv: 1300
+bench_voltage: 25.2
+drive_efficiency: 0.68
+ct_static: 0.14
+points_g_w:
+  - [39, 4.7]
+  - [161, 22.7]
+  - [353, 61.8]
+  - [604, 128]
+  - [887, 225]
+  - [1100, 306]
+  - [2190, 1187]

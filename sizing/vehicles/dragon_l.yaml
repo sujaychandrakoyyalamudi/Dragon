@@ -1,28 +1,36 @@
+# Dragon-L: 7-inch open-prop quad for wind and height.
+# Masses marked (e) are estimates until parts are weighed.
 name: Dragon-L
 wheelbase_mm: 300
-phone: {name: iPhone 17 Pro, mass_g: 206, length_mm: 150.0, width_mm: 71.9, thickness_mm: 8.75}
-rotors: {count: 4, unit: prior_7in}
+phone: {name: iPhone 18 Pro (heaviest Pro), mass_g: 211, length_mm: 150.0, width_mm: 71.9, thickness_mm: 8.75}
+rotors:
+  count: 4
+  unit: l_emax2807_7042
+  overrides: {guard_power_factor: 1.10}   # installation loss (arms, body, phone in the wash)
 battery:
-  name: 6S1P 21700 Li-ion (Molicel P45B)
+  name: 6S1P 21700 Li-ion 4500 mAh 45 A (Molicel P45B pack)
   chemistry: liion
   cells: 6
   capacity_mah: 4500
-  mass_g: 435
-  resistance_mohm: 100
+  mass_g: 434
+  resistance_mohm: 90
   max_continuous_a: 45
-  usable_fraction: 0.85
+  usable_fraction: 0.80
   nominal_cell_v: 3.6
 masses_g:
-  frame_and_legs: 230
-  fc_esc_stack: 35
-  gps_compass: 12
-  rc_receiver: 3
-  remote_id: 5
-  phone_link: 5
-  flow_rangefinder: 6
-  cradle_servo_isolators: 45
-  wiring_connectors_hardware: 35
-  battery_strap_pad: 8
-aero: {cda_x: 0.011, cda_z: 0.016, k_momentum: 0.2}
+  frame_carbon: 215                # (e) bought 7-inch frames weigh 185-230 g
+  landing_legs: 25                 # (e) four ~100 mm legs
+  fc_esc_stack: 24                 # MicoAir743v2 + 55 A AM32 4-in-1
+  gps_compass: 10.5                # Matek SAM-M10Q-5883 7.5 g + mast (e)
+  flow_height_sensor: 8            # MicoAir MTF-01P (12 m rangefinder)
+  link_board: 6                    # (e)
+  obstacle_sensors: 8              # (e)
+  cradle_servo: 9.5                # KST X08H Plus (tilt only)
+  cradle_clamp_isolators: 30       # (e)
+  remote_id: 5.0
+  sd_card: 0.5
+  wiring_capacitor: 15             # (e)
+  battery_lead_strap_screws: 20    # (e)
+aero: {cda_x: 0.011, cda_z: 0.016, k_momentum: 0.25}   # (e) see sizing/README.md
 avionics_power_w: 5.0
 limits: {tilt_deg: 45, thrust_margin: 0.75}

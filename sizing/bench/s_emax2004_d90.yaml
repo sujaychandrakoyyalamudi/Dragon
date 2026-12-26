@@ -1,0 +1,23 @@
+# Dragon-S propulsion unit. Source: docs/research/propulsion-parts.md sections 2 and 11.
+notes: >
+  T-Motor Cine35 thrust-stand table (6S), mean of Gemfan D90-3 and HQ DT90x3 run
+  WITHOUT a duct, sea level. Used as the planning curve for an EMAX ECO II 2004
+  3000KV on 4S. The last point is an ESTIMATE of that motor's full-throttle limit;
+  bench-test one motor before trusting peak thrust.
+prop_diameter_in: 3.54
+prop_pitch_in: 3.0
+blades: 3
+motor_mass_g: 18.0
+prop_mass_g: 2.3
+kv: 3000
+bench_voltage: 16.0
+drive_efficiency: 0.68
+ct_static: 0.30
+points_g_w:
+  - [60, 12.3]
+  - [126, 29.5]
+  - [214, 58.5]
+  - [318, 100]
+  - [430, 155]
+  - [550, 226]
+  - [700, 334]
