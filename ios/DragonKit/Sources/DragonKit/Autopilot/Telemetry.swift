@@ -1,0 +1,128 @@
+import Foundation
+
+/// ArduCopter's flight modes, as far as this app cares.
+public enum FlightMode: Equatable, Sendable {
+    /// We are in command.
+    case guided
+    case land, returnToLaunch, smartReturn, brake, loiter
+    case other(UInt32)
+
+    public init(_ number: UInt32) {
+        switch number {
+        case MAV.CopterMode.guided: self = .guided
+        case MAV.CopterMode.land: self = .land
+        case MAV.CopterMode.rtl: self = .returnToLaunch
+        case MAV.CopterMode.smartRtl: self = .smartReturn
+        case MAV.CopterMode.brake: self = .brake
+        case MAV.CopterMode.loiter: self = .loiter
+        default: self = .other(number)
+        }
+    }
+
+    public var number: UInt32 {
+        switch self {
+        case .guided: return MAV.CopterMode.guided
+        case .land: return MAV.CopterMode.land
+        case .returnToLaunch: return MAV.CopterMode.rtl
+        case .smartReturn: return MAV.CopterMode.smartRtl
+        case .brake: return MAV.CopterMode.brake
+        case .loiter: return MAV.CopterMode.loiter
+        case let .other(n): return n
+        }
+    }
+}
+
+/// Position, velocity and attitude at one moment, ready for the autonomy core.
+public struct VehicleState: Equatable, Sendable {
+    /// Phone time, s.
+    public var time: Double
+    /// North, east, down from the datum (the take-off point), m; m/s.
+    public var position, velocity: Vec3
+    /// Radians.
+    public var roll, pitch, yaw: Double
+    /// Height above the ground below, m; nil = the downward sensor has no reading.
+    public var heightAboveGround: Double?
+
+    public init(time: Double, position: Vec3 = .zero, velocity: Vec3 = .zero, roll: Double = 0, pitch: Double = 0, yaw: Double = 0,
+                heightAboveGround: Double? = nil) {
+        (self.time, self.position, self.velocity) = (time, position, velocity)
+        (self.roll, self.pitch, self.yaw, self.heightAboveGround) = (roll, pitch, yaw, heightAboveGround)
+    }
+
+    public var height: Double { -position.z }
+}
+
+/// A place in the flight controller's local frame together with its map position.
+public struct HomePosition: Equatable, Sendable {
+    public var point: GeoPoint
+    /// Above mean sea level, m.
+    public var altitude: Double
+    /// From the flight controller's own origin, m.
+    public var local: Vec3
+}
+
+/// Everything the app knows about the flight controller, from its telemetry. Times are phone time.
+public struct Telemetry: Equatable, Sendable {
+    public var lastHeard: Double?
+    public var lastHeartbeat: Double?
+    public var system: UInt8 = 1
+    public var mode: FlightMode?
+    public var armed = false
+    public var landed: UInt8 = MAV.LandedState.undefined
+
+    public var state: VehicleState?
+    /// Position from the flight controller's own origin, and when it was valid.
+    public var local: Vec3?
+    public var localTime: Double?
+    /// Subtracted from `local` to get `state.position`.
+    public var datum: Vec3?
+    public var home: HomePosition?
+    public var place: GeoPoint?
+    /// Above mean sea level, m.
+    public var altitude: Double?
+
+    public var gpsFix: UInt8 = 0
+    public var satellites = 0
+    /// Horizontal dilution of precision; nil = unknown.
+    public var hdop: Double?
+    public var estimatorFlags: UInt16 = 0
+    /// Largest test ratio of the position estimate, 1 = it is rejecting its sensors.
+    public var estimatorVariance: Double?
+
+    public var prearmOK = false
+    public var sensorsHealthy: UInt32 = 0
+    public var voltage: Double?
+    public var current: Double?
+    public var usedMAh: Double?
+    public var batteryPercent: Int?
+    /// Vibration, m/s², and how often an accelerometer was at its limit.
+    public var vibration: Vec3?
+    public var clipping = 0
+    public var fenceBreached = false
+    public var cradlePulse: UInt16 = 0
+    /// What the last failed arming check said, newest last.
+    public var armingProblems: [String] = []
+    public var version: String?
+
+    public init() {}
+
+    public var isOnGround: Bool { landed == MAV.LandedState.onGround }
+    public var isFlying: Bool { [MAV.LandedState.inAir, MAV.LandedState.takeoff, MAV.LandedState.landing].contains(landed) }
+
+    /// The position estimate is complete: attitude, velocity and an absolute position from GPS.
+    public var positionGood: Bool {
+        let f = MAV.EKFFlag.self
+        let needed = f.attitude | f.velocityHoriz | f.velocityVert | f.posHorizAbs | f.predPosHorizAbs
+        let bad = f.constPosMode | f.uninitialized
+        return estimatorFlags & needed == needed && estimatorFlags & bad == 0
+    }
+
+    public func age(_ now: Double) -> Double { lastHeard.map { now - $0 } ?? .infinity }
+}
+
+public struct StatusText: Equatable, Sendable {
+    public var time: Double
+    /// 0 emergency ... 7 debug, as in MAVLink.
+    public var severity: UInt8
+    public var text: String
+}

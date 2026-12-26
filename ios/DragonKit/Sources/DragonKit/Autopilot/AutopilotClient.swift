@@ -1,0 +1,348 @@
+import Foundation
+
+public enum CommandOutcome: Equatable, Sendable {
+    case accepted
+    /// MAV_RESULT code.
+    case refused(UInt8)
+    case noAnswer
+}
+
+/// What the flight logic needs from a flight controller. `AutopilotClient` is the real one; tests use a fake.
+public protocol Autopilot: AnyObject {
+    var telemetry: Telemetry { get }
+
+    func arm(_ done: @escaping (CommandOutcome) -> Void)
+    /// Refused by the flight controller while it flies.
+    func disarm(_ done: @escaping (CommandOutcome) -> Void)
+    /// Climb straight up to a height above the take-off point, m.
+    func takeOff(to height: Double, _ done: @escaping (CommandOutcome) -> Void)
+    func setMode(_ mode: FlightMode, _ done: @escaping (CommandOutcome) -> Void)
+    /// Move the point that the flight controller's own return goes to.
+    func setHome(_ point: GeoPoint, altitude: Double, _ done: @escaping (CommandOutcome) -> Void)
+    /// Ask for the arming checks now; what they find arrives as `telemetry.armingProblems`.
+    func runArmingChecks()
+
+    /// North, east, down, m/s; clockwise rad/s. Has to be repeated: after GUID_TIMEOUT (1 s) the vehicle stops.
+    func fly(velocity: Vec3, yawRate: Double)
+    /// Angle of the camera above the horizon, rad. The flight controller takes out the vehicle's own lean.
+    func tiltCamera(to elevation: Double)
+    /// The local-frame point that counts as (0, 0, 0) in `telemetry.state` from now on.
+    func setDatum(_ local: Vec3)
+}
+
+/// The MAVLink side of the app: telemetry in, commands out. No threads and no clock of its own; the caller passes
+/// received bytes to `receive` and calls `tick` at 10 Hz or faster.
+public final class AutopilotClient: Autopilot {
+    public private(set) var telemetry = Telemetry()
+    public private(set) var clock = TimeSync()
+    public private(set) lazy var parameters = ParameterClient(writer: writer)
+    public private(set) var parser = MAVLinkParser()
+
+    /// A new vehicle state, at the rate of the ATTITUDE message.
+    public var onState: ((VehicleState) -> Void)?
+    public var onText: ((StatusText) -> Void)?
+    /// Every intact frame, for the flight log and for tests.
+    public var onFrame: ((MAVFrame, Double) -> Void)?
+
+    /// Set false where a separate timer sends the heartbeats (the iPhone).
+    public var sendsHeartbeats = true
+
+    private let writer: LinkWriter
+    private var now = -Double.infinity
+    private var lastHeartbeatSent = -Double.infinity
+    private var boot = 0.0
+    private var streamsAsked = -Double.infinity
+    private var lastAttitude = -Double.infinity
+    private var velocity = Vec3.zero
+    private var partialText: (id: UInt16, chunks: [UInt8: String], severity: UInt8)?
+
+    private struct Command {
+        let id: UInt16
+        let send: (_ confirmation: UInt8) -> Void
+        let done: (CommandOutcome) -> Void
+        var tries = 0
+        var next = -Double.infinity
+    }
+    private var commands: [Command] = []
+
+    /// Seconds between repeats and number of attempts of a command.
+    static let commandRetry = 0.7, commandTries = 5
+
+    /// Message rates. RANGEFINDER, not DISTANCE_SENSOR: the latter would also bring nine copies of the obstacle ring.
+    static let streams: [(message: UInt32, hz: Double)] = [
+        (MAV.Attitude.id, 25), (MAV.LocalPositionNed.id, 12.5), (MAV.Rangefinder.id, 10), (MAV.ExtendedSysState.id, 5),
+        (MAV.GlobalPositionInt.id, 2), (MAV.GpsRawInt.id, 2), (MAV.SysStatus.id, 2), (MAV.EkfStatusReport.id, 2), (MAV.BatteryStatus.id, 1),
+        (MAV.HomePosition.id, 1), (MAV.Vibration.id, 1), (MAV.FenceStatus.id, 1), (MAV.ServoOutputRaw.id, 2),
+    ]
+
+    public init(writer: LinkWriter) { self.writer = writer }
+
+    /// Forget everything about the last connection.
+    public func reset() {
+        let failed = commands
+        commands.removeAll()
+        parameters.reset()
+        telemetry = Telemetry()
+        clock = TimeSync()
+        parser.reset()
+        (boot, streamsAsked, lastAttitude, partialText) = (0, -.infinity, -.infinity, nil)
+        failed.forEach { $0.done(.noAnswer) }
+    }
+
+    // ------------------------------------------------------------------------------------------- receiving
+
+    public func receive(_ bytes: [UInt8], at time: Double) {
+        now = max(now, time)
+        parser.feed(bytes) { handle($0) }
+    }
+
+    private func handle(_ f: MAVFrame) {
+        onFrame?(f, now)
+        if let m = f.decode(MAV.Heartbeat.self) {
+            // Not another ground station, and not the obstacle board that shares the system id.
+            guard f.component == MAV.Component.autopilot1, m.autopilot == MAV.Autopilot.ardupilotmega else { return }
+            telemetry.system = f.system
+            parameters.system = f.system
+            telemetry.lastHeartbeat = now
+            telemetry.mode = FlightMode(m.customMode)
+            telemetry.armed = m.baseMode & MAV.ModeFlag.safetyArmed != 0
+            telemetry.lastHeard = now
+            return
+        }
+        guard f.system == telemetry.system, f.component == MAV.Component.autopilot1 else { return }
+        telemetry.lastHeard = now
+        switch f.message {
+        case MAV.Attitude.id: f.decode().map(attitude)
+        case MAV.LocalPositionNed.id: f.decode().map(localPosition)
+        case MAV.Timesync.id: f.decode().map { clock.receive($0, now) }
+        case MAV.CommandAck.id: f.decode().map(acknowledge)
+        case MAV.ParamValue.id: f.decode(MAV.ParamValue.self).map(parameters.receive)
+        case MAV.ParamError.id: f.decode(MAV.ParamError.self).map(parameters.receive)
+        case MAV.Statustext.id: f.decode().map(text)
+        default: slowTelemetry(f)
+        }
+    }
+
+    private func slowTelemetry(_ f: MAVFrame) {
+        if let m = f.decode(MAV.SysStatus.self) {
+            telemetry.sensorsHealthy = m.onboardControlSensorsHealth
+            telemetry.prearmOK = m.onboardControlSensorsHealth & MAV.SysSensor.prearmCheck != 0
+            if telemetry.prearmOK { telemetry.armingProblems.removeAll() }
+            telemetry.voltage = m.voltageBattery == .max ? nil : Double(m.voltageBattery) * 0.001
+            telemetry.current = m.currentBattery < 0 ? nil : Double(m.currentBattery) * 0.01
+            telemetry.batteryPercent = m.batteryRemaining < 0 ? nil : Int(m.batteryRemaining)
+        } else if let m = f.decode(MAV.BatteryStatus.self) {
+            if m.id == 0, m.currentConsumed >= 0 { telemetry.usedMAh = Double(m.currentConsumed) }
+        } else if let m = f.decode(MAV.Rangefinder.self) {
+            let healthy = telemetry.sensorsHealthy & MAV.SysSensor.sensorLaserPosition != 0
+            let slant = Double(m.distance)
+            // Sensors report their limit when nothing is in range.
+            let usable = healthy && slant > 0.01 && slant < (parameters.known["RNGFND1_MAX"] ?? 5) * 0.98
+            telemetry.state?.heightAboveGround = usable ? slant * tilt : nil
+        } else if let m = f.decode(MAV.ExtendedSysState.self) {
+            telemetry.landed = m.landedState
+        } else if let m = f.decode(MAV.GlobalPositionInt.self) {
+            let p = GeoPoint(latitude: Double(m.lat) * 1e-7, longitude: Double(m.lon) * 1e-7)
+            telemetry.place = p.isValid ? p : nil
+            telemetry.altitude = Double(m.alt) * 0.001
+        } else if let m = f.decode(MAV.GpsRawInt.self) {
+            telemetry.gpsFix = m.fixType
+            telemetry.satellites = m.satellitesVisible == .max ? 0 : Int(m.satellitesVisible)
+            telemetry.hdop = m.eph == .max ? nil : Double(m.eph) * 0.01
+        } else if let m = f.decode(MAV.EkfStatusReport.self) {
+            telemetry.estimatorFlags = m.flags
+            telemetry.estimatorVariance = Double(max(m.velocityVariance, m.posHorizVariance, m.posVertVariance, m.compassVariance))
+        } else if let m = f.decode(MAV.HomePosition.self) {
+            let local = Vec3(Double(m.x), Double(m.y), Double(m.z))
+            let p = GeoPoint(latitude: Double(m.latitude) * 1e-7, longitude: Double(m.longitude) * 1e-7)
+            guard local.isFinite, p.isValid else { return }
+            telemetry.home = HomePosition(point: p, altitude: Double(m.altitude) * 0.001, local: local)
+        } else if let m = f.decode(MAV.Vibration.self) {
+            telemetry.vibration = Vec3(Double(m.vibrationX), Double(m.vibrationY), Double(m.vibrationZ))
+            telemetry.clipping = Int(m.clipping0) + Int(m.clipping1) + Int(m.clipping2)
+        } else if let m = f.decode(MAV.FenceStatus.self) {
+            telemetry.fenceBreached = m.breachStatus != 0
+        } else if let m = f.decode(MAV.ServoOutputRaw.self) {
+            telemetry.cradlePulse = m.servo5Raw
+        } else if let m = f.decode(MAV.AutopilotVersion.self) {
+            let v = m.flightSwVersion
+            telemetry.version = "\(v >> 24 & 255).\(v >> 16 & 255).\(v >> 8 & 255)"
+        }
+    }
+
+    private var tilt: Double { telemetry.state.map { cos($0.roll) * cos($0.pitch) } ?? 1 }
+
+    private func attitude(_ m: MAV.Attitude) {
+        let time = Double(m.timeBootMs) * 0.001
+        if time < boot - 1 {      // it restarted: message rates are back to their defaults
+            streamsAsked = -.infinity
+            clock = TimeSync()
+        }
+        boot = time
+        lastAttitude = now
+        guard let t = clock.phoneTime(boot: time), let local = telemetry.local, let at = telemetry.localTime, abs(t - at) < 0.5 else { return }
+        let moved = local + velocity * (t - at)
+        let state = VehicleState(time: t, position: moved - (telemetry.datum ?? telemetry.home?.local ?? .zero), velocity: velocity,
+                                 roll: Double(m.roll), pitch: Double(m.pitch), yaw: Double(m.yaw),
+                                 heightAboveGround: telemetry.state?.heightAboveGround)
+        guard state.position.isFinite, state.velocity.isFinite, state.roll.isFinite, state.pitch.isFinite, state.yaw.isFinite else { return }
+        telemetry.state = state
+        onState?(state)
+    }
+
+    private func localPosition(_ m: MAV.LocalPositionNed) {
+        telemetry.local = Vec3(Double(m.x), Double(m.y), Double(m.z))
+        velocity = Vec3(Double(m.vx), Double(m.vy), Double(m.vz))
+        telemetry.localTime = clock.phoneTime(boot: Double(m.timeBootMs) * 0.001)
+    }
+
+    private func text(_ m: MAV.Statustext) {
+        guard m.id != 0 else { return finish(text: m.text, m.severity) }
+        // A long text comes in numbered pieces; the last one is not full.
+        if partialText?.id != m.id { partialText = (m.id, [:], m.severity) }
+        partialText?.chunks[m.chunkSeq] = m.text
+        guard m.text.utf8.count < 50, let p = partialText else { return }
+        partialText = nil
+        finish(text: p.chunks.sorted { $0.key < $1.key }.map(\.value).joined(), p.severity)
+    }
+
+    private func finish(text: String, _ severity: UInt8) {
+        for prefix in ["PreArm: ", "Arm: "] where text.hasPrefix(prefix) {
+            let reason = String(text.dropFirst(prefix.count))
+            if !telemetry.armingProblems.contains(reason) { telemetry.armingProblems.append(reason) }
+            if telemetry.armingProblems.count > 8 { telemetry.armingProblems.removeFirst() }
+        }
+        onText?(StatusText(time: now, severity: severity, text: text))
+    }
+
+    // --------------------------------------------------------------------------------------------- sending
+
+    /// Heartbeat, clock, message rates and repeats of unanswered requests.
+    public func tick(_ time: Double) {
+        now = max(now, time)
+        if sendsHeartbeats, now - lastHeartbeatSent >= 1 {
+            lastHeartbeatSent = now
+            writer.sendHeartbeat()
+        }
+        guard telemetry.lastHeartbeat != nil else { return }
+        if let request = clock.request(now) { writer.send(request) }
+        // Ask at the start, after a restart, and whenever the attitude stops coming.
+        if now - streamsAsked > 5, now - lastAttitude > 2 { askForStreams() }
+        parameters.tick(now)
+        sendCommands()
+    }
+
+    private func askForStreams() {
+        streamsAsked = now
+        guard !commands.contains(where: { $0.id == MAV.Cmd.setMessageInterval }) else { return }
+        for (message, hz) in Self.streams { command(MAV.Cmd.setMessageInterval, [Double(message), 1e6 / hz]) { _ in } }
+        command(MAV.Cmd.requestMessage, [Double(MAV.AutopilotVersion.id)]) { _ in }
+    }
+
+    /// COMMAND_LONG with up to seven parameters, repeated until answered.
+    public func command(_ id: UInt16, _ parameters: [Double] = [], _ done: @escaping (CommandOutcome) -> Void) {
+        let p = (parameters + Array(repeating: 0, count: 7)).map { Float($0) }
+        start(id, done) { [writer, telemetry] confirmation in
+            writer.send(MAV.CommandLong(param1: p[0], param2: p[1], param3: p[2], param4: p[3], param5: p[4], param6: p[5], param7: p[6],
+                                        command: id, targetSystem: telemetry.system, targetComponent: MAV.Component.autopilot1,
+                                        confirmation: confirmation))
+        }
+    }
+
+    private func start(_ id: UInt16, _ done: @escaping (CommandOutcome) -> Void, _ send: @escaping (UInt8) -> Void) {
+        commands.append(Command(id: id, send: send, done: done))
+        sendCommands()
+    }
+
+    /// An acknowledgement only names the command, so commands of one kind go one after the other.
+    private func sendCommands() {
+        var busy: Set<UInt16> = [], failed: [Command] = []
+        var i = 0
+        while i < commands.count {
+            let c = commands[i]
+            guard busy.insert(c.id).inserted, now >= c.next else {
+                i += 1
+                continue
+            }
+            if c.tries >= Self.commandTries {
+                failed.append(commands.remove(at: i))
+                busy.remove(c.id)
+                continue
+            }
+            commands[i].tries += 1
+            commands[i].next = now + Self.commandRetry
+            c.send(UInt8(c.tries))
+            i += 1
+        }
+        failed.forEach { $0.done(.noAnswer) }
+    }
+
+    private func acknowledge(_ m: MAV.CommandAck) {
+        // Answers to another ground station carry its address.
+        guard m.targetSystem == 0 || m.targetSystem == 255 else { return }
+        guard let i = commands.firstIndex(where: { $0.id == m.command && $0.tries > 0 }) else { return }
+        if m.result == MAV.Result.inProgress {
+            commands[i].next = now + 5
+            return
+        }
+        let c = commands.remove(at: i)
+        c.done(m.result == MAV.Result.accepted ? .accepted : .refused(m.result))
+        sendCommands()
+    }
+
+    public func arm(_ done: @escaping (CommandOutcome) -> Void) {
+        telemetry.armingProblems.removeAll()
+        command(MAV.Cmd.componentArmDisarm, [1], done)
+    }
+
+    public func disarm(_ done: @escaping (CommandOutcome) -> Void) { command(MAV.Cmd.componentArmDisarm, [0], done) }
+
+    public func takeOff(to height: Double, _ done: @escaping (CommandOutcome) -> Void) {
+        command(MAV.Cmd.navTakeoff, [0, 0, 0, 0, 0, 0, height], done)
+    }
+
+    public func setMode(_ mode: FlightMode, _ done: @escaping (CommandOutcome) -> Void) {
+        // The newest wish counts: forget mode changes that still wait.
+        commands.removeAll { $0.id == MAV.Cmd.doSetMode }
+        command(MAV.Cmd.doSetMode, [Double(MAV.ModeFlag.customModeEnabled), Double(mode.number)], done)
+    }
+
+    public func setHome(_ point: GeoPoint, altitude: Double, _ done: @escaping (CommandOutcome) -> Void) {
+        guard point.isValid, altitude.isFinite else { return done(.refused(MAV.Result.denied)) }
+        // COMMAND_INT: single-precision floats would lose a metre.
+        start(MAV.Cmd.doSetHome, done) { [writer, telemetry] _ in
+            writer.send(MAV.CommandInt(x: Int32((point.latitude * 1e7).rounded()), y: Int32((point.longitude * 1e7).rounded()), z: Float(altitude),
+                                       command: MAV.Cmd.doSetHome, targetSystem: telemetry.system,
+                                       targetComponent: MAV.Component.autopilot1, frame: MAV.Frame.global))
+        }
+    }
+
+    public func runArmingChecks() { command(MAV.Cmd.runPrearmChecks) { _ in } }
+
+    public func reboot(_ done: @escaping (CommandOutcome) -> Void) { command(MAV.Cmd.preflightRebootShutdown, [1], done) }
+
+    /// Turns one motor slowly. Propellers off. Motor 1...4 in ArduPilot's order: A, B, C, D clockwise from the front right.
+    public func testMotor(_ number: Int, throttlePercent: Double = 8, seconds: Double = 2, _ done: @escaping (CommandOutcome) -> Void) {
+        command(MAV.Cmd.doMotorTest, [Double(number), 0, throttlePercent, seconds, 1, 0], done)
+    }
+
+    public func fly(velocity v: Vec3, yawRate: Double) {
+        guard v.isFinite, yawRate.isFinite else { return }
+        let m = MAV.PositionTargetMask.self
+        let mask = m.xIgnore | m.yIgnore | m.zIgnore | m.axIgnore | m.ayIgnore | m.azIgnore | m.yawIgnore
+        writer.send(MAV.SetPositionTargetLocalNed(timeBootMs: UInt32(truncatingIfNeeded: Int64(max(now, 0) * 1000)),
+                                                  vx: Float(v.x), vy: Float(v.y), vz: Float(v.z), yawRate: Float(yawRate), typeMask: mask,
+                                                  targetSystem: telemetry.system, targetComponent: MAV.Component.autopilot1,
+                                                  coordinateFrame: MAV.Frame.localNed), .velocity)
+    }
+
+    public func tiltCamera(to elevation: Double) {
+        guard elevation.isFinite else { return }
+        // Yaw 0 and no rates: the servo mount has no yaw, and "not a number" there would mean "keep the old target".
+        // DO_MOUNT_CONTROL would also steer the whole vehicle's heading, because the mount cannot pan.
+        writer.send(MAV.GimbalManagerSetPitchyaw(pitch: Float(elevation), yaw: 0, pitchRate: .nan, yawRate: .nan,
+                                                 targetSystem: telemetry.system, targetComponent: MAV.Component.autopilot1), .cradle)
+    }
+
+    public func setDatum(_ local: Vec3) { telemetry.datum = local }
+}

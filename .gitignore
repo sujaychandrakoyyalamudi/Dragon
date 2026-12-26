@@ -5,3 +5,7 @@ __pycache__/
 build/
 *.o
 .DS_Store
+.build/
+.swiftpm/
+xcuserdata/
+DerivedData/

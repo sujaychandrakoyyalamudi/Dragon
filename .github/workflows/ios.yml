@@ -1,0 +1,48 @@
+name: ios
+
+on:
+  push:
+    paths:
+      - "ios/**"
+      - "Package.swift"
+      - ".github/workflows/ios.yml"
+      - "core/**"
+      - "firmware/link/include/**"
+      - "ardupilot/params/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: DragonKit on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Build
+        run: python3 ios/Tools/ci_run.py "Build (Linux)" swift build --build-tests
+      - name: Test
+        run: python3 ios/Tools/ci_run.py "Tests (Linux)" swift test
+
+  macos:
+    name: App and DragonKit with ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: xcodebuild -version && swift --version
+      - name: Test DragonKit on the Mac
+        run: python3 ios/Tools/ci_run.py "DragonKit tests (macOS)" swift test
