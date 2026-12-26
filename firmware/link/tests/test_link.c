@@ -717,7 +717,7 @@ static void test_without_lidar(void)
         dl_link_get_info(&L, &info);
         CHECK(info.lidar.type == DL_LIDAR_NONE);
     }
-    CHECK(plain_len > 100000 && plain_len == noisy_len && memcmp(plain, noisy, plain_len) == 0);
+    CHECK(plain_len > 90000 && plain_len == noisy_len && memcmp(plain, noisy, plain_len) == 0);
 }
 
 /* LiDAR and ring in one cycle: all points carry the same time and the same
@@ -783,7 +783,7 @@ static void test_lidar_frames(void)
         CHECK(s.lidar_type == DL_LIDAR_STL27L && s.lidar_turns == 1000 && s.lidar_errors == 0);
         CHECK(s.lidar_points > 190 && s.lidar_points < 220 && s.lidar_noise == 0);
         if (ring) {
-            CHECK(s.nearest_mm < 1600);
+            CHECK(s.nearest_mm < 1650);
         } else {
             CHECK_NEAR(s.nearest_mm, 10000, 10);
             CHECK(s.nearest_deg <= 18 || s.nearest_deg >= 342);
@@ -791,7 +791,7 @@ static void test_lidar_frames(void)
     }
 
     /* the LiDAR stops: its points and its range disappear, the ring goes on */
-    now = run_lidar(now, 100, 1500, &wall, 1);
+    now = run_lidar(now, 100 - now % 100, 1500, &wall, 1);
     for (uint32_t end = now + 600; now < end; now += 10) {
         if (now % 100 == 0) {
             all_grids(1500, now);

@@ -37,6 +37,12 @@ static uint32_t now_ms(void)
     return (uint32_t)(t.tv_sec * 1000 + t.tv_nsec / 1000000);
 }
 
+static void pause_us(long us)
+{
+    const struct timespec t = {0, us * 1000};
+    nanosleep(&t, NULL);
+}
+
 static size_t telemetry(uint8_t *out, uint32_t msgid, uint8_t seq)
 {
     uint8_t p[28];
@@ -89,15 +95,16 @@ static void *phone_rx(void *arg)
 {
     (void)arg;
     uint8_t f[DL_MAV_MAX_FRAME];
-    for (uint8_t i = 0; !atomic_load(&stop); i++) {
-        dl_link_from_phone(&L, f, telemetry(f, 76, i), now_ms());
-        if (i % 16 == 0) {
-            dl_op_mask_t k = {(uint8_t)(i % 8), 0, {i, 0, 0, 0, 0, 0, 0, 0}};
-            uint8_t cmd[14] = {DL_OP_MASK, i, 0, sizeof(k)};
+    for (uint32_t i = 0; !atomic_load(&stop); i++) {
+        dl_link_from_phone(&L, f, telemetry(f, 76, (uint8_t)i), now_ms());
+        pause_us(100);
+        if (i % 1024 == 0) { /* discards all grids: not too often */
+            dl_op_mask_t k = {(uint8_t)(i / 1024 % 8), 0, {(uint8_t)i, 0, 0, 0, 0, 0, 0, 0}};
+            uint8_t cmd[14] = {DL_OP_MASK, (uint8_t)i, 0, sizeof(k)};
             memcpy(cmd + 4, &k, sizeof(k));
             (void)dl_link_config_write(&L, cmd, sizeof(cmd), now_ms());
         }
-        if (i == 128) {
+        if (i % 1024 == 512) {
             dl_link_phone(&L, 0);
             dl_link_phone(&L, DL_CHR_NUS_TX | DL_CHR_STATUS | DL_CHR_RANGES | DL_CHR_SCAN);
         }
@@ -135,6 +142,7 @@ static void *sensors(void *arg)
         if (i % 1000 == 999) {
             dl_link_sensor_lost(&L, 3);
         }
+        pause_us(100);
     }
     return NULL;
 }
@@ -151,6 +159,7 @@ static void *lidar(void *arg)
         dl_link_from_lidar(&L, p, 20, now_ms());
         dl_link_from_lidar(&L, p + 20, 27, now_ms());
         (void)dl_link_lidar_packets(&L);
+        pause_us(200);
     }
     return NULL;
 }

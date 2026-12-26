@@ -10,6 +10,7 @@ passed in by the caller (milliseconds), so a test can run faster than real time.
     link.from_fc(uart_bytes, now_ms)          # flight controller -> bridge
     link.from_phone(ble_bytes, now_ms)        # phone -> bridge
     link.grid(0, distances_mm, now_ms)        # 64 distances of the front sensor
+    link.from_lidar(lidar_bytes, now_ms)      # scanning LiDAR, if one is configured
     link.poll(now_ms)                         # at least every 10 ms
     uart_out = b"".join(link.to_fc())         # bridge -> flight controller
     for kind, data in link.to_phone(now_ms):  # bridge -> phone, one entry per
@@ -23,14 +24,17 @@ import os
 import pathlib
 import sys
 
-NUS_TX, STATUS, RANGES = 1, 2, 4  # dl_chr_t
+NUS_TX, STATUS, RANGES, SCAN = 1, 2, 4, 8  # dl_chr_t
 MM_NO_TARGET, MM_INVALID, MM_MASKED = 0xFFFF, 0xFFFE, 0xFFFD
-OP_NOP, OP_SAVE, OP_RANGING, OP_AIRFRAME, OP_MOUNT, OP_MASK, OP_LEARN, OP_RESTART, OP_WIFI = range(9)
+(OP_NOP, OP_SAVE, OP_RANGING, OP_AIRFRAME, OP_MOUNT, OP_MASK, OP_LEARN, OP_RESTART, OP_WIFI,
+ OP_LIDAR, OP_LIDAR_FILTER) = range(11)
+LIDAR_NONE, LIDAR_AUTO, LIDAR_STL27L, LIDAR_LD19 = range(4)
 MOUNT_ENABLED, MOUNT_FACES, MOUNT_UP, MOUNT_MIRROR = 1, 2, 4, 8
 FLAGS = {
     0x0001: "FC_HEARD", 0x0002: "FC_ARMED", 0x0004: "PHONE_READY", 0x0008: "PAIRING_OPEN",
     0x0010: "RANGING_ON", 0x0020: "SENSOR_POWER", 0x0040: "SENSOR_FAULT", 0x0080: "SERVO_FAULT",
-    0x0100: "WIFI_ON", 0x0200: "CONFIG_UNSAVED", 0x0400: "PRX_HELD",
+    0x0100: "WIFI_ON", 0x0200: "CONFIG_UNSAVED", 0x0400: "PRX_HELD", 0x0800: "LIDAR_OK",
+    0x1000: "LIDAR_POWER",
 }
 
 
@@ -51,10 +55,17 @@ class Mount(_Struct):
         ("flags", C.c_uint8), ("reserved", C.c_uint8), ("mask", C.c_uint8 * 8)]
 
 
+class LidarSetup(_Struct):
+    _fields_ = [("type", C.c_uint8), ("flags", C.c_uint8)] + [
+        (n, C.c_int16) for n in ("x_mm", "y_mm", "z_mm", "yaw_cdeg")] + [
+        ("min_mm", C.c_uint16), ("max_mm", C.c_uint16)] + [
+        (n, C.c_uint8) for n in ("bright", "dark", "min_points", "turns")]
+
+
 class Config(_Struct):
     _fields_ = [("airframe", C.c_uint8), ("ranging_on", C.c_uint8), ("rate_hz", C.c_uint8),
                 ("custom_layout", C.c_uint8), ("min_mm", C.c_uint16), ("max_mm", C.c_uint16),
-                ("mount", Mount * 8)]
+                ("mount", Mount * 8), ("lidar", LidarSetup)]
 
 
 class Status(_Struct):
@@ -68,7 +79,10 @@ class Status(_Struct):
                                   "phone_rx_errors")] + [
         ("ble_payload", C.c_uint16), ("ble_interval", C.c_uint16)] + [
         (n, C.c_uint8) for n in ("ble_phy", "queue_percent", "last_cmd_seq", "last_cmd_result",
-                                 "learn_state", "learn_percent")] + [("reserved", C.c_uint16)]
+                                 "learn_state", "learn_percent")] + [
+        ("reserved", C.c_uint16), ("lidar_type", C.c_uint8), ("lidar_reserved", C.c_uint8),
+        ("lidar_turns", C.c_uint16), ("lidar_points", C.c_uint16), ("lidar_noise", C.c_uint16),
+        ("lidar_errors", C.c_uint32)]
 
     @property
     def flag_names(self):
@@ -80,11 +94,23 @@ class Ranges(_Struct):
                 ("time_ms", C.c_uint32), ("mm", C.c_uint16 * 64)]
 
 
+class Scan(_Struct):
+    """bin[n] looks n * bin_deg degrees clockwise from the nose; 5 cm steps, 0 = nothing."""
+    _fields_ = [("version", C.c_uint8), ("flags", C.c_uint8), ("sequence", C.c_uint16),
+                ("time_ms", C.c_uint32), ("turn_ms", C.c_uint16), ("bin_deg", C.c_uint8),
+                ("count", C.c_uint8), ("bin", C.c_uint8 * 180)]
+
+    @classmethod
+    def parse(cls, data):
+        return cls.from_buffer_copy(bytes(data).ljust(C.sizeof(cls), b"\0"))
+
+
 class Info(_Struct):
     _fields_ = [(n, C.c_uint8) for n in ("version", "board", "airframe", "flags", "fw_major", "fw_minor",
                                          "fw_patch", "ranging_hz")] + [
         ("range_min_mm", C.c_uint16), ("range_max_mm", C.c_uint16), ("device_id", C.c_uint8 * 2),
-        ("reserved", C.c_uint8 * 2), ("build", C.c_char * 16), ("sensors", Mount * 8)]
+        ("reserved", C.c_uint8 * 2), ("build", C.c_char * 16), ("sensors", Mount * 8),
+        ("lidar", LidarSetup)]
 
 
 class Vec3(_Struct):
@@ -92,9 +118,11 @@ class Vec3(_Struct):
 
 
 class Scene(_Struct):
-    """face[layer][sector]: layer 0 = straight down .. 4 = straight up, sector 0 = nose, clockwise."""
+    """face[layer][sector]: layer 0 = straight down .. 4 = straight up, sector 0 = nose, clockwise.
+    level and lidar are per sector, see dl_scene_t in core/dl_ranging.h."""
     _fields_ = [("face", (Vec3 * 8) * 5), ("face_m", (C.c_float * 8) * 5), ("faces", C.c_uint8),
-                ("up_m", C.c_float), ("nearest_m", C.c_float), ("nearest_deg", C.c_float)]
+                ("level", Vec3 * 8), ("level_m", C.c_float * 8), ("lidar", Vec3 * 8),
+                ("lidar_m", C.c_float * 8), ("up_m", C.c_float), ("nearest_m", C.c_float), ("nearest_deg", C.c_float)]
 
 
 class _Identity(_Struct):
@@ -104,10 +132,11 @@ class _Identity(_Struct):
 
 class _Todo(_Struct):
     _fields_ = [("save_config", C.c_bool), ("wifi_change", C.c_bool), ("wifi_on", C.c_bool),
-                ("restart_sensors", C.c_uint8)]
+                ("restart_sensors", C.c_uint8), ("restart_lidar", C.c_bool)]
 
 
-for _cls, _size in ((Mount, 22), (Config, 184), (Status, 68), (Ranges, 136), (Info, 208)):
+for _cls, _size in ((Mount, 22), (LidarSetup, 18), (Config, 202), (Status, 80), (Ranges, 136),
+                    (Scan, 192), (Info, 226)):
     assert C.sizeof(_cls) == _size, _cls
 
 
@@ -148,6 +177,9 @@ def load_library(path=None):
         ("dl_link_get_scene", None, [link, C.POINTER(Scene)]),
         ("dl_link_take_todo", _Todo, [link]),
         ("dl_link_sensor_lost", None, [link, C.c_uint8]),
+        ("dl_link_from_lidar", None, [link, C.c_char_p, size, ms]),
+        ("dl_link_lidar_restart", None, [link, C.c_uint8]),
+        ("dl_link_lidar_packets", C.c_uint32, [link]),
         ("dl_link_grid", None, [link, C.c_uint8, C.c_int16 * 64, C.c_uint8 * 64, C.c_uint8 * 64, ms]),
     ):
         fn = getattr(lib, name)
@@ -193,15 +225,15 @@ class DragonLink:
         return frames
 
     def phone(self, subscribed):
-        """Which notifications the phone wants (NUS_TX | STATUS | RANGES); 0 = no phone."""
+        """Which notifications the phone wants (NUS_TX | STATUS | RANGES | SCAN); 0 = no phone."""
         self.lib.dl_link_phone(self._l, subscribed)
 
     def from_phone(self, data, now_ms):
         self.lib.dl_link_from_phone(self._l, bytes(data), len(data), self._t(now_ms))
 
     def to_phone(self, now_ms, payload=182, limit=1000):
-        """Notifications due now as (NUS_TX | STATUS | RANGES, bytes). Use `limit` to
-        imitate a slow radio."""
+        """Notifications due now as (NUS_TX, STATUS, RANGES or SCAN, bytes). Use `limit`
+        to imitate a slow radio."""
         out = []
         n = C.c_size_t()
         while len(out) < limit:
@@ -228,6 +260,16 @@ class DragonLink:
 
     def sensor_lost(self, sensor):
         self.lib.dl_link_sensor_lost(self._l, sensor)
+
+    def from_lidar(self, data, now_ms):
+        self.lib.dl_link_from_lidar(self._l, bytes(data), len(data), self._t(now_ms))
+
+    def lidar_restart(self, lidar_type):
+        """The LiDAR was switched on, or is listened to at the data rate of this type."""
+        self.lib.dl_link_lidar_restart(self._l, lidar_type)
+
+    def lidar_packets(self):
+        return self.lib.dl_link_lidar_packets(self._l)
 
     def config_write(self, opcode, payload=b"", now_ms=0, seq=0, save=False):
         """Returns 0 or the DL_RESULT_ error code."""
@@ -258,7 +300,9 @@ class DragonLink:
 # ---- self-test ----------------------------------------------------------------------------------
 
 def _self_test(library):
+    import math
     import random
+    import struct
 
     from pymavlink.dialects.v20 import ardupilotmega as mav
 
@@ -350,6 +394,42 @@ def _self_test(library):
     check(link.config_write(OP_MASK, bytes([9, 0] + [255] * 8)) == 3)
     check(link.info().airframe == ord("L") and link.info().build == b"python")
     check(abs(link.scene().nearest_m - 1.06) < 0.02 and link.scene().up_m > 1.0)
+
+    # scanning LiDAR: a wall 4 m ahead between -30 and +30 degrees, sent as an LD19 would
+    link = DragonLink("L", library=library)
+    link.phone(SCAN)
+    check(link.config_write(OP_LIDAR, struct.pack("<BB4h", LIDAR_AUTO, 0, 0, 0, -60, 0)) == 0)
+    check(link.take_todo().restart_lidar)
+    link.lidar_restart(LIDAR_LD19)
+    for packet in range(38 * 6):
+        start = packet * 9.6
+        body = struct.pack("<BBHH", 0x54, 0x2C, 3600, round(start * 100) % 36000)
+        for i in range(12):
+            deg = (start + i * 0.8 + 180) % 360 - 180
+            seen = abs(deg) <= 30
+            body += struct.pack("<HB", round(4000 / math.cos(math.radians(deg))) if seen else 0, 200 * seen)
+        body += struct.pack("<HH", round((start + 8.8) * 100) % 36000, packet * 8 // 3 % 30000)
+        crc = 0
+        for byte in body:
+            crc ^= byte
+            for _ in range(8):
+                crc = (crc << 1 ^ (0x4D if crc & 0x80 else 0)) & 0xFF
+        link.from_lidar(body + bytes([crc]), packet * 8 // 3)
+    now = packet * 8 // 3
+    for s in range(7):
+        link.grid(s, [0] * 64, now)
+    link.poll(now)
+    notes = link.to_phone(now, 244)
+    check([k for k, _ in notes] == [SCAN] and len(notes[0][1]) == 192)
+    scan = Scan.parse(notes[0][1])
+    check(scan.bin_deg == 2 and scan.count == 180 and 79 <= scan.bin[0] <= 80)
+    check(sum(b != 0 for b in scan.bin) in (30, 31, 32) and scan.bin[14] and scan.bin[166])
+    check(link.lidar_packets() == 38 * 6 and link.status(now).lidar_turns == 1000)
+    check(link.info().lidar.max_mm == 12000 and link.info().lidar.z_mm == -60)
+    lidar_points = [round(m, 2) for m in link.scene().lidar_m]
+    check(lidar_points[0] == 4.0 and lidar_points[2:7] == [0] * 5)
+    sent = [m for frame in link.to_fc() for m in parse(frame) if m.get_type() == "OBSTACLE_DISTANCE_3D"]
+    check(len(sent) == 4 and abs(sent[0].x - 4.0) < 0.01 and sent[0].max_distance > 12)
     print(f"dragon_link.py: {checks} checks, 0 failed")
 
 

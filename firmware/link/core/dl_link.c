@@ -585,6 +585,8 @@ uint8_t dl_link_config_write(dl_link_t *l, const uint8_t *data, size_t len, uint
         if (act.reload) {
             const uint8_t was = dl_ranging_fitted(&l->ranging);
             dl_ranging_init(&l->ranging, l->config.mount, l->config.min_mm, l->config.max_mm);
+            memset(l->ranges_new, 0, sizeof(l->ranges_new)); /* measured with the old settings */
+            l->scan_new = l->scan_new && l->config.ranging_on;
             if ((dl_ranging_fitted(&l->ranging) & (uint8_t)~was) != 0 ||
                 (l->config.ranging_on && !before.ranging_on)) {
                 l->sensors_since_ms = now_ms;

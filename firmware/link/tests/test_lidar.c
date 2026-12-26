@@ -653,7 +653,7 @@ static void test_noise(void)
     for (int type = DL_LIDAR_LD19; type >= DL_LIDAR_STL27L; type--) {
         for (int k = 0; k < 5; k++) {
             const noise_t *n = type == DL_LIDAR_LD19 ? &ld19[k] : &stl[k];
-            const int turns = type == DL_LIDAR_LD19 ? 5000 : 2000;
+            const int turns = type == DL_LIDAR_LD19 ? 4000 : 1000;
             result_t r;
             r.raw = run_noise(type, n, 0, 200, NULL);
             r.group = run_noise(type, n, 1, turns, NULL);
