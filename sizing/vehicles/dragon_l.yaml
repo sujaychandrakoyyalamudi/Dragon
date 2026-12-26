@@ -1,0 +1,28 @@
+name: Dragon-L
+wheelbase_mm: 300
+phone: {name: iPhone 17 Pro, mass_g: 206, length_mm: 150.0, width_mm: 71.9, thickness_mm: 8.75}
+rotors: {count: 4, unit: prior_7in}
+battery:
+  name: 6S1P 21700 Li-ion (Molicel P45B)
+  chemistry: liion
+  cells: 6
+  capacity_mah: 4500
+  mass_g: 435
+  resistance_mohm: 100
+  max_continuous_a: 45
+  usable_fraction: 0.85
+  nominal_cell_v: 3.6
+masses_g:
+  frame_and_legs: 230
+  fc_esc_stack: 35
+  gps_compass: 12
+  rc_receiver: 3
+  remote_id: 5
+  phone_link: 5
+  flow_rangefinder: 6
+  cradle_servo_isolators: 45
+  wiring_connectors_hardware: 35
+  battery_strap_pad: 8
+aero: {cda_x: 0.011, cda_z: 0.016, k_momentum: 0.2}
+avionics_power_w: 5.0
+limits: {tilt_deg: 45, thrust_margin: 0.75}

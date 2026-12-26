@@ -1,0 +1,223 @@
+"""Hover and wind-hold performance of a Vehicle.
+
+Holding position in a steady wind V is the same as flying at airspeed V, so
+"wind hold" below is a level-flight trim: thrust tilted by ``tilt`` balances
+weight, airframe drag, phone drag and rotor in-plane drag.
+
+Sign conventions: the vehicle leans into the wind by ``tilt`` >= 0; the phone
+is held by its cradle at the camera angle, so its drag does not depend on
+vehicle tilt.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+from scipy.optimize import brentq
+
+from .atmosphere import RHO0
+from .vehicle import GRAV, Vehicle
+
+
+@dataclass(frozen=True)
+class FullThrottle:
+    thrust_n: float
+    power_w: float
+    voltage: float
+    current_a: float
+    limited_by: str  # "motor" (full throttle reached) or "battery_current"
+
+
+@dataclass(frozen=True)
+class HoverResult:
+    mass_kg: float
+    rho: float
+    thrust_per_rotor_n: float
+    power_w: float  # total electrical, including avionics
+    current_a: float
+    grams_per_watt: float  # propulsion only
+    overall_efficiency: float
+    disk_loading: float  # N/m^2
+    rpm: float
+    thrust_to_weight: float  # burst: full throttle, sagged pack at nominal charge
+    thrust_to_weight_continuous: float  # held within the pack's current rating
+    hover_thrust_fraction: float
+    endurance_min: float
+    full_throttle: FullThrottle
+
+
+@dataclass(frozen=True)
+class WindTrim:
+    wind: float
+    rho: float
+    tilt_deg: float
+    thrust_n: float
+    thrust_fraction: float  # of full-throttle thrust available in that flow
+    power_w: float
+    current_a: float
+    endurance_min: float
+    drag_body_n: float
+    drag_phone_n: float
+    drag_rotor_n: float
+    tilt_ok: bool
+    thrust_ok: bool
+    current_ok: bool
+
+    @property
+    def feasible(self) -> bool:
+        return self.tilt_ok and self.thrust_ok and self.current_ok
+
+
+def full_throttle(
+    v: Vehicle,
+    rho: float = RHO0,
+    open_circuit_v: float | None = None,
+    current_limit_a: float | None = None,
+) -> FullThrottle:
+    """Highest total thrust, with the pack voltage sagging under its own load.
+
+    Without ``current_limit_a`` this is the short burst the motors can reach
+    (what attitude control can call on).  With it, thrust is throttled back
+    until the pack current equals the limit (what can be held continuously).
+    """
+    voc = v.battery.nominal_v if open_circuit_v is None else open_circuit_v
+    n, r = v.rotor_count, v.battery.resistance_ohm
+
+    def demand(volts: float) -> tuple[float, float]:
+        t_unit = v.unit.max_thrust(rho, volts)
+        return n * v.unit.electrical_power(t_unit, rho) + v.avionics_power_w, n * t_unit
+
+    def mismatch(volts: float) -> float:
+        return voc - volts - r * demand(volts)[0] / volts
+
+    lo = 0.3 * voc
+    volts = lo if mismatch(lo) < 0.0 else float(brentq(mismatch, lo, voc, xtol=1e-6))
+    power, thrust = demand(volts)
+    current = power / volts
+    if current_limit_a is None or current <= current_limit_a:
+        return FullThrottle(thrust, power, volts, current, "motor")
+
+    def over(total_thrust: float) -> float:
+        p = n * v.unit.electrical_power(total_thrust / n, rho) + v.avionics_power_w
+        return v.battery.current(p, voc) - current_limit_a
+
+    thrust = float(brentq(over, 1e-3, thrust, xtol=1e-6))
+    power = n * v.unit.electrical_power(thrust / n, rho) + v.avionics_power_w
+    volts = v.battery.loaded_voltage(power, voc)
+    return FullThrottle(thrust, power, volts, power / volts, "battery_current")
+
+
+def hover(v: Vehicle, rho: float = RHO0) -> HoverResult:
+    t_unit = v.weight_n / v.rotor_count
+    prop_power = v.rotor_count * v.unit.electrical_power(t_unit, rho)
+    power = prop_power + v.avionics_power_w
+    ft = full_throttle(v, rho)
+    return HoverResult(
+        mass_kg=v.mass_kg,
+        rho=rho,
+        thrust_per_rotor_n=t_unit,
+        power_w=power,
+        current_a=v.battery.current(power),
+        grams_per_watt=v.mass_kg * 1000.0 / prop_power,
+        overall_efficiency=v.rotor_count * v.unit.ideal_power(t_unit, rho) / prop_power,
+        disk_loading=v.weight_n / v.disk_area_total,
+        rpm=v.unit.rpm(t_unit, rho),
+        thrust_to_weight=ft.thrust_n / v.weight_n,
+        thrust_to_weight_continuous=full_throttle(v, rho, current_limit_a=v.battery.max_continuous_a).thrust_n / v.weight_n,
+        hover_thrust_fraction=v.weight_n / ft.thrust_n,
+        endurance_min=v.battery.usable_wh / power * 60.0,
+        full_throttle=ft,
+    )
+
+
+def _forces(v: Vehicle, wind: float, rho: float, tilt: float, look_down: float):
+    """Thrust that balances the vertical forces at ``tilt``, and what is left
+    over horizontally (zero at trim)."""
+    q = 0.5 * rho * wind * wind
+    c, s = math.cos(tilt), math.sin(tilt)
+    drag_body = q * (v.cda_x * c * c + v.cda_z * s * s)
+    lift_body = q * s * c * (v.cda_x - v.cda_z)
+    plate = q * v.phone_cd * v.phone.face_area * math.cos(look_down)
+    drag_phone = plate * math.cos(look_down)
+    lift_phone = plate * math.sin(look_down)
+    # Rotor in-plane drag H = kh * sqrt(T) acts along the disc: it opposes the
+    # wind (H cos) and, with the disc leaning into the wind, lifts a little (H sin).
+    kh = v.k_momentum * math.sqrt(rho * v.disk_area_total) * wind * c
+    # Vertical balance is a quadratic in sqrt(T): c*T + kh*s*sqrt(T) = W - lifts.
+    need = v.weight_n - lift_body - lift_phone
+    root_t = (-kh * s + math.sqrt((kh * s) ** 2 + 4.0 * c * need)) / (2.0 * c)
+    thrust = root_t * root_t
+    h = kh * root_t
+    fx = thrust * s - drag_body - drag_phone - h * c
+    return fx, thrust, drag_body, drag_phone, h * c
+
+
+def wind_trim(v: Vehicle, wind: float, rho: float = RHO0, look_down_deg: float = 0.0) -> WindTrim:
+    look = math.radians(look_down_deg)
+    hi = math.radians(89.0)
+    if wind <= 0.0:
+        tilt = 0.0
+    else:
+        if _forces(v, wind, rho, hi, look)[0] <= 0.0:
+            raise RuntimeError(f"{v.name}: no trim at {wind} m/s")
+        tilt = float(brentq(lambda th: _forces(v, wind, rho, th, look)[0], 0.0, hi, xtol=1e-10))
+    _, thrust, d_body, d_phone, d_rotor = _forces(v, wind, rho, tilt, look)
+
+    t_unit = thrust / v.rotor_count
+    v_in, v_ax = wind * math.cos(tilt), wind * math.sin(tilt)
+    power = v.rotor_count * v.unit.flight_power(t_unit, v_in, v_ax, rho) + v.avionics_power_w
+    try:
+        current = v.battery.current(power)
+    except ValueError:
+        current = math.inf
+    ft = full_throttle(v, rho)
+    available = v.rotor_count * v.unit.max_thrust_in_flow(v_ax, rho, ft.voltage)
+    frac = thrust / available if available > 0 else math.inf
+    return WindTrim(
+        wind=wind,
+        rho=rho,
+        tilt_deg=math.degrees(tilt),
+        thrust_n=thrust,
+        thrust_fraction=frac,
+        power_w=power,
+        current_a=current,
+        endurance_min=v.battery.usable_wh / power * 60.0,
+        drag_body_n=d_body,
+        drag_phone_n=d_phone,
+        drag_rotor_n=d_rotor,
+        tilt_ok=math.degrees(tilt) <= v.tilt_limit_deg + 1e-9,
+        thrust_ok=frac <= v.thrust_margin + 1e-9,
+        current_ok=current <= v.battery.max_continuous_a + 1e-9,
+    )
+
+
+def wind_sweep(v: Vehicle, winds, rho: float = RHO0, look_down_deg: float = 0.0) -> list[WindTrim]:
+    return [wind_trim(v, float(w), rho, look_down_deg) for w in winds]
+
+
+def max_wind(v: Vehicle, rho: float = RHO0, look_down_deg: float = 0.0, v_hi: float = 60.0) -> dict[str, float]:
+    """Highest steady wind that can be held, per limiting criterion (m/s)."""
+
+    def limit(metric) -> float:
+        def f(wind: float) -> float:
+            try:
+                value = metric(wind_trim(v, wind, rho, look_down_deg))
+            except RuntimeError:
+                return 1.0  # no trim: past the limit
+            return max(-1e6, min(1e6, value))  # keep the root finder away from inf
+
+        if f(0.0) > 0.0:
+            return 0.0
+        if f(v_hi) < 0.0:
+            return v_hi
+        return float(brentq(f, 0.0, v_hi, xtol=1e-3))
+
+    out = {
+        "tilt": limit(lambda t: t.tilt_deg - v.tilt_limit_deg),
+        "thrust": limit(lambda t: t.thrust_fraction - v.thrust_margin),
+        "current": limit(lambda t: t.current_a - v.battery.max_continuous_a),
+    }
+    out["hold"] = min(out.values())
+    out["limited_by"] = min(("tilt", "thrust", "current"), key=lambda k: out[k])
+    return out

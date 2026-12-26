@@ -1,0 +1,27 @@
+name: Dragon-S
+wheelbase_mm: 153
+phone: {name: iPhone 17 Pro, mass_g: 206, length_mm: 150.0, width_mm: 71.9, thickness_mm: 8.75}
+rotors: {count: 4, unit: prior_3p5in, overrides: {guard_power_factor: 1.05, guard_max_thrust_factor: 0.95}}
+battery:
+  name: 4S 1300 mAh LiPo
+  chemistry: lipo
+  cells: 4
+  capacity_mah: 1300
+  mass_g: 150
+  resistance_mohm: 24
+  max_continuous_a: 60
+  usable_fraction: 0.80
+masses_g:
+  frame_guards_legs: 85
+  aio_fc_esc: 10
+  gps_compass: 4
+  rc_receiver: 1
+  remote_id: 5
+  phone_link: 3
+  flow_rangefinder: 3
+  cradle_servo_isolators: 30
+  wiring_connectors_hardware: 14
+  battery_strap_pad: 3
+aero: {cda_x: 0.009, cda_z: 0.012, k_momentum: 0.4}
+avionics_power_w: 3.5
+limits: {tilt_deg: 30, thrust_margin: 0.75}
