@@ -8,18 +8,26 @@
  *
  * Division of labour
  *   phone app   : camera, person detection, pixel -> ray conversion, MAVLink I/O
- *   this core   : subject tracking (EKF), shot planning, safety envelope
+ *   this core   : subject tracking (EKF), shot planning, flight plans, coming back, obstacle memory, safety envelope
  *   ArduPilot   : stabilisation, velocity/position control, failsafes
  *
  * Conventions
  *   - SI units, radians, seconds.  Angles wrap to (-pi, pi].
  *   - World frame: local NED with origin at home (x north, y east, z DOWN).
  *     "height" values are positive UP and are relative to the stated datum.
+ *     ArduPilot's LOCAL_POSITION_NED counts from the EKF origin instead: the
+ *     caller subtracts HOME_POSITION (x, y, z) before passing positions in.
  *   - Image measurements are *normalised tangent coordinates* of the active
- *     camera, already undistorted and corrected for image rotation:
+ *     camera, already undistorted and turned upright for the way the sensor is
+ *     mounted (0/90/180/270 deg):
  *         xn = (px - cx) / fx   (+ right),   yn = (py - cy) / fy   (+ down)
- *     so the core never needs lens intrinsics.
+ *     so the core never needs lens intrinsics.  Use the picture as the sensor
+ *     sees it, with its roll in dr_camera_attitude.  (A picture levelled by the
+ *     app works too, but then with roll = 0; never mix the two.)
  *   - All timestamps are on one monotonic clock chosen by the caller.
+ *   - Not thread-safe: make all calls on one core from one serial queue.
+ *   - Non-finite or absurd inputs are ignored; no output is ever NaN or inf,
+ *     except where a field of dr_mission_status says so.
  */
 #ifndef DRAGON_CORE_H
 #define DRAGON_CORE_H
@@ -30,18 +38,21 @@
 extern "C" {
 #endif
 
-#define DR_CORE_ABI_VERSION 1
+#define DR_CORE_ABI_VERSION 3
 
 typedef struct { double x, y, z; } dr_vec3;
 
 /* ---------------------------------------------------------------- inputs */
 
-/* Vehicle state from the flight controller (LOCAL_POSITION_NED + ATTITUDE). */
+/* Vehicle state from the flight controller (LOCAL_POSITION_NED + ATTITUDE).
+ * The two messages carry different times: send one state per ATTITUDE, with the
+ * position moved to that time using the velocity. */
 typedef struct {
     double  t;            /* time the state was valid */
     dr_vec3 pos;          /* NED position, m */
     dr_vec3 vel;          /* NED velocity, m/s */
     double  roll, pitch, yaw;
+    double  agl;          /* height above the ground below, m (rangefinder); NaN = unknown */
     int32_t armed;        /* non-zero when motors are armed */
     int32_t guided;       /* non-zero when the autopilot accepts our setpoints */
 } dr_vehicle_state;
@@ -52,14 +63,14 @@ typedef struct {
     double t;
     double elevation;     /* optical axis above the horizon, rad (down is negative) */
     double roll;          /* rotation about the optical axis, rad (+ clockwise seen from behind) */
-    double yaw;           /* optical axis azimuth, rad from north; NaN = use vehicle yaw */
+    double yaw;           /* optical axis azimuth, rad from north; NaN = derive from the vehicle attitude */
 } dr_camera_attitude;
 
 /* One person detection in one video frame. */
 typedef struct {
     double xn_min, yn_min, xn_max, yn_max;  /* bounding box, tangent coordinates */
     double confidence;                      /* 0..1 from the detector */
-    double appearance;                      /* 0..1 similarity to the locked subject; NaN = unknown */
+    double appearance;                      /* 0..1 similarity to the locked subject, 0.5 = cannot tell; NaN = unknown */
     double range_m;                         /* direct range to subject (LiDAR/depth); NaN = none */
     double range_sigma_m;                   /* 1-sigma of range_m */
     int32_t truncated;                      /* bit0 left, bit1 top, bit2 right, bit3 bottom edge of frame cut the box */
@@ -79,23 +90,29 @@ typedef enum {
  *   follow  : COURSE, azimuth = pi           orbit : WORLD, azimuth_rate != 0
  *   dronie  : FREE, distance_rate > 0, height_rate > 0, duration 8 s
  *   tripod  : hold_position = 1 (vehicle stays put, only yaw and tilt track)
+ * Rates pause while the subject is not tracked or the command is not valid.
+ * Until dr_core_set_shot() is called the shot is a tripod.
+ * Velocity commands are smoothed (0.4 s) and slew-limited, so a new shot starts and ends softly.
  */
 typedef struct {
     int32_t azimuth_ref;      /* dr_azimuth_ref */
-    int32_t hold_position;    /* non-zero: do not translate, only aim the camera */
-    double  distance;         /* horizontal distance to subject, m (NaN = keep current) */
+    int32_t hold_position;    /* non-zero: do not translate, only aim (but still back off at min_distance) */
+    double  distance;         /* horizontal distance to subject, m (NaN = keep current).  Flown wider, with DR_LIM_MIN_DISTANCE
+                                 set, while the subject moves away fast (room to stop) or gusts could push the drone closer. */
     double  height;           /* vehicle height above the subject's feet, m (NaN = keep current) */
     double  azimuth;          /* rad (NaN = keep current) */
     double  distance_rate;    /* m/s */
     double  height_rate;      /* m/s */
     double  azimuth_rate;     /* rad/s */
     double  duration;         /* s; rates apply for this long, then the station holds. 0 = rates apply forever */
-    double  frame_x, frame_y; /* where the subject's centre should sit in the image, tangent coordinates */
+    double  frame_x, frame_y; /* where the subject's centre should sit in the horizon-levelled image, tangent coordinates */
 } dr_shot;
 
-/* Safety envelope.  The planner never commands a state outside it. */
+/* Safety envelope around the *estimated* subject.  Keep-out, geofence, ceiling
+ * and ground limits override the acceleration limits.  If they contradict each
+ * other: keep-out before geofence, ground clearance before ceiling. */
 typedef struct {
-    double min_distance;          /* keep-out radius around the subject, m (never fly over the person) */
+    double min_distance;          /* keep-out radius around the subject, m (never fly over the person); stations stay 15 % outside it */
     double max_distance;          /* m */
     double min_height;            /* above the subject's feet, m */
     double max_height;            /* above the subject's feet, m */
@@ -104,28 +121,51 @@ typedef struct {
     double max_speed_xy;          /* m/s */
     double max_speed_up;          /* m/s */
     double max_speed_down;        /* m/s */
-    double max_accel;             /* m/s^2, commanded-velocity slew limit */
+    double min_agl;               /* ground clearance, m; needs dr_vehicle_state.agl */
+    double max_accel;             /* m/s^2, horizontal commanded-velocity slew limit; at most ArduPilot's WP_ACC, which also needs
+                                     PSC_NE_JERK >= 3 * WP_ACC or the vehicle answers late */
+    double max_accel_z;           /* m/s^2, vertical; at most WP_ACC_Z */
     double max_yaw_rate;          /* rad/s */
-    double cam_elevation_min;     /* rad, most downward tilt the cradle allows */
-    double cam_elevation_max;     /* rad */
+    double cam_elevation_min;     /* rad, most downward tilt the cradle allows, relative to the airframe */
+    double cam_elevation_max;     /* rad, most upward tilt, relative to the airframe */
     double max_cam_rate;          /* rad/s */
+    double max_tilt;              /* rad, lean limit set in the autopilot (ATC_ANGLE_MAX) */
 } dr_limits;
 
 /* Tunables with defaults from dr_default_config(). */
 typedef struct {
     double subject_height;        /* m, standing height of the person */
-    double subject_accel_sigma;   /* m/s^2, process noise of the walking/running model */
-    double bearing_sigma;         /* rad, 1-sigma of box-centre direction */
-    double size_sigma_rel;        /* relative 1-sigma of apparent height (0.08 = 8 %) */
+    double subject_height_sigma;  /* relative 1-sigma of subject_height including detector box bias (0.06 = 6 %) */
+    double subject_accel_sigma;   /* 1-sigma change of the subject's velocity in one second, m/s */
+    double bearing_sigma;         /* rad, 1-sigma of box-centre direction in one frame */
+    double size_sigma_rel;        /* relative 1-sigma of apparent height in one frame (0.08 = 8 %) */
     double gate_sigma;            /* association gate, in sigmas */
+    double appearance_min;        /* a detection with lower appearance is never the subject */
     double coast_time;            /* s without detections before SEARCHING */
     double lost_time;             /* s without detections before LOST */
     double pos_gain;              /* 1/s, station position error -> velocity */
     double vel_feedforward;       /* 0..1, fraction of subject velocity fed forward */
     double yaw_gain;              /* 1/s */
-    double cam_gain;              /* 1/s */
+    double cam_gain;              /* 1/s, smoothing of the cradle target */
     double course_min_speed;      /* m/s, below this the subject's course is frozen */
     dr_limits limits;
+    /* obstacles */
+    double vehicle_radius;        /* m, centre to prop tip + margin */
+    double obstacle_margin;       /* m, clearance kept between the vehicle's radius and any obstacle point */
+    double obstacle_radius;       /* m, default half-width of an obstacle point */
+    double obstacle_self_radius;  /* m, ignore points closer than this to the vehicle centre (own airframe) */
+    double obstacle_memory;       /* s a point is remembered after it was last seen */
+    double obstacle_brake;        /* m/s^2 assumed braking when closing on an obstacle */
+    double obstacle_ground;       /* m, points lower than this above the ground under the vehicle are ground, not obstacles */
+    double sense_range;           /* m, how far the all-round ring reaches; caps the speed.  0 = no cap ("open field" mode) */
+    double depth_range;           /* m, reach of the forward depth sensor along the camera axis (source 1); 0 = none */
+    double depth_half_fov;        /* rad, half field of view of that sensor */
+    /* coming back */
+    double return_distance;       /* m from the person where "come back" ends (>= 1.15 * min_distance) */
+    double return_height;         /* m above the person's feet at the end of a return */
+    double return_speed;          /* m/s */
+    double search_time;           /* s to look around before giving up */
+    double stuck_time;            /* s without progress before trying the next way round */
 } dr_config;
 
 /* ---------------------------------------------------------------- outputs */
@@ -147,7 +187,19 @@ enum {  /* bits of dr_command.limit_flags: which limits are shaping the command 
     DR_LIM_SPEED        = 1 << 5,
     DR_LIM_ACCEL        = 1 << 6,
     DR_LIM_YAW_RATE     = 1 << 7,
-    DR_LIM_CAM_RANGE    = 1 << 8
+    DR_LIM_CAM_RANGE    = 1 << 8,
+    DR_LIM_GROUND       = 1 << 9,
+    DR_LIM_OBSTACLE     = 1 << 10,  /* an obstacle, or not being able to see far enough */
+    DR_LIM_TILT         = 1 << 11   /* wind uses up the lean limit: slower */
+};
+
+enum {  /* bits of dr_command.events: raised for one step only */
+    DR_EVT_ITEM_CHANGED  = 1 << 0,
+    DR_EVT_PLAN_DONE     = 1 << 1,
+    DR_EVT_ARRIVED       = 1 << 2,
+    DR_EVT_RETURN_FAILED = 1 << 3,
+    DR_EVT_BLOCKED       = 1 << 4,  /* no way round found; holding */
+    DR_EVT_WIND_LIMIT    = 1 << 5
 };
 
 typedef struct {
@@ -155,9 +207,9 @@ typedef struct {
     int32_t status;           /* dr_track_status */
     dr_vec3 pos;              /* subject feet, NED m */
     dr_vec3 vel;              /* NED m/s */
-    double  pos_sigma;        /* 1-sigma horizontal position uncertainty, m */
+    double  pos_sigma;        /* 1-sigma horizontal position uncertainty in the worst direction, m */
     double  range;            /* slant range camera -> subject centre, m */
-    double  course;           /* subject direction of travel, rad from north */
+    double  course;           /* subject direction of travel, rad from north; towards the vehicle until the subject has walked */
     double  time_since_seen;  /* s */
 } dr_subject;
 
@@ -170,17 +222,109 @@ typedef struct {
     double   cam_elevation;   /* cradle target: optical axis above horizon, rad */
     double   cam_rate;        /* rad/s feed-forward for the cradle */
     uint32_t limit_flags;
-    /* Predicted subject centre in the image if the command is followed (for the UI overlay). */
+    /* Where the subject's centre is in the live image at time t, roll included (for the UI overlay). */
     double   pred_xn, pred_yn;
+    int32_t  mode;            /* dr_mode in force */
+    int32_t  events;          /* DR_EVT_* raised by this step */
 } dr_command;
+
+/* ------------------------------------------------------------- obstacles */
+
+typedef enum {
+    DR_FRAME_NED    = 0,  /* world, same datum as dr_vehicle_state.pos */
+    DR_FRAME_BODY   = 1,  /* x forward, y right, z down, origin at the vehicle centre */
+    DR_FRAME_CAMERA = 2   /* x right, y down, z along the optical axis, origin at the lens */
+} dr_frame;
+
+typedef struct {
+    dr_vec3 pos;          /* m, in the frame given to dr_core_obstacles() */
+    double  radius;       /* m, half-width of what this point stands for (beam footprint); 0 = use cfg.obstacle_radius */
+} dr_obstacle;
+
+enum { DR_OBS_SOURCES = 4 };  /* 0 = proximity ring, 1 = forward depth along the camera axis, 2 = rear depth, 3 = spare */
+
+/* ----------------------------------------------------- modes, flight plan */
+
+typedef enum {
+    DR_MODE_SHOT   = 0,   /* fly the current dr_shot */
+    DR_MODE_PLAN   = 1,   /* run the flight plan */
+    DR_MODE_RETURN = 2,   /* come back to the person */
+    DR_MODE_HOLD   = 3    /* stop and hold position; camera keeps tracking */
+} dr_mode;
+
+typedef enum {
+    DR_ITEM_SHOT   = 0,   /* subject-relative shot */
+    DR_ITEM_PATH   = 1,   /* fly through way-points */
+    DR_ITEM_WAIT   = 2,   /* hold the present station */
+    DR_ITEM_RETURN = 3    /* come back to the person; the plan ends when arrived */
+} dr_item_kind;
+
+typedef enum {
+    DR_AIM_SUBJECT = 0,   /* camera on the person (coasts on the last estimate when not tracked) */
+    DR_AIM_POINT   = 1,   /* camera on aim_point */
+    DR_AIM_AHEAD   = 2    /* camera along the direction of travel, level */
+} dr_aim;
+
+typedef enum {
+    DR_PATH_WORLD   = 0,  /* way-points are NED positions (same datum as the vehicle) */
+    DR_PATH_SUBJECT = 1   /* way-points are offsets from the subject's position when the item starts
+                             (x north, y east, z = NED: negative is above the subject's feet) */
+} dr_path_frame;
+
+typedef struct {
+    int32_t kind;         /* dr_item_kind */
+    int32_t tag;          /* app-defined (e.g. 1 = record video, 2 = take photos); reported while the item runs */
+    dr_shot shot;         /* DR_ITEM_SHOT */
+    double  duration;     /* s.  SHOT/WAIT: time in the item; 0 = SHOT uses shot.duration, and if that is 0 too
+                             the item lasts until dr_core_plan_next().  PATH, RETURN: ignored. */
+    int32_t path_first;   /* DR_ITEM_PATH: index of the first way-point in the path array */
+    int32_t path_count;   /* number of way-points (>= 1) */
+    int32_t path_frame;   /* dr_path_frame */
+    double  speed;        /* m/s along the path (clamped by limits) */
+    int32_t aim;          /* dr_aim, for DR_ITEM_PATH */
+    dr_vec3 aim_point;    /* NED, for DR_AIM_POINT */
+} dr_plan_item;
+
+enum { DR_PLAN_MAX_ITEMS = 64, DR_PLAN_MAX_POINTS = 512 };
+
+typedef enum {
+    DR_RET_IDLE    = 0,
+    DR_RET_DIRECT  = 1,   /* person in view: fly to them */
+    DR_RET_TRAIL   = 2,   /* person hidden: fly to where they were last seen, along the way they walked */
+    DR_RET_SEARCH  = 3,   /* at the last known place: turn and look */
+    DR_RET_ARRIVED = 4,   /* holding cfg.return_distance from the person at cfg.return_height: the app may land */
+    DR_RET_FAILED  = 5    /* could not find the person: the app falls back to the flight controller's own return */
+} dr_return_phase;
+
+typedef struct {
+    int32_t mode;         /* dr_mode now in force */
+    int32_t item;         /* running plan item, -1 when no plan runs */
+    int32_t tag;          /* that item's tag */
+    double  item_elapsed; /* s */
+    double  item_progress; /* 0..1 (time for SHOT/WAIT, distance for PATH) */
+    int32_t return_phase; /* dr_return_phase */
+    double  return_eta;   /* s, estimated time to get back to the person from here; NaN = unknown */
+    int32_t home_valid;   /* non-zero when home_point may be sent to the flight controller */
+    dr_vec3 home_point;   /* NED: where the flight controller should return to on its own if the phone dies:
+                             cfg.return_distance from the person, on the vehicle's side */
+    int32_t obstacle_count;   /* points now in the obstacle memory */
+    double  nearest_obstacle; /* m from the vehicle centre; NaN = none in memory */
+} dr_mission_status;
 
 /* ------------------------------------------------------------------- API */
 
 typedef struct dr_core dr_core;
 
-uint32_t   dr_abi_version(void);
-dr_config  dr_default_config(void);
+typedef enum { DR_VEHICLE_S = 0, DR_VEHICLE_L = 1 } dr_vehicle_type;
 
+uint32_t   dr_abi_version(void);
+/* sizeof of the n-th struct in this header (0 = dr_vec3 ... 8 = dr_command, 9 = dr_obstacle, 10 = dr_plan_item,
+ * 11 = dr_mission_status), 0 beyond: lets a binding check its layout. */
+uint32_t   dr_abi_struct_size(int32_t n);
+dr_config  dr_vehicle_config(int32_t vehicle);  /* tuned limits and gains, dr_vehicle_type */
+dr_config  dr_default_config(void);             /* = dr_vehicle_config(DR_VEHICLE_S), the more careful one */
+
+/* NULL cfg = defaults.  Returns NULL only when out of memory.  Fields that make no sense are replaced by defaults. */
 dr_core   *dr_core_create(const dr_config *cfg);
 void       dr_core_destroy(dr_core *c);
 void       dr_core_set_config(dr_core *c, const dr_config *cfg);
@@ -189,15 +333,35 @@ void       dr_core_set_config(dr_core *c, const dr_config *cfg);
 void       dr_core_set_vehicle(dr_core *c, const dr_vehicle_state *s);
 void       dr_core_set_camera(dr_core *c, const dr_camera_attitude *a);
 
-/* Lock onto detections[index] as the subject (index -1 = release the lock). */
+/* Lock onto detections[index] as the subject (index -1 = release the lock).
+ * Returns index when locked; -1 when released or refused (bad box, no vehicle or camera data for t_frame). */
 int32_t    dr_core_lock(dr_core *c, double t_frame, const dr_detection *detections, int32_t count, int32_t index);
 
 /* Per video frame: all person detections in that frame, captured at t_frame.
- * Returns the index associated with the subject, or -1 if none passed the gate. */
+ * Call it for frames without detections too.  At most 64 detections are used.
+ * Returns the index associated with the subject, or -1. */
 int32_t    dr_core_frame(dr_core *c, double t_frame, const dr_detection *detections, int32_t count);
 
-/* Select the shot.  Rates and duration start counting at t. */
+/* Select the shot for DR_MODE_SHOT.  Rates and duration start counting at t.  Does not change the mode. */
 void       dr_core_set_shot(dr_core *c, double t, const dr_shot *shot);
+
+/* Give the core everything one sensor saw at time t.  Points are merged into the obstacle memory and expire
+ * cfg.obstacle_memory seconds after they were last seen.  count = 0 is valid and means "this sensor saw nothing", which
+ * also tells the core that the sensor is alive.  Points nearer than cfg.obstacle_self_radius to the vehicle centre, on
+ * the ground, or inside the subject's cylinder are ignored (the person is not an obstacle; the keep-out radius handles
+ * them).  Send at most a few hundred points per call: from a depth map, the nearest point of each tile of a coarse grid.
+ * The first call also arms the speed cap of cfg.sense_range: from then on a sensor that goes silent means creeping. */
+void       dr_core_obstacles(dr_core *c, int32_t source, int32_t frame, double t, const dr_obstacle *points, int32_t count);
+
+/* DR_MODE_SHOT continues the current shot, DR_MODE_PLAN an interrupted plan (without a plan: DR_MODE_HOLD). */
+void       dr_core_set_mode(dr_core *c, int32_t mode);
+
+/* Copy a plan in.  Returns 0 on success, a negative code if it is malformed (too long, bad indices, non-finite numbers);
+ * a rejected plan leaves the old one in place.  Replacing a plan that runs stops it: DR_MODE_HOLD until it is started. */
+int32_t    dr_core_set_plan(dr_core *c, const dr_plan_item *items, int32_t item_count, const dr_vec3 *path, int32_t point_count);
+void       dr_core_plan_start(dr_core *c, double t);  /* DR_MODE_PLAN from item 0 */
+void       dr_core_plan_next(dr_core *c);             /* skip to the next item */
+void       dr_core_mission(const dr_core *c, dr_mission_status *out);
 
 /* Run at a fixed rate (20 Hz nominal).  Never blocks. */
 dr_command dr_core_step(dr_core *c, double t);

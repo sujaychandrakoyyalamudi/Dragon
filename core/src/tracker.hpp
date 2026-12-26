@@ -1,0 +1,130 @@
+// Extended Kalman filter for the subject, data association with other people, and the lock status.
+#pragma once
+
+#include "history.hpp"
+
+namespace dragon {
+
+constexpr int kStates = 7;           // feet position (3), velocity (3), log of the apparent-height scale
+constexpr int kMaxOthers = 12;       // other people followed at the same time
+constexpr int kMaxDetections = 64;   // per frame
+constexpr int kProven = 5;           // frames next to the subject after which a person cannot be the subject
+constexpr double kHeadRadius = 0.11;    // m
+constexpr double kFootReach = 0.12;     // m from the body axis to toes or heel; makes a person seen from above look taller
+constexpr double kBodyDepth = 0.12;     // m from the body axis to the surface a range sensor sees
+constexpr double kTrackingTime = 0.5;   // s without a detection that still count as tracking
+
+// What the box height of a person did lately, as log(measured / expected).
+struct Posture {
+    static constexpr int kPast = 8;
+    double now, mid;       // averaged over 0.15 s and 0.6 s
+    double past[kPast];    // mid during the last 2 s, newest first; stands still during a change of posture
+    double age;            // s since past[0]
+    double changing;       // s since a sudden change, 0 = none
+    double learning;       // s left to average the height in the new posture
+    double before() const { return past[kPast - 1]; }
+    bool busy() const { return changing > 0 || learning > 0; }
+};
+
+struct Track {
+    double x[kStates];
+    double P[kStates][kStates];
+    double t;              // time of the estimate
+    double last_seen;
+    double upright, upright_var;     // height scale of this person when standing; 0 unless a measured range has shown it
+    Posture posture;
+    Vec2 pace;             // m/s, velocity averaged over a second: does the person walk?
+    double trend_u, trend_v, trend;  // averaged normalised innovations; trend is about 1 for a good motion model
+    int hits;              // frames matched
+    int together;          // frames matched while the subject was matched to somebody else
+    bool used;
+
+    Vec3 pos() const { return {x[0], x[1], x[2]}; }
+    Vec3 vel() const { return {x[3], x[4], x[5]}; }
+};
+
+// One usable detection.  An edge that the frame cut off is not a measurement.
+struct Measurement {
+    bool ok;
+    bool has_top, has_bottom;
+    double u, top, bottom;    // centre column, head edge, feet edge
+    double u_var;             // extra variance of u when a side is cut off
+    double width;             // 0 = unknown
+    double confidence;
+    double appearance;        // NaN = unknown
+    double range, range_var;  // range NaN = unknown
+};
+
+// Where a person should appear in the image.
+struct Outline {
+    Vec3 feet, head, mid;     // relative to the camera
+    Vec3 skull, toes;         // centre of the head; the point of the shoes that is lowest in the image
+    double range;             // to the middle of the body
+    double u, top, bottom;    // body axis, upper and lower edge of the box, tangent coordinates
+};
+
+// Measurement minus prediction with its Jacobian for the states x, y, z and scale.
+struct Innovation {
+    int n;
+    double nu[4], var[4], H[4][4];
+    double row_var[4];               // variance of each innovation
+    double test_nu[4], test_var[4];  // the same without errors that persist, to judge whether the detection fits
+    double m2;     // squared Mahalanobis distance, including a penalty for a dropped edge
+    double cost;   // -2 log likelihood
+    int use;            // edges used: bit 0 head, bit 1 feet
+    double size_error;  // log(measured / expected box height), NaN if not measured
+    double step_limit;  // deviation of size_error from its average that motion cannot explain
+    bool ranged;   // the last row is a measured range
+};
+
+class Tracker {
+public:
+    void configure(const dr_config& c) { cfg_ = c; }
+
+    int lock(double t, const CameraPose& cam, double ground_z, const dr_detection* det, int n, int index);
+    void release() { locked_ = false; }
+    int frame(double t, const CameraPose& cam, double ground_z, const dr_detection* det, int n);
+
+    // Status at time t.  LOST is remembered until the next lock.
+    int update_status(double t);
+    void update_course(const Track& now, bool tracking, double dt);
+    Track predicted(double t) const { Track k = subject_; predict(k, t); return k; }
+    void rebase(Vec3 pivot, Vec3 shift, double turn);
+
+    bool locked() const { return locked_; }
+    double course() const { return course_; }
+    bool course_valid() const { return course_valid_; }
+    double body_height(const Track& k) const { return cfg_.subject_height * std::exp(k.x[6]); }
+
+    // Building blocks, public for the unit tests.
+    static Measurement measure(const dr_detection& d);
+    void predict(Track& k, double t) const;
+    bool outline(const Track& k, const CameraPose& cam, Outline& o) const;
+    bool innovate(const Track& k, const Measurement& z, const CameraPose& cam, Innovation& best) const;
+    static void update(Track& k, const Innovation& in);
+    bool start(Track& k, const Measurement& z, const CameraPose& cam, double t, double ground_z) const;
+
+private:
+    void propagate(Track& k, double dt, bool coasting) const;
+    void watch_posture(Track& k, const Innovation& in, double dt) const;
+    void assign(int n, bool known_people);
+    void settle_hidden(double t, const CameraPose& cam);
+    int reacquire(double t, const CameraPose& cam, int n);
+
+    dr_config cfg_{};
+    Track subject_{};
+    Track others_[kMaxOthers]{};
+    bool locked_ = false, lost_ = false;
+    double frame_t_ = 0;
+    double course_ = 0;
+    bool course_valid_ = false;
+    int turn_dir_ = 0;
+
+    // Scratch memory of frame(); row 0 is the subject, row i + 1 is others_[i].
+    Measurement z_[kMaxDetections]{};
+    double cost_[kMaxOthers + 1][kMaxDetections]{};
+    int det_of_[kMaxOthers + 1]{};
+    int row_of_[kMaxDetections]{};
+};
+
+}  // namespace dragon
