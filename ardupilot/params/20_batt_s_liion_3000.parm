@@ -1,0 +1,10 @@
+# Dragon-S, 4S1P 18650 Li-ion 3000 mAh (long flights, calm air)
+BATT_CAPACITY,3000
+BATT_LOW_MAH,750         # 25 % left -> return
+BATT_CRT_MAH,360         # 12 % left -> land now
+BATT_LOW_VOLT,13.2       # 3.3 V per cell, sag-compensated
+BATT_CRT_VOLT,12.4       # 3.1 V per cell
+BATT_ARM_VOLT,15.2       # do not take off on a part-used pack
+MOT_BAT_VOLT_MAX,16.8
+MOT_BAT_VOLT_MIN,12.0
+MOT_BAT_CURR_MAX,40      # keep the cells inside their 45 A rating

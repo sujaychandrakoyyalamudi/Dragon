@@ -1,0 +1,127 @@
+# Dragon — settings shared by both drones (ArduCopter 4.7.x, target MicoAir743v2)
+# Format: NAME,VALUE   (Mission Planner / MAVProxy parameter file)
+# Load order: 00_common, then 10_dragon_s OR 10_dragon_l, then one 20_batt_* file.
+# Every name and range here is checked against ArduPilot's own parameter list by
+# tools/check_params.py. Values marked TUNE are starting points, not final.
+
+# ---- Airframe and motor outputs -------------------------------------------
+FRAME_CLASS,1            # quad
+FRAME_TYPE,12            # Betaflight-X motor order (pads wired to the nearest motor). RUN THE MOTOR TEST, props off, before believing this.
+MOT_PWM_TYPE,5           # DShot300
+SERVO_BLH_AUTO,1
+SERVO_BLH_BDMASK,15      # two-way DShot on motors 1-4: gives motor RPM for the notch filter
+SERVO_BLH_POLES,14       # both motor types are 12N14P
+SERVO_DSHOT_ESC,1
+MOT_HOVER_LEARN,2        # learn and save hover throttle in flight
+BRD_SAFETY_DEFLT,0       # no safety switch fitted
+NTF_BUZZ_TYPES,3         # buzzer pad + motor beeps (finds a landed drone)
+
+# ---- No handheld remote -----------------------------------------------------
+FS_THR_ENABLE,0          # there is no receiver, so no receiver failsafe
+RC_OPTIONS,33            # ignore any RC receiver input (bit 0) + default bit 5
+FLTMODE_CH,0             # no mode switch
+ARMING_RUDDER,0          # no stick arming
+RC_OVERRIDE_TIME,0       # MAVLink stick overrides are not used
+
+# ---- Phone link (UART1 -> Dragon Link board) --------------------------------
+SERIAL1_PROTOCOL,2       # MAVLink 2
+SERIAL1_BAUD,460         # 460800
+MAV_GCS_SYSID,255        # the phone app is the "ground station" that the failsafe watches
+MAV_OPTIONS,0            # other system ids (the optional laptop monitor) may still command Land or Brake
+TERRAIN_ENABLE,0         # the app does not serve terrain tiles
+
+# ---- What the flight controller does on its own when the phone goes quiet ---
+GUID_TIMEOUT,1.0         # no velocity command for 1 s -> stop and hold
+FS_GCS_ENABLE,4          # no phone heartbeat -> retrace own path (SmartRTL), else land. The app changes this to 1 (return to the moving home point) for open-country follow sessions.
+FS_GCS_TIMEOUT,3         # seconds without a heartbeat (minimum allowed is 2)
+FS_OPTIONS,8             # keep landing if a failsafe fires during a landing
+FS_EKF_ACTION,1          # position estimate bad -> land
+FS_EKF_THRESH,0.8
+FS_VIBE_ENABLE,1
+FS_CRASH_CHECK,1         # disarm on crash
+BATT_FS_VOLTSRC,1        # use sag-compensated voltage for battery failsafes
+BATT_FS_LOW_ACT,4        # low battery -> retrace (SmartRTL), else land. The app normally returns earlier than this.
+BATT_FS_CRT_ACT,1        # critical battery -> land now
+SRTL_POINTS,300
+SRTL_ACCURACY,1.0        # metres between remembered path points
+
+# ---- Height and distance limits enforced by the flight controller -----------
+FENCE_ENABLE,1
+FENCE_TYPE,3             # maximum height + circle around the home point
+FENCE_ALT_MAX,110        # metres above home (400 ft is 122 m; margin for barometer drift)
+FENCE_ACTION,5           # breach -> retrace (SmartRTL), else land. The app changes this to 1 with a moving home point.
+FENCE_MARGIN,2
+
+# ---- Return and landing -------------------------------------------------------
+RTL_ALT_M,5              # return at the current height, but not lower than 5 m above home
+RTL_CLIMB_MIN_M,0
+RTL_ALT_FINAL_M,0        # land at the end
+RTL_LOIT_TIME,2000
+RTL_ALT_TYPE,0
+LAND_SPD_MS,0.4
+
+# ---- Obstacle messages from the Dragon Link board ------------------------------
+PRX1_TYPE,2              # MAVLink proximity (OBSTACLE_DISTANCE_3D + upward DISTANCE_SENSOR)
+PRX_IGN_GND,1            # ignore returns from the ground just below (needs the downward rangefinder)
+AVOID_ENABLE,3           # use fence and proximity
+AVOID_BEHAVE,1           # stop in front of an obstacle (the phone decides how to go round)
+AVOID_ACCEL_MAX,3
+AVOID_BACKUP_SPD,0.5     # back away slowly if something comes closer than the margin
+AVOID_BACKZ_SPD,0.5
+OA_TYPE,0                # flight-controller path planning off (see docs: return-to-user tests)
+
+# ---- Camera cradle (tilt servo on output 5) ------------------------------------
+MNT1_TYPE,1              # servo mount, stabilised by the flight controller
+MNT1_DEFLT_MODE,2        # angle and rate targets arrive over MAVLink from the phone
+MNT1_PITCH_MIN,-90       # straight down
+MNT1_PITCH_MAX,30
+MNT1_ROLL_MIN,0
+MNT1_ROLL_MAX,0
+MNT1_YAW_MIN,0
+MNT1_YAW_MAX,0
+MNT1_NEUTRAL_Y,0
+MNT1_RETRACT_Y,0
+MNT1_LEAD_PTCH,0.02      # TUNE: lead to hide servo lag
+SERVO5_FUNCTION,7        # mount 1 pitch
+SERVO5_MIN,900           # TUNE: pulse at -90 deg (KST X08H travel is 120 deg over 900-2100 us)
+SERVO5_MAX,2100          # TUNE: pulse at +30 deg
+SERVO5_TRIM,1500
+SERVO5_REVERSED,0        # set to 1 if the cradle moves the wrong way
+SERVO_RATE,200           # digital servo, lower stabilisation delay
+
+# ---- Sensors ----------------------------------------------------------------------
+SERIAL2_PROTOCOL,-1      # unused (video pad carries 9 V on the 30.5 mm board: nothing plugged in)
+SERIAL3_PROTOCOL,5       # GPS
+SERIAL4_PROTOCOL,32      # optical flow + height sensor (MSP)
+SERIAL4_BAUD,115
+FLOW_TYPE,7              # MSP
+RNGFND1_TYPE,32          # MSP
+RNGFND1_ORIENT,25        # facing down
+RNGFND1_MIN,0.02
+SERIAL5_PROTOCOL,-1
+SERIAL6_PROTOCOL,-1      # kept free: an ELRS receiver can be added here later (protocol 23)
+SERIAL8_PROTOCOL,-1      # on-board Bluetooth module off: it has no pairing protection
+
+# ---- Position sources: set 1 = GPS (outdoors), set 2 = optical flow (no GPS) --------
+EK3_SRC1_POSXY,3
+EK3_SRC1_VELXY,3
+EK3_SRC1_POSZ,1
+EK3_SRC1_VELZ,3
+EK3_SRC1_YAW,1
+EK3_SRC2_POSXY,0
+EK3_SRC2_VELXY,5
+EK3_SRC2_POSZ,1
+EK3_SRC2_VELZ,0
+EK3_SRC2_YAW,1
+EK3_SRC_OPTIONS,0
+
+# ---- Gyro noise filtering from motor RPM ----------------------------------------------
+INS_HNTCH_ENABLE,1
+INS_HNTCH_MODE,3         # follow ESC RPM
+INS_HNTCH_REF,1
+INS_HNTCH_ATT,40
+INS_HNTCH_HMNCS,3        # first and second harmonic
+INS_HNTCH_OPTS,2         # one notch per motor
+
+# ---- Logging ---------------------------------------------------------------------------
+LOG_FILE_DSRMROT,1
