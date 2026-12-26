@@ -63,12 +63,14 @@ LAND_SPD_MS,0.4
 # ---- Obstacle messages from the Dragon Link board ------------------------------
 PRX1_TYPE,2              # MAVLink proximity (OBSTACLE_DISTANCE_3D + upward DISTANCE_SENSOR)
 PRX_IGN_GND,1            # ignore returns from the ground just below (needs the downward rangefinder)
+PRX_FILT,5               # Hz. The 0.25 Hz default delays a closing obstacle by more than a metre at 2 m/s (SITL)
 AVOID_ENABLE,3           # use fence and proximity
 AVOID_BEHAVE,1           # stop in front of an obstacle (the phone decides how to go round)
-AVOID_ACCEL_MAX,3
+AVOID_ACCEL_MAX,5        # brake hard for an obstacle (SITL: with 3 the drone stopped later)
 AVOID_BACKUP_SPD,0.5     # back away slowly if something comes closer than the margin
 AVOID_BACKZ_SPD,0.5
 OA_TYPE,0                # flight-controller path planning off (see docs: return-to-user tests)
+PSC_NE_JERK,15           # m/s^3: how fast braking builds up. With the default 5 the stop for an obstacle starts 0.4 s late
 
 # ---- Camera cradle (tilt servo on output 5) ------------------------------------
 MNT1_TYPE,1              # servo mount, stabilised by the flight controller

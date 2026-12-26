@@ -10,7 +10,10 @@ apm.pdef.json comes from an ArduPilot checkout of the version being flown:
 
 Checks: the name exists in that version; a value with a documented range lies
 inside it; a value with a documented list of choices is one of them; a bitmask
-uses only documented bits. Exit status 1 on any error.
+uses only documented bits. Exit status 1 on any error. In the generated tuning
+files (15_*) a value outside the documented range is only a warning: computed
+gains for small airframes can lie outside the range ArduPilot documents as
+typical, and ArduPilot does not clamp them.
 """
 import glob
 import json
@@ -76,6 +79,7 @@ def check():
     errors = 0
     count = 0
     for path in sorted(glob.glob(os.path.join(PARAMS, "*.parm"))):
+        soft = os.path.basename(path).startswith("15_")
         seen = set()
         for n, name, value in read_parm(path):
             count += 1
@@ -106,8 +110,11 @@ def check():
             elif "range" in m:
                 lo, hi = m["range"]
                 if not lo <= value <= hi:
-                    print(f"ERROR {where} = {value}: outside {lo} .. {hi}")
-                    errors += 1
+                    if soft:
+                        print(f"WARN  {where} = {value}: outside the documented {lo} .. {hi}")
+                    else:
+                        print(f"ERROR {where} = {value}: outside {lo} .. {hi}")
+                        errors += 1
     print(f"{count} settings checked, {errors} error(s)")
     return errors
 

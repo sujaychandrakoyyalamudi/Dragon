@@ -1,0 +1,222 @@
+{
+ "when": "2026-12-26",
+ "results": {
+  "dragon_s": {
+   "checks": [
+    {
+     "check": "arms in GUIDED over MAVLink with no receiver",
+     "pass": true,
+     "detail": "SIM_RC_FAIL=1, armed=True"
+    },
+    {
+     "check": "automatic take-off to 3 m",
+     "pass": true,
+     "detail": "height 3.18 m"
+    },
+    {
+     "check": "cradle servo follows pitch targets (-90/0/+30 deg)",
+     "pass": true,
+     "detail": "pulse 900/1799/2097 us (want 900/1800/2100)"
+    },
+    {
+     "check": "follows velocity commands",
+     "pass": true,
+     "detail": "moved 20.9 m north in 6 s at 4 m/s commanded"
+    },
+    {
+     "check": "cradle compensates the lean",
+     "pass": true,
+     "detail": "at pitch -26.8 deg pulse 2065 us (want 2068)"
+    },
+    {
+     "check": "stops when velocity commands stop (GUID_TIMEOUT)",
+     "pass": true,
+     "detail": "speed 3.99 m/s after 1 s, 0.08 m/s after 4 s, mode 4"
+    },
+    {
+     "check": "lost phone link -> SmartRTL",
+     "pass": true,
+     "detail": "mode 21 after 2.3 s without heartbeat, 28.1 m from home"
+    },
+    {
+     "check": "retraces, lands and disarms by itself",
+     "pass": true,
+     "detail": "disarmed 0.02 m from the take-off point, 27 s after link loss"
+    },
+    {
+     "check": "low battery -> SmartRTL",
+     "pass": true,
+     "detail": "mode 21 10 s after the voltage went low (BATT_LOW_TIMER 10 s)"
+    },
+    {
+     "check": "critical battery -> land now",
+     "pass": true,
+     "detail": "mode 9 after 10 s"
+    },
+    {
+     "check": "lands and disarms without a pilot",
+     "pass": true,
+     "detail": "armed=False, height 0.09 m"
+    },
+    {
+     "check": "stops inside the distance fence",
+     "pass": true,
+     "detail": "farthest 58.0 m, fence 60 m, mode 4"
+    },
+    {
+     "check": "stops below the height fence",
+     "pass": true,
+     "detail": "highest 108.1 m, fence 110 m, mode 4"
+    },
+    {
+     "check": "LAND command lands and disarms",
+     "pass": true,
+     "detail": "armed=False"
+    },
+    {
+     "check": "flight controller stops for an obstacle ahead, phone still commanding 2 m/s",
+     "pass": true,
+     "detail": "closest 0.94 m (need 0.70; AVOID_MARGIN 1 m)"
+    },
+    {
+     "check": "flight controller stops for an obstacle ahead, phone still commanding 3 m/s",
+     "pass": true,
+     "detail": "closest 0.79 m (need 0.50; AVOID_MARGIN 1 m)"
+    }
+   ],
+   "not_exercised": [
+    "BATT_AMP_PERVLT",
+    "BATT_MONITOR",
+    "BRD_SAFETY_DEFLT",
+    "FLOW_TYPE",
+    "FRAME_CLASS",
+    "FRAME_TYPE",
+    "MOT_PWM_TYPE",
+    "NTF_BUZZ_TYPES",
+    "RNGFND1_TYPE",
+    "SERIAL1_BAUD",
+    "SERIAL1_PROTOCOL",
+    "SERIAL2_PROTOCOL",
+    "SERIAL3_PROTOCOL",
+    "SERIAL4_BAUD",
+    "SERIAL4_PROTOCOL",
+    "SERIAL5_PROTOCOL",
+    "SERIAL6_PROTOCOL",
+    "SERIAL8_PROTOCOL",
+    "SERVO_BLH_AUTO",
+    "SERVO_BLH_BDMASK",
+    "SERVO_BLH_POLES",
+    "SERVO_DSHOT_ESC"
+   ]
+  },
+  "dragon_l": {
+   "checks": [
+    {
+     "check": "arms in GUIDED over MAVLink with no receiver",
+     "pass": true,
+     "detail": "SIM_RC_FAIL=1, armed=True"
+    },
+    {
+     "check": "automatic take-off to 3 m",
+     "pass": true,
+     "detail": "height 3.26 m"
+    },
+    {
+     "check": "cradle servo follows pitch targets (-90/0/+30 deg)",
+     "pass": true,
+     "detail": "pulse 900/1799/2097 us (want 900/1800/2100)"
+    },
+    {
+     "check": "follows velocity commands",
+     "pass": true,
+     "detail": "moved 21.3 m north in 6 s at 4 m/s commanded"
+    },
+    {
+     "check": "cradle compensates the lean",
+     "pass": true,
+     "detail": "at pitch -31.2 deg pulse 2100 us (want 2112)"
+    },
+    {
+     "check": "stops when velocity commands stop (GUID_TIMEOUT)",
+     "pass": true,
+     "detail": "speed 3.99 m/s after 1 s, 0.04 m/s after 4 s, mode 4"
+    },
+    {
+     "check": "lost phone link -> SmartRTL",
+     "pass": true,
+     "detail": "mode 21 after 2.7 s without heartbeat, 28.2 m from home"
+    },
+    {
+     "check": "retraces, lands and disarms by itself",
+     "pass": true,
+     "detail": "disarmed 0.01 m from the take-off point, 26 s after link loss"
+    },
+    {
+     "check": "low battery -> SmartRTL",
+     "pass": true,
+     "detail": "mode 21 10 s after the voltage went low (BATT_LOW_TIMER 10 s)"
+    },
+    {
+     "check": "critical battery -> land now",
+     "pass": true,
+     "detail": "mode 9 after 10 s"
+    },
+    {
+     "check": "lands and disarms without a pilot",
+     "pass": true,
+     "detail": "armed=False, height 0.10 m"
+    },
+    {
+     "check": "stops inside the distance fence",
+     "pass": true,
+     "detail": "farthest 148.0 m, fence 150 m, mode 4"
+    },
+    {
+     "check": "stops below the height fence",
+     "pass": true,
+     "detail": "highest 108.1 m, fence 110 m, mode 4"
+    },
+    {
+     "check": "LAND command lands and disarms",
+     "pass": true,
+     "detail": "armed=False"
+    },
+    {
+     "check": "flight controller stops for an obstacle ahead, phone still commanding 2 m/s",
+     "pass": true,
+     "detail": "closest 1.75 m (need 1.70; AVOID_MARGIN 2 m)"
+    },
+    {
+     "check": "flight controller stops for an obstacle ahead, phone still commanding 3 m/s",
+     "pass": true,
+     "detail": "closest 0.83 m (need 0.50; AVOID_MARGIN 2 m)"
+    }
+   ],
+   "not_exercised": [
+    "BATT_MONITOR",
+    "BRD_SAFETY_DEFLT",
+    "FLOW_TYPE",
+    "FRAME_CLASS",
+    "FRAME_TYPE",
+    "MOT_PWM_TYPE",
+    "NTF_BUZZ_TYPES",
+    "RNGFND1_TYPE",
+    "SERIAL1_BAUD",
+    "SERIAL1_PROTOCOL",
+    "SERIAL2_PROTOCOL",
+    "SERIAL3_PROTOCOL",
+    "SERIAL4_BAUD",
+    "SERIAL4_PROTOCOL",
+    "SERIAL5_PROTOCOL",
+    "SERIAL6_PROTOCOL",
+    "SERIAL7_PROTOCOL",
+    "SERIAL8_PROTOCOL",
+    "SERVO_BLH_AUTO",
+    "SERVO_BLH_BDMASK",
+    "SERVO_BLH_POLES",
+    "SERVO_BLH_TRATE",
+    "SERVO_DSHOT_ESC"
+   ]
+  }
+ }
+}

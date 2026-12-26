@@ -7,6 +7,51 @@
 2.0
 ]
 },
+"ATC_ACC_P_MAX": {
+"range": [
+0.0,
+1800.0
+],
+"title": "Acceleration Max for Pitch",
+"units": "deg/s/s",
+"values": [
+0.0,
+300.0,
+720.0,
+1080.0,
+1620.0
+]
+},
+"ATC_ACC_R_MAX": {
+"range": [
+0.0,
+1800.0
+],
+"title": "Acceleration Max for Roll",
+"units": "deg/s/s",
+"values": [
+0.0,
+300.0,
+720.0,
+1080.0,
+1620.0
+]
+},
+"ATC_ACC_Y_MAX": {
+"range": [
+0.0,
+720.0
+],
+"title": "Acceleration Max for Yaw",
+"units": "deg/s/s",
+"values": [
+0.0,
+90.0,
+180.0,
+360.0,
+540.0
+]
+},
 "ATC_ANGLE_MAX": {
 "range": [
 10.0,
@@ -29,12 +74,27 @@
 360.0
 ]
 },
+"ATC_RAT_PIT_D": {
+"range": [
+0.0,
+0.03
+],
+"title": "Pitch axis rate controller D gain"
+},
 "ATC_RAT_PIT_FLTD": {
 "range": [
 0.0,
 50.0
 ],
 "title": "Pitch axis rate controller derivative frequency in Hz",
+"units": "Hz"
+},
+"ATC_RAT_PIT_FLTE": {
+"range": [
+5.0,
+50.0
+],
+"title": "Pitch axis rate controller error frequency in Hz",
 "units": "Hz"
 },
 "ATC_RAT_PIT_FLTT": {
@@ -45,12 +105,41 @@
 "title": "Pitch axis rate controller target frequency in Hz",
 "units": "Hz"
 },
+"ATC_RAT_PIT_I": {
+"range": [
+0.0,
+0.6
+],
+"title": "Pitch axis rate controller I gain"
+},
+"ATC_RAT_PIT_P": {
+"range": [
+0.0,
+0.35
+],
+"title": "Pitch axis rate controller P gain"
+},
+"ATC_RAT_RLL_D": {
+"range": [
+0.0,
+0.03
+],
+"title": "Roll axis rate controller D gain"
+},
 "ATC_RAT_RLL_FLTD": {
 "range": [
 0.0,
 50.0
 ],
 "title": "Roll axis rate controller derivative frequency in Hz",
+"units": "Hz"
+},
+"ATC_RAT_RLL_FLTE": {
+"range": [
+5.0,
+50.0
+],
+"title": "Roll axis rate controller error frequency in Hz",
 "units": "Hz"
 },
 "ATC_RAT_RLL_FLTT": {
@@ -61,6 +150,43 @@
 "title": "Roll axis rate controller target frequency in Hz",
 "units": "Hz"
 },
+"ATC_RAT_RLL_I": {
+"range": [
+0.0,
+0.6
+],
+"title": "Roll axis rate controller I gain"
+},
+"ATC_RAT_RLL_P": {
+"range": [
+0.0,
+0.35
+],
+"title": "Roll axis rate controller P gain"
+},
+"ATC_RAT_YAW_D": {
+"range": [
+0.0,
+0.02
+],
+"title": "Yaw axis rate controller D gain"
+},
+"ATC_RAT_YAW_FLTD": {
+"range": [
+0.0,
+50.0
+],
+"title": "Yaw axis rate controller derivative frequency in Hz",
+"units": "Hz"
+},
+"ATC_RAT_YAW_FLTE": {
+"range": [
+5.0,
+50.0
+],
+"title": "Yaw axis rate controller error frequency in Hz",
+"units": "Hz"
+},
 "ATC_RAT_YAW_FLTT": {
 "range": [
 5.0,
@@ -68,6 +194,20 @@
 ],
 "title": "Yaw axis rate controller target frequency in Hz",
 "units": "Hz"
+},
+"ATC_RAT_YAW_I": {
+"range": [
+0.01,
+0.2
+],
+"title": "Yaw axis rate controller I gain"
+},
+"ATC_RAT_YAW_P": {
+"range": [
+0.18,
+0.6
+],
+"title": "Yaw axis rate controller P gain"
 },
 "AVOID_ACCEL_MAX": {
 "range": [
@@ -544,6 +684,14 @@
 "title": "Guided mode timeout",
 "units": "s"
 },
+"INS_ACCEL_FILTER": {
+"range": [
+0.0,
+256.0
+],
+"title": "Accel filter cutoff frequency",
+"units": "Hz"
+},
 "INS_GYRO_FILTER": {
 "range": [
 0.0,
@@ -817,6 +965,42 @@
 9.0
 ]
 },
+"MOT_SPIN_ARM": {
+"range": [
+0.0,
+0.2
+],
+"title": "Motor Spin armed",
+"values": [
+0.0,
+0.1,
+0.2
+]
+},
+"MOT_SPIN_MAX": {
+"range": [
+0.9,
+1.0
+],
+"title": "Motor Spin maximum",
+"values": [
+0.9,
+0.95,
+1.0
+]
+},
+"MOT_SPIN_MIN": {
+"range": [
+0.0,
+0.25
+],
+"title": "Motor Spin minimum",
+"values": [
+0.0,
+0.15,
+0.25
+]
+},
 "MOT_THST_EXPO": {
 "range": [
 -1.0,
@@ -869,6 +1053,14 @@
 18.0
 ]
 },
+"PRX_FILT": {
+"range": [
+0.0,
+20.0
+],
+"title": "Proximity filter cutoff frequency",
+"units": "Hz"
+},
 "PRX_IGN_GND": {
 "title": "Proximity sensor land detection",
 "values": [
@@ -883,6 +1075,28 @@
 ],
 "title": "Position Control Angle Max",
 "units": "deg"
+},
+"PSC_D_ACC_I": {
+"range": [
+0.0,
+0.5
+],
+"title": "Acceleration (vertical) controller I gain"
+},
+"PSC_D_ACC_P": {
+"range": [
+0.01,
+0.25
+],
+"title": "Acceleration (vertical) controller P gain"
+},
+"PSC_NE_JERK": {
+"range": [
+1.0,
+50.0
+],
+"title": "Jerk limit for the horizontal kinematic input shaping",
+"units": "m/s/s/s"
 },
 "RC_OPTIONS": {
 "bits": [
