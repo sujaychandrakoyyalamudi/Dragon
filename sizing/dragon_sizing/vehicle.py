@@ -41,7 +41,8 @@ class Vehicle:
     cda_x: float
     cda_z: float
     # Rotor in-plane (momentum) drag: H = k * sqrt(rho * A_total * T) * v_inplane.
-    # 0.707 is a perfect duct, about 0.2 an open rotor (ArduPilot SITL default).
+    # An ideal open actuator disc gives 0.707 and a constant-area duct 1.0; measured open
+    # rotors are nearer 0.2-0.3 (ArduPilot SITL default 0.2), ring guards in between.
     k_momentum: float
     phone_cd: float  # flat plate normal to the flow
     avionics_power_w: float
@@ -115,6 +116,8 @@ def load_vehicle(path: str | Path) -> Vehicle:
         usable_fraction=b["usable_fraction"],
         nominal_cell_v=b.get("nominal_cell_v", 3.7),
         full_cell_v=b.get("full_cell_v", 4.2),
+        autopilot_current_a=b.get("autopilot_current_a"),
+        limiter_cell_v=b.get("limiter_cell_v"),
     )
     p = d["phone"]
     phone = Phone(p["name"], p["mass_g"] / 1000.0, p["length_mm"] / 1000.0, p["width_mm"] / 1000.0, p["thickness_mm"] / 1000.0)

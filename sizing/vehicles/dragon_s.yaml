@@ -16,23 +16,25 @@ battery:
   capacity_mah: 3000
   mass_g: 208
   resistance_mohm: 65
-  max_continuous_a: 45
+  max_continuous_a: 45             # label of the cells; not confirmed by an independent test
+  autopilot_current_a: 35          # MOT_BAT_CURR_MAX: inside the rating of any good high-drain 18650
   usable_fraction: 0.80
   nominal_cell_v: 3.6
 masses_g:
-  frame_ring_guards: 95            # (e) bought ducted frames weigh 114-141 g
+  frame_ring_guards: 110           # (e) bought ducted frames weigh 114-141 g
   landing_legs: 12                 # (e) four ~95 mm legs so the phone clears the ground
   fc_esc_aio: 10.0                 # MicoAir743v2-AIO-45A
   gps_compass: 7.7                 # HGLRC M100-5883
   flow_height_sensor: 1.5          # MicoAir MTF-02P
-  link_board: 6                    # (e) custom ESP32-S3 board incl. servo regulator
-  obstacle_sensors: 8              # (e) six multizone ToF sensors + harness
+  link_board: 10                   # (e) 42 x 44 mm board, 9-11 g without cables
+  obstacle_sensors: 18             # (e) seven sensor pods with their cables
   cradle_servo: 9.5                # KST X08H Plus
   cradle_clamp_isolators: 26       # (e)
   remote_id: 5.0                   # Dronetag BS, moved between the two drones
   sd_card: 0.5
   wiring_capacitor: 10             # (e)
-  battery_lead_strap_screws: 10    # (e)
-aero: {cda_x: 0.009, cda_z: 0.012, k_momentum: 0.40}   # (e) see sizing/README.md
-avionics_power_w: 4.0
+  battery_lead_strap_screws: 17    # (e) XT30 lead, strap, about 30 screws
+  small_parts: 5                   # (e) standoffs, foam, tape, glue
+aero: {cda_x: 0.009, cda_z: 0.012, k_momentum: 0.55}   # (e) basis in sizing/README.md, "What is still an estimate"
+avionics_power_w: 6.0
 limits: {tilt_deg: 40, thrust_margin: 0.75}

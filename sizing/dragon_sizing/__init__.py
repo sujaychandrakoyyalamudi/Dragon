@@ -10,6 +10,8 @@ from .battery import Battery
 from .performance import (
     HoverResult,
     WindTrim,
+    available_thrust,
+    full_throttle,
     hover,
     max_wind,
     wind_sweep,
@@ -28,6 +30,8 @@ __all__ = [
     "HoverResult",
     "WindTrim",
     "hover",
+    "full_throttle",
+    "available_thrust",
     "wind_trim",
     "wind_sweep",
     "max_wind",

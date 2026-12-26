@@ -30,7 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PARAMS = os.path.join(HERE, "..", "params")
 FILES = {
     ("s", "liion"): ["00_common.parm", "10_dragon_s.parm", "15_dragon_s_tune.parm", "20_batt_s_liion_3000.parm"],
-    ("s", "lipo"): ["00_common.parm", "10_dragon_s.parm", "15_dragon_s_tune.parm", "20_batt_s_lipo_1300.parm"],
+    ("s", "lipo"): ["00_common.parm", "10_dragon_s.parm", "15_dragon_s_tune.parm", "20_batt_s_lipo_1800.parm"],
     ("l", "liion"): ["00_common.parm", "10_dragon_l.parm", "15_dragon_l_tune.parm", "20_batt_l_liion_4500.parm"],
     ("l", "lipo"): ["00_common.parm", "10_dragon_l.parm", "15_dragon_l_tune.parm", "20_batt_l_lipo_2200.parm"],
 }

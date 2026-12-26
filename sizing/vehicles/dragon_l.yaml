@@ -23,14 +23,18 @@ masses_g:
   fc_esc_stack: 24                 # MicoAir743v2 + 55 A AM32 4-in-1
   gps_compass: 10.5                # Matek SAM-M10Q-5883 7.5 g + mast (e)
   flow_height_sensor: 8            # MicoAir MTF-01P (12 m rangefinder)
-  link_board: 6                    # (e)
-  obstacle_sensors: 8              # (e)
+  link_board: 10                   # (e) 42 x 44 mm board, 9-11 g without cables
+  obstacle_sensors: 18             # (e) seven sensor pods with their cables
   cradle_servo: 9.5                # KST X08H Plus (tilt only)
   cradle_clamp_isolators: 30       # (e)
+  cradle_boom_plate: 15            # (e) what carries the cradle under the nose of a bought frame
+  lidar_scanner: 46                # LDROBOT STL-27L
+  lidar_mount_cable: 11            # (e)
+  small_parts: 5                   # (e) standoffs, foam, tape, glue
   remote_id: 5.0
   sd_card: 0.5
   wiring_capacitor: 15             # (e)
   battery_lead_strap_screws: 20    # (e)
-aero: {cda_x: 0.011, cda_z: 0.016, k_momentum: 0.25}   # (e) see sizing/README.md
-avionics_power_w: 5.0
+aero: {cda_x: 0.011, cda_z: 0.016, k_momentum: 0.25}   # (e) basis in sizing/README.md, "What is still an estimate"
+avionics_power_w: 8.5
 limits: {tilt_deg: 55, thrust_margin: 0.75}

@@ -1,9 +1,13 @@
-# Alternative batteries evaluated by run_sizing.py (the first is the vehicle default).
+# Batteries evaluated by run_sizing.py (the first is the vehicle default).
+# max_continuous_a = the cells' rating; autopilot_current_a = MOT_BAT_CURR_MAX in
+# ardupilot/params/20_batt_*.parm (what the autopilot lets the pack deliver).
 dragon_s:
-  - {name: "4S1P 18650 Li-ion 3000 mAh 45 A", chemistry: liion, cells: 4, capacity_mah: 3000, mass_g: 208, resistance_mohm: 65, max_continuous_a: 45, usable_fraction: 0.80, nominal_cell_v: 3.6}
-  - {name: "4S LiPo 1300 mAh 100C", chemistry: lipo, cells: 4, capacity_mah: 1300, mass_g: 163, resistance_mohm: 20, max_continuous_a: 65, usable_fraction: 0.80}
+  - {name: "4S1P 18650 Li-ion 3000 mAh", chemistry: liion, cells: 4, capacity_mah: 3000, mass_g: 208, resistance_mohm: 65, max_continuous_a: 45, autopilot_current_a: 35, usable_fraction: 0.80, nominal_cell_v: 3.6}
+  - {name: "4S LiPo 1800 mAh 100C", chemistry: lipo, cells: 4, capacity_mah: 1800, mass_g: 205, resistance_mohm: 16, max_continuous_a: 65, autopilot_current_a: 60, usable_fraction: 0.80}
+  - {name: "4S LiPo 1300 mAh 100C", chemistry: lipo, cells: 4, capacity_mah: 1300, mass_g: 163, resistance_mohm: 20, max_continuous_a: 65, autopilot_current_a: 60, usable_fraction: 0.80}
+  - {name: "4S LiPo 2200 mAh 75C", chemistry: lipo, cells: 4, capacity_mah: 2200, mass_g: 240, resistance_mohm: 14, max_continuous_a: 65, autopilot_current_a: 60, usable_fraction: 0.80}
   - {name: "4S LiPo 850 mAh 70C", chemistry: lipo, cells: 4, capacity_mah: 850, mass_g: 110, resistance_mohm: 30, max_continuous_a: 30, usable_fraction: 0.80}
 dragon_l:
-  - {name: "6S1P 21700 Li-ion 4500 mAh 45 A", chemistry: liion, cells: 6, capacity_mah: 4500, mass_g: 434, resistance_mohm: 90, max_continuous_a: 45, usable_fraction: 0.80, nominal_cell_v: 3.6}
-  - {name: "6S LiPo 2200 mAh 70C", chemistry: lipo, cells: 6, capacity_mah: 2200, mass_g: 349, resistance_mohm: 30, max_continuous_a: 92, usable_fraction: 0.80}
-  - {name: "6S LiPo 3300 mAh 40C", chemistry: lipo, cells: 6, capacity_mah: 3300, mass_g: 535, resistance_mohm: 24, max_continuous_a: 92, usable_fraction: 0.80}
+  - {name: "6S1P 21700 Li-ion 4500 mAh", chemistry: liion, cells: 6, capacity_mah: 4500, mass_g: 434, resistance_mohm: 90, max_continuous_a: 45, usable_fraction: 0.80, nominal_cell_v: 3.6}
+  - {name: "6S LiPo 2200 mAh 70C", chemistry: lipo, cells: 6, capacity_mah: 2200, mass_g: 349, resistance_mohm: 30, max_continuous_a: 92, autopilot_current_a: 90, usable_fraction: 0.80}
+  - {name: "6S LiPo 3300 mAh 40C", chemistry: lipo, cells: 6, capacity_mah: 3300, mass_g: 535, resistance_mohm: 24, max_continuous_a: 92, autopilot_current_a: 90, usable_fraction: 0.80}

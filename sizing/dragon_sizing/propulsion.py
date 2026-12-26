@@ -49,7 +49,7 @@ class PropulsionUnit:
     # Guard / duct effects relative to the open-prop bench data.
     guard_power_factor: float = 1.0  # electrical power multiplier at equal thrust
     guard_max_thrust_factor: float = 1.0
-    # Exponents for scaling full-throttle thrust (see docs/design/sizing.md):
+    # Exponents for scaling full-throttle thrust (see sizing/README.md, "How it works"):
     # a voltage-limited motor speeds up in thin air, so thrust falls slower
     # than density, and thrust rises slower than voltage squared.
     density_exponent: float = 0.6

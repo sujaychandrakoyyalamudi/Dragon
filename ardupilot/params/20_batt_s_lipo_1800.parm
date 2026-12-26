@@ -1,7 +1,7 @@
-# Dragon-S, 4S 1300 mAh LiPo (short flights, more thrust in reserve)
-BATT_CAPACITY,1300
-BATT_LOW_MAH,325
-BATT_CRT_MAH,195
+# Dragon-S, 4S 1800 mAh LiPo (shorter flights, more thrust in reserve; the pack for cold days)
+BATT_CAPACITY,1800
+BATT_LOW_MAH,450
+BATT_CRT_MAH,270
 BATT_LOW_VOLT,14.0       # 3.5 V per cell
 BATT_CRT_VOLT,13.6       # 3.4 V per cell
 BATT_ARM_VOLT,15.6

@@ -6,5 +6,5 @@ BATT_LOW_VOLT,19.8       # 3.3 V per cell, sag-compensated
 BATT_CRT_VOLT,18.6       # 3.1 V per cell
 BATT_ARM_VOLT,22.8
 MOT_BAT_VOLT_MAX,25.2
-MOT_BAT_VOLT_MIN,18.0
+MOT_BAT_VOLT_MIN,16.2     # 2.7 V per cell under load: the autopilot holds thrust back so the pack never sags below this
 MOT_BAT_CURR_MAX,45      # the cells' continuous rating

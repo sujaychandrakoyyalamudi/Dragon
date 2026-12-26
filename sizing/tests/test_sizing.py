@@ -5,12 +5,13 @@ import sys
 from pathlib import Path
 
 import pytest
+from dataclasses import replace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from dragon_sizing import air_density, hover, load_vehicle, max_wind, wind_trim  # noqa: E402
 from dragon_sizing.battery import Battery  # noqa: E402
-from dragon_sizing.performance import full_throttle  # noqa: E402
+from dragon_sizing.performance import available_thrust, full_throttle  # noqa: E402
 from dragon_sizing.propulsion import BenchPoint, PropulsionUnit  # noqa: E402
 
 VEHICLES = ["dragon_s", "dragon_l"]
@@ -97,12 +98,45 @@ def test_trim_balances_forces_and_tilt_grows_with_wind(name):
 @pytest.mark.parametrize("name", VEHICLES)
 def test_full_throttle_is_self_consistent(name):
     v = load_vehicle(name)
-    ft = full_throttle(v)
-    b = v.battery
-    assert ft.voltage == pytest.approx(b.nominal_v - ft.current_a * b.resistance_ohm, rel=1e-4)
-    lim = full_throttle(v, current_limit_a=b.max_continuous_a)
-    assert lim.current_a <= b.max_continuous_a * 1.0001
-    assert lim.thrust_n <= ft.thrust_n * 1.0001
+    for veh in (v, replace(v, battery=v.battery.end_of_pack()), replace(v, battery=v.battery.cold())):
+        b = veh.battery
+        burst, held = full_throttle(veh), full_throttle(veh, sustained=True)
+        for ft in (burst, held):
+            assert ft.voltage == pytest.approx(b.ocv - ft.current_a * b.resistance_ohm, rel=1e-4)
+            assert ft.power_w == pytest.approx(ft.voltage * ft.current_a, rel=1e-6)
+            assert ft.voltage >= b.floor_v - 1e-6          # the pack is never counted on below the limiter voltage
+        assert held.current_a <= b.current_cap_a * 1.0001  # nor beyond what the autopilot lets it deliver
+        assert held.thrust_n <= burst.thrust_n * 1.0001
+
+
+@pytest.mark.parametrize("name", ["dragon_s", "dragon_l"])
+def test_end_of_pack_and_cold_never_help(name):
+    v = load_vehicle(name)
+    mid = hover(v)
+    for worse in (replace(v, battery=v.battery.end_of_pack()), replace(v, battery=v.battery.cold())):
+        h = hover(worse)
+        assert h.thrust_to_weight <= mid.thrust_to_weight + 1e-9
+        assert h.thrust_to_weight_continuous <= mid.thrust_to_weight_continuous + 1e-9
+        assert max_wind(worse)["thrust"] <= max_wind(v)["thrust"] + 1e-3
+    # the design must still fly properly at the end of the pack: more than 1.5 times its weight, held
+    assert hover(replace(v, battery=v.battery.end_of_pack())).thrust_to_weight_continuous > 1.5
+    assert mid.filming_min < mid.endurance_min
+
+
+@pytest.mark.parametrize("name,target", [("dragon_s", 8.0), ("dragon_l", 15.0)])
+def test_design_wind_is_held_at_the_end_of_the_pack(name, target):
+    v = load_vehicle(name)
+    assert max_wind(replace(v, battery=v.battery.end_of_pack()))["hold"] > target
+
+
+def test_held_thrust_in_wind_respects_the_limiter():
+    v = load_vehicle("dragon_l")
+    t = wind_trim(v, 15.0)
+    import math
+    tilt = math.radians(t.tilt_deg)
+    held = available_thrust(v, 15.0 * math.cos(tilt), 15.0 * math.sin(tilt))
+    assert held < full_throttle(v).thrust_n          # wind costs thrust
+    assert t.thrust_n / held == pytest.approx(t.thrust_fraction, rel=1e-9)
 
 
 @pytest.mark.parametrize("name", VEHICLES)
