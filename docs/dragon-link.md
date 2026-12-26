@@ -34,7 +34,7 @@ must be fixed.
 | Servo power | 5.0 V 3 A from the flight battery, through a current-limited switch | a stalled or shorted servo cannot brown out the flight controller or this board |
 | Sensor power | 3.3 V through a second current-limited switch | a shorted sensor cable cannot take the radio down |
 | Input | 10–26 V (4S–6S), rated for 36 V or more | braking spikes on 6S |
-| Size | 33 x 33 mm, four M2 holes on a 25.5 mm square, about 6 g | stacks on FPV hardware |
+| Size | 42 x 44 mm, 1.0 mm thick, four M2 holes on a 25.5 mm square, about 10 g; the antenna overhangs one short edge by 5 mm | the 25.5 mm hole pattern stacks on FPV hardware; nine sensor sockets, USB-C and the radio module set the outline |
 
 ### Pin map
 
