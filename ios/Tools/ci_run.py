@@ -16,6 +16,7 @@ import sys
 
 ERROR = re.compile(r"^(?P<file>/?[^\s:][^:]*):(?P<line>\d+):(?:(?P<col>\d+):)? (?:fatal )?error: (?P<text>.*)$")
 OTHER = re.compile(r"^(?:xcodebuild: |ld: |clang: |swift: |\S*: )?(?:fatal )?error: (?!fatalError$).+|^Undefined symbols.*|^The following build commands failed.*")
+COLOUR = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 MOST = 9
 
 
@@ -31,7 +32,7 @@ def main() -> int:
     lines = []
     for line in process.stdout:
         sys.stdout.write(line)
-        lines.append(line.rstrip("\n"))
+        lines.append(COLOUR.sub("", line.rstrip("\n")))
     status = process.wait()
     sys.stdout.flush()
 
@@ -43,9 +44,13 @@ def main() -> int:
         seen.add(line)
         if located:
             path = os.path.relpath(located["file"]) if located["file"].startswith("/") else located["file"]
-            found.append((path, located["line"], located["text"]))
+            if path.startswith(".."):       # a system header: GitHub cannot show it
+                found.append((None, None, f"{os.path.basename(path)}:{located['line']}: {located['text']}"))
+            else:
+                found.append((path, located["line"], located["text"]))
         else:
             found.append((None, None, line))
+    found.sort(key=lambda f: f[0] is None)      # what points into our files first
     for path, number, text in found[:MOST]:
         where = f"file={escape(path, True)},line={number}," if path else ""
         print(f"::error {where}title={escape(title, True)}::{escape(text)}")

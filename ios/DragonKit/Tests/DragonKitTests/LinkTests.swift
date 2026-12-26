@@ -4,7 +4,7 @@ import XCTest
 
 final class LinkTests: XCTestCase {
     func testHeaderIsTheFirmwaresHeader() throws {
-        let copy = try Data(contentsOf: repository.appendingPathComponent("ios/DragonKit/Sources/CDragonLink/include/dragon_link_protocol.h"))
+        let copy = try Data(contentsOf: repository.appendingPathComponent("ios/DragonKit/Sources/CDragonLink/protocol/dragon_link_protocol.h"))
         let original = try Data(contentsOf: repository.appendingPathComponent("firmware/link/include/dragon_link_protocol.h"))
         XCTAssertEqual(copy, original, "Run ios/Tools/sync_generated.sh and check what changed in the protocol.")
     }
