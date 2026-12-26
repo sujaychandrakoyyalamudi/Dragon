@@ -140,6 +140,28 @@ def sensitivity(key: str) -> list[dict]:
     return [{"case": label, **headline(v)} for label, v in cases]
 
 
+def lean_tables() -> dict:
+    """Lean angle needed to stand still against a head wind, per drone and pack.
+
+    The app turns this round: from the lean (less the part that is acceleration) it reads the
+    airspeed, and airspeed minus ground speed is the wind.
+    """
+    out = {"note": "tilt_deg needed to hold position at airspeed_ms, sea level, phone face-on to the wind"}
+    for key in ("dragon_s", "dragon_l"):
+        base = load_vehicle(key)
+        options = yaml.safe_load((HERE / "options.yaml").read_text())[key]
+        for pack, opt in (("liion", options[0]), ("lipo", options[1])):
+            v = replace(base, battery=battery_from(opt))
+            rows = []
+            for w in range(0, 31):
+                t = wind_sweep(v, [w])[0]
+                if t.tilt_deg > v.tilt_limit_deg + 5:
+                    break
+                rows.append([w, round(t.tilt_deg, 1)])
+            out[f"{key}_{pack}"] = {"mass_g": round(v.mass_kg * 1000), "tilt_limit_deg": v.tilt_limit_deg, "airspeed_ms__tilt_deg": rows}
+    return out
+
+
 def plot(key: str) -> None:
     v = load_vehicle(key)
     winds = np.linspace(0, 26 if key == "dragon_l" else 16, 60)
@@ -173,6 +195,7 @@ def main() -> None:
         report[k]["sensitivity"] = sensitivity(k)
         plot(k)
     (OUT / "sizing.json").write_text(json.dumps(report, indent=1))
+    (OUT / "lean_vs_airspeed.json").write_text(json.dumps(lean_tables(), indent=1))
     for k, r in report.items():
         print(f"\n## {r['name']}: airframe {r['dry_mass_g']} g + phone {r['phone_g']} g + battery")
         print("| battery | take-off g | hover W | hover min | filming min | T/W burst | T/W held, mid / 20 % left | wind held m/s, mid / 20 % left |")
