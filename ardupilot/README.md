@@ -309,7 +309,10 @@ looks nervous or sounds rough, land and ask someone who tunes ArduPilot multirot
 - **Returns do not look at obstacles.** The obstacle stop acts on the phone's velocity commands only, so with or without
   a scanner a return is protected by three things: it retraces the path already flown (within 0.5 m on Dragon-S and
   about 2 m on Dragon-L where that path winds), it flies at 2 m/s at most, and its nose points along the way. Something
-  that moved into that path since is hit.
+  that moved into that path since is hit, and **a return lands exactly on the home point, whoever stands there**. While
+  the phone lives the app asks for room there before it lets the flight controller fly home, and otherwise lands on
+  the spot with a warning. With a dead phone nobody asks: the owner keeps the take-off point and the way from it free
+  (`docs/flight-test-plan.md`, "Before every flying day").
 - **A straight return over ground that was never flown** happens only on a walk in open country (P10) or when the app
   itself asks for RTL. It flies at the present height, at least 5 m, at 2 m/s. All standard failsafes retrace or land.
 - **On a walk among obstacles a dead phone means a landing on the spot** (P10), whatever is underneath: water, brush, a

@@ -188,7 +188,8 @@ scanner's plane except the phone's depth sensor in the camera direction. A branc
 and something about as high as the drone itself (a hedge, a fence, a parked car) can pass under the beam when
 the drone leans. The flight controller's own obstacle stop acts only while
 the phone is steering; its automatic returns (phone dead, battery low, fence) retrace the flown path without
-looking. This is not the six-camera obstacle avoidance of commercial drones.
+looking, and land on the take-off point whoever stands there. So that point and the way from it stay free for
+the whole flight. This is not the six-camera obstacle avoidance of commercial drones.
 
 ## 7. Software
 

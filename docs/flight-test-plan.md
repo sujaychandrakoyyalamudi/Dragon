@@ -27,6 +27,15 @@ and a bucket of sand where you charge.
   After the landing switch "land now" on again before you walk up, and unplug the battery before you touch
   anything else. Never reach for a drone whose motors turn.
 - Nobody within 30 m at take-off and landing, and never fly over people.
+- **The take-off point belongs to the drone for the whole flight.** When the phone fails, the flight
+  controller flies the drone back along the way it came and lands it where it took off, without looking for
+  people. Do not stand on that spot (stay 3 m from it with Dragon-S and 5 m with Dragon-L) or under the way
+  the drone flew from it, leave nothing there, and keep others away. While the phone works, the app asks for
+  room there, and lands where it is, with a spoken warning, if it gets none.
+- **A landing that nobody asked for comes with a warning:** the reason and "Step aside!" in your ear, then
+  three tones and "Step aside!" from the iPhone on the drone. While the app sees somebody right under the
+  drone it keeps its height and repeats the warning. Two landings cannot be held up by anything: the one at
+  the battery's last level, and the one after the phone has failed.
 
 **Before every take-off: look up.** The drone does not see above itself. A take-off climbs to 2.5 m (Dragon-S)
 or 5 m (Dragon-L) and needs 2 to 3 m to stop a climb, so nothing on the drone can save it from a roof, a wire or
@@ -128,6 +137,13 @@ to keep that plane, and the motor, away from you.
    - range: someone watches the app while you walk away with the handset in the open. It must stay "ready"
      to at least 200 m. In flight a silent stop switch changes nothing, so the app is the only place that
      shows it.
+10. How much the position wanders: outdoors under an open sky, drone on the ground, battery in, "land now" on.
+    Connect QGroundControl on the Mac, open *Analyze Tools, MAVLink Inspector*, choose `LOCAL_POSITION_NED` and
+    chart `x` and `y` for ten minutes. Nothing moves, so every change is the satellite position wandering.
+    Write down the largest change within any one minute. The gaps that the drone keeps to walls and trees were
+    simulated with about 1.5 m per minute in each direction, which is an assumption and not a measurement. If
+    yours is clearly more, the drone will come closer to obstacles than the simulations say: fly the obstacle
+    stage (5) with more room, and give the number to whoever looks after the tracking software.
 
 ## Stage 2: first flights
 
@@ -155,7 +171,7 @@ Load `30_first_flights.parm`. Wind under 4 m/s. Nobody within 30 m.
 5. **Lost phone:** switch on "Test flights" in the app's settings (it switches itself off after every
    flight), hover at 2 m and say "Dragon, play dead", then "Dragon, yes". The app then stops talking to the
    flight controller, as a crashed phone would, but still hears "land". The drone must start to land within
-   about 3 s.
+   about 3 s. Stand well beside it: this landing does not look for anybody.
 6. **Battery:** hover one full pack until the app starts the return. Compare the minutes with the model:
    Dragon-S about 4 min, Dragon-L about 15 on its Li-ion pack. The app starts the return with about a third
    of a LiPo pack or a quarter of a Li-ion pack left in these small flights. Compare the
@@ -197,8 +213,10 @@ Each of these has been flown in the simulator; here you check that the real dron
 
 1. Speed in steps: Dragon-S 2 and 4 m/s; Dragon-L 2, 5, 8 and 12 m/s (open-field mode, straight lines).
 2. Height in steps: 10, 30, 55 m (Dragon-S) and up to 105 m (Dragon-L).
-3. **Lost phone at 20 m distance and 10 m height:** say "Dragon, play dead", then "Dragon, yes" ("Test flights" on). The drone
-   must fly back along its own path and land near the take-off point.
+3. **Lost phone at 20 m distance and 10 m height:** stand at least 5 m from the take-off point and not under
+   the way the drone flew, then say "Dragon, play dead", then "Dragon, yes" ("Test flights" on). The drone
+   must fly back along its own path and land near the take-off point. It does not look for people on the
+   way or at the landing.
 4. **Fence:** command a move past the distance limit. The drone must turn back by itself.
 5. **Low battery away from home:** let the return start by itself at 25 % and time it.
 6. **GPS:** take off beside a building where the app shows weak GPS and check that it limits the height.
