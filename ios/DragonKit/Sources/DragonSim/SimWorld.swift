@@ -15,7 +15,7 @@ public final class SimWorld {
     /// The angle that the flight controller sends to the cradle's servo, rad above the nose.
     public private(set) var servo = 0.0
 
-    private let origin: GeoPoint, altitude: Double
+    private let origin: GeoPoint, altitude: Double, range: CradleRange
     private var last: Double?
 
     /// Messages with the truth, which a real flight controller does not send, and the rate at which the world runs.
@@ -23,11 +23,11 @@ public final class SimWorld {
 
     /// `origin`, `altitude`: the simulator's start, by default that of sim/harness.py. `board`: how the link board reaches the
     /// flight controller.
-    public init(_ people: [SimPerson], _ model: SimCameraModel = SimCameraModel(), board: LinkWriter?, seed: UInt64 = 1,
+    public init(_ drone: Drone, _ people: [SimPerson], _ model: SimCameraModel = SimCameraModel(), board: LinkWriter?, seed: UInt64 = 1,
                 origin: GeoPoint = GeoPoint(latitude: 40, longitude: -100), altitude: Double = 0) {
         phone = SimPhone(people, model, seed: seed)
-        self.board = SimLinkBoard(writer: board, seed: seed)
-        (self.origin, self.altitude) = (origin, altitude)
+        self.board = SimLinkBoard(drone, writer: board, seed: seed)
+        (self.origin, self.altitude, range) = (origin, altitude, CradleRange(drone))
     }
 
     /// Looks at a message of the simulator. True: another hundredth of a second has passed, `step` is due.
@@ -36,12 +36,13 @@ public final class SimWorld {
             let frame = LocalFrame(origin: origin), p = GeoPoint(latitude: Double(m.latInt) * 1e-7, longitude: Double(m.lonInt) * 1e-7)
             motion = SimMotion(position: Vec3(frame.north(p), frame.east(p), altitude - Double(m.alt)), velocity: Vec3(Double(m.vn), Double(m.ve), Double(m.vd)),
                                roll: Double(m.roll), pitch: Double(m.pitch), yaw: Double(m.yaw))
+        } else if f.component == 1, let m = f.decode(MAV.Heartbeat.self) {
+            board.armed = m.baseMode & MAV.ModeFlag.safetyArmed != 0
         } else if let m = f.decode(MAV.ServoOutputRaw.self), m.port == 0 {
             let time = Double(m.timeUsec) * 1e-6
             guard time > boot || time < boot - 1 else { return false }
             boot = time
-            // SERVO5: 900 µs = 90° down, 2100 µs = 30° up.
-            if m.servo5Raw > 0 { servo = radians((Double(m.servo5Raw) - 900) / 10 - 90) }
+            if m.servo5Raw > 0 { servo = range.angle(Double(m.servo5Raw)) }
             return true
         }
         return false
@@ -56,6 +57,22 @@ public final class SimWorld {
         r.grids.forEach(director.ranges)
         r.scan.map(director.scan)
     }
+}
+
+/// How far the flight controller turns the cradle, and with which pulses: as in its settings.
+struct CradleRange {
+    /// rad above the nose
+    let lowest, highest: Double
+    private let first, last: Double
+
+    init(_ drone: Drone) {
+        let s = ParameterSet(drone: drone, battery: .liion)
+        (lowest, highest) = (radians(s["MNT1_PITCH_MIN"] ?? 0), radians(s["MNT1_PITCH_MAX"] ?? 0))
+        (first, last) = (s["SERVO5_MIN"] ?? 1000, s["SERVO5_MAX"] ?? 2000)
+    }
+
+    /// The angle that belongs to a pulse, µs.
+    func angle(_ pulse: Double) -> Double { lowest + (pulse - first) / (last - first) * (highest - lowest) }
 }
 
 /// Bluetooth between the phone and the link board: everything arrives a little later, in order, and some telemetry never.

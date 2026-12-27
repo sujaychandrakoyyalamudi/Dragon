@@ -226,9 +226,9 @@ the same name in the app; leave it out when that is off.
 
 | What | How it was checked |
 |---|---|
-| Everything the app decides: messages to the flight controller and the link board, settings, flight states with every failsafe, speech commands, arm signs, plans, obstacle points, battery and wind estimates | 195 unit tests, on Linux and on Apple's machines with Xcode 26 and 27 |
+| Everything the app decides: messages to the flight controller and the link board, settings, flight states with every failsafe, speech commands, arm signs, plans, obstacle points, battery and wind estimates | 196 unit tests, on Linux and on Apple's machines with Xcode 26 and 27 |
 | The same code flying ArduCopter 4.7.3 with the drones' real settings, both drones | simulated flights on Linux, results below |
-| The part that runs in the app in real time | a simulated flight with each drone in real time: status five times a second, longest gap 0.25 s |
+| The part that runs in the app in real time | a simulated flight with each drone in real time, on Linux and on one of Apple's machines, with the commands of section 6: status five times a second, longest gap 0.25 s on Linux and 0.5 s on the busy Mac |
 | The app as a whole | built for the iPhone on Apple's machines, with Xcode 26 and 27. Its five tests pass in Apple's iPhone simulator, which has no camera and no Bluetooth: record a film and level it, the direction of the picture, all screens for both drones, status on the screen, the texts that ask for permissions |
 
 **Never checked, because it needs a real iPhone and a real drone.** Go through this list at home and in the field, and do not

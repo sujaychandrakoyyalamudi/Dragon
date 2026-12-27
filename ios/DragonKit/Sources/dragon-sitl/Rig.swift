@@ -64,7 +64,7 @@ final class Rig {
         client = AutopilotClient(writer: LinkWriter { bytes, kind in outbox.waiting.append((bytes, kind)) })
         self.outbox = outbox
         // The link board is wired to the flight controller: no radio in between.
-        world = SimWorld(people, model, board: LinkWriter(system: 1, component: 196) { bytes, _ in try? link.send(bytes) }, seed: seed)
+        world = SimWorld(settings.drone, people, model, board: LinkWriter(system: 1, component: 196) { bytes, _ in try? link.send(bytes) }, seed: seed)
         world.obstacles = obstacles
         world.board.scannerFitted = scanner
         (world.board.ringReach, world.board.scannerReach) = shade ? (3.5, 10) : (2.5, 6)
@@ -81,7 +81,7 @@ final class Rig {
             self?.texts.append((clock.now, t.text))
             d.text(t)
         }
-        d.sensorLayout(SimLinkBoard.mounts, world.board.scannerMount)
+        d.sensorLayout(world.board.mounts, world.board.scannerMount)
         d.sensorHealth(SensorHealth(fitted: 7))
         d.confirmRemoteID(true)
         (phone.place, phone.altitude, phone.isDim) = (GeoPoint(latitude: 40, longitude: -100), 0, shade)

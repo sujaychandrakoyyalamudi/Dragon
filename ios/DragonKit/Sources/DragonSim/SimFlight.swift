@@ -71,7 +71,7 @@ public final class SimFlight {
         let away = settings.drone == .small ? 5.0 : 11.0
         drone = SimDrone(settings.drone, settings.battery)
         phone = SimPhone(people ?? [SimPerson(Vec3(away, 0, 0), [SimPerson.Leg(0, speed: 0, heading: 180)])], model, seed: seed)
-        board = SimLinkBoard(writer: nil, seed: seed)
+        board = SimLinkBoard(settings.drone, writer: nil, seed: seed)
         board.scannerFitted = settings.drone == .large
         self.settings = settings
         guard let d = Self.makeDirector(drone, checker, crew, board, settings, core) else { return nil }
@@ -81,7 +81,7 @@ public final class SimFlight {
     private static func makeDirector(_ drone: SimDrone, _ checker: SimChecker, _ crew: SimCrew, _ board: SimLinkBoard, _ settings: FlightSettings,
                                      _ core: Autonomy?) -> Director? {
         let d = Director(autopilot: drone, checker: checker, camera: crew, announcer: crew, settings: settings, core: core, clock: { drone.time })
-        d?.sensorLayout(SimLinkBoard.mounts, board.scannerMount)
+        d?.sensorLayout(board.mounts, board.scannerMount)
         d?.sensorHealth(SensorHealth(fitted: 7))
         d?.confirmRemoteID(true)
         d?.connected()
@@ -101,6 +101,7 @@ public final class SimFlight {
         defer { eachStep?() }
         guard appRuns else { return }
         if news, let s = drone.telemetry.state { director.vehicle(s) }
+        board.armed = drone.armed
         let r = board.step(time, drone.motion, obstacles)
         r.grids.forEach(director.ranges)
         r.scan.map(director.scan)

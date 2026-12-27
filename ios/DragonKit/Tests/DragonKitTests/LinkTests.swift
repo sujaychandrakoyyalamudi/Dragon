@@ -3,10 +3,13 @@ import XCTest
 @testable import DragonKit
 
 final class LinkTests: XCTestCase {
-    func testHeaderIsTheFirmwaresHeader() throws {
-        let copy = try Data(contentsOf: repository.appendingPathComponent("ios/DragonKit/Sources/CDragonLink/protocol/dragon_link_protocol.h"))
-        let original = try Data(contentsOf: repository.appendingPathComponent("firmware/link/include/dragon_link_protocol.h"))
-        XCTAssertEqual(copy, original, "Run ios/Tools/sync_generated.sh and check what changed in the protocol.")
+    func testHeadersAreTheFirmwaresHeaders() throws {
+        for file in ["include/dragon_link_protocol.h", "layouts/dragon_s.h", "layouts/dragon_l.h"] {
+            let name = String(file.split(separator: "/")[1])
+            let copy = try Data(contentsOf: repository.appendingPathComponent("ios/DragonKit/Sources/CDragonLink/protocol/" + name))
+            let original = try Data(contentsOf: repository.appendingPathComponent("firmware/link/" + file))
+            XCTAssertEqual(copy, original, "Run ios/Tools/sync_generated.sh and check what changed in \(name).")
+        }
     }
 
     // ------------------------------------------------------------------------------------------ UART service
@@ -143,6 +146,17 @@ final class LinkTests: XCTestCase {
         XCTAssertEqual(grid.encoded, bytes)
         XCTAssertNil(RangeGrid(Array(bytes.dropLast())))
         XCTAssertNil(RangeGrid([99] + bytes.dropFirst()))
+    }
+
+    /// Some sensors of the ring are fitted turned about their line of sight. The numbers come from the firmware's dl_zone_ray().
+    func testDirectionsOfTurnedGrids() {
+        let corner = SensorMount(position: .zero, yaw: radians(60), roll: radians(45))
+        let up = SensorMount(position: .zero, yaw: .pi, pitch: .pi / 2, looksUp: true)
+        let rays: [(SensorMount, Int, Vec3)] = [
+            (corner, 0, Vec3(0.5, 0.86603, -0.69741)), (corner, 7, Vec3(-0.10398, 1.21473, 0)), (corner, 34, Vec3(0.66195, 0.77253, -0.09431)),
+            (corner, 63, Vec3(0.5, 0.86603, 0.69741)), (up, 0, Vec3(0.49315, 0.49315, -1)), (up, 34, Vec3(-0.06554, 0.19891, -1)),
+        ]
+        for (mount, zone, ray) in rays { XCTAssertLessThan((mount.ray(zone: zone) - ray).length, 1e-4, "zone \(zone)") }
     }
 
     func testScan() throws {

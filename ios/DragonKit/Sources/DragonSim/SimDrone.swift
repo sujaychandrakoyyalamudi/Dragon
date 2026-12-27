@@ -52,7 +52,7 @@ public final class SimDrone: Autopilot {
     public var speedLimit = SpeedLimit(horizontal: 0, climb: 0, sink: 0)
     public var standingHeight: Double? = 0.1
 
-    private let drone: Drone, pack: Pack, type: BatteryType
+    private let drone: Drone, pack: Pack, type: BatteryType, range: CradleRange
     private var answers: [(at: Double, run: () -> Void)] = []
     private var climbTo: Double?
     private var home = Vec3.zero
@@ -62,7 +62,7 @@ public final class SimDrone: Autopilot {
     static let place = GeoPoint(latitude: 40, longitude: -100)
 
     public init(_ drone: Drone, _ type: BatteryType = .liion, at position: Vec3 = .zero, yaw: Double = 0) {
-        (self.drone, self.type, pack) = (drone, type, .of(drone, type))
+        (self.drone, self.type, pack, range) = (drone, type, .of(drone, type), CradleRange(drone))
         resistance = pack.resistance
         motion = SimMotion(position: position, yaw: yaw)
         // The flight controller's own origin is somewhere else than the take-off point.
@@ -174,7 +174,7 @@ public final class SimDrone: Autopilot {
         fly(dt)
         lean((motion.velocity - was) * (1 / dt))
         used += current * dt / 3.6
-        tilt = min(max(elevation - motion.pitch, radians(-90)), radians(30))
+        tilt = min(max(elevation - motion.pitch, range.lowest), range.highest)
         return isMute ? false : report()
     }
 

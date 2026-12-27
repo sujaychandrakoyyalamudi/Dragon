@@ -180,13 +180,16 @@ struct CradleView: View {
     @EnvironmentObject private var model: AppModel
     @State private var angle = 0.0
 
+    /// As far as the flight controller is set to turn it.
+    @State private var range = -1.0...1.0
+
     var body: some View {
         let hangs = model.motion.mounting != nil
         Tools {
             Section {
-                Slider(value: $angle, in: -80...20, step: 5) { Text("Camera angle") } minimumValueLabel: { Text("down") } maximumValueLabel: { Text("up") }
+                Slider(value: $angle, in: range, step: 1) { Text("Camera angle") } minimumValueLabel: { Text("down") } maximumValueLabel: { Text("up") }
                     .onChange(of: angle) { _, new in model.engine.testCradle(new * .pi / 180) }
-                LabeledContent("Wanted", value: "\(Int(angle))°")
+                Stepper("Wanted: \(Int(angle))°", value: $angle, in: range, step: 1)
                 LabeledContent("The phone measures", value: hangs ? "\(Int((model.scene.elevation * 180 / .pi).rounded()))°" : "phone does not hang in landscape")
                 LabeledContent("Phone shakes", value: model.vibration.map { "\($0.formatted(.number.precision(.fractionLength(2)))) m/s²" } ?? "–")
             } footer: {
@@ -195,6 +198,10 @@ struct CradleView: View {
             }
         }
         .navigationTitle("Cradle").navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            let settings = model.settings.parameters()
+            range = min(settings["MNT1_PITCH_MIN"] ?? 0, -1)...max(settings["MNT1_PITCH_MAX"] ?? 0, 1)
+        }
         .task {
             // Repeats the last command, as the flight logic does.
             while !Task.isCancelled {

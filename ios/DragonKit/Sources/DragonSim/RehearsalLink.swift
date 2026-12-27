@@ -51,12 +51,12 @@ public final class RehearsalLink: Transport, @unchecked Sendable {
             board.send(MAV.CommandLong(param1: Float(message), param2: Float(1e6 / hz), command: MAV.Cmd.setMessageInterval, targetSystem: 1, targetComponent: 1))
         }
         let person = SimPerson(Vec3(drone == .small ? 5 : 11, 0, 0), [.init(0, speed: 0, heading: 180)])
-        let new = SimWorld([person], board: board)
+        let new = SimWorld(drone, [person], board: board)
         new.board.scannerFitted = scanner
         (new.board.ringReach, new.board.scannerReach) = (3.5, 10)
         new.phone.onFrame = { [weak self] people, subject in self?.onPicture?(people, subject) }
         (world, parser, inAir) = (new, MAVLinkParser(), false)
-        d.sensorLayout(SimLinkBoard.mounts, new.board.scannerMount)
+        d.sensorLayout(new.board.mounts, new.board.scannerMount)
         d.sensorHealth(SensorHealth(fitted: 7))
         d.phone(Self.phone)
     }
