@@ -228,7 +228,7 @@ pocket stop switch for the moment when both have failed.
 | Event | Phone app / core | Flight controller alone |
 |---|---|---|
 | Person lost | stop, search, trail return, land | — |
-| App crash or Bluetooth loss | — | no command for 1 s: hover; no heartbeat for 3 s: retrace and land |
+| App crash or Bluetooth loss | — | no command for 1 s: hover; no heartbeat for 3 s: retrace and land. On a walk, where the start is far behind: fly straight to the owner's last place (open country) or land on the spot (among obstacles) |
 | Battery low | return to the person and land | low: retrace and land; critical: land now |
 | Obstacle close | slow down, re-plan | stop (while the phone steers) |
 | Ceiling, distance, keep-out | planner limits | height and radius fence |
@@ -258,7 +258,8 @@ three gaps that no setting closes, and they are now closed by a short script ins
   sideways at up to 3 m/s [sim].
 - Automatic returns do not look at obstacles. They retrace the path already flown at 2 m/s, nose first. Only
   when the home point follows the owner in open country is the return a straight line that was never flown,
-  at 5 m or higher.
+  at 5 m or higher. On a walk among obstacles a failed phone means a landing on the spot, whatever is
+  underneath.
 - The stop switch cannot steer. Where it is used, the drone lands or falls.
 - Dragon-L has open 7-inch props.
 - For the first flights, have someone beside you who builds and flies ArduPilot multirotors.

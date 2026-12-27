@@ -327,6 +327,65 @@ def moving_home(drone, params, rep):
                     h.home_ack == 0 and h.state.mode == LAND, f"ack {h.home_ack}, mode {h.state.mode}: the app must check it")
 
 
+def walk_among_obstacles(drone, params, rep):
+    """A walk among trees: home follows the owner, and the app has switched the three settings to 'land where it is'.
+
+    A straight return would begin with a climb to RTL_ALT_M, and nothing on the drone sees upward.
+    """
+    land_here = {"FS_GCS_ENABLE": 5, "FENCE_ACTION": 2, "BATT_FS_LOW_ACT": 1}
+    radius = params["FENCE_RADIUS"]
+
+    def highest(h, top):
+        return lambda s: top.__setitem__(0, max(top[0], h.up()))
+
+    with Drone("walk_phone", drone, params).ready(3) as h:
+        for name, value in land_here.items():
+            h.set_param(name, value)
+        h.fly(8, vn=2)
+        h.set_home(10, 4, HIGH_FIELD[2])
+        h.set_wind(5, 90, 0.2)
+        h.fly(3, vn=2)
+        ack, t0 = h.home_ack, h.lose_phone()
+        mode, start, top = h.state.mode, h.pos(), [h.up()]
+        height = top[0]
+        landed = h.down(120, watch=highest(h, top))
+        moved = math.dist(start, h.pos())
+        rep.add("walk among obstacles, phone dies: lands where it is and does not climb",
+                landed and mode == LAND and moved < 3 and top[0] - height < 0.5,
+                f"ack {ack}, mode {mode}, down {moved:.1f} m from there, rose {top[0] - height:.2f} m, "
+                f"{h.state.t - t0:.0f} s after the failsafe")
+    with Drone("walk_battery", drone, params).ready(3) as h:
+        for name, value in land_here.items():
+            h.set_param(name, value)
+        h.fly(6, vn=2)
+        h.set_home(10, 4, HIGH_FIELD[2])
+        h.set_param("BATT_LOW_VOLT", 40)
+        h.fly(25, until=lambda s: s.mode != GUIDED)
+        mode, start, top = h.state.mode, h.pos(), [h.up()]
+        height = top[0]
+        landed = h.down(120, watch=highest(h, top))
+        moved = math.dist(start, h.pos())
+        rep.add("walk among obstacles, battery low: lands where it is, no return",
+                landed and mode == LAND and moved < 3 and top[0] - height < 0.5,
+                f"mode {mode}, down {moved:.1f} m from there, rose {top[0] - height:.2f} m")
+    with Drone("walk_fence", drone, params, {"AVOID_ENABLE": 0}).ready(3) as h:     # nothing stops it before the fence
+        for name, value in land_here.items():
+            h.set_param(name, value)
+        h.fly(4, vn=2)
+        home_n = h.pos()[0] - (radius - 12)         # the owner is far behind: 12 m of room are left ahead
+        h.set_home(home_n, 0, HIGH_FIELD[2])
+        h.fly(1)
+        ack = h.home_ack
+        h.fly(40, vn=2, until=lambda s: s.mode != GUIDED)
+        mode, top = h.state.mode, [h.up()]
+        height = top[0]
+        landed = h.down(120, watch=highest(h, top))
+        out = math.dist(h.pos(), (home_n, 0))
+        rep.add("walk among obstacles, the fence round the moved home is crossed: lands at the fence",
+                landed and mode == LAND and radius - 3 < out < radius + 8 and top[0] - height < 0.5,
+                f"ack {ack}, mode {mode}, down {out:.0f} m from the moved home (fence {radius:g}), rose {top[0] - height:.2f} m")
+
+
 # ---------------------------------------------------------------- obstacles
 def obstacle_stop(drone, params, rep):
     """First seen at 6 m (the scanner by day), and at 0.3 m (all that the ring sees in daylight)."""
@@ -691,7 +750,7 @@ def first_flights(drone, params, rep):
 
 
 BOTH = (stop_switch_arming, stop_switch_flight, stop_switch_return, stop_switch_tuning, return_speed, guard_gps_lost_low, guard_gps_lost_high, guard_landing_in_wind, guard_blocked_height_sensor, guard_landing_restart,
-        moving_home, obstacle_stop, obstacle_gaps, obstacle_arming, fence_breach, battery_part_used, battery_full, commands,
+        moving_home, walk_among_obstacles, obstacle_stop, obstacle_gaps, obstacle_arming, fence_breach, battery_part_used, battery_full, commands,
         first_flights)
 ONLY_S = (guard_script_file,)                   # the same file and the same check on both drones
 
