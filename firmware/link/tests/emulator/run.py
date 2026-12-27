@@ -10,7 +10,8 @@ Needs pymavlink. This program sits at the other end of two serial ports: console
 controller. It shows that start-up, tasks, console, settings in flash and the data path through
 ESP-IDF's serial driver work together in the program that runs on the chip. It says nothing about
 Bluetooth, Wi-Fi and USB (not in this build), about the sensors (none are connected here, so they
-must be reported as missing; the emulator does not connect the LiDAR's serial port) or about speed.
+must be reported as missing until "ring off"; the emulator does not connect the LiDAR's serial port)
+or about speed.
 """
 import argparse
 import collections
@@ -132,6 +133,17 @@ def find(pattern, text):
     return m.group(1) if m else None
 
 
+def status_after(board, seconds):
+    """What `status` says once the board has been running for so long."""
+    until = time.monotonic() + 4 * seconds
+    while True:
+        text = board.command("status")
+        h, m, s = map(int, re.search(r"running for (\d+):(\d+):(\d+)", text).groups())
+        if h * 3600 + m * 60 + s >= seconds or time.monotonic() > until:
+            return text
+        board.run(1)
+
+
 def tests(board):
     start = time.monotonic()
     board.talk = False
@@ -166,6 +178,14 @@ def tests(board):
     ranging = board.command("ranging")
     print("      " + ranging.strip().replace("\n", "\n      "))
 
+    # a drone without the ring: its seven sensors are missing only until the board is told
+    check("automatic" in board.command("lidar"), "a new board expects its LiDAR")
+    text = status_after(board, 31)
+    check("FAULT 1:" in text and "0 of 7 work" in text, "reports the missing sensors after half a minute")
+    check("ok" in board.command("ring off"), "takes \"ring off\"")
+    text = board.command("status")
+    check(find(r"FAULT (\d+)", text) == "11" and "no ring fitted" in text, "then misses only the LiDAR")
+
     # settings survive a restart
     check("ok" in board.command("lidar stl27l"), "takes new settings")
     check("saving" in board.command("save"), "stores them")
@@ -184,6 +204,15 @@ def tests(board):
     settings = board.command("lidar")
     print("      " + settings.strip().replace("\n", "\n      "))
     check("STL-27L" in settings.upper(), "still has the settings")
+    check("not fitted" in board.command("ring"), "still knows that it has no ring")
+    check("ok" in board.command("lidar off"), "takes \"lidar off\"")
+    board.run(0.5)
+    text = status_after(board, 31)
+    print("      " + text.strip().replace("\n", "\n      "))
+    check("FAULT" not in text and "no ring fitted" in text, "reports no fault for sensors that it does not have")
+    ranging = board.command("ranging")
+    print("      " + ranging.strip().replace("\n", "\n      "))
+    check("bus: 0 failed" in ranging and "waiting" not in ranging, "and does not look for them on the bus")
 
     # armed: nothing that stops the program for long
     board.armed = True

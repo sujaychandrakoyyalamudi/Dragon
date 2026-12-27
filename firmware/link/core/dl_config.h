@@ -18,16 +18,21 @@ typedef struct dl_config {
     uint8_t airframe; /* DL_AIRFRAME_ */
     uint8_t ranging_on;
     uint8_t rate_hz;
+    uint8_t ring;          /* 0 = this drone has no ring of small sensors */
     uint8_t custom_layout; /* a mount was changed from the built-in table */
+    uint8_t custom_lidar;  /* the LiDAR's place is not the built-in one */
     uint16_t min_mm;
     uint16_t max_mm;
     dl_sensor_mount_t mount[DL_SENSOR_COUNT];
     dl_lidar_setup_t lidar; /* filter fields: 0 = built-in value */
 } dl_config_t;
-DL_STATIC_ASSERT(sizeof(dl_config_t) == 202, dl_config_size);
+DL_STATIC_ASSERT(sizeof(dl_config_t) == 204, dl_config_size);
 
 void dl_config_defaults(dl_config_t *c, uint8_t airframe);
 bool dl_config_valid(const dl_config_t *c);
+/* The ports that have a sensor (bit set): those enabled in the layout, none without
+ * a ring. Nobody else has to know about the setting `ring`. */
+uint8_t dl_config_fitted(const dl_config_t *c);
 /* True if the built-in layout of this airframe is still marked provisional. */
 bool dl_layout_provisional(uint8_t airframe);
 
@@ -39,7 +44,8 @@ dl_lidar_setup_t dl_config_lidar(const dl_config_t *c, uint8_t type);
 #define DL_CONFIG_BLOB_SIZE (4u + sizeof(dl_config_t) + 2u)
 size_t dl_config_pack(const dl_config_t *c, uint8_t *out, size_t out_size);
 /* False (and *c untouched) if the blob is damaged, from another version or
- * contains impossible values. */
+ * contains impossible values. Positions that nobody has changed are taken from this
+ * program instead of the blob, so that an update corrects them. */
 bool dl_config_unpack(dl_config_t *c, const uint8_t *in, size_t len);
 
 /* What a command asks the caller to do after it returned DL_RESULT_OK. */

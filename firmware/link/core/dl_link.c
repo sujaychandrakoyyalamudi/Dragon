@@ -46,6 +46,21 @@ static void lidar_reset(dl_link_t *l, uint8_t type)
     l->scan_new = false;
 }
 
+/* Same here. From now on l->ranging.mount is the table that counts: without a ring
+ * every port in it is empty. */
+static void ranging_reset(dl_link_t *l)
+{
+    dl_sensor_mount_t mount[DL_SENSOR_COUNT];
+    const uint8_t fitted = dl_config_fitted(&l->config);
+    memcpy(mount, l->config.mount, sizeof(mount));
+    for (uint8_t s = 0; s < DL_SENSOR_COUNT; s++) {
+        if (!(fitted & (1u << s))) {
+            mount[s].flags &= (uint8_t)~DL_MOUNT_ENABLED;
+        }
+    }
+    dl_ranging_init(&l->ranging, mount, l->config.min_mm, l->config.max_mm);
+}
+
 void dl_link_init(dl_link_t *l, const dl_config_t *config, const dl_identity_t *identity,
                   const dl_lock_t *lock, uint32_t now_ms)
 {
@@ -66,7 +81,7 @@ void dl_link_init(dl_link_t *l, const dl_config_t *config, const dl_identity_t *
     l->ident.sysid = DL_SYSID_FC_DEFAULT;
     l->ident.compid = DL_COMPID_LINK;
     l->config = *config;
-    dl_ranging_init(&l->ranging, config->mount, config->min_mm, config->max_mm);
+    ranging_reset(l);
     lidar_reset(l, config->lidar.type);
     dl_lidar_supply_init(&l->supply, identity->lidar_always_on, now_ms);
     l->sensors_since_ms = now_ms;
@@ -683,7 +698,7 @@ uint8_t dl_link_config_write(dl_link_t *l, const uint8_t *data, size_t len, uint
     if (result == DL_RESULT_OK) {
         if (act.reload) {
             const uint8_t was = dl_ranging_fitted(&l->ranging);
-            dl_ranging_init(&l->ranging, l->config.mount, l->config.min_mm, l->config.max_mm);
+            ranging_reset(l);
             memset(l->ranges_new, 0, sizeof(l->ranges_new)); /* measured with the old settings */
             l->scan_new = l->scan_new && l->config.ranging_on;
             if ((dl_ranging_fitted(&l->ranging) & (uint8_t)~was) != 0 ||
@@ -854,7 +869,7 @@ void dl_link_get_info(dl_link_t *l, dl_info_t *out)
     out->ranging_hz = l->config.rate_hz;
     out->range_min_mm = l->config.min_mm;
     out->range_max_mm = l->config.max_mm;
-    memcpy(out->sensors, l->config.mount, sizeof(out->sensors));
+    memcpy(out->sensors, l->ranging.mount, sizeof(out->sensors));
     out->lidar = dl_config_lidar(&l->config, l->lidar_type);
     out->flags = (uint8_t)((l->identity.wifi_supported ? DL_INFO_WIFI : 0) |
                            (l->config.custom_layout ? DL_INFO_LAYOUT_CUSTOM : 0) |

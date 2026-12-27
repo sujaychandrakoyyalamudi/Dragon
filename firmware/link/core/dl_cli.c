@@ -15,18 +15,25 @@ const dl_cli_command_t dl_cli_commands[] = {
      "ranging limits <min> <max>     ignore everything nearer or farther, in mm\n"
      "ranging restart [<0..7>]       start all sensors, or one, from scratch\n"
      "ranging show <0..7>            picture of one sensor, distances in cm\n"},
+    {"ring",
+     "ring                           does this drone have the ring of small sensors?\n"
+     "ring on | off                  it does, or it flies without: then nothing waits\n"
+     "                               for them and nothing reports them missing\n"},
     {"layout",
      "layout                         where the sensors sit and look\n"
-     "layout s | l                   load the built-in table for Dragon-S or Dragon-L\n"
+     "layout s | l                   load the built-in table for Dragon-S or Dragon-L,\n"
+     "                               its LiDAR included\n"
      "layout set <0..7> <x> <y> <z> <yaw> [<pitch> [<roll>]]\n"
      "                               one sensor: mm forward, right, down; degrees\n"
      "layout use <0..7> off | ring | up\n"
      "                               not fitted, looks around, or looks up\n"
+     "layout roll <0..7> <degrees>   its board is turned about its line of sight,\n"
+     "                               clockwise looking out; counter-clockwise: minus\n"
      "layout turn <0..7> on | off    its board hangs upside down (cable socket down)\n"
      "layout mirror <0..7> on | off  swap left and right of its picture\n"
      "layout mask <0..7> <16 hex digits> | none\n"
-     "                               ignore zones: two digits per row from the top,\n"
-     "                               lowest bit = left column\n"
+     "                               ignore zones: two digits per row of the picture\n"
+     "                               from the top, lowest bit = left column\n"
      "layout learn [<seconds>]       find the zones that see the drone itself; hang it\n"
      "                               up with 1 m of free space all round first\n"
      "layout learn stop\n"},
@@ -209,14 +216,20 @@ static void print_sensors(FILE *out, const dl_status_t *s)
         fputs("switched off\n", out);
         return;
     }
-    fprintf(out, "%u of %u work; nearest ", bits(s->sensors_ok & s->sensors_fitted),
-            bits(s->sensors_fitted));
+    if (s->sensors_fitted == 0) {
+        fputs("no ring fitted; nearest ", out);
+    } else {
+        fprintf(out, "%u of %u work; nearest ", bits(s->sensors_ok & s->sensors_fitted),
+                bits(s->sensors_fitted));
+    }
     print_distance(out, s->nearest_mm);
     if (s->nearest_mm != 0xFFFFu) {
         fprintf(out, " at %u deg", s->nearest_deg);
     }
-    fputs("; above ", out);
-    print_distance(out, s->up_mm);
+    if (s->sensors_fitted != 0) {
+        fputs("; above ", out);
+        print_distance(out, s->up_mm);
+    }
     fputc('\n', out);
 }
 
@@ -267,6 +280,8 @@ static dl_cli_result_t cmd_status(const cli_t *c)
             (unsigned long)s.obstacle_frames,
             s.flags & DL_FLAG_PRX_HELD
                 ? ", now HELD BACK: a sensor or the LiDAR is missing, so it will not arm"
+            : s.sensors_fitted == 0 && s.lidar_type == DL_LIDAR_NONE
+                ? "; NO SENSOR is configured, so it will not arm"
                 : "");
     fputs("  LiDAR              ", out);
     print_lidar(out, &s);
@@ -291,7 +306,13 @@ static dl_cli_result_t cmd_status(const cli_t *c)
 
 static dl_cli_result_t show_grid(const cli_t *c, uint8_t sensor)
 {
+    /* what points up on a board turned clockwise by 0, 45, 90 ... degrees */
+    static const char *const highest[8] = {
+        "top edge",    "top left corner",     "left edge",  "bottom left corner",
+        "bottom edge", "bottom right corner", "right edge", "top right corner"};
+    dl_config_t cfg;
     dl_ranges_t r;
+    dl_link_get_config(c->l, &cfg);
     if (!dl_link_get_ranges(c->l, sensor, &r)) {
         fprintf(c->out, "sensor %u has not delivered anything\n", sensor);
         return DL_CLI_REFUSED;
@@ -313,6 +334,12 @@ static dl_cli_result_t show_grid(const cli_t *c, uint8_t sensor)
             }
         }
         fputc('\n', c->out);
+    }
+    const dl_sensor_mount_t *m = &cfg.mount[sensor];
+    const int roll = m->flags & DL_MOUNT_MIRROR ? -m->roll_cdeg : m->roll_cdeg;
+    const int eighths = (roll + 36000 + 2250) / 4500 % 8;
+    if (eighths != 0 && !(m->flags & DL_MOUNT_UP)) {
+        fprintf(c->out, "its board is turned: the %s of this picture is the highest\n", highest[eighths]);
     }
     return DL_CLI_OK;
 }
@@ -356,6 +383,22 @@ static dl_cli_result_t cmd_ranging(const cli_t *c, int argc, char *const argv[])
     return send(c, DL_OP_RANGING, &p, sizeof(p), NOT_SAVED);
 }
 
+static dl_cli_result_t cmd_ring(const cli_t *c, int argc, char *const argv[])
+{
+    bool on;
+    if (argc == 1) {
+        dl_config_t cfg;
+        dl_link_get_config(c->l, &cfg);
+        fputs(cfg.ring ? "fitted\n" : "not fitted\n", c->out);
+        return DL_CLI_OK;
+    }
+    if (argc != 2 || !on_off(argv[1], &on)) {
+        return DL_CLI_USAGE;
+    }
+    const dl_op_ring_t p = {on};
+    return send(c, DL_OP_RING, &p, sizeof(p), NOT_SAVED);
+}
+
 static void print_layout(const cli_t *c, const dl_config_t *cfg)
 {
     fprintf(c->out, "airframe %c, %s table%s\n", cfg->airframe,
@@ -363,6 +406,9 @@ static void print_layout(const cli_t *c, const dl_config_t *cfg)
             !cfg->custom_layout && dl_layout_provisional(cfg->airframe)
                 ? " (PROVISIONAL: check it against your drone)"
                 : "");
+    if (!cfg->ring) {
+        fputs("NOT IN USE: no ring fitted (\"ring on\" if there is one)\n", c->out);
+    }
     fputs(" n  use     x     y     z mm     yaw  pitch   roll deg  ignored zones\n", c->out);
     for (unsigned s = 0; s < DL_SENSOR_COUNT; s++) {
         const dl_sensor_mount_t *m = &cfg->mount[s];
@@ -435,6 +481,9 @@ static dl_cli_result_t cmd_layout(const cli_t *c, int argc, char *const argv[])
             return DL_CLI_USAGE;
         }
         return send(c, DL_OP_MASK, &mask, sizeof(mask), NOT_SAVED);
+    }
+    if (is(argv[1], "roll") && argc == 4 && angle(argv[3], &p.roll_cdeg)) {
+        return send(c, DL_OP_MOUNT, &p, sizeof(p), NOT_SAVED);
     }
     if (is(argv[1], "use") && argc == 4) {
         const uint8_t way = m->flags & (DL_MOUNT_MIRROR | DL_MOUNT_TURNED);
@@ -587,6 +636,8 @@ dl_cli_result_t dl_cli_run(dl_link_t *l, int argc, char *const argv[], uint32_t 
         r = cmd_status(&c);
     } else if (is(k->name, "ranging")) {
         r = cmd_ranging(&c, argc, argv);
+    } else if (is(k->name, "ring")) {
+        r = cmd_ring(&c, argc, argv);
     } else if (is(k->name, "layout")) {
         r = cmd_layout(&c, argc, argv);
     } else if (is(k->name, "lidar")) {

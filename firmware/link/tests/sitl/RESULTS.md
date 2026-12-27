@@ -2,20 +2,24 @@
 
 The bridge's real code (`core/`, as a library) between the real ArduCopter 4.7.3 in its simulator (SITL, commit
 d9c5097) and a simulated phone. Every byte passes through the bridge as on the drone: telemetry, commands, the
-heartbeats of system 255, the 8 x 8 pictures of seven simulated sensors, and the packets of a simulated LiDAR.
+heartbeats of system 255, the packets of a simulated scanner, and the 8 x 8 pictures of seven simulated sensors.
 
-Flown on 27 December 2026 with the flight-controller settings of commit 6826405 (`ardupilot/params`, lithium-ion
-battery), the sensor positions from the CAD, and a set of obstacle messages every 30 to 70 ms. The obstacle settings
-have not changed since; the arming and lost-phone tests also pass with the newer files (stop switch, guard script 3).
+Flown on 27 December 2026 with the flight-controller settings of that morning (`ardupilot/params`, lithium-ion
+battery; `results.json` lists all that matter here) and the sensor positions from the CAD, the four corner boards
+turned by 45 degrees. Dragon-S had its earlier frame; with the new one its sensors move by some centimetres.
 
-**All 64 checks passed.** In short:
+**All 96 checks passed.** In short:
 
-- The ring alone lets the flight controller stop both drones in front of a wall from up to 3 m/s; 4 m/s is too
-  fast. With a LiDAR, Dragon-L stops from 6 m/s.
-- The flight controller notices a lost phone after 3.1 to 3.4 s although the bridge goes on talking.
-- It refuses to arm without working obstacle sensors. **In flight it does not react when their messages stop**; the
-  app has to.
-- A position target behind a tree is flown straight into the tree unless ArduPilot's path planner is on.
+- **The scanner alone, the standard outfit, stops both drones** in front of a wall at the set margin: from up to
+  6 m/s if it sees the wall from 10 m, from up to 4 m/s if it sees it from 6 m. A post 10 cm thick is as good as a wall.
+- **The ring alone stops them from no more than 1 m/s in dim light and 0.3 m/s by day**, with a few centimetres to
+  spare.
+- **The turned corner boards do what they are for:** a post 10 cm thick between two sensors is seen. With the boards
+  as they were, 8 of 12 cases ended with a hit.
+- The flight controller notices a lost phone after 3.1 s although the bridge goes on talking.
+- It refuses to arm without working obstacle sensors. **In flight it does not react when the scanner falls silent**;
+  the app has to.
+- A position target behind a tree is flown straight into the tree.
 
 ## Run it again
 
@@ -24,8 +28,8 @@ sim/setup_ardupilot.sh                                      # once: builds the s
 cmake -S firmware/link -B ~/build-link/host && cmake --build ~/build-link/host -j
 cd firmware/link/tests/sitl
 export DRAGON_LINK_LIB=~/build-link/host/libdragon_link.so
-python run_tests.py                 # everything, about an hour; writes results.json and the tables below
-python run_tests.py stop            # one test; --list shows their names, --report only rewrites the tables
+python run_tests.py                 # everything, about an hour and a half; writes results.json and the tables below
+python run_tests.py lidar_stop      # one test; --list shows their names, --report only rewrites the tables
 ```
 
 Needs pymavlink, numpy and pyyaml. One simulator runs at a time (instance 60), at three times real speed. `results.json`
@@ -37,94 +41,204 @@ has the details of every run and all settings used.
   (Dragon-L) from the centre; "**hit**" means nearer than that. The flight controller tries to keep
   `AVOID_MARGIN` 1.0 m (S) and 2.0 m (L).
 - **The drones** are the repository's simulator models. They have not been compared with real ones.
-- **The sensors:** 10 pictures per second, 3.5 m range, noise 1.5 cm + 1 % of the distance, 5 % of the zones
-  without a reading. A picture reaches the bridge 60 ms after the middle of its exposure; one series uses
-  110 ms, the oldest that `test_latency.c` finds. All of this except the range is an assumption until a real sensor
+- **The scanner:** points and noise from the data sheets; the brightness of returns is assumed. It sees 6 m
+  (planning value for sun), 10 m (dim light) or 20 m, as stated.
+- **The ring:** 10 pictures per second. The reach is written beside each result: 2.0 m is ST's typical value for a
+  white wall in the dark, **0.8 m and 0.3 m are the planning values for dim light and for day**. Towards the corners
+  of a picture the reach falls to 65 %, as with the weakest sensors of ST's table. Noise 1.5 cm + 1 % of the distance,
+  10 % of the zones without a reading. A picture reaches the bridge 60 ms after the middle of its exposure; one
+  series uses 110 ms, the oldest that `test_latency.c` finds. Noise and delay are assumptions until a real sensor
   has been measured.
-- **The LiDARs:** points and noise from the data sheets; the brightness of returns is assumed.
 - **Delay added by the computer:** the simulator does not wait for the test program, so messages arrive late. "lag"
   is the 99 % value of this extra delay in simulated milliseconds. It makes the distances slightly worse than
   they would be, never better.
 - The phone sends velocity orders 20 times per second straight at the obstacle and never brakes. So these
   flights test the flight controller's own stop, the last line of defence. The app has to be slower and earlier.
 
-## Stopping in front of a wall, ring only
+## The scanner alone: both drones as they are built now
 
-Closest distance in metres, the worst of 2 or 3 runs:
-
-<!-- stop -->
-| Drone | Case | 1 m/s | 2 m/s | 3 m/s | 4 m/s | lag, ms |
-|---|---|---|---|---|---|---|
-| S | nose first | 1.10 | 1.09 | 0.99 | **hit** | 25 |
-| S | turned 30 deg (between two sensors) | 1.13 | 1.11 | 1.06 | 0.59 | 25 |
-| S | every reading as old as the oldest | 1.07 | 1.02 | 0.92 | **hit** | 25 |
-| L | nose first | 2.21 | 2.17 | 1.36 | 0.28 | 26 |
-| L | turned 30 deg (between two sensors) | 2.18 | 2.20 | 1.97 | 0.78 | 26 |
-| L | every reading as old as the oldest | 2.16 | 2.04 | 1.25 | **hit** | 26 |
-<!-- end -->
-
-**Up to 3 m/s both drones stop in time**, also with the obstacle between two sensors and with the oldest readings
-possible. 4 m/s is too fast: in the worst case both hit the wall. While the phone goes on pushing, the drone waits
-1.2 to 1.4 m (S) and 2.4 to 2.8 m (L) in front of the wall.
-
-With less range, as in sunlight (about 2.5 m expected) or on dark surfaces:
-
-<!-- stop_reach -->
-| Drone | Case | 1 m/s | 1.5 m/s | 2 m/s | 2.5 m/s | 3 m/s | 4 m/s | lag, ms |
-|---|---|---|---|---|---|---|---|---|
-| S | range 3.5 m | 1.12 | 1.09 | 1.10 | 1.06 | 0.98 | **hit** | 27 |
-| S | range 3 m | 1.11 | 1.09 | 1.08 | 1.07 | 0.73 | **hit** | 27 |
-| S | range 2.5 m | 1.11 | 1.08 | 1.04 | 0.74 | 0.30 | **hit** | 26 |
-| S | range 2 m | 1.12 | 1.03 | 0.74 | 0.28 | **hit** | **hit** | 25 |
-| S | range 1.5 m | 0.98 | 0.74 | 0.25 | **hit** | **hit** | **hit** | 27 |
-| L | range 3.5 m | 2.19 | 2.21 | 2.14 | 1.83 | 1.40 | 0.31 | 26 |
-| L | range 3 m | 2.19 | 2.06 | 1.80 | 1.39 | 0.87 | **hit** | 27 |
-| L | range 2.5 m | 2.03 | 1.73 | 1.34 | 0.83 | 0.37 | **hit** | 26 |
-| L | range 2 m | 1.54 | 1.30 | 0.89 | 0.40 | **hit** | **hit** | 28 |
-| L | range 1.5 m | 1.09 | 0.66 | **hit** | **hit** | **hit** | **hit** | 26 |
-<!-- end -->
-
-In the sun, with 2.5 m, 3 m/s ends 15 cm (S) and 9 cm (L) before the body touches the wall, which is luck and not a
-margin. 2 m/s still leaves about a metre.
-
-## With a LiDAR
+Closest distance in metres, the worst of 2 or 3 runs. No ring is fitted (`ring off`) unless the line says so:
 
 <!-- lidar_stop -->
 | Drone | Case | 1 m/s | 2 m/s | 3 m/s | 4 m/s | 5 m/s | 6 m/s | 8 m/s | lag, ms |
 |---|---|---|---|---|---|---|---|---|---|
-| L | LiDAR, wall seen from 10 m |  | 2.22 | 2.20 | 2.22 | 2.23 | 2.18 | **hit** | 27 |
-| L | LiDAR, wall seen from 20 m |  |  | 2.20 |  | 2.27 |  | 2.33 | 26 |
-| L | LiDAR, trunk 0.3 m thick seen from 10 m |  |  | 2.25 |  | 2.27 |  |  | 25 |
-| S | LiDAR, wall seen from 10 m | 1.08 | 1.09 | 1.07 | 1.18 |  |  |  | 26 |
-| S | LD19, wall seen from 6 m |  | 1.10 |  | 1.05 |  |  |  | 26 |
+| S | wall seen from 10 m | 1.04 | 1.03 | 1.04 | 1.12 |  | 1.03 |  | 25 |
+| S | wall seen from 6 m |  | 1.07 | 1.07 | 1.05 |  |  |  | 25 |
+| S | post 0.1 m thick, 10 m |  | 1.06 |  | 1.21 |  |  |  | 25 |
+| S | LD19, wall seen from 6 m |  | 1.05 |  | 1.02 |  |  |  | 25 |
+| S | wall seen from 10 m, with a ring as well |  | 1.09 |  | 1.20 |  |  |  | 25 |
+| L | wall seen from 10 m |  | 2.11 | 2.12 | 2.15 | 2.15 | 2.11 | **hit** | 25 |
+| L | wall seen from 6 m |  | 2.12 | 2.11 | 2.00 | 0.66 |  |  | 25 |
+| L | wall seen from 20 m |  |  | 2.11 |  | 2.15 |  | 2.21 | 26 |
+| L | trunk 0.3 m thick, 10 m |  |  | 2.14 |  | 2.16 |  |  | 25 |
+| L | post 0.1 m thick, 10 m |  |  | 2.14 |  | 2.17 |  |  | 26 |
+| L | wall seen from 10 m, with a ring as well |  |  | 2.13 |  | 2.16 |  |  | 26 |
 <!-- end -->
 
-**Seen from 10 m, Dragon-L stops from 6 m/s**, and Dragon-S from 4 m/s, the fastest that was tried. For 8 m/s the
-wall has to be seen from farther away. A thin trunk is as good as a wall.
-
-A LiDAR that talks but is not configured changes nothing:
-
-<!-- lidar_absent -->
-| Drone | Case | 1 m/s | 2 m/s | lag, ms |
-|---|---|---|---|---|
-| L | ring only | 2.21 | 2.14 | 26 |
-| L | ring; a LiDAR talks but is not configured | 2.21 | 2.17 | 28 |
-<!-- end -->
+**Seen from 10 m (dim light), both drones stop from 6 m/s, seen from 6 m (sun) from 4 m/s.** Faster is too fast for
+Dragon-L: with 5 m/s and 6 m it ends 0.4 m before the body touches the wall, with 8 m/s and 10 m it hits. A trunk and a
+thin post are as good as a wall, and a ring beside the scanner changes nothing here. The LD19 sees thin posts later than
+the STL-27L (README.md of the firmware, section 7); that was not flown.
 
 False returns all round, as in bright light, while the phone asks Dragon-L for 4 m/s:
 
 <!-- lidar_noise -->
 | LiDAR | False returns | Between | Filter | Speed reached | Closest to a wall |
 |---|---|---|---|---|---|
-| STL-27L | 5% | 0.2 and 12 m | on | 4.03 m/s | 2.25 m |
-| STL-27L | 5% | 0.2 and 12 m | off | -0.02 m/s |  |
-| STL-27L | 20% | 0.2 and 2 m | on | 4.03 m/s | 2.23 m |
-| STL-27L | 20% | 0.2 and 2 m | off | -0.01 m/s |  |
-| LD19 | 5% | 0.2 and 12 m | on | 4.03 m/s | 2.25 m |
-| LD19 | 5% | 0.2 and 12 m | off | 0.18 m/s |  |
-| LD19 | 20% | 0.2 and 2 m | on | 4.03 m/s | 2.25 m |
-| LD19 | 20% | 0.2 and 2 m | off | 0.04 m/s |  |
+| STL-27L | 5% | 0.2 and 12 m | on | 4.03 m/s | 2.15 m |
+| STL-27L | 5% | 0.2 and 12 m | off | -0.01 m/s |  |
+| STL-27L | 20% | 0.2 and 2 m | on | 4.03 m/s | 2.14 m |
+| STL-27L | 20% | 0.2 and 2 m | off | -0.04 m/s |  |
+| LD19 | 5% | 0.2 and 12 m | on | 4.03 m/s | 2.13 m |
+| LD19 | 5% | 0.2 and 12 m | off | -0.2 m/s |  |
+| LD19 | 20% | 0.2 and 2 m | on | 4.03 m/s | 2.13 m |
+| LD19 | 20% | 0.2 and 2 m | off | -0.03 m/s |  |
 <!-- end -->
+
+### When the scanner falls silent in flight
+
+Dragon-S, scanner alone:
+
+- **Hovering:** the flight controller stayed in GUIDED for all of the 20 s, without a failsafe and without a text.
+  The only sign is the proximity bit in SYS_STATUS, which turned unhealthy after 1.2 s. When the scanner spoke again,
+  the protection was back after 0.4 s.
+- **Held at 1.1 m in front of a wall while the phone goes on ordering 1 m/s:** the drone moved on 2.4 s after the
+  scanner's last word and touched the wall after 3.3 s.
+
+So the app has to watch the age of the scanner's data itself and stop when it is older than 0.5 s.
+
+## The ring alone
+
+At its best, a white wall in the dark seen from 2 m:
+
+<!-- stop -->
+| Drone | Case | 0.5 m/s | 1 m/s | 1.5 m/s | 2 m/s | 3 m/s | lag, ms |
+|---|---|---|---|---|---|---|---|
+| S | nose first | 1.10 | 1.11 | 0.96 | 0.64 | **hit** | 25 |
+| S | turned 30 deg (between two sensors) | 1.14 | 1.13 | 1.04 | 0.68 | **hit** | 25 |
+| S | every reading as old as the oldest | 1.09 | 1.08 | 0.90 | 0.60 | **hit** | 25 |
+| L | nose first | 1.86 | 1.52 | 1.11 | 0.64 | **hit** | 25 |
+| L | turned 30 deg (between two sensors) | 1.85 | 1.48 | 0.98 | 0.66 | **hit** | 25 |
+| L | every reading as old as the oldest | 1.85 | 1.46 | 1.00 | 0.61 | **hit** | 25 |
+<!-- end -->
+
+**Up to 2 m/s both drones stop**, also with the wall between two sensors and with the oldest readings possible; at
+3 m/s both hit. Dragon-L comes nearer than its margin of 2 m, because it sees the wall no earlier.
+
+With less reach, as in daylight or on dark things:
+
+<!-- stop_reach -->
+| Drone | Case | 0.3 m/s | 0.5 m/s | 1 m/s | 1.5 m/s | 2 m/s | lag, ms |
+|---|---|---|---|---|---|---|---|
+| S | reach 2 m | 1.11 | 1.08 | 1.11 | 1.03 | 0.66 | 25 |
+| S | reach 1.5 m | 1.11 | 1.12 | 0.96 | 0.67 | 0.26 | 25 |
+| S | reach 0.8 m | 0.73 | 0.63 | 0.29 | **hit** | **hit** | 25 |
+| S | reach 0.5 m | 0.43 | 0.29 | **hit** | **hit** | **hit** | 25 |
+| S | reach 0.3 m | 0.23 | **hit** | **hit** | **hit** | **hit** | 25 |
+| L | reach 2 m | 1.96 | 1.86 | 1.56 | 1.16 | 0.64 | 25 |
+| L | reach 1.5 m | 1.49 | 1.39 | 1.04 | 0.63 | **hit** | 25 |
+| L | reach 0.8 m | 0.80 | 0.68 | 0.33 | **hit** | **hit** | 25 |
+| L | reach 0.5 m | 0.50 | 0.38 | **hit** | **hit** | **hit** | 25 |
+| L | reach 0.3 m | 0.30 | **hit** | **hit** | **hit** | **hit** | 25 |
+<!-- end -->
+
+**With the planning values nothing is left over.** In dim light (0.8 m) both drones stop from 1 m/s with 14 cm
+(Dragon-S) and 5 cm (Dragon-L) between body and wall, and hit at 1.5 m/s. By day (0.3 m) they stop from 0.3 m/s with
+8 cm and 2 cm to spare, and hit at 0.5 m/s.
+
+### A post 10 cm thick, also exactly between two sensors
+
+"Boards not turned" is the old attitude of the four corner boards, for comparison:
+
+<!-- post -->
+| Drone | Case | 0.3 m/s | 0.5 m/s | 1 m/s | 1.5 m/s | lag, ms |
+|---|---|---|---|---|---|---|
+| S | reach 2 m, post at 0 deg |  | 1.10 | 1.11 | 0.97 | 25 |
+| S | reach 2 m, post at 330 deg |  | 1.08 | 1.07 | 0.90 | 25 |
+| S | reach 2 m, post at 330 deg, BOARDS NOT TURNED |  | 1.11 | 0.99 | 0.63 | 25 |
+| S | reach 2 m, post at 270 deg |  | 1.11 | 1.12 | 0.83 | 25 |
+| S | reach 2 m, post at 270 deg, BOARDS NOT TURNED |  | **hit** | **hit** | 0.16 | 25 |
+| S | reach 0.8 m, post at 0 deg | 0.74 | 0.62 | 0.33 |  | 25 |
+| S | reach 0.8 m, post at 330 deg | 0.68 | 0.61 | 0.30 |  | 26 |
+| S | reach 0.8 m, post at 270 deg | 0.67 | 0.56 | 0.27 |  | 25 |
+| L | reach 2 m, post at 0 deg |  | 1.86 | 1.49 | 1.10 | 25 |
+| L | reach 2 m, post at 330 deg |  | 1.64 | 1.32 | 0.90 | 25 |
+| L | reach 2 m, post at 330 deg, BOARDS NOT TURNED |  | **hit** | **hit** | **hit** | 25 |
+| L | reach 2 m, post at 270 deg |  | 1.63 | 1.28 | 0.85 | 25 |
+| L | reach 2 m, post at 270 deg, BOARDS NOT TURNED |  | **hit** | **hit** | **hit** | 25 |
+| L | reach 0.8 m, post at 0 deg | 0.79 | 0.69 | 0.32 |  | 25 |
+| L | reach 0.8 m, post at 330 deg | 0.73 | 0.63 | 0.33 |  | 26 |
+| L | reach 0.8 m, post at 270 deg | 0.65 | 0.55 | **hit** |  | 25 |
+<!-- end -->
+
+**With the boards turned, the post is seen in every direction**: no hit up to 1.5 m/s with 2 m of reach, and none up
+to 0.5 m/s with 0.8 m; at 1 m/s and 0.8 m Dragon-L hits the post at 270 degrees. With the boards as they were, 8 of 12
+cases hit; only at 330 degrees on Dragon-S the old blind strip was narrower than the post. A reach of 0.3 m was not
+flown: then the ring sees a post between two sensors only when it almost touches (README.md of the firmware, section 6).
+
+### Upward
+
+Dragon-S climbs towards a ceiling. Its highest part is about 0.15 m above the centre:
+
+<!-- climb -->
+| Upward sensor's reach | Climbing at | Closest to the ceiling | Hangs below it |
+|---|---|---|---|
+| 2 m | 0.5 m/s | 1.05 m | 1.07 m |
+| 2 m | 1 m/s | 1.04 m | 1.06 m |
+| 2 m | 2 m/s | **hit** |  |
+| 0.8 m | 0.3 m/s | 0.68 m | 1.08 m |
+| 0.8 m | 0.5 m/s | 0.46 m | 1.29 m |
+| 0.8 m | 1 m/s | **hit** |  |
+| 0.3 m | 0.3 m/s | 0.22 m | 0.94 m |
+| 0.3 m | 0.5 m/s | **hit** |  |
+<!-- end -->
+
+By day (0.3 m) the top sensor stops a climb only up to 0.3 m/s, in dim light up to 0.5 m/s. The scanner sees nothing
+above.
+
+Sideways under a ceiling, asked for 1 m/s. Way flown in 5 s, the shortest of three runs; undisturbed it is 4.5 m:
+
+<!-- ceiling -->
+| Ceiling above the drone | 0.9 m | 1.2 m | 1.5 m | 1.8 m |
+|---|---|---|---|---|
+| as built | 0.62 m | 4.55 m | 4.55 m | 4.55 m |
+| corner boards not turned | 1.91 m | 4.53 m | 4.53 m | 4.54 m |
+| top sensor also counts as looking ahead | 0.69 m | 4.56 m | 4.49 m | 4.53 m |
+<!-- end -->
+
+**A ceiling nearer than the margin of 1 m brakes the drone, and more than it did with upright boards:** standing on
+a corner, the sensors look up steeply enough to take it for an obstacle ahead. From 1.2 m on it has no effect. The same
+goes for the underside of a tree, as far as the ring sees it.
+
+### A scanner that talks but is not configured changes nothing
+
+<!-- lidar_absent -->
+| Drone | Case | 0.5 m/s | 1 m/s | lag, ms |
+|---|---|---|---|---|
+| L | ring only | 1.88 | 1.53 | 25 |
+| L | ring; a LiDAR talks but is not configured | 1.86 | 1.52 | 25 |
+<!-- end -->
+
+## Low over flat ground
+
+Speed reached. `PRX_IGN_GND` 1 is the repository's setting:
+
+<!-- ground -->
+| Drone | Eyes | Asked for | `PRX_IGN_GND` | 2.5 m high | 1.5 m high | 1 m high | 0.7 m high |
+|---|---|---|---|---|---|---|---|
+| S | ring | 1 m/s | 1 | 1.08 m/s | 1.15 m/s | 1.16 m/s | 1.16 m/s |
+| S | ring | 1 m/s | 0 | 1.08 m/s | 1.15 m/s | 1.1 m/s | 0.51 m/s |
+| S | scanner | 3 m/s | 1 | 3.15 m/s | 3.15 m/s | 3.14 m/s | 3.14 m/s |
+| S | scanner | 3 m/s | 0 | 3.15 m/s | 3.11 m/s | 3.05 m/s | 2.86 m/s |
+| L | ring | 1 m/s | 1 | 1.14 m/s | 1.17 m/s | 1.19 m/s | 1.19 m/s |
+| L | ring | 1 m/s | 0 | 1.14 m/s | 1.19 m/s | 1.21 m/s | 1.19 m/s |
+| L | scanner | 3 m/s | 1 | 3.29 m/s | 3.32 m/s | 3.3 m/s | 3.31 m/s |
+| L | scanner | 3 m/s | 0 | 3.11 m/s | 3.12 m/s | 2.91 m/s | 2.83 m/s |
+<!-- end -->
+
+As configured, flat ground does not brake the drones at heights down to 0.7 m, neither with the ring nor with the
+scanner. With 0 and a ring, 0.7 m above the ground, Dragon-S slows down to half and Dragon-L is pushed up by half a
+metre; with 0 and the scanner both lose a little speed.
 
 ## Lost phone
 
@@ -134,183 +248,204 @@ names in this version (older ones had `SYSID_MYGCS`). Time from the last heartbe
 <!-- heartbeat -->
 | Case | Failsafe after | Text | Mode then |
 |---|---|---|---|
-| phone goes silent, bridge keeps talking | 3.06 s | GCS Failsafe | 21 |
-| app still sends velocity commands but no heartbeats | 3.36 s | GCS Failsafe | 21 |
+| phone goes silent, bridge keeps talking | 3.08 s | GCS Failsafe | 21 |
+| app still sends velocity commands but no heartbeats | 3.06 s | GCS Failsafe | 21 |
 | phone silent, monitor laptop (254) sends heartbeats | 3.08 s | GCS Failsafe | 21 |
 | the whole bridge dies | 3.08 s | GCS Failsafe | 21 |
 | RULE BROKEN ON PURPOSE: a heartbeat with id 255 from the bridge | never |  | 4 |
-| phone goes silent, FS_GCS_TIMEOUT 2 | 2.06 s | GCS Failsafe | 21 |
-| phone goes silent, FS_GCS_TIMEOUT 5 | 5.02 s | GCS Failsafe | 21 |
+| phone goes silent, FS_GCS_TIMEOUT 2 | 2.08 s | GCS Failsafe | 21 |
+| phone goes silent, FS_GCS_TIMEOUT 5 | 5.06 s | GCS Failsafe | 21 |
 <!-- end -->
 
 Mode 21 is SMART_RTL, 4 is GUIDED. The bridge's own heartbeats and obstacle messages went on all the time. The
 fifth line breaks the rule on purpose to show that the test would notice.
 
-## When the obstacle messages stop in flight
-
-- **Hovering:** the flight controller stayed in GUIDED for all of the 20 s, without a failsafe and without a text.
-  The only sign is the proximity bit in SYS_STATUS, which turned unhealthy after 0.6 s.
-- **Held at 1.21 m in front of a wall while the phone goes on ordering 1 m/s:** the drone moved on 2.0 s after the last
-  message and touched the wall after 2.9 s.
-
-So the app has to watch the age of the ring's data itself and stop when it is older than 0.5 s.
-
 ## A target behind an obstacle ("come back to me")
 
 One position target 20 m ahead in GUIDED, sent once, with something in between. BendyRuler, ArduPilot's own
-path planner, needs `OA_TYPE` 1 (then a restart) and bit 6 of `GUID_OPTIONS` (64); it is off in the
+path planner, needs `OA_TYPE` 1 (then a restart) and, in GUIDED, bit 6 of `GUID_OPTIONS` (64). Both are off in the
 repository's settings.
 
 <!-- around -->
 | Drone | Case | Speed | Arrived | Closest | Way flown |
 |---|---|---|---|---|---|
-| S | tree 0.5 m thick; ring; as configured (OA_TYPE 0) | 2 m/s | 10.9 s | **hit** | 20.2 m |
-| S | tree 0.5 m thick; ring; BendyRuler | 2 m/s | 21.1 s | 2.17 m | 32.8 m |
-| S | tree 0.5 m thick; ring; BendyRuler | 4 m/s | 14.1 s | 1.96 m | 33.7 m |
-| S | tree 0.5 m thick; ring; BendyRuler, OA_MARGIN_MAX 1.0 | 2 m/s | 14.9 s | 0.38 m | 23.0 m |
-| S | wall 8 m wide; ring; BendyRuler | 2 m/s | 53.1 s | 2.1 m | 81.8 m |
-| S | wall 8 m wide; ring; BendyRuler, OA_MARGIN_MAX 1.0 | 2 m/s | 25.2 s | 0.52 m | 39.3 m |
-| S | tree 0.5 m thick; LiDAR seeing 10 m; BendyRuler | 2 m/s | 15.5 s | 5.88 m | 27.2 m |
-| S | tree 0.5 m thick; LiDAR seeing 10 m; BendyRuler | 4 m/s | 14.1 s | 4.56 m | 33.8 m |
-| S | tree 0.5 m thick; LiDAR seeing 10 m; BendyRuler, OA_MARGIN_MAX 1.0 | 4 m/s | 11.2 s | 1.61 m | 21.2 m |
-| S | wall 8 m wide; LiDAR seeing 10 m; BendyRuler | 4 m/s | 23.2 s | 5.71 m | 66.1 m |
-| S | wall 8 m wide; LiDAR seeing 10 m; BendyRuler, OA_MARGIN_MAX 1.0 | 4 m/s | 9.7 s | **hit** | 21.2 m |
-| S | tree 0.5 m thick; LiDAR seeing 10 m; BendyRuler, target repeated every second | 2 m/s | 19.3 s | 6.03 m | 31.2 m |
-| S | tree 0.5 m thick; LiDAR seeing 10 m; BendyRuler, target repeated 20 times per second | 2 m/s | no | 7.0 m | 52.0 m |
-| L | tree 0.5 m thick; ring; as configured (OA_TYPE 0) | 2 m/s | 10.9 s | **hit** | 20.2 m |
-| L | tree 0.5 m thick; ring; BendyRuler | 2 m/s | 17.0 s | 1.97 m | 26.7 m |
-| L | tree 0.5 m thick; ring; BendyRuler | 4 m/s | 14.8 s | 3.05 m | 32.7 m |
-| L | tree 0.5 m thick; ring; BendyRuler, OA_MARGIN_MAX 1.6 | 2 m/s | 15.9 s | 1.54 m | 23.7 m |
-| L | wall 8 m wide; ring; BendyRuler | 2 m/s | 22.2 s | 2.11 m | 36.4 m |
-| L | wall 8 m wide; ring; BendyRuler, OA_MARGIN_MAX 1.6 | 2 m/s | 32.5 s | 0.62 m | 49.1 m |
-| L | tree 0.5 m thick; LiDAR seeing 10 m; BendyRuler | 2 m/s | 17.2 s | 6.04 m | 28.7 m |
-| L | tree 0.5 m thick; LiDAR seeing 10 m; BendyRuler | 4 m/s | 12.0 s | 7.72 m | 29.6 m |
-| L | tree 0.5 m thick; LiDAR seeing 10 m; BendyRuler, OA_MARGIN_MAX 1.6 | 4 m/s | 9.6 s | 2.79 m | 21.4 m |
-| L | wall 8 m wide; LiDAR seeing 10 m; BendyRuler | 4 m/s | 16.5 s | 5.1 m | 46.5 m |
-| L | wall 8 m wide; LiDAR seeing 10 m; BendyRuler, OA_MARGIN_MAX 1.6 | 4 m/s | 12.5 s | 1.52 m | 29.5 m |
-| L | tree 0.5 m thick; LiDAR seeing 10 m; BendyRuler, target repeated every second | 2 m/s | 19.6 s | 6.79 m | 27.2 m |
-| L | tree 0.5 m thick; LiDAR seeing 10 m; BendyRuler, target repeated 20 times per second | 2 m/s | no | 5.06 m | 128.6 m |
+| S | tree 0.5 m thick; scanner seeing 10 m; as configured, path planner off | 2 m/s | 10.9 s | **hit** | 20.2 m |
+| S | tree 0.5 m thick; ring reaching 2 m; margin 5 m | 2 m/s | 13.1 s | **hit** | 22.3 m |
+| S | wall 8 m wide; ring reaching 2 m; margin 5 m | 2 m/s | 17.4 s | **hit** | 26.5 m |
+| S | tree 0.5 m thick; scanner seeing 10 m; margin 5 m | 2 m/s | 14.8 s | 6.3 m | 26.0 m |
+| S | tree 0.5 m thick; scanner seeing 10 m; margin 5 m | 4 m/s | 8.7 s | 5.87 m | 26.2 m |
+| S | wall 8 m wide; scanner seeing 10 m; margin 5 m | 4 m/s | 16.3 s | 4.19 m | 41.6 m |
+| S | tree 0.5 m thick; scanner seeing 6 m; margin 5 m | 2 m/s | 17.3 s | 3.39 m | 28.6 m |
+| S | tree 0.5 m thick; scanner seeing 6 m; margin 1.5 m | 2 m/s | 13.9 s | 1.86 m | 23.4 m |
+| S | wall 8 m wide; scanner seeing 6 m; margin 1.5 m | 2 m/s | 26.8 s | 2.24 m | 43.5 m |
+| S | tree 0.5 m thick; scanner seeing 10 m; margin 1.5 m | 4 m/s | 7.3 s | 2.24 m | 21.1 m |
+| S | wall 8 m wide; scanner seeing 10 m; margin 1.5 m | 4 m/s | 10.2 s | **hit** | 22.1 m |
+| S | tree 0.5 m thick; scanner seeing 10 m; margin 5 m, target repeated every second | 2 m/s | 15.2 s | 6.38 m | 29.2 m |
+| S | tree 0.5 m thick; scanner seeing 10 m; margin 5 m, target repeated 20 times per second | 2 m/s | no | 5.35 m | 122.7 m |
+| L | tree 0.5 m thick; scanner seeing 10 m; as configured, path planner off | 2 m/s | 10.9 s | **hit** | 20.2 m |
+| L | tree 0.5 m thick; ring reaching 2 m; margin 5 m | 2 m/s | 15.7 s | 1.85 m | 27.5 m |
+| L | wall 8 m wide; ring reaching 2 m; margin 5 m | 2 m/s | 16.7 s | **hit** | 29.8 m |
+| L | tree 0.5 m thick; scanner seeing 10 m; margin 5 m | 2 m/s | 14.2 s | 6.26 m | 25.6 m |
+| L | tree 0.5 m thick; scanner seeing 10 m; margin 5 m | 4 m/s | 9.3 s | 5.68 m | 26.4 m |
+| L | wall 8 m wide; scanner seeing 10 m; margin 5 m | 4 m/s | 16.4 s | 4.05 m | 44.3 m |
+| L | tree 0.5 m thick; scanner seeing 6 m; margin 5 m | 2 m/s | 17.0 s | 3.45 m | 28.5 m |
+| L | tree 0.5 m thick; scanner seeing 6 m; margin 2 m | 2 m/s | 14.5 s | 2.36 m | 23.6 m |
+| L | wall 8 m wide; scanner seeing 6 m; margin 2 m | 2 m/s | 27.1 s | 2.58 m | 45.7 m |
+| L | tree 0.5 m thick; scanner seeing 10 m; margin 2 m | 4 m/s | 8.3 s | 2.62 m | 22.2 m |
+| L | wall 8 m wide; scanner seeing 10 m; margin 2 m | 4 m/s | 10.9 s | **hit** | 29.3 m |
+| L | tree 0.5 m thick; scanner seeing 10 m; margin 5 m, target repeated every second | 2 m/s | 24.2 s | 5.25 m | 53.2 m |
+| L | tree 0.5 m thick; scanner seeing 10 m; margin 5 m, target repeated 20 times per second | 2 m/s | no | 4.46 m | 129.5 m |
 <!-- end -->
 
 - **As configured the drone flies straight into the tree.** The flight controller's stop function works for velocity
   orders only, not for position targets.
-- **With BendyRuler, its default margin (`OA_MARGIN_MAX` 5 m) and the target sent once it always arrived and never
-  came nearer than 1.96 m**, with the ring alone and with a LiDAR. The detours are long: up to 82 m of flight for 20 m.
-- **Do not reduce the margin.** With 1 m, Dragon-S flew right through the wide wall at 4 m/s although the LiDAR saw it
-  from 10 m, and passed a tree at 0.38 m. ArduPilot's planner knows a wall only as single points, the nearest one of
-  each 45 degree sector, and plans once per second, so it finds gaps that are not there. In an earlier series, not
-  stored here, this happened to both drones.
-- **Send the target once.** Every repetition starts the leg anew and forgets the way round. Repeated 20 times per
-  second, the drone did not get past the tree within a minute; once per second did no harm here.
+- **BendyRuler with the scanner** took both drones round the tree in every flight, never nearer than 1.86 m, if the
+  target was sent once. But with a margin of 1.5 or 2 m both flew right through the wide wall at 4 m/s, although the
+  scanner saw it from 10 m: the planner knows a wall only as single points, the nearest one of each 45 degree sector,
+  and plans once per second, so it finds gaps that are not there.
+- **With the ring alone it is no use**, even at the ring's best: 3 of 4 flights hit.
+- **Send the target once.** Every repetition starts the leg anew. Repeated 20 times per second, the drones did not get
+  past the tree within a minute; once per second Dragon-L flew 53 m instead of 26.
+- The repository's guard script allows the planner only on a straight return, so these flights were made without it.
+  What the planner does on returns, and why it is off, is written in `ardupilot/README.md`, "Known limits".
 
 ## Other findings
 
-- **Arming.** With nothing in view the flight controller arms. It refuses, and says why, with one dead sensor in the
-  ring, with a dead sensor on top (the bridge then holds its messages back), without any messages, and with
-  something 0.45 m in front. After a landing it may complain about something 0.3 m away for about 2 s: these are
-  the last readings of the ground.
-- **Distances** that ArduPilot reports are the nearest of many noisy zones, so they read short: 3 to 7 cm in the
-  median, 23 cm at worst, and never in a wrong sector. Upward it is the same, 3 to 12 cm short; that is why the check
-  allows 25 cm too short but only 5 cm too long. Things only the LiDAR sees: at most 9 cm short.
-- **A post 10 cm thick**, 2 m away, was missed in 23 of 96 samples: at 2 of the 8 headings it stood in the blind strip
-  between two sensors (README.md of the firmware, section 6).
-- **Ceiling.** Climbing at 2 m/s the drone comes to 0.88 m below it and settles at 1.06 m. It can fly sideways with a
-  ceiling 1.2 m above. If the top sensor also fed the faces, that ceiling would brake it: 3.8 instead of 4.5 m in 5 s.
-- **Ground.** As configured (`PRX_IGN_GND` 1), flat ground does not brake the drones at heights down to 0.7 m. With 0,
-  Dragon-L slowed down to 0.45 m/s at 1 m height, Dragon-S to 0.8 m/s at 0.7 m.
-- **`WP_SPD` does not limit velocity orders.** Dragon-L flew 8.2 m/s when told to fly 8, with `WP_SPD` at 5. Only the
+- **Arming.** With nothing in view the flight controller arms, with the scanner alone and with the ring alone. It
+  refuses, and says why, 1 s after the scanner or one sensor of the ring has fallen silent, also the one on top (the
+  bridge then holds its messages back), without any messages, and with something 0.45 m in front. When the scanner
+  speaks again it takes another 8 s, because the bridge has switched its power off in the meantime. After a landing the
+  ring may cause a complaint about something 0.35 m away for about 2 s: these are the last readings of the ground.
+- **Distances** that ArduPilot reports are the nearest of many noisy points, so they read short: with the ring 3 to 5 cm
+  in the median and 10 cm at worst, with the scanner 1 to 4 cm and 6 cm at worst, upward 2 to 8 cm.
+- **Directions** were always right, to half a zone of the ring (3.75 degrees): a zone reports its own middle. So a thin
+  post that ends 2 degrees beside the border of a 45 degree sector can appear in the next one. In an earlier run this
+  happened once in 480 samples.
+- **`WP_SPD` does not limit velocity orders.** Dragon-L flew 8.2 m/s when told to fly 8, with `WP_SPD` at 2. Only the
   app limits the speed.
 
-One setting changed at a time, ring only, against the repository's files:
+One setting changed at a time, scanner alone, wall seen from 10 m, against the repository's files:
 
 <!-- stop_params -->
-| Drone | Case | 2 m/s | 3 m/s | lag, ms |
-|---|---|---|---|---|
-| S | as configured | 1.09 | 1.03 | 28 |
-| S | PRX_FILT 0.25 | 0.28 | 0.17 | 26 |
-| S | PRX_FILT 1 | 0.93 | 0.83 | 29 |
-| S | AVOID_ACCEL_MAX 3 | 1.09 | 0.77 | 28 |
-| S | PSC_NE_JERK 5 | 0.54 | **hit** | 27 |
-| S | PRX_FILT 0.25, AVOID_ACCEL_MAX 3, PSC_NE_JERK 5 | **hit** | **hit** | 28 |
-| L | as configured | 2.13 | 1.41 | 26 |
-| L | PRX_FILT 0.25 | 1.57 | 1.18 | 27 |
-| L | PRX_FILT 1 | 2.00 | 1.33 | 28 |
-| L | AVOID_ACCEL_MAX 3 | 2.04 | 0.97 | 28 |
-| L | PSC_NE_JERK 5 | 1.49 | 0.44 | 26 |
-| L | PRX_FILT 0.25, AVOID_ACCEL_MAX 3, PSC_NE_JERK 5 | 0.90 | **hit** | 26 |
+| Drone | Case | 2 m/s | 3 m/s | 4 m/s | 5 m/s | lag, ms |
+|---|---|---|---|---|---|---|
+| S | as configured | 1.04 |  | 1.13 |  | 26 |
+| S | PRX_FILT 0.25 | **hit** |  | **hit** |  | 25 |
+| S | PRX_FILT 1 | 0.90 |  | 0.94 |  | 26 |
+| S | AVOID_ACCEL_MAX 3 | 1.04 |  | 1.12 |  | 26 |
+| S | PSC_NE_JERK 5 | 0.55 |  | 0.31 |  | 25 |
+| S | PRX_FILT 0.25, AVOID_ACCEL_MAX 3, PSC_NE_JERK 5 | **hit** |  | **hit** |  | 26 |
+| L | as configured |  | 2.13 |  | 2.16 | 26 |
+| L | PRX_FILT 0.25 |  | 0.89 |  | 0.80 | 25 |
+| L | PRX_FILT 1 |  | 1.97 |  | 1.96 | 28 |
+| L | AVOID_ACCEL_MAX 3 |  | 2.13 |  | 2.15 | 25 |
+| L | PSC_NE_JERK 5 |  | 1.39 |  | 1.00 | 26 |
+| L | PRX_FILT 0.25, AVOID_ACCEL_MAX 3, PSC_NE_JERK 5 |  | **hit** |  | **hit** | 26 |
 <!-- end -->
 
-Three settings differ from ArduPilot's defaults, and they are needed: with the default `PRX_FILT` 0.25 Dragon-S stops
-only 13 cm before its body touches the wall at 2 m/s, with the default `PSC_NE_JERK` 5 it hits at 3 m/s, and with all
-three defaults it hits at 2 m/s. `AVOID_ACCEL_MAX` 3 instead of 5 costs 0.3 to 0.4 m at 3 m/s.
+Two settings differ from ArduPilot's defaults because they are needed: with the default `PRX_FILT` 0.25 Dragon-S hits
+the wall at 2 m/s, and with the default `PSC_NE_JERK` 5 it stops with 16 cm to spare at 4 m/s instead of 98.
+`AVOID_ACCEL_MAX` 3 instead of 5 makes no difference here.
 
 ## All checks
 
 <!-- checks -->
 | Test | Check | Result | Numbers |
 |---|---|---|---|
-| heartbeat | phone goes silent, bridge keeps talking | pass | "GCS Failsafe" 3.06 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21 |
-| heartbeat | app still sends velocity commands but no heartbeats | pass | "GCS Failsafe" 3.36 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21 |
+| heartbeat | phone goes silent, bridge keeps talking | pass | "GCS Failsafe" 3.08 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21 |
+| heartbeat | app still sends velocity commands but no heartbeats | pass | "GCS Failsafe" 3.06 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21 |
 | heartbeat | phone silent, monitor laptop (254) sends heartbeats | pass | "GCS Failsafe" 3.08 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21 |
 | heartbeat | the whole bridge dies | pass | "GCS Failsafe" 3.08 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21 |
-| heartbeat | the bridge was talking all the while | pass | 4 heartbeats and 137 obstacle frames, ids on the wire [(1, 196), (255, 190)] |
+| heartbeat | the bridge was talking all the while | pass | 4 heartbeats and 140 obstacle frames, ids on the wire [(1, 196), (255, 190)] |
 | heartbeat | counter-test: with the rule broken the failsafe stays silent | pass | 15 s without phone, mode still 4 |
-| heartbeat | phone goes silent, FS_GCS_TIMEOUT 2 | pass | 2.06 s |
-| heartbeat | phone goes silent, FS_GCS_TIMEOUT 5 | pass | 5.02 s |
-| arming | nothing in range anywhere: proximity healthy, arms | pass | healthy=True, armed=True, ['Proximity 238 deg, 0.29m (want > 0.6m)'] |
-| arming | one of seven sensors dies on the ground (bridge holds back): refuses to arm | pass | unhealthy after 1.2 s, arm command result 4, reason ['PRX1: No Data'] |
-| arming | back again: arms | pass | healthy=True, armed=True |
-| arming | only the upward sensor dies on the ground: refuses to arm | pass | unhealthy after 1.1 s, arm command result 4, reason ['PRX1: No Data'] |
-| arming | back again: arms | pass | healthy=True, armed=True |
-| arming | no obstacle frames at all: refuses to arm | pass | unhealthy after 0.7 s, arm command result 4, reason ['PRX1: No Data'] |
-| arming | back again: arms | pass | healthy=True, armed=True |
-| arming | something 0.45 m in front: refuses to arm | pass | ['Proximity 350 deg, 0.42m (want > 0.6m)'] |
-| accuracy | nearest distance reported by ArduPilot | pass | worst error -22.9 cm, median -7.2 cm, 384 samples |
-| accuracy | in the right direction | pass | 0 samples in a wrong 45 degree sector |
-| accuracy | upward distance: at most 5 cm too long, 25 cm too short | pass | error -12.0 to -3.0 cm, median -8.0 cm, 30 samples |
+| heartbeat | phone goes silent, FS_GCS_TIMEOUT 2 | pass | 2.08 s |
+| heartbeat | phone goes silent, FS_GCS_TIMEOUT 5 | pass | 5.06 s |
+| arming | scanner alone: nothing in range anywhere: proximity healthy, arms | pass | healthy=True, armed=True, no complaints |
+| arming | scanner alone: the scanner falls silent on the ground: refuses to arm | pass | unhealthy after 1.0 s, arm command result 4, reason ['PRX1: No Data'] |
+| arming | back again: arms | pass | healthy=True after 8.3 s, armed=True |
+| arming | scanner alone: no obstacle messages at all: refuses to arm | pass | unhealthy after 0.7 s, arm command result 4, reason ['PRX1: No Data'] |
+| arming | back again: arms | pass | healthy=True after 0.1 s, armed=True |
+| arming | scanner alone: something 0.45 m in front: refuses to arm | pass | ['Proximity 359 deg, 0.42m (want > 0.6m)'] |
+| arming | ring alone: nothing in range anywhere: proximity healthy, arms | pass | healthy=True, armed=True, ['Proximity 20 deg, 0.35m (want > 0.6m)'] |
+| arming | ring alone: one of seven sensors dies on the ground (bridge holds back): refuses to arm | pass | unhealthy after 1.0 s, arm command result 4, reason ['PRX1: No Data'] |
+| arming | back again: arms | pass | healthy=True after 0.3 s, armed=True |
+| arming | ring alone: only the upward sensor dies on the ground: refuses to arm | pass | unhealthy after 1.1 s, arm command result 4, reason ['PRX1: No Data'] |
+| arming | back again: arms | pass | healthy=True after 0.3 s, armed=True |
+| arming | ring alone: no obstacle messages at all: refuses to arm | pass | unhealthy after 0.7 s, arm command result 4, reason ['PRX1: No Data'] |
+| arming | back again: arms | pass | healthy=True after 0.1 s, armed=True |
+| arming | ring alone: something 0.45 m in front: refuses to arm | pass | ['Proximity 350 deg, 0.41m (want > 0.6m)'] |
+| accuracy | nearest distance reported by ArduPilot | pass | worst error -10.2 cm, median -4.9 cm, 480 samples |
+| accuracy | in the right direction | pass | 0 samples in a wrong 45 degree sector, 0 less than half a zone (3.75 degrees) across the border to the next |
+| accuracy | upward distance: at most 5 cm too long, 25 cm too short | pass | error -8.0 to -2.0 cm, median -5.0 cm, 30 samples |
 | accuracy | nothing there, nothing reported | pass | {0: None, 1: None, 2: None, 3: None, 4: None, 5: None, 6: None, 7: None, 'up': None} |
-| stop | S nose first, 1 m/s | pass | closest 1.1 m from the centre (body 0.15 m), holds at 1.22 m, 3 runs |
-| stop | S nose first, 2 m/s | pass | closest 1.09 m from the centre (body 0.15 m), holds at 1.33 m, 3 runs |
-| stop | S nose first, 3 m/s | pass | closest 0.99 m from the centre (body 0.15 m), holds at 1.41 m, 3 runs |
-| stop | S turned 30 deg (between two sensors), 1 m/s | pass | closest 1.13 m from the centre (body 0.15 m), holds at 1.25 m, 2 runs |
-| stop | S turned 30 deg (between two sensors), 2 m/s | pass | closest 1.11 m from the centre (body 0.15 m), holds at 1.2 m, 2 runs |
-| stop | S turned 30 deg (between two sensors), 3 m/s | pass | closest 1.06 m from the centre (body 0.15 m), holds at 1.19 m, 2 runs |
-| stop | S every reading as old as the oldest, 1 m/s | pass | closest 1.07 m from the centre (body 0.15 m), holds at 1.23 m, 2 runs |
-| stop | S every reading as old as the oldest, 2 m/s | pass | closest 1.02 m from the centre (body 0.15 m), holds at 1.37 m, 2 runs |
-| stop | S every reading as old as the oldest, 3 m/s | pass | closest 0.92 m from the centre (body 0.15 m), holds at 1.35 m, 2 runs |
-| stop | L nose first, 1 m/s | pass | closest 2.21 m from the centre (body 0.28 m), holds at 2.36 m, 3 runs |
-| stop | L nose first, 2 m/s | pass | closest 2.17 m from the centre (body 0.28 m), holds at 2.39 m, 3 runs |
-| stop | L nose first, 3 m/s | pass | closest 1.36 m from the centre (body 0.28 m), holds at 2.61 m, 3 runs |
-| stop | L turned 30 deg (between two sensors), 1 m/s | pass | closest 2.18 m from the centre (body 0.28 m), holds at 2.37 m, 2 runs |
-| stop | L turned 30 deg (between two sensors), 2 m/s | pass | closest 2.2 m from the centre (body 0.28 m), holds at 2.4 m, 2 runs |
-| stop | L turned 30 deg (between two sensors), 3 m/s | pass | closest 1.97 m from the centre (body 0.28 m), holds at 2.36 m, 2 runs |
-| stop | L every reading as old as the oldest, 1 m/s | pass | closest 2.16 m from the centre (body 0.28 m), holds at 2.36 m, 2 runs |
-| stop | L every reading as old as the oldest, 2 m/s | pass | closest 2.04 m from the centre (body 0.28 m), holds at 2.42 m, 2 runs |
-| stop | L every reading as old as the oldest, 3 m/s | pass | closest 1.25 m from the centre (body 0.28 m), holds at 2.77 m, 2 runs |
-| lidar_accuracy | ArduPilot reports what the LiDAR sees, in the right sector | pass | worst errors: -4.9 cm, -3.6 cm, -8.8 cm, -3.5 cm, -1.5 cm, -5.5 cm |
-| lidar_stop | L LiDAR, wall seen from 10 m, 2 m/s | pass | closest 2.22 m, holds at 2.39 m, 3 runs |
-| lidar_stop | L LiDAR, wall seen from 10 m, 3 m/s | pass | closest 2.2 m, holds at 2.54 m, 3 runs |
-| lidar_stop | L LiDAR, wall seen from 10 m, 4 m/s | pass | closest 2.22 m, holds at 2.75 m, 3 runs |
-| lidar_stop | L LiDAR, wall seen from 10 m, 5 m/s | pass | closest 2.23 m, holds at 2.83 m, 3 runs |
-| lidar_stop | L LiDAR, wall seen from 20 m, 3 m/s | pass | closest 2.2 m, holds at 2.55 m, 2 runs |
-| lidar_stop | L LiDAR, wall seen from 20 m, 5 m/s | pass | closest 2.27 m, holds at 2.77 m, 2 runs |
-| lidar_stop | L LiDAR, trunk 0.3 m thick seen from 10 m, 3 m/s | pass | closest 2.25 m, holds at 3.18 m, 2 runs |
-| lidar_stop | L LiDAR, trunk 0.3 m thick seen from 10 m, 5 m/s | pass | closest 2.27 m, holds at 3.74 m, 2 runs |
-| lidar_stop | S LiDAR, wall seen from 10 m, 1 m/s | pass | closest 1.08 m, holds at 1.21 m, 3 runs |
-| lidar_stop | S LiDAR, wall seen from 10 m, 2 m/s | pass | closest 1.09 m, holds at 1.35 m, 3 runs |
-| lidar_stop | S LiDAR, wall seen from 10 m, 3 m/s | pass | closest 1.07 m, holds at 1.51 m, 3 runs |
-| lidar_stop | S LiDAR, wall seen from 10 m, 4 m/s | pass | closest 1.18 m, holds at 1.35 m, 3 runs |
-| lidar_stop | S LD19, wall seen from 6 m, 2 m/s | pass | closest 1.1 m, holds at 1.32 m, 2 runs |
-| lidar_stop | S LD19, wall seen from 6 m, 4 m/s | pass | closest 1.05 m, holds at 1.61 m, 2 runs |
-| lidar_absent | LiDAR not configured: same closest distances | pass | [2.21, 2.14] m and [2.21, 2.17] m |
+| stop | S nose first, 0.5 m/s | pass | closest 1.1 m from the centre (body 0.15 m), holds at 1.21 m, 3 runs |
+| stop | S nose first, 1 m/s | pass | closest 1.11 m from the centre (body 0.15 m), holds at 1.23 m, 3 runs |
+| stop | S nose first, 1.5 m/s | pass | closest 0.96 m from the centre (body 0.15 m), holds at 1.23 m, 3 runs |
+| stop | S turned 30 deg (between two sensors), 0.5 m/s | pass | closest 1.14 m from the centre (body 0.15 m), holds at 1.17 m, 2 runs |
+| stop | S turned 30 deg (between two sensors), 1 m/s | pass | closest 1.13 m from the centre (body 0.15 m), holds at 1.18 m, 2 runs |
+| stop | S turned 30 deg (between two sensors), 1.5 m/s | pass | closest 1.04 m from the centre (body 0.15 m), holds at 1.17 m, 2 runs |
+| stop | S every reading as old as the oldest, 0.5 m/s | pass | closest 1.09 m from the centre (body 0.15 m), holds at 1.2 m, 2 runs |
+| stop | S every reading as old as the oldest, 1 m/s | pass | closest 1.08 m from the centre (body 0.15 m), holds at 1.22 m, 2 runs |
+| stop | S every reading as old as the oldest, 1.5 m/s | pass | closest 0.9 m from the centre (body 0.15 m), holds at 1.23 m, 2 runs |
+| stop | L nose first, 0.5 m/s | pass | closest 1.86 m from the centre (body 0.28 m), holds at 2.39 m, 3 runs |
+| stop | L nose first, 1 m/s | pass | closest 1.52 m from the centre (body 0.28 m), holds at 2.65 m, 3 runs |
+| stop | L nose first, 1.5 m/s | pass | closest 1.11 m from the centre (body 0.28 m), holds at 1.91 m, 3 runs |
+| stop | L turned 30 deg (between two sensors), 0.5 m/s | pass | closest 1.85 m from the centre (body 0.28 m), holds at 2.32 m, 2 runs |
+| stop | L turned 30 deg (between two sensors), 1 m/s | pass | closest 1.48 m from the centre (body 0.28 m), holds at 2.39 m, 2 runs |
+| stop | L turned 30 deg (between two sensors), 1.5 m/s | pass | closest 0.98 m from the centre (body 0.28 m), holds at 1.83 m, 2 runs |
+| stop | L every reading as old as the oldest, 0.5 m/s | pass | closest 1.85 m from the centre (body 0.28 m), holds at 2.43 m, 2 runs |
+| stop | L every reading as old as the oldest, 1 m/s | pass | closest 1.46 m from the centre (body 0.28 m), holds at 2.68 m, 2 runs |
+| stop | L every reading as old as the oldest, 1.5 m/s | pass | closest 1.0 m from the centre (body 0.28 m), holds at 1.79 m, 2 runs |
+| post | S reach 2 m, post at 0 deg, 0.5 m/s | pass | closest 1.1 m from the centre (body 0.15 m), holds at 1.26 m, 2 runs |
+| post | S reach 2 m, post at 0 deg, 1 m/s | pass | closest 1.11 m from the centre (body 0.15 m), holds at 1.48 m, 2 runs |
+| post | S reach 2 m, post at 330 deg, 0.5 m/s | pass | closest 1.08 m from the centre (body 0.15 m), holds at 1.25 m, 2 runs |
+| post | S reach 2 m, post at 330 deg, 1 m/s | pass | closest 1.07 m from the centre (body 0.15 m), holds at 1.49 m, 2 runs |
+| post | S reach 2 m, post at 270 deg, 0.5 m/s | pass | closest 1.11 m from the centre (body 0.15 m), holds at 1.23 m, 2 runs |
+| post | S reach 2 m, post at 270 deg, 1 m/s | pass | closest 1.12 m from the centre (body 0.15 m), holds at 1.51 m, 2 runs |
+| post | L reach 2 m, post at 0 deg, 0.5 m/s | pass | closest 1.86 m from the centre (body 0.28 m), holds at 2.52 m, 2 runs |
+| post | L reach 2 m, post at 0 deg, 1 m/s | pass | closest 1.49 m from the centre (body 0.28 m), holds at 2.32 m, 2 runs |
+| post | L reach 2 m, post at 330 deg, 0.5 m/s | pass | closest 1.64 m from the centre (body 0.28 m), holds at 1.8 m, 2 runs |
+| post | L reach 2 m, post at 330 deg, 1 m/s | pass | closest 1.32 m from the centre (body 0.28 m), holds at 2.5 m, 2 runs |
+| post | L reach 2 m, post at 270 deg, 0.5 m/s | pass | closest 1.63 m from the centre (body 0.28 m), holds at 2.15 m, 2 runs |
+| post | L reach 2 m, post at 270 deg, 1 m/s | pass | closest 1.28 m from the centre (body 0.28 m), holds at 2.38 m, 2 runs |
+| post | counter-test: with the boards as they were, the post is hit | pass | 8 of 12 cases |
+| lidar_accuracy | ArduPilot reports what the LiDAR sees, in the right sector | pass | worst errors: -5.8 cm, -3.9 cm, -4.5 cm, -3.4 cm, -3.7 cm, -3.7 cm |
+| lidar_stop | S wall seen from 10 m, 1 m/s | pass | closest 1.04 m from the centre (body 0.15 m), holds at 1.1 m, 3 runs |
+| lidar_stop | S wall seen from 10 m, 2 m/s | pass | closest 1.03 m from the centre (body 0.15 m), holds at 1.2 m, 3 runs |
+| lidar_stop | S wall seen from 10 m, 3 m/s | pass | closest 1.04 m from the centre (body 0.15 m), holds at 1.33 m, 3 runs |
+| lidar_stop | S wall seen from 10 m, 4 m/s | pass | closest 1.12 m from the centre (body 0.15 m), holds at 1.28 m, 3 runs |
+| lidar_stop | S wall seen from 6 m, 2 m/s | pass | closest 1.07 m from the centre (body 0.15 m), holds at 1.17 m, 3 runs |
+| lidar_stop | S wall seen from 6 m, 3 m/s | pass | closest 1.07 m from the centre (body 0.15 m), holds at 1.23 m, 3 runs |
+| lidar_stop | S post 0.1 m thick, 10 m, 2 m/s | pass | closest 1.06 m from the centre (body 0.15 m), holds at 1.47 m, 2 runs |
+| lidar_stop | S post 0.1 m thick, 10 m, 4 m/s | pass | closest 1.21 m from the centre (body 0.15 m), holds at 2.64 m, 2 runs |
+| lidar_stop | S LD19, wall seen from 6 m, 2 m/s | pass | closest 1.05 m from the centre (body 0.15 m), holds at 1.16 m, 2 runs |
+| lidar_stop | S wall seen from 10 m, with a ring as well, 2 m/s | pass | closest 1.09 m from the centre (body 0.15 m), holds at 1.34 m, 2 runs |
+| lidar_stop | S wall seen from 10 m, with a ring as well, 4 m/s | pass | closest 1.2 m from the centre (body 0.15 m), holds at 1.34 m, 2 runs |
+| lidar_stop | L wall seen from 10 m, 2 m/s | pass | closest 2.11 m from the centre (body 0.28 m), holds at 2.2 m, 3 runs |
+| lidar_stop | L wall seen from 10 m, 3 m/s | pass | closest 2.12 m from the centre (body 0.28 m), holds at 2.25 m, 3 runs |
+| lidar_stop | L wall seen from 10 m, 4 m/s | pass | closest 2.15 m from the centre (body 0.28 m), holds at 2.3 m, 3 runs |
+| lidar_stop | L wall seen from 10 m, 5 m/s | pass | closest 2.15 m from the centre (body 0.28 m), holds at 2.37 m, 3 runs |
+| lidar_stop | L wall seen from 6 m, 2 m/s | pass | closest 2.12 m from the centre (body 0.28 m), holds at 2.2 m, 3 runs |
+| lidar_stop | L wall seen from 6 m, 3 m/s | pass | closest 2.11 m from the centre (body 0.28 m), holds at 2.3 m, 3 runs |
+| lidar_stop | L wall seen from 20 m, 3 m/s | pass | closest 2.11 m from the centre (body 0.28 m), holds at 2.31 m, 2 runs |
+| lidar_stop | L wall seen from 20 m, 5 m/s | pass | closest 2.15 m from the centre (body 0.28 m), holds at 2.36 m, 2 runs |
+| lidar_stop | L trunk 0.3 m thick, 10 m, 3 m/s | pass | closest 2.14 m from the centre (body 0.28 m), holds at 2.7 m, 2 runs |
+| lidar_stop | L trunk 0.3 m thick, 10 m, 5 m/s | pass | closest 2.16 m from the centre (body 0.28 m), holds at 3.18 m, 2 runs |
+| lidar_stop | L post 0.1 m thick, 10 m, 3 m/s | pass | closest 2.14 m from the centre (body 0.28 m), holds at 2.77 m, 2 runs |
+| lidar_stop | L post 0.1 m thick, 10 m, 5 m/s | pass | closest 2.17 m from the centre (body 0.28 m), holds at 3.4 m, 2 runs |
+| lidar_stop | L wall seen from 10 m, with a ring as well, 3 m/s | pass | closest 2.13 m from the centre (body 0.28 m), holds at 2.32 m, 2 runs |
+| lidar_stop | L wall seen from 10 m, with a ring as well, 5 m/s | pass | closest 2.16 m from the centre (body 0.28 m), holds at 2.44 m, 2 runs |
+| lidar_absent | LiDAR not configured: same closest distances | pass | [1.88, 1.53] m and [1.86, 1.52] m |
 | lidar_noise | with false returns the drone still flies 4 m/s | pass | STL-27L 5%: 4.03 m/s, STL-27L 20%: 4.03 m/s, LD19 5%: 4.03 m/s, LD19 20%: 4.03 m/s |
-| lidar_noise | and still stops in front of a wall | pass | 2.25 m, 2.23 m, 2.25 m, 2.25 m |
-| lidar_noise | counter-test: without the filter it can hardly move | pass | STL-27L 5%: -0.02 m/s, STL-27L 20%: -0.01 m/s, LD19 5%: 0.18 m/s, LD19 20%: 0.04 m/s |
-| frames_stop | frames stop while hovering: ArduCopter does nothing by itself | pass | mode still 4 after 20 s, messages [] |
-| frames_stop | but reports it: proximity bit in SYS_STATUS turns unhealthy | pass | 0.6 s after the last frame |
-| frames_stop | frames stop in front of a wall, phone keeps pushing: protection is gone | pass | held at 1.21 m, moves on 2.0 s after the last frame, reaches the wall after 2.94 s (expected behaviour of ArduCopter, the app must react) |
-| ceiling_test | climbing at 2 m/s towards a ceiling: stops below it | pass | closest 0.88 m, holds at 1.06 m (AVOID_MARGIN 1) |
-| ceiling_test | flies sideways at 1 m/s under a ceiling | pass | speed reached: 1.11 m/s with 1.2 m above, 1.07 m/s with 1.5 m above, 1.06 m/s with 2.0 m above, 1.07 m/s with 2.5 m above, 1.05 m/s with 3.0 m above |
-| ground | low over flat ground at 1 m/s: the ground does not brake the drone | pass | S 2.5 m: 1.08 m/s; S 1.5 m: 1.09 m/s; S 1.0 m: 1.1 m/s; S 0.7 m: 1.09 m/s; L 2.5 m: 1.13 m/s; L 1.5 m: 1.22 m/s; L 1.0 m: 1.21 m/s; L 0.7 m: 1.2 m/s |
-| around | BendyRuler flies round a tree at 2 m/s when the target is sent once | pass | S closest 2.17 m, 21.1 s; S closest 0.38 m, 14.9 s; S closest 5.88 m, 15.5 s; L closest 1.97 m, 17.0 s; L closest 1.54 m, 15.9 s; L closest 6.04 m, 17.2 s |
+| lidar_noise | and still stops in front of a wall | pass | 2.15 m, 2.14 m, 2.13 m, 2.13 m |
+| lidar_noise | counter-test: without the filter it can hardly move | pass | STL-27L 5%: -0.01 m/s, STL-27L 20%: -0.04 m/s, LD19 5%: -0.2 m/s, LD19 20%: -0.03 m/s |
+| frames_stop | scanner falls silent while hovering: ArduCopter does nothing by itself | pass | mode still 4 after 20 s, messages [] |
+| frames_stop | but reports it: proximity bit in SYS_STATUS turns unhealthy | pass | 1.2 s after the scanner's last word |
+| frames_stop | the scanner works again: so does the protection | pass | healthy again after 0.4 s |
+| frames_stop | scanner falls silent in front of a wall, phone keeps pushing: protection is gone | pass | held at 1.1 m, moves on 2.4 s after the scanner's last word, reaches the wall after 3.26 s (expected behaviour of ArduCopter, the app must react) |
+| ceiling_test | climbing at up to 1 m/s towards a white ceiling in the dark: stops below it | pass | 0.5 m/s: closest 1.05 m, 1 m/s: closest 1.04 m (AVOID_MARGIN 1) |
+| ceiling_test | a ceiling farther away than the margin does not brake the drone | pass | way flown in 5 s at 1 m/s: 0.62 m with 0.9 m above, 4.55 m with 1.2 m above, 4.55 m with 1.5 m above, 4.55 m with 1.8 m above |
+| ground | ring low over flat ground: the ground does not brake the drone | pass | asked for 1 m/s: S 2.5 m: 1.08 m/s; S 1.5 m: 1.15 m/s; S 1.0 m: 1.16 m/s; S 0.7 m: 1.16 m/s; L 2.5 m: 1.14 m/s; L 1.5 m: 1.17 m/s; L 1.0 m: 1.19 m/s; L 0.7 m: 1.19 m/s |
+| ground | scanner low over flat ground: the ground does not brake the drone | pass | asked for 3 m/s: S 2.5 m: 3.15 m/s; S 1.5 m: 3.15 m/s; S 1.0 m: 3.14 m/s; S 0.7 m: 3.14 m/s; L 2.5 m: 3.29 m/s; L 1.5 m: 3.32 m/s; L 1.0 m: 3.3 m/s; L 0.7 m: 3.31 m/s |
+| around | BendyRuler flies round a tree at 2 m/s when the scanner sees it and the target is sent once | pass | S closest 6.3 m, 14.8 s; S closest 3.39 m, 17.3 s; L closest 6.26 m, 14.2 s; L closest 3.45 m, 17.0 s |
 <!-- end -->

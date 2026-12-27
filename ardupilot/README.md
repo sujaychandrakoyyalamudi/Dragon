@@ -280,6 +280,9 @@ looks nervous or sounds rough, land and ask someone who tunes ArduPilot multirot
   itself asks for RTL. It flies at the present height, at least 5 m, at 2 m/s. All standard failsafes retrace or land.
 - **On a walk among obstacles a dead phone means a landing on the spot** (P10), whatever is underneath: water, brush, a
   slope. The app says so before such a session starts.
+- **With the first-flights file the flight controller's own stop before an obstacle is softer** (`PSC_NE_JERK` 5):
+  from 2 m/s Dragon-S stopped 0.55 m from a wall instead of 1.04 m (link-board flights, measured from the drone's
+  centre). Fly the first flights with the free space the test plan asks for.
 - **The guard script's motor stop needs a height reading or 10 s of stillness.** In long grass with a dead phone
   the motors run up to 10 s longer.
 - **Landing in strong wind can tip the drone over.** The simulator keeps it upright; a real one may not stay so.

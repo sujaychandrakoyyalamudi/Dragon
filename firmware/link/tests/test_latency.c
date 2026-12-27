@@ -12,6 +12,10 @@
  *   - The bus needs 9 clock pulses per byte. Set to 400 kHz the ESP32 makes about 375,
  *     and its driver adds 100 us per transfer and 10 us per 32 bytes.
  *   - A phone sends 20 setpoints per second at the same time.
+ *   - The LiDAR turns ten times a second by its own clock, up to 2 % fast or slow, and
+ *     the board looks at its bytes every 10 ms. A return has no exposure to speak of: its
+ *     age counts from the moment the beam looked there. The board uses a turn when it
+ *     ends, at the tail.
  */
 #include "dl_link.h"
 #include "dl_tof.h"
@@ -47,7 +51,10 @@ typedef struct scenario {
     double worst_ms;  /* the limits that are tested: age ... */
     double least_hz;  /* ... frames per second from every sensor ... */
     double bus;       /* ... and share of the bus */
-    bool lidar;       /* Dragon-L with its LiDAR, in a square room, instead of Dragon-S */
+    enum { RING, BOTH, LIDAR_AHEAD, LIDAR_OLDEST } eyes; /* Dragon-S with its ring only; or
+                         Dragon-L in a square room: with ring and LiDAR, the age is the ring's;
+                         without a ring, the age of what the LiDAR saw straight ahead, or of
+                         what it saw first, clockwise next to the tail */
 } scenario_t;
 
 typedef struct result {
@@ -115,13 +122,19 @@ static result_t run(const scenario_t *c, uint32_t seed)
     unsigned long count[SENSORS] = {0};
     result_t r = {0};
 
+    const bool lidar = c->eyes != RING;
+    const bool ring = c->eyes == RING || c->eyes == BOTH;
     dl_config_t config;
-    dl_config_defaults(&config, c->lidar ? DL_AIRFRAME_L : DL_AIRFRAME_S);
+    dl_config_defaults(&config, lidar ? DL_AIRFRAME_L : DL_AIRFRAME_S);
     config.rate_hz = c->rate_hz;
-    static uint8_t turn[180][47]; /* one turn of the LiDAR */
+    config.ring = ring;
+    config.lidar.type = lidar ? DL_LIDAR_STL27L : DL_LIDAR_NONE;
+    static uint8_t turn[180][47]; /* one turn of the LiDAR, from its zero, which is at the left */
+    const unsigned asked = c->eyes == LIDAR_AHEAD ? 45 : 135; /* the packet whose age counts */
     unsigned packet = 0;
-    if (c->lidar) {
-        config.lidar.type = DL_LIDAR_STL27L;
+    double packet_us = 1e5 / 180;
+    double looked = -1; /* when the LiDAR sent it, in this turn or the last */
+    if (lidar) {
         sim_lidar_t dev = sim_stl27l();
         const double w = c->ring_mm / 1000.0 + 0.15;
         const sim_thing_t room[4] = {{w, -w, w, w, 0, 200}, {-w, -w, -w, w, 0, 200},
@@ -139,8 +152,12 @@ static result_t run(const scenario_t *c, uint32_t seed)
         phase[s] = period[s] * rnd_below(1000) / 1000.0;
         fresh[s].exposed = under_way[s].exposed = -1;
     }
+    if (lidar) {
+        packet = rnd_below(180);
+        packet_us *= 1.0 + ((int)rnd_below(4001) - 2000) / 1e5;
+    }
     /* All sensors run from the beginning; starting them is test_tof's business. */
-    const uint8_t reading = c->starting ? 0x7F & ~(1u << STARTING) : 0x7F;
+    const uint8_t reading = !ring ? 0 : c->starting ? 0x7F & ~(1u << STARTING) : 0x7F;
     (void)dl_tof_tick(&T, reading, c->rate_hz, false, false, 0);
     (void)dl_tof_tick(&T, reading, c->rate_hz, false, false, 1000);
     for (int s; (s = dl_tof_start(&T, 1100)) >= 0;) {
@@ -162,6 +179,7 @@ static result_t run(const scenario_t *c, uint32_t seed)
     double t_starter = c->starting ? begin : NEVER;
     double line_free = begin;
     double bus_free = begin;
+    double t_packet = begin;
     double bus_busy = 0, line_busy = 0, start_began = 0;
     unsigned pieces = 0;
     unsigned long starts = 0, sets = 0, frames = 0;
@@ -183,8 +201,15 @@ static result_t run(const scenario_t *c, uint32_t seed)
                 dl_link_from_fc(&L, heartbeat, heartbeat_len, ms);
             }
             CHECK(dl_tof_tick(&T, reading, c->rate_hz, false, true, ms) == 0);
-            for (int i = 0; c->lidar && i < 18; i++) { /* 10 ms of its data */
-                dl_link_from_lidar(&L, turn[packet++ % 180], 47, ms);
+            for (; lidar && t_packet <= now; t_packet += packet_us) {
+                const uint16_t turns = L.lidar.turn.sequence;
+                dl_link_from_lidar(&L, turn[packet % 180], 47, ms);
+                if (!ring && L.lidar.turn.sequence != turns && looked >= 0) {
+                    fresh[0] = (reading_t){looked, now, now, 0};
+                }
+                if (packet++ % 180 == asked) {
+                    looked = t_packet;
+                }
             }
             dl_link_poll(&L, ms);
             if (L.obstacle_sets != last_sets) {
@@ -299,7 +324,7 @@ static result_t run(const scenario_t *c, uint32_t seed)
         }
     }
 
-    CHECK(n > 1000 && L.obstacle_unsent == 0);
+    CHECK(n > 5u * (unsigned)seconds && L.obstacle_unsent == 0);
     qsort(ages, n, sizeof(ages[0]), by_size);
     r.median = ages[n / 2];
     r.p99 = ages[n * 99 / 100];
@@ -311,7 +336,7 @@ static result_t run(const scenario_t *c, uint32_t seed)
     r.start_s = starts > 0 ? r.start_s / starts : 0;
     double most = 0;
     double least = NEVER;
-    r.rate = NEVER;
+    r.rate = ring ? NEVER : (double)n / (seconds - 1); /* turns of the LiDAR */
     for (int s = 0; s < SENSORS; s++) {
         if (reading & (1u << s)) {
             r.rate = fmin(r.rate, count[s] * period[s] / (end - begin) * c->rate_hz);
@@ -319,7 +344,7 @@ static result_t run(const scenario_t *c, uint32_t seed)
             least = fmin(least, count[s]);
         }
     }
-    r.uneven = 1.0 - least / most;
+    r.uneven = ring ? 1.0 - least / most : 0;
     return r;
 }
 
@@ -359,17 +384,19 @@ static void study(const scenario_t *c)
 int main(int argc, char **argv)
 {
     static const scenario_t cases[] = {
-        {"10 Hz, wall ahead", 10, 0.02, 0, 0, false, 1, 205, 9.9, 0.66, false},
-        {"10 Hz, obstacles all round", 10, 0.02, 0, 1500, false, 1, 235, 9.9, 0.66, false},
-        {"10 Hz, the same, L with LiDAR", 10, 0.02, 0, 1500, false, 1, 255, 9.9, 0.66, true},
-        {"10 Hz, one sensor being started", 10, 0.02, 0, 0, true, 1, 205, 9.9, 0.99, false},
-        {"10 Hz, sensors 8 % fast", 10, 0.01, -0.08, 0, false, 1, 205, 9.9, 0.70, false},
-        {"10 Hz, sensors 8 % slow", 10, 0.01, 0.08, 0, false, 1, 215, 9.9, 0.66, false},
-        {"10 Hz, bus 1.5 times slower", 10, 0.02, 0, 0, false, 1.5, 235, 9.9, 0.97, false},
-        {"10 Hz, bus 2 times slower", 10, 0.02, 0, 0, false, 2, 270, 8.0, 1.01, false},
-        {"15 Hz, wall ahead", 15, 0.02, 0, 0, false, 1, 175, 14.8, 0.97, false},
-        {"15 Hz, one sensor being started", 15, 0.02, 0, 0, true, 1, 175, 14.8, 1.00, false},
-        {"5 Hz, wall ahead", 5, 0.02, 0, 0, false, 1, 300, 4.95, 0.40, false},
+        {"10 Hz, wall ahead", 10, 0.02, 0, 0, false, 1, 205, 9.9, 0.66, RING},
+        {"10 Hz, obstacles all round", 10, 0.02, 0, 1500, false, 1, 235, 9.9, 0.66, RING},
+        {"10 Hz, the same, L with LiDAR", 10, 0.02, 0, 1500, false, 1, 255, 9.9, 0.66, BOTH},
+        {"10 Hz, one sensor being started", 10, 0.02, 0, 0, true, 1, 205, 9.9, 0.99, RING},
+        {"10 Hz, sensors 8 % fast", 10, 0.01, -0.08, 0, false, 1, 205, 9.9, 0.70, RING},
+        {"10 Hz, sensors 8 % slow", 10, 0.01, 0.08, 0, false, 1, 215, 9.9, 0.66, RING},
+        {"10 Hz, bus 1.5 times slower", 10, 0.02, 0, 0, false, 1.5, 235, 9.9, 0.97, RING},
+        {"10 Hz, bus 2 times slower", 10, 0.02, 0, 0, false, 2, 270, 8.0, 1.01, RING},
+        {"15 Hz, wall ahead", 15, 0.02, 0, 0, false, 1, 175, 14.8, 0.97, RING},
+        {"15 Hz, one sensor being started", 15, 0.02, 0, 0, true, 1, 175, 14.8, 1.00, RING},
+        {"5 Hz, wall ahead", 5, 0.02, 0, 0, false, 1, 300, 4.95, 0.40, RING},
+        {"no ring: LiDAR, straight ahead", 10, 0, 0, 1500, false, 1, 115, 9.7, 0.01, LIDAR_AHEAD},
+        {"no ring: LiDAR, its oldest reading", 10, 0, 0, 1500, false, 1, 165, 9.7, 0.01, LIDAR_OLDEST},
     };
     if (argc > 1) {
         seconds = atoi(argv[1]);

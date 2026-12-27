@@ -6,8 +6,8 @@ the two passes through the bridge, exactly as on the drone:
 
     ArduCopter SITL --TCP--> bridge (libdragon_link) --notifications--> phone (harness)
     ArduCopter SITL <--TCP-- bridge <--Bluetooth writes, cut at random places-- phone
-                             ^ 8x8 grids of 7 simulated sensors looking at world.World,
-                               and the packets of a simulated scanning LiDAR if one is fitted
+                             ^ 8x8 grids of 7 simulated sensors looking at world.World and
+                               the packets of a simulated scanning LiDAR, as far as fitted
 
 Time is simulated time, taken from the flight controller's time stamps. Frames towards the
 flight controller leave no faster than a 460800 baud serial line would carry them. The simulator
@@ -57,23 +57,24 @@ def flight_params(drone):
 
 
 class Rig(Harness):
-    def __init__(self, drone, world=None, *, tof=None, lidar=None, lidar_configured=True, overrides=None, seed=1,
-                 bridge_config=None, speedup=6, name="run", **kw):
+    def __init__(self, drone, world=None, *, tof=None, ring=True, lidar=None, lidar_configured=True, overrides=None,
+                 seed=1, bridge_config=None, speedup=6, name="run", **kw):
         self.drone = drone
         self.world = world or World()
         self.tof = tof or Tof()
         self.rng = np.random.default_rng(seed)
         self.cuts = random.Random(seed)
         self.now = self.t0 = 700_000            # the bridge's own clock differs from the flight controller's
-        config = bridge_config or dl.DragonLink(drone.upper()).config()
+        config = bridge_config or dl.DragonLink(drone.upper()).config()     # as a new board: ring and LiDAR
+        config.ring = ring                      # False: no ring fitted
         self.lidar = lidar                      # world.Lidar or None = none fitted
         self.lidar_on = True                    # False: the LiDAR is dead
         self._lidar_since = None                # when the bridge switched it on
-        if lidar and lidar_configured:
-            config.lidar.type = lidar.type
+        if not (lidar and lidar_configured):
+            config.lidar.type = dl.LIDAR_NONE   # otherwise the bridge finds out by itself which one it is
         self.link = dl.DragonLink(drone.upper(), self.now, config=config)
         self.lidar_setup = self.link.info().lidar
-        self.reach_m = max([self.tof.reach_m] + ([lidar.reach_m] if lidar and lidar_configured else []))
+        self.reach_m = max([self.tof.reach_m] * ring + ([lidar.reach_m] if lidar and lidar_configured else []))
         self.link.phone(dl.NUS_TX | dl.STATUS)
         self.fc_ms = None
         self.uart_credit = 0.0
@@ -87,8 +88,8 @@ class Rig(Harness):
         self.laptop = False                     # True: a monitor laptop (254) also sends heartbeats
         self._extra_ms = self._ping_ms = 0
         self.lag = []                           # age of our data when it reaches the flight controller, ms
-        mounts = self.link.config().mount
-        self.fitted = [i for i in range(8) if mounts[i].flags & dl.MOUNT_ENABLED]
+        mounts = self.link.info().sensors
+        self.fitted = [i for i in range(8) if mounts[i].flags & dl.MOUNT_ENABLED]   # none without a ring
         self._rays = {i: self.tof.rays(mounts[i], mounts[i].flags & dl.MOUNT_TURNED) for i in self.fitted}
         self._pos = {i: np.array([mounts[i].x_mm, mounts[i].y_mm, mounts[i].z_mm]) / 1000 for i in self.fitted}
         self._next = {i: self.now + 13 * i for i in self.fitted}     # each sensor runs on its own clock
@@ -104,6 +105,8 @@ class Rig(Harness):
         self._monitor = ml.MAVLink(None, srcSystem=254, srcComponent=190)
         self._impostor = ml.MAVLink(None, srcSystem=255, srcComponent=196)
         params = {**flight_params(drone), **(overrides or {})}
+        if not params.get("SCR_ENABLE"):        # without scripts ArduPilot hides the settings that belong to them
+            params = {k: v for k, v in params.items() if k == "SCR_ENABLE" or not k.startswith("SCR_")}
         super().__init__(f"dragon_{drone}", run_dir=SCRATCH / name, instance=INSTANCE, speedup=speedup,
                          step_hz=20, telemetry_hz=50, overrides=params, **kw)
         for k, v in params.items():

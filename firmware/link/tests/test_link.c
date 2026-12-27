@@ -11,10 +11,12 @@ static int16_t mm[64];
 static uint8_t st[64];
 static uint8_t nb[64];
 
+/* With the ring only; the tests that need the LiDAR switch it on. */
 static void setup(uint32_t now)
 {
     dl_config_t cfg;
     dl_config_defaults(&cfg, DL_AIRFRAME_S);
+    cfg.lidar.type = DL_LIDAR_NONE;
     dl_link_init(&L, &cfg, &identity, NULL, now);
 }
 
@@ -568,7 +570,8 @@ static void test_config(void)
     CHECK(s.sensors_fitted == 0xFF && (s.flags & DL_FLAG_CONFIG_UNSAVED));
     dl_link_get_info(&L, &info);
     CHECK(info.sensors[7].x_mm == 1 && info.sensors[7].roll_cdeg == 600);
-    CHECK(info.flags == (DL_INFO_WIFI | DL_INFO_LAYOUT_CUSTOM));
+    const int guessed = dl_layout_provisional(DL_AIRFRAME_S) ? DL_INFO_LAYOUT_PROVISIONAL : 0;
+    CHECK(info.flags == (DL_INFO_WIFI | DL_INFO_LAYOUT_CUSTOM | guessed));
     CHECK(info.version == DL_PROTOCOL_VERSION && info.board == DL_BOARD_HOST && info.airframe == 'S');
     CHECK(info.device_id[0] == 0xAB && strcmp(info.build, "test") == 0 && info.range_max_mm == 3500);
     CHECK(!dl_link_take_todo(&L).save_config);
@@ -999,6 +1002,125 @@ static void test_hold_for_lidar(void)
     now = run_lidar(now, 100, -1, NULL, 0);
     drain_uart();
     CHECK(count(DL_MSGID_OBSTACLE_DISTANCE_3D) == 1);
+}
+
+/* A drone without the ring, which is the standard. Its seven sensors are not missing:
+ * nothing waits for them and nothing reports them, neither to the phone nor with the
+ * light. The LiDAR alone makes the obstacle messages. */
+static void test_no_ring(void)
+{
+    const sim_thing_t wall = {4, -3, 4, 3, 0, 60};
+    const dl_op_ring_t none = {0};
+    const dl_op_ring_t fitted = {1};
+    dl_config_t cfg;
+    dl_status_t s;
+    dl_info_t info;
+    dl_scene_t scene;
+    uint8_t out[256];
+    size_t n;
+
+    dl_config_defaults(&cfg, DL_AIRFRAME_S); /* a new board, with one command ... */
+    dl_link_init(&L, &cfg, &identity, NULL, 0);
+    CHECK(config(DL_OP_RING, 0, &none, sizeof(none), 0) == DL_RESULT_OK);
+    for (int restarted = 0; restarted < 2; restarted++) {
+        dl_link_get_status(&L, &s, 0);
+        CHECK(s.sensors_fitted == 0);
+        dl_link_get_info(&L, &info);
+        for (int i = 0; i < 8; i++) {
+            CHECK(!(info.sensors[i].flags & DL_MOUNT_ENABLED));
+        }
+        CHECK(info.sensors[1].yaw_cdeg == 6000 && info.sensors[1].roll_cdeg == 4500);
+        CHECK(info.lidar.type == DL_LIDAR_AUTO && !(info.flags & DL_INFO_LAYOUT_CUSTOM));
+        dl_link_get_config(&L, &cfg); /* ... and the same board after its next start */
+        dl_link_init(&L, &cfg, &identity, NULL, 0);
+    }
+    dl_link_phone(&L, DL_CHR_NUS_TX | DL_CHR_STATUS | DL_CHR_RANGES | DL_CHR_SCAN);
+    fc_heartbeat(1, false, 0);
+
+    /* one minute on the ground, then one in the air */
+    dev = sim_stl27l();
+    unsigned sets = 0;
+    unsigned scans = 0;
+    uint32_t now = wait_lidar();
+    CHECK(count(DL_MSGID_OBSTACLE_DISTANCE_3D) == 0);
+    for (uint32_t end = now + 120000; now < end;) {
+        fc_heartbeat(1, now > 60000, now);
+        tx_len = 0;
+        for (int i = 0; i < 10; i++) { /* with grids of sensors that are "not fitted" */
+            now = run_lidar(now, 10, 300, &wall, 1);
+            drain_uart();
+        }
+        dl_link_get_status(&L, &s, now);
+        CHECK(s.sensors_fitted == 0 && s.sensors_ok == 0 && s.fault_code == 0);
+        CHECK((s.flags & DL_FLAG_RANGING_ON) && s.up_mm == 0xFFFF);
+        for (uint32_t t = now; t < now + 100; t += 10) {
+            CHECK(!(dl_led_rgb(s.flags, s.fault_code, t) & DL_LED_RED));
+        }
+        for (dl_chr_t c; (c = dl_link_to_phone(&L, now, out, 244, &n)) != DL_CHR_NONE;) {
+            CHECK(c != DL_CHR_RANGES);
+            scans += c == DL_CHR_SCAN;
+        }
+        if (now < 4000) { /* the LiDAR has to work before the drone can arm */
+            CHECK((s.flags & DL_FLAG_PRX_HELD) || (s.flags & DL_FLAG_LIDAR_OK));
+            continue;
+        }
+        CHECK((s.flags & DL_FLAG_LIDAR_OK) && !(s.flags & DL_FLAG_PRX_HELD));
+        CHECK_NEAR(s.nearest_mm, 4000, 30);
+        dl_link_get_scene(&L, &scene);
+        CHECK(scene.faces == 0 && count(DL_MSGID_DISTANCE_SENSOR) == 0);
+        /* the wall lies in the three sectors ahead; one frame more ends each set */
+        const unsigned frames = count(DL_MSGID_OBSTACLE_DISTANCE_3D);
+        CHECK(expected_frames(&scene) == 4 && frames >= 3 * 4 && frames <= 4 * 4);
+        sets += frames / 4;
+    }
+    CHECK(sets > 110 * 30 && scans > 1100);
+
+    /* It dies in flight: silence, and the phone is told at once. */
+    now = run_lidar(now, 0, 0, NULL, 0);
+    for (uint32_t end = now + 600; now < end; now += 10) {
+        dl_link_poll(&L, now);
+        drain_uart();
+    }
+    tx_len = 0;
+    for (uint32_t end = now + 1000; now < end; now += 10) {
+        dl_link_poll(&L, now);
+        drain_uart();
+    }
+    CHECK(count(DL_MSGID_OBSTACLE_DISTANCE_3D) == 0);
+    dl_link_get_status(&L, &s, now);
+    CHECK(s.fault_code == 11 && !(s.flags & DL_FLAG_LIDAR_OK) && s.sensors_fitted == 0);
+
+    /* The ring is put on after all: from now on it has to work. */
+    CHECK(config(DL_OP_RING, 0, &fitted, sizeof(fitted), now) == DL_RESULT_ARMED);
+    fc_heartbeat(1, false, now);
+    CHECK(config(DL_OP_RING, 0, &fitted, sizeof(fitted), now) == DL_RESULT_OK);
+    CHECK(config(DL_OP_LIDAR, 0, &(dl_op_lidar_t){DL_LIDAR_NONE, 0, 0, 0, 0, 0}, 10, now) == DL_RESULT_OK);
+    dl_link_poll(&L, now += 40);
+    dl_link_get_status(&L, &s, now);
+    CHECK(s.sensors_fitted == 0x7F && s.fault_code == 0 && (s.flags & DL_FLAG_PRX_HELD));
+    dl_link_get_status(&L, &s, now + DL_SENSOR_START_MS);
+    CHECK(s.fault_code == 1);
+    dl_link_get_info(&L, &info);
+    CHECK((info.sensors[0].flags & DL_MOUNT_ENABLED) && !(info.sensors[7].flags & DL_MOUNT_ENABLED));
+
+    /* Neither ring nor LiDAR: no fault, but no obstacle message either, so the flight
+     * controller refuses to arm ("PRX1: No Data"). */
+    CHECK(config(DL_OP_RING, 0, &none, sizeof(none), now) == DL_RESULT_OK);
+    drain_uart();
+    tx_len = 0;
+    for (uint32_t end = now + 40000; now < end; now += 10) {
+        if (now % 100 == 0) {
+            all_grids(1500, now);
+        }
+        dl_link_poll(&L, now);
+        drain_uart();
+        dl_link_get_status(&L, &s, now);
+        CHECK(s.fault_code == 0 && s.sensors_fitted == 0 && s.lidar_type == DL_LIDAR_NONE);
+        CHECK(s.nearest_mm == 0xFFFF);
+        tx_len = tx_len > 4000 ? 0 : tx_len;
+    }
+    CHECK(count(DL_MSGID_OBSTACLE_DISTANCE_3D) == 0 && count(DL_MSGID_DISTANCE_SENSOR) == 0);
+    CHECK(count(DL_MSGID_HEARTBEAT) >= 39);
 }
 
 /* Its plane may lie below the drone's centre. Standing on the ground, grass would
@@ -1488,6 +1610,7 @@ int main(void)
     test_lidar_frames();
     test_full_sets();
     test_hold_for_lidar();
+    test_no_ring();
     test_lidar_below_the_centre();
     test_scan();
     test_lidar_settings();

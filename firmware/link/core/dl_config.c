@@ -9,7 +9,7 @@
 
 #define BLOB_MAGIC_0 'D'
 #define BLOB_MAGIC_1 'L'
-#define BLOB_VERSION 2u
+#define BLOB_VERSION 3u
 
 #define MOUNT_FLAGS                                                                          \
     (DL_MOUNT_ENABLED | DL_MOUNT_FACES | DL_MOUNT_UP | DL_MOUNT_MIRROR | DL_MOUNT_TURNED)
@@ -19,20 +19,53 @@ static const dl_lidar_setup_t *built_in_lidar(uint8_t airframe)
     return airframe == DL_AIRFRAME_L ? &dl_lidar_dragon_l : &dl_lidar_dragon_s;
 }
 
-/* Sets where things are. Whether a LiDAR is fitted, which one and how it is
- * filtered has nothing to do with the airframe and stays as it is. */
+static void load_mounts(dl_config_t *c)
+{
+    memcpy(c->mount, c->airframe == DL_AIRFRAME_L ? dl_layout_dragon_l : dl_layout_dragon_s,
+           sizeof(c->mount));
+    c->custom_layout = 0;
+}
+
+static void load_lidar_place(dl_config_t *c)
+{
+    const dl_lidar_setup_t *b = built_in_lidar(c->airframe);
+    c->lidar.flags = b->flags;
+    c->lidar.x_mm = b->x_mm;
+    c->lidar.y_mm = b->y_mm;
+    c->lidar.z_mm = b->z_mm;
+    c->lidar.yaw_cdeg = b->yaw_cdeg;
+    c->custom_lidar = 0;
+}
+
+static bool lidar_moved(const dl_config_t *c)
+{
+    const dl_lidar_setup_t *b = built_in_lidar(c->airframe);
+    const dl_lidar_setup_t *s = &c->lidar;
+    return s->flags != b->flags || s->x_mm != b->x_mm || s->y_mm != b->y_mm ||
+           s->z_mm != b->z_mm || s->yaw_cdeg != b->yaw_cdeg;
+}
+
+/* Sets where things are on this drone, and that it has its LiDAR. Which LiDAR that
+ * is, how it is filtered and whether there is a ring stays as it was. */
 static void load_layout(dl_config_t *c, uint8_t airframe)
 {
-    const dl_lidar_setup_t *lidar = built_in_lidar(airframe);
     c->airframe = airframe;
-    c->custom_layout = 0;
-    memcpy(c->mount, airframe == DL_AIRFRAME_L ? dl_layout_dragon_l : dl_layout_dragon_s,
-           sizeof(c->mount));
-    c->lidar.flags = lidar->flags;
-    c->lidar.x_mm = lidar->x_mm;
-    c->lidar.y_mm = lidar->y_mm;
-    c->lidar.z_mm = lidar->z_mm;
-    c->lidar.yaw_cdeg = lidar->yaw_cdeg;
+    load_mounts(c);
+    load_lidar_place(c);
+    if (c->lidar.type == DL_LIDAR_NONE) {
+        c->lidar.type = built_in_lidar(airframe)->type;
+    }
+}
+
+uint8_t dl_config_fitted(const dl_config_t *c)
+{
+    uint8_t bits = 0;
+    for (uint8_t s = 0; s < DL_SENSOR_COUNT && c->ring; s++) {
+        if (c->mount[s].flags & DL_MOUNT_ENABLED) {
+            bits |= (uint8_t)(1u << s);
+        }
+    }
+    return bits;
 }
 
 dl_lidar_setup_t dl_config_lidar(const dl_config_t *c, uint8_t type)
@@ -47,6 +80,7 @@ void dl_config_defaults(dl_config_t *c, uint8_t airframe)
     memset(c, 0, sizeof(*c));
     load_layout(c, airframe);
     c->ranging_on = 1;
+    c->ring = 1;
     c->rate_hz = 10;
     c->min_mm = 100;
     c->max_mm = 3500;
@@ -88,7 +122,8 @@ bool dl_config_valid(const dl_config_t *c)
     if (c->airframe != DL_AIRFRAME_S && c->airframe != DL_AIRFRAME_L) {
         return false;
     }
-    if (c->ranging_on > 1 || c->custom_layout > 1 || !within(c->rate_hz, 1, DL_RATE_MAX_HZ) ||
+    if (c->ranging_on > 1 || c->ring > 1 || c->custom_layout > 1 || c->custom_lidar > 1 ||
+        !within(c->rate_hz, 1, DL_RATE_MAX_HZ) ||
         !within(c->min_mm, 20, 1000) || !within(c->max_mm, 500, 4000) || c->min_mm >= c->max_mm) {
         return false;
     }
@@ -133,6 +168,16 @@ bool dl_config_unpack(dl_config_t *c, const uint8_t *in, size_t len)
     if (!dl_config_valid(&read)) {
         return false;
     }
+    if (!read.custom_layout) {
+        const dl_config_t stored = read;
+        load_mounts(&read);
+        for (int s = 0; s < DL_SENSOR_COUNT; s++) {
+            memcpy(read.mount[s].mask, stored.mount[s].mask, sizeof(read.mount[s].mask));
+        }
+    }
+    if (!read.custom_lidar) {
+        load_lidar_place(&read);
+    }
     *c = read;
     return true;
 }
@@ -164,6 +209,8 @@ static int payload_size(uint8_t opcode)
         return (int)sizeof(dl_op_lidar_t);
     case DL_OP_LIDAR_FILTER:
         return (int)sizeof(dl_op_lidar_filter_t);
+    case DL_OP_RING:
+        return (int)sizeof(dl_op_ring_t);
     default:
         return -1;
     }
@@ -235,6 +282,7 @@ uint8_t dl_config_command(dl_config_t *c, const uint8_t *data, size_t len, bool 
         }
         load_layout(&next, cmd.payload.airframe.airframe);
         act.reload = true;
+        act.restart_lidar = next.lidar.type != c->lidar.type;
         break;
     case DL_OP_MOUNT: {
         const dl_op_mount_t *p = &cmd.payload.mount;
@@ -268,7 +316,7 @@ uint8_t dl_config_command(dl_config_t *c, const uint8_t *data, size_t len, bool 
             (p->near_mm != 0 && !within(p->near_mm, 50, 1000))) {
             return DL_RESULT_BAD_VALUE;
         }
-        if (p->start && !c->ranging_on) {
+        if (p->start && (!c->ranging_on || dl_config_fitted(c) == 0)) {
             return DL_RESULT_FAILED;
         }
         act.learn_start = p->start != 0;
@@ -278,7 +326,10 @@ uint8_t dl_config_command(dl_config_t *c, const uint8_t *data, size_t len, bool 
         break;
     }
     case DL_OP_RESTART_SENSORS:
-        act.restart_sensors = cmd.payload.restart.sensors;
+        act.restart_sensors = cmd.payload.restart.sensors & dl_config_fitted(c);
+        if (act.restart_sensors == 0) {
+            return DL_RESULT_FAILED;
+        }
         break;
     case DL_OP_WIFI:
         if (cmd.payload.wifi.enable > 1) {
@@ -298,6 +349,7 @@ uint8_t dl_config_command(dl_config_t *c, const uint8_t *data, size_t len, bool 
         next.lidar.y_mm = p->y_mm;
         next.lidar.z_mm = p->z_mm;
         next.lidar.yaw_cdeg = p->yaw_cdeg;
+        next.custom_lidar = lidar_moved(&next);
         act.restart_lidar = true;
         break;
     }
@@ -311,6 +363,10 @@ uint8_t dl_config_command(dl_config_t *c, const uint8_t *data, size_t len, bool 
         next.lidar.turns = p->turns;
         break;
     }
+    case DL_OP_RING:
+        next.ring = cmd.payload.ring.fitted;
+        act.reload = true;
+        break;
     default:
         return DL_RESULT_UNKNOWN_OP;
     }

@@ -5,16 +5,19 @@ This is a thin ctypes wrapper around the shared library that CMakeLists.txt in
 the directory above builds from the same C files as the firmware. Time is always
 passed in by the caller (milliseconds), so a test can run faster than real time.
 
-    link = DragonLink("S")
+    link = DragonLink("S")                    # settings of a new board: ring and LiDAR fitted
     link.phone(NUS_TX | STATUS | RANGES)      # a phone has subscribed
     link.from_fc(uart_bytes, now_ms)          # flight controller -> bridge
     link.from_phone(ble_bytes, now_ms)        # phone -> bridge
     link.grid(0, distances_mm, now_ms)        # 64 distances of the front sensor
-    link.from_lidar(lidar_bytes, now_ms)      # scanning LiDAR, if one is configured
+    link.from_lidar(lidar_bytes, now_ms)      # the scanning LiDAR
     link.poll(now_ms)                         # at least every 10 ms
     uart_out = b"".join(link.to_fc())         # bridge -> flight controller
     for kind, data in link.to_phone(now_ms):  # bridge -> phone, one entry per
         ...                                   # Bluetooth notification
+
+Disarmed, the bridge sends no obstacle messages unless everything that is fitted delivers. To test
+with less, say so: link.config_write(OP_RING, bytes([0])), or change a Config and pass it in.
 
 Run this file for a self-test:  python dragon_link.py [--library PATH]
 The library is searched in $DRAGON_LINK_LIB and in the usual build directories.
@@ -27,7 +30,7 @@ import sys
 NUS_TX, STATUS, RANGES, SCAN = 1, 2, 4, 8  # dl_chr_t
 MM_NO_TARGET, MM_INVALID, MM_MASKED = 0xFFFF, 0xFFFE, 0xFFFD
 (OP_NOP, OP_SAVE, OP_RANGING, OP_AIRFRAME, OP_MOUNT, OP_MASK, OP_LEARN, OP_RESTART, OP_WIFI,
- OP_LIDAR, OP_LIDAR_FILTER) = range(11)
+ OP_LIDAR, OP_LIDAR_FILTER, OP_RING) = range(12)
 LIDAR_NONE, LIDAR_AUTO, LIDAR_STL27L, LIDAR_LD19 = range(4)
 MOUNT_ENABLED, MOUNT_FACES, MOUNT_UP, MOUNT_MIRROR, MOUNT_TURNED = 1, 2, 4, 8, 16
 FLAGS = {
@@ -64,7 +67,8 @@ class LidarSetup(_Struct):
 
 class Config(_Struct):
     _fields_ = [("airframe", C.c_uint8), ("ranging_on", C.c_uint8), ("rate_hz", C.c_uint8),
-                ("custom_layout", C.c_uint8), ("min_mm", C.c_uint16), ("max_mm", C.c_uint16),
+                ("ring", C.c_uint8), ("custom_layout", C.c_uint8), ("custom_lidar", C.c_uint8),
+                ("min_mm", C.c_uint16), ("max_mm", C.c_uint16),
                 ("mount", Mount * 8), ("lidar", LidarSetup)]
 
 
@@ -143,7 +147,7 @@ class Monitor(_Struct):
     _fields_ = [("passed", C.c_uint32), ("dropped", C.c_uint32), ("as_phone", C.c_bool)]
 
 
-for _cls, _size in ((Mount, 22), (LidarSetup, 18), (Config, 202), (Status, 80), (Ranges, 136),
+for _cls, _size in ((Mount, 22), (LidarSetup, 18), (Config, 204), (Status, 80), (Ranges, 136),
                     (Scan, 192), (Info, 226)):
     assert C.sizeof(_cls) == _size, _cls
 
@@ -329,8 +333,14 @@ def _self_test(library):
     fc = mav.MAVLink(None, srcSystem=1, srcComponent=1)
     phone = mav.MAVLink(None, srcSystem=255, srcComponent=190)
 
+    def ring_only(airframe):
+        config = Config()
+        load_library(library).dl_config_defaults(C.byref(config), ord(airframe))
+        config.lidar.type = LIDAR_NONE
+        return DragonLink(config=config, library=library)
+
     for _ in range(30):
-        link = DragonLink("S", library=library)
+        link = ring_only("S")
         link.phone(NUS_TX)
         now = 0
 
@@ -385,7 +395,7 @@ def _self_test(library):
             check(type(m)(*[getattr(m, f) for f in m.get_fieldnames()]).pack(again) == m.get_msgbuf())
 
     # grids for the phone, settings, status
-    link = DragonLink("L", library=library)
+    link = ring_only("L")
     link.phone(RANGES | STATUS)
     link.from_fc(fc.heartbeat_encode(2, 3, 1, 0, 4).pack(fc), 1000)
     for s in range(7):
@@ -404,9 +414,13 @@ def _self_test(library):
     check(link.info().airframe == ord("L") and link.info().build == b"python")
     check(abs(link.scene().nearest_m - 1.14) < 0.01 and link.scene().up_m > 1.0)   # ahead: 0.137 + 1.000
 
-    # scanning LiDAR: a wall 4 m ahead between -30 and +30 degrees, sent as an LD19 would
+    # no ring, only the scanning LiDAR: a wall 4 m ahead between -30 and +30 degrees, sent as an
+    # LD19 would
     link = DragonLink("L", library=library)
-    link.phone(SCAN)
+    link.phone(SCAN | RANGES)
+    check(link.status(0).sensors_fitted == 0x7F and link.info().lidar.type == LIDAR_AUTO)
+    check(link.config_write(OP_RING, bytes([0])) == 0)
+    check(link.status(0).sensors_fitted == 0 and not any(m.flags & MOUNT_ENABLED for m in link.info().sensors))
     check(link.config_write(OP_LIDAR, struct.pack("<BB4h", LIDAR_AUTO, 0, 0, 0, -60, 0)) == 0)
     boot = 0
     while not (link.lidar_port().power and link.lidar_port().baud == 230400):

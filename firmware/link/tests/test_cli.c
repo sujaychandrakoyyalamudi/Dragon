@@ -53,6 +53,15 @@ static dl_config_t config(void)
     return c;
 }
 
+/* The line for sensor 5, front left, as it stands in the built-in table. */
+static bool prints_front_left(const char *angles)
+{
+    const dl_sensor_mount_t m = config().mount[5];
+    char line[96];
+    snprintf(line, sizeof(line), " 5  ring %5d %5d %5d     %s", m.x_mm, m.y_mm, m.z_mm, angles);
+    return m.x_mm > 0 && m.y_mm < 0 && prints(line);
+}
+
 static void test_settings(void)
 {
     setup();
@@ -62,14 +71,19 @@ static void test_settings(void)
     CHECK(run("ranging limits 60 3000") == DL_CLI_OK && config().min_mm == 60 &&
           config().max_mm == 3000 && config().rate_hz == 12 && config().ranging_on);
     CHECK(run("ranging") == DL_CLI_OK && prints("on, 12 per second, from 60 to 3000 mm"));
-    CHECK(run("ranging restart") == DL_CLI_OK && dl_link_take_todo(&L).restart_sensors == 0xFF);
+    CHECK(run("ranging restart") == DL_CLI_OK && dl_link_take_todo(&L).restart_sensors == 0x7F);
     CHECK(run("ranging restart 3") == DL_CLI_OK && dl_link_take_todo(&L).restart_sensors == 8);
 
     CHECK(run("layout l") == DL_CLI_OK && config().airframe == 'L' && !config().custom_layout);
-    CHECK(run("layout") == DL_CLI_OK && prints("airframe L, built-in table\n"));
+    CHECK(run("layout") == DL_CLI_OK && prints("airframe L, built-in table"));
+    CHECK((strstr(text, "PROVISIONAL") != NULL) == dl_layout_provisional('L'));
     CHECK(strstr(text, "upside down") == NULL);
     CHECK(run("layout s") == DL_CLI_OK && run("layout") == DL_CLI_OK &&
-          prints(" 5  ring    82  -103   -16     -60.0    0.0    0.0"));
+          prints_front_left("-60.0    0.0   45.0"));
+    const dl_sensor_mount_t before = config().mount[5];
+    CHECK(run("layout roll 5 -45") == DL_CLI_OK && config().mount[5].roll_cdeg == -4500 &&
+          config().mount[5].y_mm == before.y_mm && (config().mount[5].flags & DL_MOUNT_TURNED));
+    CHECK(run("layout") == DL_CLI_OK && strstr(text, "PROVISIONAL") == NULL);
     CHECK(run("layout turn 5 off") == DL_CLI_OK && !(config().mount[5].flags & DL_MOUNT_TURNED));
     CHECK(run("layout turn 5 on") == DL_CLI_OK && (config().mount[5].flags & DL_MOUNT_TURNED));
     CHECK(run("layout use 5 up") == DL_CLI_OK && /* the board still hangs the same way */
@@ -104,7 +118,25 @@ static void test_settings(void)
     CHECK(s.learn_state == DL_LEARN_CANCELLED);
     CHECK(run("layout learn") == DL_CLI_OK);
 
-    CHECK(run("lidar") == DL_CLI_OK && prints("none configured"));
+    /* no ring: one command, and the seven sensors are not missing any more */
+    CHECK(run("ring") == DL_CLI_OK && prints("fitted") && strstr(text, "not") == NULL);
+    CHECK(run_at(40000, "status") == DL_CLI_OK && prints("FAULT 1") && prints("0 of 6 work"));
+    CHECK(run("ring off") == DL_CLI_OK && !config().ring && prints("save"));
+    CHECK(run("ring") == DL_CLI_OK && prints("not fitted"));
+    CHECK(run_at(40000, "status") == DL_CLI_OK && prints("no ring fitted; nearest nothing in range\n") &&
+          prints("FAULT 11"));
+    CHECK(run("layout") == DL_CLI_OK && prints("NOT IN USE") && prints_front_left("-60.0"));
+    CHECK(run("ranging restart") == DL_CLI_REFUSED && run("layout learn") == DL_CLI_REFUSED);
+
+    /* the LiDAR: on in a new board, "layout" switches it on again */
+    CHECK(run("lidar") == DL_CLI_OK && prints("automatic, none heard yet"));
+    CHECK(run("lidar off") == DL_CLI_OK && run("lidar") == DL_CLI_OK && prints("none configured"));
+    CHECK(run_at(40000, "status") == DL_CLI_OK && prints("NO SENSOR is configured") &&
+          strstr(text, "FAULT") == NULL);
+    CHECK(run("layout s") == DL_CLI_OK && config().lidar.type == DL_LIDAR_AUTO && !config().ring);
+    CHECK(run("ring on") == DL_CLI_OK && config().ring);
+    CHECK(run("layout") == DL_CLI_OK && strstr(text, "NOT IN USE") == NULL);
+
     CHECK(run("lidar stl27l") == DL_CLI_OK && config().lidar.type == DL_LIDAR_STL27L);
     CHECK(run("lidar at 5 -6 -70 300") == DL_CLI_OK && config().lidar.x_mm == 5 &&
           config().lidar.y_mm == -6 && config().lidar.z_mm == -70 &&
@@ -141,9 +173,11 @@ static void test_mistakes(void)
         "layout set 1 0 0 0 nan", "layout set 1 0 0 0 0 inf", "layout set 1 5000 0 0 0",
         "layout set 1 0 0 0 0 0 0 0", "layout set 1 1.5 0 0 0", "layout use 1", "layout use 1 down",
         "layout use 1 on", "layout mask 1 00", "layout mask 1 010203040506070g",
-        "layout mask 1 01020304050607080", "layout mirror 1", "layout turn 1", "layout turn 1 180", "layout learn 61", "layout learn no",
+        "layout mask 1 01020304050607080", "layout mirror 1", "layout turn 1", "layout turn 1 180",
+        "layout roll 1", "layout roll 1 left", "layout roll 8 45", "layout learn 61", "layout learn no",
         "lidar on", "lidar at 1 2 3", "lidar at 1 2 3 x", "lidar filter 1 2 3", "lidar filter 1 2 3 256",
-        "lidar limits 1", "lidar inverted", "lidar inverted 1", "wifi", "wifi 1", "save all"};
+        "lidar limits 1", "lidar inverted", "lidar inverted 1", "ring none", "ring on off", "wifi", "wifi 1",
+        "save all"};
     setup();
     const dl_config_t before = config();
     for (size_t i = 0; i < sizeof(usage) / sizeof(usage[0]); i++) {
@@ -158,6 +192,7 @@ static void test_mistakes(void)
     /* understood, but the values do not go together */
     CHECK(run("ranging limits 3000 100") == DL_CLI_REFUSED && prints("out of range"));
     CHECK(run("layout set 1 0 0 0 0 100") == DL_CLI_REFUSED);
+    CHECK(run("layout roll 1 190") == DL_CLI_REFUSED);
     CHECK(run("lidar filter 1 1 200 1") == DL_CLI_REFUSED);
     CHECK(run("ranging show 1") == DL_CLI_REFUSED);
     dl_config_t after = config();
@@ -173,6 +208,7 @@ static void test_mistakes(void)
     f[20] = (uint8_t)(crc >> 8);
     dl_link_from_fc(&L, f, sizeof(f), 1000);
     CHECK(run("ranging off") == DL_CLI_REFUSED && prints("armed"));
+    CHECK(run("ring off") == DL_CLI_REFUSED && prints("armed"));
     CHECK(run("save") == DL_CLI_REFUSED);
     CHECK(run("status") == DL_CLI_OK && prints("system 1, ARMED"));
     after = config();
@@ -211,6 +247,52 @@ static void test_status(void)
     dl_link_grid(&L, 0, mm, st, nb, 990);
     CHECK(run("ranging show 0") == DL_CLI_OK && prints("sensor 0, 10 ms old"));
     CHECK(prints("  ###   14   18   22   26   30   34   38\n   42  ---   50"));
+    CHECK(strstr(text, "highest") == NULL); /* the nose sensor stands level */
+}
+
+/* The other check on the bench: a hand above each corner sensor, then to its right. The
+ * picture has to change where the console and the README say. */
+static void test_turned_picture(void)
+{
+    static const struct {
+        const char *command, *says;
+        int above, right; /* the zones where the hands show up */
+    } boards[] = {
+        {"layout roll 1 45", "the top left corner of this picture is the highest", 0, 7},
+        {"layout roll 1 -45", "the top right corner of this picture is the highest", 7, 63},
+        {"layout roll 1 90", "the left edge of this picture is the highest", 24, 3},
+        {"layout roll 1 180", "the bottom edge of this picture is the highest", 59, 32},
+    };
+    for (size_t b = 0; b < sizeof(boards) / sizeof(boards[0]); b++) {
+        for (int hangs = 0; hangs < 2; hangs++) { /* cable socket up or down before that */
+            setup();
+            CHECK(run(hangs ? "layout turn 1 on" : "layout turn 1 off") == DL_CLI_OK);
+            CHECK(run(boards[b].command) == DL_CLI_OK);
+            for (int hand = 0; hand < 2; hand++) {
+                const int zone = hand == 0 ? boards[b].above : boards[b].right;
+                int16_t mm[64];
+                uint8_t st[64];
+                uint8_t nb[64];
+                for (int z = 0; z < 64; z++) {
+                    mm[z] = z == (hangs ? 63 - zone : zone) ? 200 : 1500;
+                    st[z] = 5;
+                    nb[z] = 1;
+                }
+                dl_link_grid(&L, 1, mm, st, nb, 990);
+                CHECK(run("ranging show 1") == DL_CLI_OK && prints(boards[b].says));
+                const dl_config_t c = config();
+                const dl_vec3_t ray = dl_zone_ray(&c.mount[1], (uint8_t)zone);
+                /* sensor 1 looks 60 degrees to the right of the nose, its right is at 150 */
+                const double right = -0.866 * (double)ray.x + 0.5 * (double)ray.y;
+                CHECK(hand == 0 ? ray.z < -0.4f && fabs(right) < 0.1 : right > 0.4 && fabs((double)ray.z) < 0.1);
+                const char *row = strchr(text, '\n') + 1;
+                for (int k = 0; k < zone / 8; k++) {
+                    row = strchr(row, '\n') + 1;
+                }
+                CHECK(strtol(row + 5 * (zone % 8), NULL, 10) == 20); /* cm */
+            }
+        }
+    }
 }
 
 /* The check on the bench: a hand in front of the nose, then to the right of the drone. */
@@ -253,7 +335,7 @@ static void test_random_words(void)
 {
     static const char *const words[] = {
         "status", "ranging", "layout", "lidar", "wifi", "save", "on", "off", "rate", "limits",
-        "restart", "show", "set", "use", "ring", "up", "mirror", "turn", "mask", "none", "learn", "stop",
+        "restart", "show", "set", "use", "ring", "up", "mirror", "turn", "roll", "mask", "none", "learn", "stop",
         "at", "inverted", "filter", "auto", "stl27l", "ld19", "s", "l", "0", "1", "7", "8", "-1",
         "100", "255", "3500", "65000", "99999999999999999999", "-0", "1e9", "nan", "0x10", "",
         "%s%n", "ffffffffffffffff", "90", "-90", "359.99", "-180", "180.001"};
@@ -291,6 +373,7 @@ int main(void)
     test_settings();
     test_mistakes();
     test_status();
+    test_turned_picture();
     test_lidar_direction();
     test_random_words();
     return test_result("test_cli");

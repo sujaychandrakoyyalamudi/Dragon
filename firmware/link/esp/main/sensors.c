@@ -144,12 +144,7 @@ static void start_sensors(void *arg)
 void sensors_tick(const dl_config_t *config, uint8_t restart, bool armed, uint32_t now,
                   dl_board_state_t *state)
 {
-    uint8_t wanted = 0;
-    for (unsigned s = 0; s < DL_SENSOR_COUNT && config->ranging_on; s++) {
-        if (config->mount[s].flags & DL_MOUNT_ENABLED) {
-            wanted |= (uint8_t)(1u << s);
-        }
-    }
+    const uint8_t wanted = config->ranging_on ? dl_config_fitted(config) : 0;
     const bool overload = PIN_SENSOR_FAULT >= 0 && gpio_get_level(PIN_SENSOR_FAULT) == 0;
 
     xSemaphoreTake(plan_lock, portMAX_DELAY);

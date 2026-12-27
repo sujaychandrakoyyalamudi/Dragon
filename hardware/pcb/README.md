@@ -80,9 +80,9 @@ The steps use the order page of JLCPCB. That page could not be opened while this
 14. **Measure on the underside,** black probe on GND: 5V reads 4.9 to 5.2 V, 3V3 reads 3.2 to 3.45 V, S3V3 reads 0 V (the firmware switches it on later). If one is wrong, stop.
 15. **Raise the supply slowly to 16.8 V, then 25.2 V.** The 5 V must not move and nothing may get too hot to touch within a minute.
 16. **Load the firmware** over USB-C from `firmware/link/esp` (`idf.py -p <port> flash`; the board does not need the bench supply for this). If the computer does not see the board: hold PAIR, tap RESET, release PAIR.
-17. **Let the firmware check the board:** open its USB console and type `status`. Set the drone with `layout s` or `layout l`, then `save`. As long as pods are missing, the light changes between red blinks (their number is the fault code) and slow blue blinks: that is normal at this point. With all seven pods working only the slow blue blinking remains. The codes are in `docs/dragon-link.md` section 6.
-18. **Add one thing at a time** with the limit at 1 A: first a pod on port 0 (`ranging show 0` draws its picture), then the other pods, then the servo without the camera on it.
-19. **LiDAR, only if you have one:** do the cable test in section 4 first, with the power off. Then raise the limit to 1.5 A, plug it in and type `lidar`.
+17. **Let the firmware check the board:** open its USB console and type `status`. Set the drone with `layout s` or `layout l`. **Without the ring of pods (the first order): type `ring off`.** Then `save`. A new board expects the ring and reports every pod it does not find; with `ring off` it waits for none. With the ring: as long as pods are missing, the light changes between red blinks (their number is the fault code) and slow blue blinks: that is normal at this point. With all seven pods working only the slow blue blinking remains. Fault 11 means that the scanner is silent, which is normal on USB power. The codes are in `docs/dragon-link.md` section 6.
+18. **Add one thing at a time** with the limit at 1 A: with the ring, first a pod on port 0 (`ranging show 0` draws its picture), then the other pods; then the servo without the camera on it.
+19. **Scanning LiDAR:** do the cable test in section 4 first, with the power off. Then raise the limit to 1.5 A, plug it in and type `lidar`.
 20. **On the drone:** solder the board's battery wires to the ESC's battery pads, where its big capacitor sits. For the first battery use a smoke stopper (a current-limiting plug), propellers off.
 
 ### Other ways to order

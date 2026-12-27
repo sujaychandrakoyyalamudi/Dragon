@@ -1,5 +1,5 @@
-"""A world of a few simple obstacles, and what the drone's distance sensors see in it: the ring of
-8x8 sensors and, if fitted, the scanning LiDAR.
+"""A world of a few simple obstacles, and what the drone's distance sensors see in it: the scanning
+LiDAR and, if fitted, the ring of 8x8 sensors.
 
 Coordinates are north/east/down in metres. The geometry here is written independently of the
 firmware (double precision, own rotation code), so that a mistake there shows up as a wrong
@@ -106,14 +106,20 @@ def rot(roll, pitch, yaw):
 
 @dataclass
 class Tof:
-    """Behaviour of one VL53L7CX as far as it matters here. All values except the range are
-    assumptions until a real sensor has been measured."""
-    reach_m: float = 3.5        # farthest distance reported
+    """Behaviour of one VL53L7CX as far as it matters here, after ST's data sheet (DS13865 Rev 8, tables
+    20 and 21, 8 x 8 zones). The reach is the best there is: a white wall in the dark. By day it is 0.25 to
+    0.5 m. The latency is an assumption until a real sensor has been measured."""
+    reach_m: float = 2.0        # farthest distance reported, zones in the middle
+    corner: float = 0.65        # share of it that the corner zones reach: ST's worst sensors, 1.1 to 1.7 m
     noise_m: float = 0.015      # standard deviation: a fixed part ...
     noise_rel: float = 0.01     # ... plus a share of the distance
-    dropout: float = 0.05       # share of zones without a trustworthy reading, new every frame
+    dropout: float = 0.10       # share of zones without a reading, new every frame (ST counts 90 % as seen)
     latency_ms: int = 60        # from the middle of the exposure until the bridge has the grid
     period_ms: int = 100
+
+    def __post_init__(self):
+        c = (np.arange(8) - 3.5) ** 2           # from the middle to the corners with the square of the distance
+        self.zone_reach_m = self.reach_m * (1 - (1 - self.corner) * np.add.outer(c, c).ravel() / 24.5)
 
     def rays(self, mount, turned, parts=3):
         """Body-frame rays of all zones, `parts` x `parts` per zone, one metre long measured
@@ -136,7 +142,7 @@ class Tof:
         """(mm, status, targets) of one exposure. attitude: body-to-NED matrix."""
         t = world.cast(position + attitude @ mount_pos, rays @ attitude.T)
         t = t.reshape(64, -1).min(axis=1)       # the driver is set to report the closest target
-        seen = t <= self.reach_m
+        seen = t <= self.zone_reach_m
         d = np.where(seen, t, 0.0)
         d = d + seen * rng.standard_normal(64) * (self.noise_m + self.noise_rel * d)
         mm = np.where(seen, np.maximum(np.rint(d * 1000), 0), 0).astype(int)

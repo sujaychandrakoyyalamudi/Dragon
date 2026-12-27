@@ -405,7 +405,10 @@ static void test_standing_on_the_ground(void)
         dl_scene_t scene;
         load(airframe[a]);
         for (uint8_t s = 0; s < 6; s++) {
-            CHECK(see_plane(s, (vec_t){0, 0, 1}, 0.10) == 32); /* all rows below the horizon */
+            /* half of a level picture is below the horizon; of one that stands on its corner
+             * it is 28 zones, 8 more are exactly level and see nothing either */
+            const int below = cfg.mount[s].roll_cdeg == 0 ? 32 : 28;
+            CHECK(see_plane(s, (vec_t){0, 0, 1}, 0.10) == below);
             dl_ranging_grid(&r, s, mm, st, nb, 0);
         }
         dl_ranging_reduce(&r, 0, 250, false, &scene);
@@ -435,9 +438,9 @@ static void test_standing_on_the_ground(void)
  * one away, so the wall behind it has to be reported as well. */
 static void test_wall_behind_the_ground(void)
 {
-    for (int bearing = 0; bearing < 360; bearing += 45) {
+    for (int bearing = 0; bearing < 720; bearing += 45) { /* once round Dragon-S, once round Dragon-L */
         for (double height = 0.15; height < 0.31; height += 0.05) {
-            load(DL_AIRFRAME_S);
+            load(bearing < 360 ? DL_AIRFRAME_S : DL_AIRFRAME_L);
             const vec_t wall = {cos(DEG(bearing)), sin(DEG(bearing)), 0};
             for (uint8_t s = 0; s < 6; s++) {
                 (void)see_plane(s, wall, 1.8);
@@ -455,7 +458,7 @@ static void test_wall_behind_the_ground(void)
             }
             dl_scene_t scene;
             dl_ranging_reduce(&r, 0, 250, false, &scene);
-            const int k = bearing / 45;
+            const int k = bearing / 45 % 8;
             CHECK(scene.face[DL_MIDDLE_LAYER][k].z > 0.1 && scene.face_m[DL_MIDDLE_LAYER][k] < 1.75);
             CHECK_NEAR(scene.level_m[k], 1.8, 0.03);
             CHECK(scene.level[k].z <= 0);

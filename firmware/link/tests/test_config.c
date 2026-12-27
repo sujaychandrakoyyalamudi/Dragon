@@ -39,6 +39,8 @@ static void test_storage(void)
     cfg.mount[3].yaw_cdeg = -12345;
     cfg.mount[5].mask[2] = 0xA5;
     cfg.lidar = (dl_lidar_setup_t){DL_LIDAR_LD19, DL_LIDAR_INVERTED, 1, -2, 3, -4, 210, 9000, 100, 20, 4, 1};
+    cfg.custom_layout = cfg.custom_lidar = 1;
+    cfg.ring = 0;
     CHECK(dl_config_pack(&cfg, blob, sizeof(blob)) == sizeof(blob));
     CHECK(dl_config_pack(&cfg, blob, sizeof(blob) - 1) == 0);
     dl_config_t back;
@@ -65,6 +67,95 @@ static void test_storage(void)
     cfg.rate_hz = 99;
     CHECK(dl_config_pack(&cfg, blob, sizeof(blob)) == sizeof(blob));
     CHECK(!dl_config_unpack(&back, blob, sizeof(blob)));
+}
+
+/* An update may bring other positions, because the airframe has changed. They must reach
+ * boards with saved settings, except where somebody has entered his own. */
+static void test_update(void)
+{
+    uint8_t blob[DL_CONFIG_BLOB_SIZE];
+    dl_config_t now;
+    dl_config_t back;
+    dl_config_defaults(&now, DL_AIRFRAME_L);
+    dl_config_defaults(&back, DL_AIRFRAME_S);
+    for (int custom = 0; custom < 4; custom++) {
+        cfg = now; /* what an older program with other positions has stored */
+        cfg.ring = 0;
+        cfg.custom_layout = custom & 1;
+        cfg.custom_lidar = (uint8_t)(custom >> 1);
+        for (int s = 0; s < 7; s++) {
+            cfg.mount[s].x_mm++;
+            cfg.mount[s].roll_cdeg = -4500;
+            cfg.mount[s].flags = DL_MOUNT_UP;
+            cfg.mount[s].mask[s] = 0x5A;
+        }
+        cfg.lidar.type = DL_LIDAR_LD19;
+        cfg.lidar.bright = 77;
+        cfg.lidar.z_mm++;
+        cfg.lidar.yaw_cdeg = 9000;
+        CHECK(dl_config_pack(&cfg, blob, sizeof(blob)) == sizeof(blob));
+        CHECK(dl_config_unpack(&back, blob, sizeof(blob)));
+        const dl_config_t *mounts = custom & 1 ? &cfg : &now;
+        const dl_config_t *lidar = custom >> 1 ? &cfg : &now;
+        for (int s = 0; s < 8; s++) {
+            CHECK(memcmp(&back.mount[s], &mounts->mount[s], offsetof(dl_sensor_mount_t, mask)) == 0);
+            CHECK(memcmp(back.mount[s].mask, cfg.mount[s].mask, 8) == 0);
+        }
+        CHECK(back.lidar.z_mm == lidar->lidar.z_mm && back.lidar.yaw_cdeg == lidar->lidar.yaw_cdeg);
+        CHECK(back.lidar.type == DL_LIDAR_LD19 && back.lidar.bright == 77 && back.ring == 0);
+        CHECK(back.custom_layout == cfg.custom_layout && back.custom_lidar == cfg.custom_lidar);
+        CHECK(back.airframe == DL_AIRFRAME_L);
+    }
+}
+
+/* The LiDAR is standard on both drones, the ring an option. */
+static void test_what_is_fitted(void)
+{
+    const uint8_t airframes[2] = {DL_AIRFRAME_S, DL_AIRFRAME_L};
+    for (int k = 0; k < 2; k++) {
+        dl_config_defaults(&cfg, airframes[k]);
+        const dl_config_t fresh = cfg;
+        CHECK(cfg.ring == 1 && dl_config_fitted(&cfg) == 0x7F && cfg.lidar.type == DL_LIDAR_AUTO);
+        cfg.mount[2].flags = 0;
+        CHECK(dl_config_fitted(&cfg) == 0x7B);
+        cfg = fresh;
+
+        /* no ring: nothing counts as fitted, the layout stays */
+        dl_op_ring_t ring = {0};
+        CHECK(run(DL_OP_RING, &ring, 1) == DL_RESULT_OK && act.reload && !act.restart_lidar);
+        CHECK(cfg.ring == 0 && dl_config_fitted(&cfg) == 0);
+        CHECK(memcmp(cfg.mount, fresh.mount, sizeof(cfg.mount)) == 0);
+        CHECK(memcmp(&cfg.lidar, &fresh.lidar, sizeof(cfg.lidar)) == 0);
+        const dl_op_learn_t learn = {1, 5, 300}; /* there is nothing to learn or to start */
+        CHECK(run(DL_OP_LEARN_MASKS, &learn, sizeof(learn)) == DL_RESULT_FAILED && !act.learn_start);
+        const dl_op_sensors_t all = {0xFF};
+        CHECK(run(DL_OP_RESTART_SENSORS, &all, 1) == DL_RESULT_FAILED && act.restart_sensors == 0);
+
+        /* another airframe does not bring a ring along, but its LiDAR */
+        const dl_op_airframe_t other = {airframes[1 - k]};
+        CHECK(run(DL_OP_AIRFRAME, &other, 1) == DL_RESULT_OK && !act.restart_lidar);
+        CHECK(cfg.ring == 0 && dl_config_fitted(&cfg) == 0 && cfg.lidar.type == DL_LIDAR_AUTO);
+        dl_op_lidar_t li = {DL_LIDAR_NONE, 0, 1, 2, 3, 4};
+        CHECK(run(DL_OP_LIDAR, &li, sizeof(li)) == DL_RESULT_OK && cfg.custom_lidar == 1);
+        const dl_op_airframe_t same = {airframes[k]};
+        CHECK(run(DL_OP_AIRFRAME, &same, 1) == DL_RESULT_OK && act.restart_lidar);
+        CHECK(cfg.lidar.type == DL_LIDAR_AUTO && cfg.custom_lidar == 0);
+        CHECK(memcmp(&cfg.lidar, &fresh.lidar, sizeof(cfg.lidar)) == 0);
+        /* the type that somebody has entered stays; the built-in place is not "changed" */
+        li = (dl_op_lidar_t){DL_LIDAR_LD19, fresh.lidar.flags, fresh.lidar.x_mm, fresh.lidar.y_mm,
+                             fresh.lidar.z_mm, fresh.lidar.yaw_cdeg};
+        CHECK(run(DL_OP_LIDAR, &li, sizeof(li)) == DL_RESULT_OK && cfg.custom_lidar == 0);
+        CHECK(run(DL_OP_AIRFRAME, &same, 1) == DL_RESULT_OK && !act.restart_lidar);
+        CHECK(cfg.lidar.type == DL_LIDAR_LD19 && cfg.ring == 0);
+
+        ring.fitted = 2;
+        CHECK(run(DL_OP_RING, &ring, 1) == DL_RESULT_BAD_VALUE && cfg.ring == 0);
+        CHECK(run(DL_OP_RING, NULL, 0) == DL_RESULT_BAD_LENGTH && cfg.ring == 0);
+        ring.fitted = 1;
+        CHECK(run(DL_OP_RING, &ring, 1) == DL_RESULT_OK && act.reload);
+        cfg.lidar.type = DL_LIDAR_AUTO;
+        CHECK(memcmp(&cfg, &fresh, sizeof(cfg)) == 0);
+    }
 }
 
 static void test_commands(void)
@@ -153,12 +244,11 @@ static void test_commands(void)
     CHECK(run(DL_OP_LEARN_MASKS, &l, sizeof(l)) == DL_RESULT_BAD_VALUE);
 
     /* LIDAR: which one and where */
-    CHECK(cfg.lidar.type == DL_LIDAR_NONE);
     dl_op_lidar_t li = {DL_LIDAR_AUTO, DL_LIDAR_INVERTED, 10, -20, -70, -9000};
     CHECK(run(DL_OP_LIDAR, &li, sizeof(li)) == DL_RESULT_OK && act.restart_lidar && !act.reload);
     CHECK(cfg.lidar.type == DL_LIDAR_AUTO && cfg.lidar.flags == DL_LIDAR_INVERTED);
     CHECK(cfg.lidar.x_mm == 10 && cfg.lidar.y_mm == -20 && cfg.lidar.z_mm == -70 &&
-          cfg.lidar.yaw_cdeg == -9000 && cfg.custom_layout == 0);
+          cfg.lidar.yaw_cdeg == -9000 && cfg.custom_layout == 0 && cfg.custom_lidar == 1);
     const dl_op_lidar_t bad_lidar[] = {{4, 0, 0, 0, 0, 0}, {1, 2, 0, 0, 0, 0}, {1, 0, 1001, 0, 0, 0},
                                        {1, 0, 0, -1001, 0, 0}, {1, 0, 0, 0, 1001, 0},
                                        {1, 0, 0, 0, 0, 18001}};
@@ -229,6 +319,8 @@ static void test_armed(void)
     const dl_op_wifi_t wifi_off = {0};
     const dl_op_lidar_t li = {DL_LIDAR_NONE, 0, 0, 0, 0, 0};
     const dl_op_lidar_filter_t f = {0, 3000, 255, 255, 15, 2};
+    const dl_op_ring_t no_ring = {0};
+    CHECK(run_full(DL_OP_RING, 0, &no_ring, sizeof(no_ring), true, true) == DL_RESULT_ARMED);
     CHECK(run_full(DL_OP_RANGING, 0, &off, sizeof(off), true, true) == DL_RESULT_ARMED);
     CHECK(run_full(DL_OP_MOUNT, 0, &m, sizeof(m), true, true) == DL_RESULT_ARMED);
     CHECK(run_full(DL_OP_MASK, 0, &k, sizeof(k), true, true) == DL_RESULT_ARMED);
@@ -260,8 +352,8 @@ static void test_fuzz(void)
         }
         size_t len = rnd_below(sizeof(cmd) + 1);
         if (rnd_below(4) != 0) { /* mostly well-formed headers */
-            const uint8_t sizes[11] = {0, 0, 6, 1, 14, 10, 4, 1, 1, 10, 8};
-            cmd[0] = (uint8_t)rnd_below(11);
+            const uint8_t sizes[12] = {0, 0, 6, 1, 14, 10, 4, 1, 1, 10, 8, 1};
+            cmd[0] = (uint8_t)rnd_below(12);
             cmd[3] = sizes[cmd[0]];
             len = 4u + cmd[3];
         }
@@ -284,6 +376,8 @@ static void test_fuzz(void)
 int main(void)
 {
     test_storage();
+    test_update();
+    test_what_is_fitted();
     test_commands();
     test_armed();
     test_fuzz();
