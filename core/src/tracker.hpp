@@ -19,6 +19,8 @@ struct Posture {
     static constexpr int kPast = 8;
     double now, mid;       // averaged over 0.15 s and 0.6 s
     double past[kPast];    // mid during the last 2 s, newest first; stands still during a change of posture
+    Vec3 view[kPast];      // how it depended on the person's place at that time, 1/m
+    bool begun;
     double age;            // s since past[0]
     double changing;       // s since a sudden change, 0 = none
     double learning;       // s left to average the height in the new posture
@@ -73,7 +75,8 @@ struct Innovation {
     double cost;   // -2 log likelihood
     int use;            // edges used: bit 0 head, bit 1 feet
     double size_error;  // log(measured / expected box height), NaN if not measured
-    double step_limit;  // deviation of size_error from its average that motion cannot explain
+    Vec3 view;          // its derivative for the person's place
+    double step_limit;  // change of size_error in 2 s that neither noise nor a wrong place can explain
     bool ranged;   // the last row is a measured range
 };
 
@@ -85,8 +88,9 @@ public:
     void release() { locked_ = false; }
     int frame(double t, const CameraPose& cam, double ground_z, const dr_detection* det, int n);
 
-    // Status at time t.  LOST is remembered until the next lock.
+    // Status at time t.  LOST is remembered until the next lock, or until the subject is found when it is still looked for.
     int update_status(double t);
+    void look_for_lost(bool on) { looking_ = on; }
     void update_course(const Track& now, bool tracking, double dt);
     Track predicted(double t) const { Track k = subject_; predict(k, t); return k; }
     void rebase(Vec3 pivot, Vec3 shift, double turn);
@@ -114,7 +118,7 @@ private:
     dr_config cfg_{};
     Track subject_{};
     Track others_[kMaxOthers]{};
-    bool locked_ = false, lost_ = false;
+    bool locked_ = false, lost_ = false, looking_ = false;
     double frame_t_ = 0;
     double course_ = 0;
     bool course_valid_ = false;

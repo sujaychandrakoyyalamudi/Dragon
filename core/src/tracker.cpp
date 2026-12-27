@@ -202,6 +202,13 @@ bool Tracker::innovate(const Track& k, const Measurement& z, const CameraPose& c
     row(ht, 1, dvh);
     ht[3] = -height * dvh.z;
     row(hb, 1, dvf);
+    // A wrong place shows in the size as soon as the camera looks from somewhere else.
+    const Vec3 view = (1 / box) * Vec3{hb[0] - ht[0], hb[1] - ht[1], hb[2] - ht[2]}, turned = view - k.posture.view[Posture::kPast - 1];
+    const double g[3] = {turned.x, turned.y, turned.z};
+    double hint = 0;
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j) hint += g[i] * k.P[i][j] * g[j];
+    const double step_limit = kSizeStep + 3 * kEdgeSigma / box + 2 * std::sqrt(std::max(hint, 0.0));
 
     const double off_axis = 1 + u * u + sq(0.5 * (top + bottom));
     const double var_u = off_axis * (sq(cfg_.bearing_sigma) + sq(cam.az_rate * kTimingSigma)) + z.u_var;
@@ -211,7 +218,7 @@ bool Tracker::innovate(const Track& k, const Measurement& z, const CameraPose& c
     const double var_head = sq(kHeadShare * size * box) + sq(kEdgeSigma), var_feet = sq(kFeetShare * size * box) + sq(kEdgeSigma);
     const bool steep = std::fabs(el) > deg(60);
     // Somebody who stands still and changes his height changes his posture, not his distance.
-    const bool stepped = !steep && norm(k.pace) < kStill && (k.posture.busy() || std::fabs(size_error - k.posture.before()) > kSizeStep + 3 * kEdgeSigma / box);
+    const bool stepped = !steep && norm(k.pace) < kStill && (k.posture.busy() || std::fabs(size_error - k.posture.before()) > step_limit);
 
     best.cost = kInf;
     for (int use = 3; use >= 0; --use) {  // bit 0 = head edge, bit 1 = feet edge
@@ -251,7 +258,8 @@ bool Tracker::innovate(const Track& k, const Measurement& z, const CameraPose& c
             in.m2 += 4;
         }
         in.use = use;
-        in.step_limit = kSizeStep + 3 * kEdgeSigma / box;
+        in.view = view;
+        in.step_limit = step_limit;
         in.size_error = seen == 3 && (use & 2) && !steep ? size_error : kNaN;
         if (in.cost < best.cost) best = in;
     }
@@ -292,6 +300,10 @@ void Tracker::update(Track& k, const Innovation& in) {
 void Tracker::watch_posture(Track& k, const Innovation& in, double dt) const {
     Posture& p = k.posture;
     const bool still = norm(k.pace) < kStill;
+    if (!p.begun) {
+        p.begun = true;
+        for (Vec3& v : p.view) v = in.view;
+    }
     p.now += (in.size_error - p.now) * std::min(1.0, dt / 0.15);
     p.mid += (in.size_error - p.mid) * std::min(1.0, dt / 0.6);
     const auto rescale = [&](double change) {
@@ -299,21 +311,27 @@ void Tracker::watch_posture(Track& k, const Innovation& in, double dt) const {
         p.now -= change;
         p.mid -= change;
     };
-    const double step = p.now - p.before();
+    const auto settle = [&](double scale, double var) {
+        rescale(scale - k.x[6]);
+        for (int i = 0; i < kStates; ++i) k.P[i][6] = k.P[6][i] = 0;
+        k.P[6][6] = var;
+    };
+    const auto stand = [&] {
+        settle(k.upright, k.upright_var);
+        for (double& v : p.past) v = p.now;  // what is left is an error of the range
+        for (Vec3& v : p.view) v = in.view;
+    };
+    const double step = p.now - p.before(), bent = k.x[6] - k.upright;
     if (still && std::fabs(step) > in.step_limit * (p.changing > 0 ? 0.5 : 1.0)) {
         p.changing += dt;
         if (p.changing < (std::fabs(p.now - p.mid) < 0.03 ? kPostureTime : 4.0)) return;  // wait until the change is over
         // Coming back from another posture usually means standing again, the one posture whose height is known.
         const double scale = k.x[6] + step;
-        const double bent = k.x[6] - k.upright;
         const bool standing = std::fabs(scale - k.upright) < 2 * cfg_.subject_height_sigma + (bent * step < 0 ? 0.35 * std::fabs(step) : 0.0);
-        rescale((standing ? k.upright : clamp(scale, -1.0, 0.6)) - k.x[6]);
-        for (int i = 0; i < kStates; ++i) k.P[i][6] = k.P[6][i] = 0;
-        k.P[6][6] = standing ? k.upright_var : std::max(k.upright_var, sq(0.1));
         p.learning = standing ? 0.0 : kLearnTime;
         p.changing = 0;
-        if (standing)  // what is left is an error of the range
-            for (double& v : p.past) v = p.now;
+        if (standing) stand();
+        else settle(clamp(scale, -1.0, 0.6), std::max(k.upright_var, sq(0.1)));
         return;
     }
     p.changing = 0;
@@ -324,10 +342,13 @@ void Tracker::watch_posture(Track& k, const Innovation& in, double dt) const {
         return;
     }
     p.learning = 0;
+    // The step back can be missed far away.  The box then shows the standing height all the time.
+    if (std::fabs(bent) > kSizeStep && std::fabs(bent + p.mid) < 0.35 * std::fabs(bent) && std::fabs(bent + p.before()) < 0.35 * std::fabs(bent)) return stand();
     p.age += dt;
     if (p.age > 2.0 / Posture::kPast) {
-        for (int i = Posture::kPast - 1; i > 0; --i) p.past[i] = p.past[i - 1];
+        for (int i = Posture::kPast - 1; i > 0; --i) p.past[i] = p.past[i - 1], p.view[i] = p.view[i - 1];
         p.past[0] = p.mid;
+        p.view[0] = in.view;
         p.age = 0;
     }
 }
@@ -465,9 +486,9 @@ void Tracker::settle_hidden(double t, const CameraPose& cam) {
 }
 
 int Tracker::frame(double t, const CameraPose& cam, double ground_z, const dr_detection* det, int n) {
-    if (!locked_ || lost_ || t <= frame_t_ || t < subject_.t) return -1;
+    if (!locked_ || t <= frame_t_ || t < subject_.t) return -1;
     const double unseen = t - subject_.last_seen, dt = t - frame_t_;
-    if (unseen > cfg_.lost_time) return -1;
+    if ((lost_ || unseen > cfg_.lost_time) && !looking_) return -1;
     const bool searching = unseen > cfg_.coast_time;
     n = std::min(n, kMaxDetections);
     frame_t_ = t;
@@ -563,6 +584,7 @@ int Tracker::reacquire(double t, const CameraPose& cam, int n) {
     subject_.x[6] = subject_.upright = upright;
     subject_.upright_var = upright_var;
     subject_.together = 0;
+    lost_ = false;
     o.used = false;
     return best;
 }

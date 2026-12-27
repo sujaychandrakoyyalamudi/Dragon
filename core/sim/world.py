@@ -1,4 +1,5 @@
-"""What the phone sees: people with moving limbs on terrain, the tilt cradle, the camera and a person detector.
+"""What the sensors see: people with moving limbs on terrain, obstacles, the tilt cradle, the camera with a person
+detector, and the distance sensors.
 
 The body model is deliberately richer than the one inside the core (a vertical segment), so the
 tests also cover the core's modelling error.
@@ -9,6 +10,8 @@ import math
 import random
 from dataclasses import dataclass, field
 from typing import Callable
+
+import numpy as np
 
 LENSES = {"1x": (math.tan(math.radians(36)), math.tan(math.radians(22))),       # half width, half height, tangent
           "0.5x": (math.tan(math.radians(53)), math.tan(math.radians(37)))}
@@ -163,14 +166,31 @@ class Box:
         return self.x0 >= -lens[0] and self.x1 <= lens[0] and self.y0 >= -lens[1] and self.y1 <= lens[1]
 
 
-def true_box(p: Person, cam: Pose) -> Box | None:
+def body_points(p: Person):
     c, s = math.cos(p.heading), math.sin(p.heading)
+    return [(p.n + forward * c - right * s, p.e + forward * s + right * c, -(p.up + up), radius) for forward, right, up, radius in p.body()]
+
+
+def in_sight(p: Person, cam: Pose, obstacles: Obstacles) -> list[bool]:
+    """For each part of the body: can the camera see its middle, left or right side?"""
+    parts = np.array(body_points(p))
+    q = parts[:, :3] - cam.pos
+    aside = np.column_stack([-q[:, 1], q[:, 0], np.zeros(len(q))]) / np.maximum(np.hypot(q[:, 0], q[:, 1]), 0.1)[:, None] * 0.8 * parts[:, 3:]
+    q = np.concatenate([q, q + aside, q - aside])
+    far = np.linalg.norm(q, axis=1)
+    return list((obstacles.cast(cam.pos, q / far[:, None], far.max()) > far - 0.05).reshape(3, -1).any(0))
+
+
+def true_box(p: Person, cam: Pose, seen: list[bool] | None = None) -> Box | None:
+    """Box around the whole body, or around the points of it that are in sight."""
     x0 = y0 = 1e9
     x1 = y1 = -1e9
-    for forward, right, up, radius in p.body():
-        q = cam.project(p.n + forward * c - right * s, p.e + forward * s + right * c, -(p.up + up))
+    for i, (n, e, d, radius) in enumerate(body_points(p)):
+        q = cam.project(n, e, d)
         if q is None:
             return None
+        if seen and not seen[i]:
+            continue
         r = radius / q[2]
         x0, x1, y0, y1 = min(x0, q[0] - r), max(x1, q[0] + r), min(y0, q[1] - r), max(y1, q[1] + r)
     m = cam.project(p.n, p.e, -(p.up + 0.5 * p.height * p.scale))
@@ -187,12 +207,18 @@ class Detector:
     _drift: dict = field(default_factory=dict)
     _bias: tuple = ()
 
-    def detect(self, people: list[Person], hidden: set, cam: Pose, dt: float):
+    def detect(self, people: list[Person], hidden: set, cam: Pose, dt: float, obstacles: Obstacles | None = None):
         """[(person index, x0, y0, x1, y1, confidence, appearance, truncated), ...]"""
         rng, (w, h) = self.rng, self.lens
         if not self._bias:
             self._bias = tuple(rng.gauss(0, 0.015) for _ in range(4))
-        boxes = {i: b for i, p in enumerate(people) if i not in hidden and (b := true_box(p, cam)) is not None}
+        boxes = {}
+        for i, p in enumerate(people):
+            seen = in_sight(p, cam, obstacles) if obstacles else None
+            if i in hidden or (seen and sum(seen) < 0.4 * len(seen)):
+                continue
+            if (b := true_box(p, cam, seen)) is not None:
+                boxes[i] = b
         out = []
         for i, b in boxes.items():
             if rng.random() < self.miss:
@@ -222,3 +248,157 @@ class Detector:
             out.append((i, x0, y0, x1, y1, max(0.3, min(0.98, rng.gauss(0.88, 0.05))), like, cut))
         rng.shuffle(out)
         return out
+
+
+# ------------------------------------------------------------------------------------------------- obstacles
+
+class Obstacles:
+    """Vertical cylinders (n, e, radius, bottom, top) and boxes (n, e, length, width, heading of the length in deg, bottom, top) on the
+    plane up = ground[0] + ground[1] n + ground[2] e.  Heights are metres up in the world frame."""
+
+    def __init__(self, cylinders=(), boxes=(), ground=(0.0, 0.0, 0.0)):
+        self.cylinders = np.array(cylinders, float).reshape(-1, 5)
+        self.boxes = np.array(boxes, float).reshape(-1, 7)
+        self.ground = ground
+
+    def __bool__(self):
+        return len(self.cylinders) + len(self.boxes) > 0
+
+    def _local(self, p):
+        """Coordinates of world points (m, 3: n, e, up) along the length, the width and up from the middle of each box."""
+        a = np.radians(self.boxes[:, 4])
+        q = p[:, None, :2] - self.boxes[None, :, :2]
+        return np.stack([q[..., 0] * np.cos(a) + q[..., 1] * np.sin(a), -q[..., 0] * np.sin(a) + q[..., 1] * np.cos(a)], -1)
+
+    def cast(self, origin, rays, reach: float, people=(), ground=False):
+        """Distance to the first surface along each ray (NED unit vectors, m x 3); inf beyond reach."""
+        o, d = np.array([origin[0], origin[1], -origin[2]]), rays * (1, 1, -1)
+        best = np.full(len(d), np.inf)
+        c = self.cylinders
+        if people:
+            c = np.vstack([c, [(p.n, p.e, 0.24, p.up, p.up + p.height * p.scale) for p in people]])
+        c = c[np.hypot(c[:, 0] - o[0], c[:, 1] - o[1]) - c[:, 2] < reach]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            if len(c):
+                q = o[:2] - c[:, :2]
+                a, b, c0 = (d[:, :2] ** 2).sum(1)[:, None], d[:, :2] @ q.T, (q ** 2).sum(1) - c[:, 2] ** 2
+                root = b * b - a * c0
+                t = np.where(root > 0, (-b - np.sqrt(np.maximum(root, 0))) / a, np.inf)
+                up = o[2] + t * d[:, 2:]
+                best = np.minimum(best, np.where((t > 0) & (up >= c[:, 3]) & (up <= c[:, 4]), t, np.inf).min(1))
+                for k in (3, 4):        # bottom and top
+                    t = (c[:, k] - o[2]) / d[:, 2:]
+                    at = q[None] + t[..., None] * d[:, None, :2]
+                    best = np.minimum(best, np.where((t > 0) & ((at ** 2).sum(-1) < c[:, 2] ** 2), t, np.inf).min(1))
+            if len(self.boxes):
+                b = self.boxes
+                start = self._local(o[None])[0]
+                a = np.radians(b[:, 4])
+                way = np.stack([d[:, :1] * np.cos(a) + d[:, 1:2] * np.sin(a), -d[:, :1] * np.sin(a) + d[:, 1:2] * np.cos(a), np.repeat(d[:, 2:], len(b), 1)], -1)
+                lo = np.stack([-b[:, 2] / 2 - start[:, 0], -b[:, 3] / 2 - start[:, 1], b[:, 5] - o[2]], -1) / way
+                hi = np.stack([b[:, 2] / 2 - start[:, 0], b[:, 3] / 2 - start[:, 1], b[:, 6] - o[2]], -1) / way
+                near, far = np.minimum(lo, hi).max(-1), np.maximum(lo, hi).min(-1)
+                best = np.minimum(best, np.where((near > 0) & (near <= far), near, np.inf).min(1))
+            if ground:
+                g = self.ground
+                t = (g[0] + g[1] * o[0] + g[2] * o[1] - o[2]) / (d[:, 2] - g[1] * d[:, 0] - g[2] * d[:, 1])
+                best = np.minimum(best, np.where(t > 0, t, np.inf))
+        return np.where(best < reach, best, np.inf)
+
+    def clearance(self, pos) -> float:
+        """Distance from a point to the nearest surface, 0 inside."""
+        best = math.inf
+        up = -pos[2]
+        if len(c := self.cylinders):
+            flat = np.maximum(np.hypot(c[:, 0] - pos[0], c[:, 1] - pos[1]) - c[:, 2], 0)
+            best = np.hypot(flat, np.maximum(np.maximum(c[:, 3] - up, up - c[:, 4]), 0)).min()
+        if len(b := self.boxes):
+            q = np.abs(self._local(np.array([[pos[0], pos[1], up]]))[0])
+            side = np.maximum(q - b[:, 2:4] / 2, 0)
+            best = min(best, np.sqrt((side ** 2).sum(-1) + np.maximum(np.maximum(b[:, 5] - up, up - b[:, 6]), 0) ** 2).min())
+        return float(best)
+
+
+def attitude(roll: float, pitch: float, yaw: float):
+    """Matrix whose columns are the vehicle's forward, right and down axes."""
+    cr, sr, cp, sp, cy, sy = (g(x) for x in (roll, pitch, yaw) for g in (math.cos, math.sin))
+    return np.array([[cp * cy, sr * sp * cy - cr * sy, cr * sp * cy + sr * sy], [cp * sy, sr * sp * sy + cr * cy, cr * sp * sy - sr * cy], [-sp, sr * cp, cr * cp]])
+
+
+class Ring:
+    """Six 8 x 8 zone distance sensors of 60 x 60 deg around the vehicle and one that looks up (VL53L7CX), 10 Hz."""
+    PERIOD = 0.1
+
+    def __init__(self, rng: np.random.Generator, reach: float):
+        self.rng, self.reach = rng, reach       # 3.5 m in the shade, about 2.5 m in sunlight
+        tan = lambda i: np.tan(np.radians((i - 3.5) * 7.5))  # noqa: E731
+        row, col = (x.ravel() for x in np.mgrid[0:8, 0:8])
+        sub = [(-0.25, -0.25), (-0.25, 0.25), (0.25, -0.25), (0.25, 0.25)]
+        centre = np.stack([np.ones(64), tan(col), tan(row)], -1)                                    # sensor frame: ahead, right, down
+        rays = np.stack([np.stack([np.ones(64), tan(col + b), tan(row + a)], -1) for a, b in sub], 1)
+        turns = [attitude(0, 0, math.radians(60 * k)) for k in range(6)] + [attitude(0, math.pi / 2, 0)]
+        self.at = np.vstack([np.tile(m @ (0.08, 0, 0), (64, 1)) for m in turns])
+        self.centre = np.vstack([centre @ m.T for m in turns])
+        length = np.linalg.norm(rays, axis=-1)
+        self.slant = np.tile(1 / length, (7, 1))
+        self.rays = np.vstack([(rays / length[..., None]) @ m.T for m in turns])
+
+    def scan(self, s, world: Obstacles, people):
+        """(points in the body frame, radii) as rows x, y, z, r."""
+        m = attitude(s.t_roll, s.t_pitch, s.t_yaw)
+        t = world.cast((s.t_n, s.t_e, s.t_d), self.rays.reshape(-1, 3) @ m.T, self.reach + 0.08, people, ground=True).reshape(-1, 4)
+        hits = np.isfinite(t).sum(1)
+        ok = self.rng.random(len(t)) > 0.5 ** hits              # part of a zone gives a weak signal
+        d = np.where(np.isfinite(t), t * self.slant, np.inf)[ok].min(1)
+        d = d * self.rng.normal(1, 0.02, len(d)) + self.rng.normal(0, 0.02, len(d))
+        return np.column_stack([self.at[ok] + d[:, None] * self.centre[ok], np.maximum(d * math.tan(math.radians(3.75)), 0.03)])
+
+
+class Scanner:
+    """Rotating LiDAR above the vehicle's centre (LDROBOT STL-27L): 10 turns a second in the vehicle's own plane, 2 deg bins.
+    The app hands each quarter of a turn to the core with its own time."""
+
+    def __init__(self, rng: np.random.Generator, reach: float = 10.0):
+        self.rng, self.reach, self.bin, self.rows, self.began = rng, reach, 0, [], 0.0
+
+    def step(self, t: float, dt: float, s, world: Obstacles, people):
+        """Call every physics step.  Returns (time, rows) when a quarter is complete."""
+        n = round(dt / 0.1 * 180)
+        if not self.rows:
+            self.began = t
+        a = np.radians(2 * (self.bin + np.arange(n)))
+        sub = np.radians((-0.67, 0.0, 0.67))
+        at = np.array((0.0, 0.0, -0.06))
+        angle = (a[:, None] + sub).ravel()
+        m = attitude(s.t_roll, s.t_pitch, s.t_yaw)
+        rays = np.stack([np.cos(angle), np.sin(angle), np.zeros(len(angle))], -1) @ m.T
+        d = world.cast(np.array((s.t_n, s.t_e, s.t_d)) + m @ at, rays, self.reach + 2, people, ground=True).reshape(-1, 3).min(1)
+        # Dark surfaces are lost first when it gets far.
+        ok = np.isfinite(d) & (d > 0.2) & (self.rng.random(n) < 0.95 * np.clip((self.reach + 2 - np.where(np.isfinite(d), d, 99)) / 4, 0, 1))
+        d = d[ok] + self.rng.normal(0, 0.02, ok.sum())
+        self.rows.append(np.column_stack([d * np.cos(a[ok]), d * np.sin(a[ok]), np.full(len(d), -0.06), np.maximum(d * math.tan(math.radians(1)), 0.05)]))
+        self.bin += n
+        if self.bin % 45 >= n and self.bin < 180:
+            return None
+        self.bin %= 180
+        rows, self.rows = np.vstack(self.rows), []
+        return 0.5 * (self.began + t), rows
+
+
+class Depth:
+    """The phone's depth picture along the camera axis (72 x 54 deg, 4 m outdoors) as the nearest reading of each of 16 x 12 tiles, 10 Hz."""
+    PERIOD = 0.1
+
+    def __init__(self, rng: np.random.Generator, reach: float = 4.0):
+        self.rng, self.reach = rng, reach
+        x, y = np.meshgrid(np.tan(np.radians(36)) * np.linspace(-1, 1, 33)[1::2], np.tan(np.radians(27)) * np.linspace(-1, 1, 25)[1::2])
+        x, y = x[:, :16].ravel(), y[:, :16].ravel()
+        self.centre = np.stack([x, y, np.ones(len(x))], -1)
+
+    def scan(self, cam: Pose, world: Obstacles, people):
+        length = np.linalg.norm(self.centre, axis=1)
+        axes = np.array([cam.r, cam.d, cam.f])
+        t = world.cast(cam.pos, (self.centre / length[:, None]) @ axes, self.reach, people, ground=True)
+        ok = np.isfinite(t) & (self.rng.random(len(t)) < 0.95)
+        z = (t[ok] / length[ok]) * self.rng.normal(1, 0.01, ok.sum())
+        return np.column_stack([z[:, None] * self.centre[ok], np.maximum(z * math.tan(math.radians(36)) / 16, 0.05)])

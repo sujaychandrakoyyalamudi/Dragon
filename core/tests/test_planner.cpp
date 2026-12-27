@@ -18,6 +18,20 @@ static bool keeps(const Barrier* b, int n, Vec2 v) {
     return true;
 }
 
+// A planner that flies one shot in an open field.
+struct Flyer {
+    Planner planner;
+    Station shot;
+    ObstacleMap map;
+    explicit Flyer(const dr_shot& s) { shot.set(0, s); }
+    dr_command step(const PlanInput& in, const dr_config& cfg, double t, double dt) {
+        Task task;
+        task.move = Task::kStation;
+        task.station = &shot;
+        return planner.step(in, task, map, cfg, t, dt);
+    }
+};
+
 TEST_CASE("closest_allowed finds the closest velocity that keeps all limits") {
     Rng rng(20);
     int infeasible = 0;
@@ -27,7 +41,7 @@ TEST_CASE("closest_allowed finds the closest velocity that keeps all limits") {
         Barrier b[3], given[3];
         for (int k = 0; k < n; ++k) {
             const double a = rng.uniform(-kPi, kPi);
-            given[k] = b[k] = {{std::cos(a), std::sin(a)}, rng.uniform(-1.2, 1.0) * vmax, 1u << k};
+            given[k] = b[k] = {{std::cos(a), std::sin(a)}, rng.uniform(-1.2, 1.0) * vmax, 1u << k, k};
         }
         const Vec2 wanted{rng.uniform(-1.5, 1.5) * vmax, rng.uniform(-1.5, 1.5) * vmax};
         uint32_t flags = 0;
@@ -92,9 +106,9 @@ TEST_CASE("every safety limit holds for random states") {
     for (int run = 0; run < 6000; ++run) {
         const dr_config cfg = random_config(rng);
         const dr_limits& l = cfg.limits;
-        Planner planner;
-        planner.set_shot(0, random_shot(rng));
+        Flyer planner(random_shot(rng));
         PlanInput in{};
+        in.speed_share = 1;
         in.have_vehicle = in.have_camera = true;
         const double a = rng.uniform(-kPi, kPi), r = rng.uniform(0, 1.2) * l.max_radius_from_home, b = rng.uniform(-kPi, kPi), d = rng.uniform(0.1, 3) * l.min_distance;
         in.veh.pos = {r * std::cos(a), r * std::sin(a), -rng.uniform(0, 1.2) * l.max_alt_above_home};
@@ -139,14 +153,15 @@ TEST_CASE("every safety limit holds for random states") {
 
             Vec2 out{};
             double need = -kInf;        // smallest outward speed the keep-out radius asks for
-            if (tracked) {
+            if (tracked || in.status == DR_TRACK_SEARCHING) {
                 const Vec2 rel{here.x - in.pos.x, here.y - in.pos.y};
                 const double dist = norm(rel);
                 if (dist > 0.3) {
                     out = (1 / dist) * rel;
                     const double var = sq(out.x) * in.pos_var[0] + 2 * out.x * out.y * in.pos_var[1] + sq(out.y) * in.pos_var[2];
                     const double keep_out = l.min_distance + std::min(std::sqrt(var), 0.1 * l.min_distance);
-                    need = dot(out, vs) - allowed_speed(dist - keep_out, dot(out, vs) - dot(out, moving), brake);
+                    need = dot(out, vs) - braking_speed(dist - keep_out - 0.4 * std::max(dot(out, vs) - dot(out, moving), 0.0), cfg.pos_gain, brake);
+                    if (!tracked) need = std::min(need, 0.0);  // nobody pushes the vehicle who may not be there
                     CHECK(dot(out, v) >= std::min(need, l.max_speed_xy) - eps);
                     keep_out_active += dot(out, v) < need + 1e-3;
                 } else {
@@ -364,9 +379,9 @@ TEST_CASE("the cradle trim removes a servo offset") {
 TEST_CASE("the distance grows with the speed of the subject and in strong wind from behind the drone") {
     dr_config cfg = dr_vehicle_config(DR_VEHICLE_S);
     const auto pull_back = [&](double speed, double lean) {
-        Planner p;
-        p.set_shot(0, station(DR_AZ_FREE, 4, 2, kNaN));
+        Flyer p(station(DR_AZ_FREE, 4, 2, kNaN));
         PlanInput in{};
+        in.speed_share = 1;
         in.have_vehicle = in.have_camera = true;
         in.status = DR_TRACK_TRACKING;
         in.veh.armed = in.veh.guided = 1;

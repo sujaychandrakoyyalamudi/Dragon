@@ -1,10 +1,10 @@
-// C ABI: input checks, time keeping and defaults around the tracker and the planner.
+// C ABI: input checks, time keeping and defaults around the tracker, the mission and the planner.
 #include "dragon_core.h"
 
 #include <limits>
 #include <new>
 
-#include "planner.hpp"
+#include "mission.hpp"
 #include "tracker.hpp"
 
 using namespace dragon;
@@ -13,9 +13,12 @@ struct dr_core {
     dr_config cfg{};
     History history;
     Tracker tracker;
+    ObstacleMap map;
+    Mission mission;
     Planner planner;
     dr_subject subject{};
     double now = 0;        // time of the last step
+    double elevation = 0;  // last command to the cradle
     bool stepped = false;
 
     // Samples far from the time of the last step are glitches.
@@ -82,6 +85,8 @@ dr_config checked(const dr_config* in) {
     fix(c.return_speed, 0.1, 40, def.return_speed);
     fix(c.search_time, 0, 600, def.search_time);
     fix(c.stuck_time, 0.5, 120, def.stuck_time);
+    fix(c.scan_range, 0, 200, def.scan_range);
+    fix(c.obstacle_react, 0, 5, def.obstacle_react);
     return c;
 }
 
@@ -165,7 +170,7 @@ dr_config dr_vehicle_config(int32_t vehicle) {
     c.obstacle_radius = 0.1;
     c.obstacle_self_radius = large ? 0.35 : 0.28;
     c.obstacle_memory = 15.0;
-    c.obstacle_brake = large ? 2.0 : 1.5;
+    c.obstacle_brake = large ? 4.0 : 1.9;
     c.obstacle_ground = large ? 1.0 : 0.5;
     c.sense_range = 2.5;
     c.depth_range = 5.0;
@@ -175,6 +180,8 @@ dr_config dr_vehicle_config(int32_t vehicle) {
     c.return_speed = large ? 6.0 : 2.5;
     c.search_time = 25.0;
     c.stuck_time = 4.0;
+    c.scan_range = large ? 10.0 : 0.0;
+    c.obstacle_react = large ? 0.65 : 0.25;
     return c;
 }
 
@@ -199,7 +206,11 @@ void dr_core_set_vehicle(dr_core* c, const dr_vehicle_state* in) {
     if (!(s.agl >= 0 && s.agl < 1e4)) s.agl = kNaN;
     Vec3 pivot, shift;
     double turn = 0;
-    if (c->history.absorb_reset(s, pivot, shift, turn)) c->tracker.rebase(pivot, shift, turn);
+    if (c->history.absorb_reset(s, pivot, shift, turn)) {
+        c->tracker.rebase(pivot, shift, turn);
+        c->map.rebase(pivot, shift, turn);
+        c->mission.rebase(pivot, shift, turn);
+    }
     c->history.add_vehicle(s);
 }
 
@@ -221,7 +232,7 @@ int32_t dr_core_lock(dr_core* c, double t, const dr_detection* det, int32_t coun
     if (!det || index >= count || !c->plausible(t) || !c->history.pose_at(t, kMaxExtrapolation, cam)) return -1;
     const int32_t locked = c->tracker.lock(t, cam, ground_z(*c, t), det, count, index);
     if (locked < 0) return -1;
-    c->planner.restart();
+    c->mission.new_subject();
     publish(*c, c->tracker.predicted(t), DR_TRACK_TRACKING, t);
     return locked;
 }
@@ -242,15 +253,21 @@ void dr_core_set_shot(dr_core* c, double t, const dr_shot* in) {
         if (!dragon::sane(*v, 1e4)) *v = 0;
     for (double* v : {&s.frame_x, &s.frame_y})
         if (!dragon::sane(*v, 1.5)) *v = 0;
-    c->planner.set_shot(t, s);
+    c->mission.set_shot(t, s);
 }
 
 dr_command dr_core_step(dr_core* c, double t) {
     dr_command none{};
-    if (!c || !dragon::sane(t, 1e12)) return none;
+    if (!c) return none;
+    none.t = c->now;
+    none.mode = c->mission.mode();
+    none.cam_elevation = c->elevation;
+    if (!dragon::sane(t, 1e12)) return none;
     if (c->stepped && t < c->now - 1.0) {  // the caller restarted its clock: nothing stored is valid any more
         c->history.clear();
         c->tracker.release();
+        c->map.clear();
+        c->mission.new_clock();
         c->planner.disengage();
         c->stepped = false;
     }
@@ -278,27 +295,80 @@ dr_command dr_core_step(dr_core* c, double t) {
     in.course = c->tracker.course();
     in.course_valid = c->tracker.course_valid();
 
-    const dr_command cmd = c->planner.step(in, c->cfg, t, dt);
+    c->map.forget(t, c->cfg.obstacle_memory);
+    const Task task = c->mission.begin(in, c->cfg, t, dt);
+    dr_command cmd = c->planner.step(in, task, c->map, c->cfg, t, dt);
+    c->mission.finish(in, c->planner, c->map, c->cfg, dt, cmd);
+    c->tracker.look_for_lost(c->mission.returning());
     publish(*c, k, in.status, t);
+    if (finite(cmd)) {
+        c->elevation = cmd.cam_elevation;
+        return cmd;
+    }
     none.t = t;
-    return finite(cmd) ? cmd : none;
+    none.mode = cmd.mode;
+    none.events = cmd.events;
+    return none;
 }
 
 dr_subject dr_core_subject(const dr_core* c) { return c ? c->subject : dr_subject{}; }
 
-void dr_core_obstacles(dr_core*, int32_t, int32_t, double, const dr_obstacle*, int32_t) {}
+void dr_core_obstacles(dr_core* c, int32_t source, int32_t frame, double t, const dr_obstacle* points, int32_t count) {
+    if (!c || source < 0 || source >= DR_OBS_SOURCES || frame < DR_FRAME_NED || frame > DR_FRAME_CAMERA || !c->plausible(t)) return;
+    dr_vehicle_state veh;
+    CameraPose cam;
+    if (!c->history.vehicle_at(t, kMaxExtrapolation, veh)) return;
+    if (frame == DR_FRAME_CAMERA && !c->history.pose_at(t, kMaxExtrapolation, cam)) return;
+    c->map.heard(source, t);
 
-void dr_core_set_mode(dr_core*, int32_t) {}
+    const Track k = c->tracker.predicted(t);
+    const int status = c->tracker.update_status(t);
+    const bool person = status == DR_TRACK_TRACKING || status == DR_TRACK_COASTING;
+    const Space space{c->map, 0, person, k.pos(), c->tracker.body_height(k), 0, 0, 0};
+    const Ground ground(veh, person, k.pos(), c->cfg.obstacle_ground);
+    const Axes body(veh.roll, veh.pitch, veh.yaw);
+    count = points ? std::min(count, 4096) : 0;
+    for (int32_t i = 0; i < count; ++i) {
+        const Vec3 p = points[i].pos;
+        if (!sane(p, 1e6)) continue;
+        const double r = points[i].radius > 0 && points[i].radius < 5 ? points[i].radius : c->cfg.obstacle_radius;
+        const Vec3 at = frame == DR_FRAME_NED ? p : frame == DR_FRAME_BODY ? veh.pos + body.turn(p) : cam.pos + p.x * cam.r + p.y * cam.d + p.z * cam.f;
+        const double far = norm(at - veh.pos);
+        if (far < c->cfg.obstacle_self_radius || far > 200) continue;
+        c->map.look_through(frame == DR_FRAME_CAMERA ? cam.pos : veh.pos, at, r, t);
+        if (!ground.is_ground(at) && !space.on_person(at, r)) c->map.add(at, r, t, veh.pos);
+    }
+}
 
-int32_t dr_core_set_plan(dr_core*, const dr_plan_item*, int32_t, const dr_vec3*, int32_t) { return 0; }
+void dr_core_set_mode(dr_core* c, int32_t mode) {
+    if (c) c->mission.set_mode(mode);
+}
 
-void dr_core_plan_start(dr_core*, double) {}
+int32_t dr_core_set_plan(dr_core* c, const dr_plan_item* items, int32_t item_count, const dr_vec3* path, int32_t point_count) {
+    return c ? c->mission.set_plan(items, item_count, path, point_count) : -1;
+}
 
-void dr_core_plan_next(dr_core*) {}
+void dr_core_plan_start(dr_core* c, double t) {
+    if (c && dragon::sane(t, 1e12)) c->mission.plan_start(t);
+}
 
-void dr_core_mission(const dr_core*, dr_mission_status* out) {
+void dr_core_plan_next(dr_core* c) {
+    if (c) c->mission.plan_next();
+}
+
+void dr_core_mission(const dr_core* c, dr_mission_status* out) {
     if (!out) return;
     *out = dr_mission_status{};
     out->item = -1;
-    out->return_eta = out->nearest_obstacle = kNaN;
+    out->return_eta = kNaN;
+    if (c) {
+        c->mission.report(*out);
+        out->obstacle_count = c->map.size();
+    }
+    double nearest = kFar;
+    if (c && c->history.has_vehicle()) {
+        const Vec3 pos = c->history.newest_vehicle().pos;
+        c->map.each([&](const Obstacle& o) { nearest = std::min(nearest, std::max(norm(o.pos - pos) - o.radius, 0.0)); });
+    }
+    out->nearest_obstacle = nearest < kFar ? nearest : kNaN;
 }

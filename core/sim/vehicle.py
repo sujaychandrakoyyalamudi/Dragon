@@ -32,16 +32,12 @@ class Airframe:
     lean_max: float         # ATC_ANGLE_MAX
     accel: float            # WP_ACC
     accel_z: float          # WP_ACC_Z
-    jerk: float = 5.0       # PSC_NE_JERK, ArduCopter's default
+    jerk: float = 15.0      # PSC_NE_JERK
     jerk_z: float = 5.0
 
-    def brisk(self) -> Airframe:
-        """With the limits recommended in REVIEW.md, which shorten the way to stop by 40 %."""
-        return replace(self, accel=5.0, jerk=15.0)
 
-
-DRAGON_S = Airframe("Dragon-S", 0.701, 0.0195, 0.40, 4 * math.pi / 4 * 0.0889 ** 2, 4.0, math.radians(40), 2.0, 1.0)
-DRAGON_L = Airframe("Dragon-L", 1.260, 0.0199, 0.25, 4 * math.pi / 4 * 0.1778 ** 2, 12.0, math.radians(55), 3.0, 1.5)
+DRAGON_S = Airframe("Dragon-S", 0.701, 0.0195, 0.40, 4 * math.pi / 4 * 0.0889 ** 2, 4.0, math.radians(40), 3.5, 1.0)
+DRAGON_L = Airframe("Dragon-L", 1.260, 0.0199, 0.25, 4 * math.pi / 4 * 0.1778 ** 2, 12.0, math.radians(55), 4.0, 1.5)
 
 
 @dataclass
@@ -251,8 +247,8 @@ def _compare() -> None:
         vn, yaw, up, (wind, rms, tilt, tilt_max), (v, *brake) = sitl[frame.name]
         # The recordings were made with the preliminary vehicle data: other mass, drag and lean limit.
         mass, cda, mdrag, speed = (0.56, 0.022, 0.40, 8.0) if frame is DRAGON_S else (1.35, 0.030, 0.10, 15.0)
-        stock = replace(frame, mass=mass, cda=cda, mdrag=mdrag, max_speed=speed, lean_max=math.radians(45), accel=2.5, accel_z=1.0)
-        recorded = stock.brisk()
+        stock = replace(frame, mass=mass, cda=cda, mdrag=mdrag, max_speed=speed, lean_max=math.radians(45), accel=2.5, accel_z=1.0, jerk=5.0)
+        recorded = replace(stock, accel=5.0, jerk=15.0)
         print(f"{frame.name}, ArduCopter default limits\n  0 -> 3 m/s   SITL {vn}\n             model {run(stock, (3, 0, 0, 0), (.2, .4, .6, .8, 1, 1.2, 1.5, 2, 2.5), lambda s: s.t_vn)}")
         print(f"  0.8 rad/s    SITL {yaw}\n             model {run(stock, (0, 0, 0, .8), (.2, .3, .5, 1, 2), lambda s: s.t_yaw)}")
         print(f"  climb 1.5    SITL {up}\n             model {run(stock, (0, 0, -1.5, 0), (.2, .4, .6, .8, 1, 1.2, 1.5, 2), lambda s: -s.t_vd)}")

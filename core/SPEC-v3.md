@@ -128,12 +128,13 @@ Additions to existing structs (append at the end, defaults in dr_default_config)
     double obstacle_radius;       /* m, default half-width of an obstacle point */
     double obstacle_self_radius;  /* m, ignore points closer than this (own airframe) */
     double obstacle_memory;       /* s a point is remembered after it was last seen */
-    double obstacle_brake;        /* m/s^2 assumed braking when closing on an obstacle */
+    double obstacle_brake;        /* m/s^2 braking for an obstacle, after obstacle_react; measured (2.2) */
     double obstacle_ground;       /* m, points lower than this above the ground under the vehicle are ground, not obstacles */
     double sense_range;           /* m, how far the all-round ring reaches; caps speed (2.2). 0 = no cap ("open field" mode) */
     double depth_range;           /* m, reach of the forward depth sensor along the camera axis (source 1); 0 = none */
     double depth_half_fov;        /* rad, half field of view of that sensor */
     double scan_range;            /* m, reach of the 360-degree planar scanner (source 3); 0 = none. Added after step 0. */
+    double obstacle_react;        /* s from the first sight of an obstacle until the vehicle brakes. Added after step 0; last field. */
     double return_distance;       /* m from the person where "come back" ends (>= 1.15 * min_distance) */
     double return_height;         /* m above the person's feet at the end of a return */
     double return_speed;          /* m/s */
@@ -180,18 +181,33 @@ After the planner has produced a velocity, for every remembered cell within
 reach: with d = distance from the vehicle centre to the cell minus
 (vehicle_radius + cell radius + obstacle_margin) and n = unit vector toward it,
 
-    v . n  <=  sqrt(2 * obstacle_brake * max(d, 0))      if d >= 0
+    v . n  <=  stop(d)                                   if d >= 0
     v . n  <=  -0.5 m/s * min(1, -d / 0.5)               if d < 0   (back out)
+
+where stop(D) is the speed from which the vehicle stops within D metres:
+
+    distance to stop:  d(v) = v * t + v^2 / (2 * a)      a = obstacle_brake, t = obstacle_react
+    stop(D) = 0                                          if D <= 0
+    stop(D) = -a * t + sqrt(a^2 * t^2 + 2 * a * D)       else
+
+This is the one stopping law of the core for obstacles: the filter, the speed cap below and
+every other place that has to know when to brake for an obstacle use it. The numbers were
+measured in SITL with the real settings (distance flown after an obstacle first appears):
+Dragon-S a = 1.9 m/s^2, t = 0.25 s; Dragon-L a = 4.0 m/s^2, t = 0.65 s. The filter may be
+slower than stop(d) for damping, never faster.
 
 Apply by repeated projection (a few passes) so the vehicle slides along
 surfaces; never increases speed. Sets DR_LIM_OBSTACLE. The accel limiter runs
 before this filter and must not undo it (obstacle and keep-out limits outrank
 acceleration limits, as in v2).
 Additionally, when sense_range > 0, cap the speed in every horizontal direction u to
-sqrt(2 * obstacle_brake * (reach(u) - vehicle_radius - obstacle_margin)), where
+stop(reach(u) - vehicle_radius - obstacle_margin), where
 reach(u) = depth_range if source 1 reported within the last 0.5 s and u lies within
 depth_half_fov of the camera axis, else sense_range if source 0 reported within the
-last 0.5 s, else 0.5 m/s worth of reach (creep): you cannot out-fly what you can see.
+last 0.5 s, else 0: you cannot out-fly what you can see.
+Where the cap is 0 because nothing can be seen far enough, the core does not creep forward
+blind: it holds and sets DR_LIM_OBSTACLE, so that the app can say why. (Holding is not being
+stuck: it raises no DR_EVT_BLOCKED, starts no climb and skips no way-point.)
 With sense_range = 0 the user has declared open space: no cap, but remembered
 obstacles still shape the command.
 Addition (scanner): reach(u) is the largest reach among the alive sources that cover u;

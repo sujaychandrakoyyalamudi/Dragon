@@ -56,6 +56,18 @@ struct CameraPose {
     }
 };
 
+// Axes of a body with the given attitude: turn() gives world components.
+struct Axes {
+    Vec3 x, y, z;  // forward, right, down
+    Axes(double roll, double pitch, double yaw) {
+        const double cr = std::cos(roll), sr = std::sin(roll), cp = std::cos(pitch), sp = std::sin(pitch), ca = std::cos(yaw), sa = std::sin(yaw);
+        x = {cp * ca, cp * sa, -sp};
+        y = {sr * sp * ca - cr * sa, sr * sp * sa + cr * ca, sr * cp};
+        z = {cr * sp * ca + sr * sa, cr * sp * sa - sr * ca, cr * cp};
+    }
+    Vec3 turn(Vec3 p) const { return p.x * x + p.y * y + p.z * z; }
+};
+
 // Tilt of the cradle relative to the airframe that gives a world elevation, for a tilt axis across the vehicle.
 inline double cradle_tilt(double roll, double pitch, double el) {
     const double a = std::sin(pitch), b = std::cos(pitch) * std::cos(roll), n = std::hypot(a, b);

@@ -78,7 +78,7 @@ class Config(Struct):
                           "appearance_min coast_time lost_time pos_gain vel_feedforward yaw_gain cam_gain course_min_speed"),
                 ("limits", Limits),
                 *_doubles("vehicle_radius obstacle_margin obstacle_radius obstacle_self_radius obstacle_memory obstacle_brake obstacle_ground "
-                          "sense_range depth_range depth_half_fov return_distance return_height return_speed search_time stuck_time")]
+                          "sense_range depth_range depth_half_fov return_distance return_height return_speed search_time stuck_time scan_range obstacle_react")]
 
 
 class Subject(Struct):

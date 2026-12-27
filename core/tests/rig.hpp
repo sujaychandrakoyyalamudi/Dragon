@@ -2,6 +2,7 @@
 // independently of the core's.
 #pragma once
 
+#include <algorithm>
 #include <cstring>
 #include <limits>
 #include <random>
@@ -95,9 +96,18 @@ struct Loop {
     Vec3 pos, vel{0, 0, 0};
     double yaw = 0, el = -0.2, t = 0, noise = 0;
     int armed = 1, guided = 1, ticks = 0;
+    double roll = 0, pitch = 0, agl = kNaN;
     int seen = -1;              // person the core matched in the last frame
     dr_command cmd{};
     dr_subject subject{};
+    dr_mission_status mission{};
+    struct News { double t; int event, item; };
+    std::vector<News> news;     // every event since the start
+    struct Trunk { double x, y, r, top; };
+    std::vector<Trunk> trunks;  // endless in depth; top = height above the datum
+    double reach = 0;           // of the ring of distance sensors; 0 = none fitted
+    bool silent = false;        // the ring has stopped reporting
+    double clearance = 1e9;     // m, smallest distance between the vehicle's centre and a trunk so far
 
     explicit Loop(Vec3 start, int vehicle = DR_VEHICLE_S) : cfg(dr_vehicle_config(vehicle)), core(dr_core_create(&cfg)), pos(start) {}
     ~Loop() { dr_core_destroy(core); }
@@ -108,7 +118,7 @@ struct Loop {
     int add(Person p) { people.push_back(p); hidden.push_back(false); return static_cast<int>(people.size()) - 1; }
 
     void telemetry() {
-        const dr_vehicle_state s{t, pos, vel, 0, 0, yaw, kNaN, armed, guided};
+        const dr_vehicle_state s{t, pos, vel, roll, pitch, yaw, agl, armed, guided};
         dr_core_set_vehicle(core, &s);
         const dr_camera_attitude a{t, el, 0, kNaN};
         dr_core_set_camera(core, &a);
@@ -141,6 +151,21 @@ struct Loop {
         return false;
     }
     void set_shot(const dr_shot& s) { dr_core_set_shot(core, t, &s); }
+    void look_around() {
+        std::vector<dr_obstacle> out;
+        for (const Trunk& k : trunks) {
+            const double dx = k.x - pos.x, dy = k.y - pos.y, d = std::hypot(dx, dy), far = d - k.r;
+            for (double z = pos.z - 1; far < reach && z <= pos.z + 1; z += 0.5)
+                if (-z < k.top) out.push_back({{pos.x + dx * far / d, pos.y + dy * far / d, z}, 0.1});
+        }
+        dr_core_obstacles(core, 0, DR_FRAME_NED, t, out.data(), static_cast<int>(out.size()));
+    }
+    int count(int event) const { return static_cast<int>(std::count_if(news.begin(), news.end(), [&](const News& n) { return n.event == event; })); }
+    double when(int event) const {      // time of the first one, or infinity
+        for (const News& n : news)
+            if (n.event == event) return n.t;
+        return kInf;
+    }
 
     // One tick of 10 ms.
     void tick() {
@@ -152,8 +177,11 @@ struct Loop {
         pos = pos + dt * vel;
         yaw = dragon::wrap(yaw + dt * cmd.yaw_rate);
         el += (cmd.cam_elevation - el) * dt / 0.1;
+        for (const Trunk& k : trunks)
+            clearance = std::min(clearance, std::hypot(std::max(std::hypot(k.x - pos.x, k.y - pos.y) - k.r, 0.0), std::max(-pos.z - k.top, 0.0)));
         ++ticks;
         if (ticks % 2 == 0) telemetry();
+        if (reach > 0 && !silent && ticks % 10 == 0) look_around();
         if (ticks % 5 == 0) {
             std::vector<int> who;
             const std::vector<dr_detection> d = detections(who);
@@ -161,6 +189,9 @@ struct Loop {
             seen = k >= 0 ? who[static_cast<size_t>(k)] : -1;
             cmd = dr_core_step(core, t);
             subject = dr_core_subject(core);
+            dr_core_mission(core, &mission);
+            for (int bit = 0; bit < 6; ++bit)
+                if (cmd.events >> bit & 1) news.push_back({t, 1 << bit, mission.item});
         }
     }
     void run(double seconds) { for (int i = 0; i < static_cast<int>(seconds * 100 + 0.5); ++i) tick(); }

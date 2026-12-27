@@ -79,7 +79,7 @@ TEST_CASE("garbage in, sense out") {
 #else
     constexpr int kRuns = 300;
 #endif
-    int tracking = 0;
+    int tracking = 0, modes[4] = {};
     for (int run = 0; run < kRuns; ++run) {
         dr_config cfg = dr_vehicle_config(rng.below(2));
         double* field = &cfg.subject_height;
@@ -111,7 +111,42 @@ TEST_CASE("garbage in, sense out") {
                                    junk(rng.gauss(1)), junk(rng.gauss(1)), junk(rng.uniform(0, 9)), junk(rng.gauss(0.2)), junk(rng.gauss(0.2))};
                 dr_core_set_shot(c, junk(t), &shot);
             }
+            if (rng.below(3) == 0) {
+                dr_obstacle points[80];
+                const int many = rng.below(80);
+                for (int k = 0; k < many; ++k)
+                    points[k] = {{junk(rng.uniform(-9, 9)), junk(rng.uniform(-9, 9)), junk(rng.uniform(-9, 9))}, junk(rng.uniform(0, 0.3))};
+                dr_core_obstacles(c, rng.below(7) - 1, rng.below(5) - 1, junk(t - rng.uniform(0, 0.2)), points, rng.below(50) ? many : -5);
+            }
+            if (rng.below(60) == 0) {
+                dr_plan_item items[6];
+                dr_vec3 way[9];
+                for (dr_vec3& p : way) p = {rng.uniform(-40, 40), rng.uniform(-40, 40), -rng.uniform(1, 20)};
+                if (rng.below(3) == 0) way[rng.below(9)].y = junk(1);
+                for (dr_plan_item& it : items) {
+                    it = dr_plan_item{};
+                    it.kind = rng.below(4), it.tag = rng.below(9), it.duration = rng.uniform(0, 3), it.shot = tripod();
+                    it.path_first = rng.below(5), it.path_count = 1 + rng.below(4), it.path_frame = rng.below(2), it.speed = rng.uniform(0.5, 9), it.aim = rng.below(3);
+                    if (rng.below(9) == 0) it.kind = rng.below(9) - 2, it.duration = junk(1), it.path_count = rng.below(20) - 3, it.speed = junk(1), it.aim_point.z = junk(0);
+                }
+                dr_core_set_plan(c, items, rng.below(8) - 1, way, 9);
+                dr_core_plan_start(c, junk(t));
+            }
+            if (rng.below(50) == 0) dr_core_plan_next(c);
+            if (rng.below(80) == 0) dr_core_set_mode(c, rng.below(7) - 1);
             const dr_command cmd = dr_core_step(c, junk(t));
+            dr_mission_status status;
+            dr_core_mission(c, &status);
+            CHECK(status.mode == cmd.mode);
+            CHECK(status.mode >= DR_MODE_SHOT);
+            CHECK(status.mode <= DR_MODE_HOLD);
+            CHECK(status.item_progress >= 0);
+            CHECK(status.item_progress <= 1);
+            CHECK(std::isfinite(status.item_elapsed));
+            CHECK(std::isfinite(dragon::norm(status.home_point)));
+            CHECK_FALSE(std::isinf(status.return_eta));
+            CHECK(status.obstacle_count <= 2048);
+            modes[status.mode] += 1;
             // Limits as the core has corrected them: at most these.
             dr_limits l{};
             l.max_speed_xy = 40, l.max_speed_up = l.max_speed_down = 20, l.max_yaw_rate = 10;
@@ -123,6 +158,7 @@ TEST_CASE("garbage in, sense out") {
         dr_core_destroy(c);
     }
     CHECK(tracking > 1000);
+    for (int n : modes) CHECK(n > 500);
 }
 
 TEST_CASE("bad settings are replaced by defaults") {
@@ -227,6 +263,62 @@ TEST_CASE("no allocation after create, and a step is fast") {
 #ifndef DRAGON_SLOW_BUILD
     CHECK(sum / 20000 < 50);
     CHECK(step[19800] < 50);
+#endif
+    dr_core_destroy(c);
+}
+
+TEST_CASE("a full obstacle memory and a search for a way in every step are still fast") {
+    // Inside a round hall whose walls and columns fill the memory, on the way to a place outside.
+    dr_config cfg = dr_vehicle_config(DR_VEHICLE_L);
+    cfg.obstacle_memory = 1000;
+    cfg.limits.max_height = 6;
+    dr_core* c = dr_core_create(&cfg);
+    Rng rng(33);
+    std::vector<dr_obstacle> points(448);
+    dr_plan_item item{};
+    item.kind = DR_ITEM_PATH, item.path_count = 1, item.speed = 5, item.aim = DR_AIM_AHEAD;
+    const dr_vec3 goal{40, 0, -5};
+    REQUIRE(dr_core_set_plan(c, &item, 1, &goal, 1) == 0);
+    dr_core_plan_start(c, 0);
+    using Clock = std::chrono::steady_clock;
+    const auto micros = [](Clock::duration x) { return std::chrono::duration<double, std::micro>(x).count(); };
+    std::vector<double> step(2000), scan(1000);
+    const long before = allocations;
+    for (int i = 0; i < 2000; ++i) {
+        const double t = 0.05 * i;
+        const dr_vehicle_state s{t, {rng.gauss(0.1), rng.gauss(0.1), -5}, {0, 0, 0}, 0, 0, 0, 5, 1, 1};
+        const dr_camera_attitude a{t, -0.25, 0, kNaN};
+        dr_core_set_vehicle(c, &s);
+        dr_core_set_camera(c, &a);
+        if (i % 2 == 0) {
+            for (dr_obstacle& o : points) {
+                const double az = rng.uniform(-dragon::kPi, dragon::kPi), r = rng.below(3) ? 11 : rng.uniform(6, 11);
+                o = {{r * std::cos(az), r * std::sin(az), -rng.uniform(1.2, 9)}, 0.2};
+            }
+            const auto t0 = Clock::now();
+            dr_core_obstacles(c, 0, DR_FRAME_NED, t, points.data(), 448);
+            scan[static_cast<size_t>(i / 2)] = micros(Clock::now() - t0);
+        }
+        const auto t0 = Clock::now();
+        const dr_command m = dr_core_step(c, t);
+        step[static_cast<size_t>(i)] = micros(Clock::now() - t0);
+        CHECK_UNARY(m.valid == 1);
+    }
+    const long during = allocations - before;
+    CHECK(during == 0);
+    dr_mission_status status;
+    dr_core_mission(c, &status);
+    CHECK(status.obstacle_count > 1500);
+    const auto mean = [](const std::vector<double>& v) { double sum = 0; for (double x : v) sum += x; return sum / static_cast<double>(v.size()); };
+    const double steps = mean(step), scans = mean(scan);
+    std::sort(step.begin(), step.end());
+    std::sort(scan.begin(), scan.end());
+    MESSAGE(status.obstacle_count << " cells: dr_core_step " << steps << " us on average, at most " << step.back() << "; dr_core_obstacles with 448 points " << scans
+            << " us, at most " << scan.back());
+#ifndef DRAGON_SLOW_BUILD
+    CHECK(steps < 1000);
+    CHECK(step[1980] < 5000);
+    CHECK(scans < 1000);
 #endif
     dr_core_destroy(c);
 }

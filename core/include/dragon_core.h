@@ -155,9 +155,12 @@ typedef struct {
     double obstacle_radius;       /* m, default half-width of an obstacle point */
     double obstacle_self_radius;  /* m, ignore points closer than this to the vehicle centre (own airframe) */
     double obstacle_memory;       /* s a point is remembered after it was last seen */
-    double obstacle_brake;        /* m/s^2 assumed braking when closing on an obstacle */
+    double obstacle_brake;        /* m/s^2, braking for an obstacle.  From speed v the vehicle needs v * obstacle_react +
+                                     v^2 / (2 * obstacle_brake) m to stop; measured, so not to be confused with max_accel (comfort) */
     double obstacle_ground;       /* m, points lower than this above the ground under the vehicle are ground, not obstacles */
-    double sense_range;           /* m, how far the all-round ring reaches; caps the speed.  0 = no cap ("open field" mode) */
+    double sense_range;           /* m, how far the all-round ring reaches (source 0).  The speed is capped so that the vehicle can stop
+                                     within the reach of its sensors, vehicle_radius + obstacle_margin short of what they may see; where
+                                     that is impossible it holds.  0 = no cap at all ("open field" mode) */
     double depth_range;           /* m, reach of the forward depth sensor along the camera axis (source 1); 0 = none */
     double depth_half_fov;        /* rad, half field of view of that sensor */
     /* coming back */
@@ -166,6 +169,8 @@ typedef struct {
     double return_speed;          /* m/s */
     double search_time;           /* s to look around before giving up */
     double stuck_time;            /* s without progress before trying the next way round */
+    double scan_range;            /* m, reach of the 360-degree planar scanner (source 3); 0 = none */
+    double obstacle_react;        /* s from the first sight of an obstacle until the vehicle brakes with obstacle_brake */
 } dr_config;
 
 /* ---------------------------------------------------------------- outputs */
@@ -174,7 +179,7 @@ typedef enum {
     DR_TRACK_IDLE      = 0,  /* no subject locked */
     DR_TRACK_TRACKING  = 1,
     DR_TRACK_COASTING  = 2,  /* brief dropout, flying on prediction */
-    DR_TRACK_SEARCHING = 3,  /* stopped, sweeping yaw/tilt around last bearing */
+    DR_TRACK_SEARCHING = 3,  /* out of sight: a shot goes on around the place where they should be, the camera sweeps around it */
     DR_TRACK_LOST      = 4   /* stopped; caller should alert the pilot and land or return */
 } dr_track_status;
 
@@ -241,7 +246,8 @@ typedef struct {
     double  radius;       /* m, half-width of what this point stands for (beam footprint); 0 = use cfg.obstacle_radius */
 } dr_obstacle;
 
-enum { DR_OBS_SOURCES = 4 };  /* 0 = proximity ring, 1 = forward depth along the camera axis, 2 = rear depth, 3 = spare */
+enum { DR_OBS_SOURCES = 4 };  /* 0 = proximity ring, 1 = forward depth along the camera axis, 2 = rear depth,
+                                 3 = 360-degree planar scanner */
 
 /* ----------------------------------------------------- modes, flight plan */
 
@@ -350,7 +356,8 @@ void       dr_core_set_shot(dr_core *c, double t, const dr_shot *shot);
  * also tells the core that the sensor is alive.  Points nearer than cfg.obstacle_self_radius to the vehicle centre, on
  * the ground, or inside the subject's cylinder are ignored (the person is not an obstacle; the keep-out radius handles
  * them).  Send at most a few hundred points per call: from a depth map, the nearest point of each tile of a coarse grid.
- * The first call also arms the speed cap of cfg.sense_range: from then on a sensor that goes silent means creeping. */
+ * The first call also arms the speed cap of cfg.sense_range: from then on the vehicle holds, with DR_LIM_OBSTACLE set, while
+ * no sensor that looks its way has reported within the last 0.5 s. */
 void       dr_core_obstacles(dr_core *c, int32_t source, int32_t frame, double t, const dr_obstacle *points, int32_t count);
 
 /* DR_MODE_SHOT continues the current shot, DR_MODE_PLAN an interrupted plan (without a plan: DR_MODE_HOLD). */
