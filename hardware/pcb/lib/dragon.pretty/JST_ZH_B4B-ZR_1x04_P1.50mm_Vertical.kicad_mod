@@ -168,4 +168,15 @@
     )
     (layer "F.CrtYd")
   )
+  (model "${KIPRJMOD}/../lib/dragon.3dshapes/JST_ZH_4_top.wrl"
+    (offset
+      (xyz 0 0 0)
+    )
+    (scale
+      (xyz 1 1 1)
+    )
+    (rotate
+      (xyz 0 0 0)
+    )
+  )
 )

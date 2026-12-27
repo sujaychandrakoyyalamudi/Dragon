@@ -6,7 +6,7 @@
   (title_block
     (title "Battery input and 5 V converter")
     (date "2026-12-26")
-    (rev "A")
+    (rev "1.0")
     (company "Dragon camera drone")
     (comment 1 "10-26 V in, 5.0 V 3 A out")
   )
@@ -3131,7 +3131,7 @@
         (justify left)
       )
     )
-    (property "Value" "SMBJ33A"
+    (property "Value" "SMBJ28A"
       (at 116.84 45.593 90)
       (effects
         (font
@@ -3164,7 +3164,7 @@
         ) hide
       )
     )
-    (property "MPN" "SMBJ33A"
+    (property "MPN" "SMBJ28A"
       (at 114.3 44.45 90)
       (effects
         (font
@@ -3172,7 +3172,7 @@
         ) hide
       )
     )
-    (property "LCSC" "C173526"
+    (property "LCSC" "C113997"
       (at 114.3 44.45 90)
       (effects
         (font
@@ -3188,7 +3188,7 @@
         ) hide
       )
     )
-    (property "Alternate" "SMBJ33A from Littelfuse, Bourns or Vishay"
+    (property "Alternate" "SMBJ28A from Littelfuse (C178227), Bourns or Vishay"
       (at 114.3 44.45 90)
       (effects
         (font
@@ -3196,7 +3196,7 @@
         ) hide
       )
     )
-    (property "Description" "Input surge clamp, unidirectional, 33 V stand-off"
+    (property "Description" "Input surge clamp, unidirectional, 28 V stand-off"
       (at 114.3 44.45 90)
       (effects
         (font
@@ -3952,7 +3952,7 @@
       )
     )
   )
-  (text "Q1 conducts only when battery plus is on the plus pad. With the leads swapped it stays off and nothing after it sees the battery.\nD1 keeps the gate of Q1 within 12 V. F1 opens if something on this board shorts.\nD2 clamps surges, such as the spike when the battery is plugged in."
+  (text "Q1 conducts only when battery plus is on the plus pad. With the leads swapped it stays off and nothing after it sees the battery.\nD1 keeps the gate of Q1 within 12 V. F1 opens if something on this board shorts.\nD2 clamps short spikes: input below 40 V for surges up to 6.8 A (1 ms)."
     (at 15.24 69.342 0)
     (effects
       (font
@@ -3985,7 +3985,7 @@
     )
     (uuid e7999ec2-bf27-5167-8763-8cc548a8dbe0)
   )
-  (text "Operating range\nHighest safe input\nD2 starts to conduct\nU1 input\n\nQ1 drain to source\nC1, C2, C3\nF1\n\nNever connect more than 36 V.\nFirst power-up: bench supply with the\ncurrent limit at 0.2 A (see README)."
+  (text "Operating range\nHighest steady input\nD2 starts to conduct\nU1 input\n\nQ1 drain to source\nC1, C2, C3\nF1\n\nNever connect more than a 6S pack.\nFirst power-up: bench supply with the\ncurrent limit at 0.2 A (see README)."
     (at 200.66 26.67 0)
     (effects
       (font
@@ -3995,7 +3995,7 @@
     )
     (uuid 19b7ab84-a7e9-547a-91a4-4298fda8f5ee)
   )
-  (text "10 to 26 V (4S to 6S)\n36 V\n36.7 V or more\n40 V operating,\n42 V absolute maximum\n40 V\n50 V\n3 A, 125 V"
+  (text "10 to 26 V (4S to 6S)\n28 V\n31.1 to 34.4 V\n40 V operating,\n42 V absolute maximum\n40 V\n50 V\n3 A, 125 V"
     (at 231.14 26.67 0)
     (effects
       (font
@@ -6148,7 +6148,7 @@
     )
     (uuid cd484ac0-9ffe-50d5-b0fb-ebda88e6d1ab)
   )
-  (text "Output voltage: 0.8 V x (1 + 27k / 5.1k) = 5.04 V\nSwitching frequency: 570 kHz, fixed inside U1\nOn above about 7.7 V, off below about 7.1 V (R2 / R3 against the enable threshold of U1)\nSoft start: about 4 ms with C4 = 22 nF, so the output capacitors charge gently\nInductor ripple at 26 V in: 5.04 x (1 - 5.04 / 26) / (3.3 uH x 570 kHz) = 2.2 A peak to peak\nInductor peak at 3 A load: 3 + 2.2 / 2 = 4.1 A. The inductor saturates at 4.8 A or more\nOutput capacitors: 3 x 22 uF, about 40 uF left at 5 V. Ripple about 12 mV peak to peak\nInput capacitors: 2 x 10 uF 50 V, about 6 uF left at 25 V\nR6 and C6 set the loop compensation, close to the maker's table for 5 V out\nLosses at 24 V in, 3 A out: about 1.3 W, of which about 0.8 W in U1. Efficiency about 92 %\n\nThe README has the full calculation and says which numbers came from a datasheet."
+  (text "Output voltage: 0.8 V x (1 + 27k / 5.1k) = 5.04 V\nSwitching frequency: 570 kHz, fixed inside U1\nStarts at about 7.6 V rising, stops at about 6.6 V falling (R2, R3 and the enable pin of U1)\nSoft start: about 4 ms with C4 = 22 nF, so the output capacitors charge gently\nInductor ripple at 26 V in: 5.04 x (1 - 5.04 / 26) / (3.3 uH x 570 kHz) = 2.2 A peak to peak\nInductor peak at 3 A load: 3 + 2.2 / 2 = 4.1 A. The inductor saturates at 4.8 A or more\nOutput capacitors: 3 x 22 uF, about 40 uF left at 5 V. Ripple about 12 mV peak to peak\nInput capacitors: 2 x 10 uF 50 V, about 6 uF left at 25 V\nR6 and C6 set the loop compensation, close to the maker's table for 5 V out\nLosses at 24 V in, 3 A out: about 1.3 W, of which about 0.8 W in U1. Efficiency about 92 %\n\nThe README has the full calculation and says which numbers came from a datasheet."
     (at 15.24 152.4 0)
     (effects
       (font

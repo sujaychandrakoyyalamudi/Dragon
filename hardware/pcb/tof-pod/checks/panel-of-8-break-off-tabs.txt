@@ -1,0 +1,11 @@
+closed outline: True outlines 1
+outline 0 bounds [112.5, 20.0, 184.5, 90.0] holes 11
+valid True type Polygon
+U1-0 centre 126.00 48.50 side 1 | (-6.80,1.35) width 3.28 bites 4 ; (6.80,1.35) width 3.28 bites 4 ; (3.45,-5.80) width 2.88 bites 3
+U1-1 centre 141.00 48.50 side 1 | (-6.80,1.35) width 3.28 bites 4 ; (6.80,1.35) width 3.28 bites 4 ; (3.45,-5.80) width 2.88 bites 3
+U1-2 centre 156.00 48.50 side 1 | (-6.80,1.35) width 3.28 bites 4 ; (6.80,1.35) width 3.28 bites 4 ; (3.45,-5.80) width 2.88 bites 3
+U1-3 centre 171.00 48.50 side 1 | (-6.80,1.35) width 3.28 bites 4 ; (6.80,1.35) width 3.28 bites 4 ; (3.45,-5.80) width 2.88 bites 3
+U1-4 centre 126.00 61.50 side -1 | (6.80,1.35) width 3.28 bites 4 ; (3.45,-5.80) width 2.88 bites 3 ; (-6.80,1.35) width 3.28 bites 4
+U1-5 centre 141.00 61.50 side -1 | (6.80,1.35) width 3.28 bites 4 ; (3.45,-5.80) width 2.88 bites 3 ; (-6.80,1.35) width 3.28 bites 4
+U1-6 centre 156.00 61.50 side -1 | (6.80,1.35) width 3.28 bites 4 ; (3.45,-5.80) width 2.88 bites 3 ; (-6.80,1.35) width 3.28 bites 4
+U1-7 centre 171.00 61.50 side -1 | (6.80,1.35) width 3.28 bites 4 ; (3.45,-5.80) width 2.88 bites 3 ; (-6.80,1.35) width 3.28 bites 4

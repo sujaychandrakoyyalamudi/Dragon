@@ -6,7 +6,7 @@
   (title_block
     (title "Radio module, USB, flight controller cable")
     (date "2026-12-26")
-    (rev "A")
+    (rev "1.0")
     (company "Dragon camera drone")
     (comment 1 "Pin map: docs/dragon-link.md")
   )
@@ -9477,7 +9477,7 @@
       )
     )
   )
-  (text "TX0 and RX0: console, 3.3 V level, 115200 baud"
+  (text "TX0 and RX0: start-up messages of the chip, 3.3 V level, 115200 baud. The console is on USB."
     (at 182.88 156.21 0)
     (effects
       (font

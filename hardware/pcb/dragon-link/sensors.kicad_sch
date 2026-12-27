@@ -6,7 +6,7 @@
   (title_block
     (title "I2C switch and eight sensor ports")
     (date "2026-12-26")
-    (rev "A")
+    (rev "1.0")
     (company "Dragon camera drone")
     (comment 1 "Port n = channel n of the I2C switch")
   )

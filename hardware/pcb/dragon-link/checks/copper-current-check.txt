@@ -1,0 +1,56 @@
+Power copper check, solved on a grid. Copper 35 um outside, 15 um inside, about 60 C; via wall 18 um. Needed width: IPC-2221 formula, 20 C rise.
+Coordinates from the board centre in mm, seen from the top, y down. Currents are the highest the parts allow (fuse 3 A, switch limits at their maximum), not normal use.
+"Heating of the copper itself" is an upper limit from the voltage drop alone (V^2 / 8LT): a piece of copper with that drop cannot get hotter than its two ends by more than this.
+
+Battery pad to fuse                     3.00 A   drop   0.2 mV   loss in the copper   0.7 mW   heating of the copper itself below 0.0 C   [self-check: 94 % of the current found]
+      L1 tightest near (-8.3, 17.2): 3.00 A through 3.68 mm of copper; IPC-2221 asks for 0.90 mm: 4.1 times enough
+Fuse to reverse-polarity FET            3.00 A   drop   0.5 mV   loss in the copper   1.5 mW   heating of the copper itself below 0.0 C   [self-check: 96 % of the current found]
+      L1 tightest near (-8.2, 9.2): 3.04 A through 3.34 mm of copper; IPC-2221 asks for 0.91 mm: 3.7 times enough
+FET to 5 V converter input              3.00 A   drop   8.2 mV   loss in the copper  24.7 mW   heating of the copper itself below 1.0 C   [self-check: 97 % of the current found]
+      L1 tightest near (-9.3, 6.0): 3.02 A through 1.22 mm of copper; IPC-2221 asks for 0.91 mm: 1.3 times enough
+      vias in use: 2, busiest 0.11 A at (-10.0, 2.0)
+5 V converter to its coil               3.10 A   drop   0.9 mV   loss in the copper   2.8 mW   heating of the copper itself below 0.0 C   [self-check: 94 % of the current found]
+      L1 tightest near (2.3, -2.1): 3.05 A through 1.16 mm of copper; IPC-2221 asks for 0.92 mm: 1.3 times enough
+5 V: everything at its maximum          4.20 A   drop  13.8 mV   loss in the copper  35.1 mW   heating of the copper itself below 2.9 C   [self-check: 93 % of the current found]
+      L1 tightest near (16.6, 8.5): 2.35 A through 1.30 mm of copper; IPC-2221 asks for 0.64 mm: 2.0 times enough
+      L3 tightest near (15.3, 5.6): 2.39 A through 2.14 mm of copper; IPC-2221 asks for 3.97 mm: 0.5 times enough
+      vias in use: 11, busiest 0.66 A at (8.8, -0.9)
+Servo switch to servo header            2.39 A   drop  10.4 mV   loss in the copper  24.9 mW   heating of the copper itself below 1.7 C   [self-check: 95 % of the current found]
+      L1 tightest near (17.2, 12.2): 2.30 A through 1.11 mm of copper; IPC-2221 asks for 0.62 mm: 1.8 times enough
+      L3 tightest near (18.9, 17.2): 1.23 A through 0.62 mm of copper; IPC-2221 asks for 1.60 mm: 0.4 times enough
+      vias in use: 5, busiest 0.69 A at (18.2, 14.1)
+LiDAR switch to LiDAR socket            1.26 A   drop   0.9 mV   loss in the copper   1.1 mW   heating of the copper itself below 0.0 C   [self-check: 95 % of the current found]
+      L1 tightest near (12.9, 6.2): 1.23 A through 0.90 mm of copper; IPC-2221 asks for 0.26 mm: 3.4 times enough
+5 V system to 3.3 V converter           1.27 A   drop   4.7 mV   loss in the copper   6.0 mW   heating of the copper itself below 0.3 C   [self-check: 85 % of the current found]
+      L1 tightest near (5.6, 1.9): 1.21 A through 0.81 mm of copper; IPC-2221 asks for 0.26 mm: 3.2 times enough
+      L3 tightest near (6.9, 6.8): 0.83 A through 1.08 mm of copper; IPC-2221 asks for 0.93 mm: 1.2 times enough
+      vias in use: 8, busiest 0.53 A at (5.5, 2.4)
+USB to its diode                        1.27 A   drop   1.5 mV   loss in the copper   1.9 mW   heating of the copper itself below 0.0 C   [self-check: 94 % of the current found]
+      L1 tightest near (7.4, 14.3): 1.18 A through 0.63 mm of copper; IPC-2221 asks for 0.25 mm: 2.6 times enough
+      vias in use: 3, busiest 0.12 A at (8.1, 14.0)
+3.3 V converter to its coil             1.70 A   drop   1.2 mV   loss in the copper   2.0 mW   heating of the copper itself below 0.0 C   [self-check: 96 % of the current found]
+      L1 tightest near (1.3, 8.4): 1.70 A through 0.71 mm of copper; IPC-2221 asks for 0.41 mm: 1.7 times enough
+3.3 V to radio and sensor switch        1.70 A   drop   8.5 mV   loss in the copper  12.8 mW   heating of the copper itself below 1.1 C   [self-check: 90 % of the current found]
+      L1 tightest near (10.7, -10.3): 1.23 A through 0.33 mm of copper; IPC-2221 asks for 0.26 mm: 1.3 times enough
+      L3 tightest near (10.3, -10.7): 0.76 A through 2.07 mm of copper; IPC-2221 asks for 0.82 mm: 2.5 times enough
+      vias in use: 12, busiest 0.76 A at (10.3, -10.7)
+Sensor supply, eight ports together     1.17 A   drop  20.1 mV   loss in the copper  12.8 mW   heating of the copper itself below 6.2 C   [self-check: 91 % of the current found]
+      L1 tightest near (15.1, -10.1): 1.10 A through 0.60 mm of copper; IPC-2221 asks for 0.22 mm: 2.7 times enough
+      L3 tightest near (16.0, -14.7): 0.42 A through 0.90 mm of copper; IPC-2221 asks for 0.36 mm: 2.5 times enough
+      L4 tightest near (-14.6, -21.1): 0.56 A through 1.01 mm of copper; IPC-2221 asks for 0.09 mm: 11.3 times enough
+      vias in use: 15, busiest 0.62 A at (17.4, -10.1)
+Sensor supply, all through port 0       1.17 A   drop  10.1 mV   loss in the copper  11.9 mW   heating of the copper itself below 1.6 C   [self-check: 82 % of the current found]
+      L1 tightest near (17.1, -10.1): 1.09 A through 0.51 mm of copper; IPC-2221 asks for 0.22 mm: 2.3 times enough
+      L3 tightest near (16.0, -14.6): 0.64 A through 0.91 mm of copper; IPC-2221 asks for 0.65 mm: 1.4 times enough
+      vias in use: 3, busiest 1.17 A at (17.4, -17.2)
+Sensor supply, all through port 7       1.17 A   drop  33.5 mV   loss in the copper  39.2 mW   heating of the copper itself below 17.3 C   [self-check: 91 % of the current found]
+      L1 tightest near (17.1, -10.1): 1.09 A through 0.50 mm of copper; IPC-2221 asks for 0.22 mm: 2.3 times enough
+      L3 tightest near (16.0, -14.7): 0.64 A through 0.85 mm of copper; IPC-2221 asks for 0.65 mm: 1.3 times enough
+      L4 tightest near (-14.5, -21.1): 1.12 A through 1.00 mm of copper; IPC-2221 asks for 0.23 mm: 4.4 times enough
+      vias in use: 9, busiest 1.17 A at (-17.4, -18.2)
+Ground: all returns together            3.00 A   drop   2.2 mV   loss in the copper  10.7 mW   heating of the copper itself below 0.1 C
+      L1 tightest near (18.6, 15.3): 0.50 A through 0.74 mm of copper; IPC-2221 asks for 0.08 mm: 9.7 times enough
+      L2 tightest near (18.1, 15.9): 0.52 A through 3.27 mm of copper; IPC-2221 asks for 0.49 mm: 6.7 times enough
+      L3 tightest near (-10.2, 16.2): 0.48 A through 6.09 mm of copper; IPC-2221 asks for 0.43 mm: 14.1 times enough
+      L4 tightest near (18.5, 15.3): 0.64 A through 0.83 mm of copper; IPC-2221 asks for 0.11 mm: 7.7 times enough
+      vias in use: 44, busiest 0.21 A at (4.3, -0.6)

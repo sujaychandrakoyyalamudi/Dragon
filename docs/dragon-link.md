@@ -33,7 +33,7 @@ must be fixed.
 | Long-range sensor (optional) | LDROBOT STL-27L scanning LiDAR (LD19 / STL-19P also work): 360 degrees in one plane, 10 turns/s, one-way UART at 921600 (230400), 5 V 0.3 A, 46 g | the ring reaches 2.5 m in sunlight, which caps safe speed at about 1.5 m/s (S) and near zero (L); the LiDAR sees walls, trunks and poles 8 m and more away. It does not see overhangs, thin branches or wires |
 | Servo power | 5.0 V 3 A from the flight battery, through a current-limited switch | a stalled or shorted servo cannot brown out the flight controller or this board |
 | Sensor power | 3.3 V through a second current-limited switch | a shorted sensor cable cannot take the radio down |
-| Input | 10–26 V (4S–6S), rated for 36 V or more | braking spikes on 6S |
+| Input | 10–26 V (4S–6S), 28 V at most; short spikes are clamped | a full 6S pack is 25.2 V; braking spikes on 6S reach about 33 V for milliseconds (simulated) |
 | Size | 42 x 44 mm, 1.0 mm thick, four M2 holes on a 25.5 mm square, about 10 g; the antenna overhangs one short edge by 5 mm | the 25.5 mm hole pattern stacks on FPV hardware; nine sensor sockets, USB-C and the radio module set the outline |
 
 ### Pin map
@@ -52,7 +52,7 @@ must be fixed.
 | Status LED | RGB, active low: GPIO5 red, GPIO6 green, GPIO7 blue | GPIO21, single LED, active low (blink codes only) |
 | Pair / boot button | GPIO0 | BOOT button, GPIO0 |
 | USB D- / D+ | GPIO19 / GPIO20 | on-board USB-C |
-| Console UART0 (test pads) | GPIO43 / GPIO44 | — (USB console) |
+| UART0 test pads (start-up messages of the chip's ROM only; the console is on USB) | GPIO43 / GPIO44 | — |
 
 Flight-controller cable: TX, RX and GND only. The board is powered from the
 battery; the flight controller's 5 V pin is not connected.
@@ -73,7 +73,9 @@ JST-SH socket; about 13 x 11 mm.
 - Security: LE Secure Connections with bonding and a six-digit passkey
   (created at first boot, shown on the USB console, written on a label). Every
   characteristic needs an encrypted, authenticated link. New phones can bond
-  only while the pair button is held at power-up.
+  only for two minutes after the pair button was held for 2 s with the drone
+  disarmed; a new bond or arming closes the window early. (Not "held at
+  power-up": GPIO0 held low at that moment starts the chip's flash loader.)
 - Connection: 15 ms interval, no latency, 2 s supervision timeout, 2M PHY and
   long packets when the phone accepts them.
 
@@ -87,7 +89,7 @@ JST-SH socket; about 13 x 11 mm.
 | RANGES | `D7A60003-…` | notify (one per sensor per cycle) | `dl_ranges_t`: 8x8 distances in mm |
 | CONFIG | `D7A60004-…` | write with response | `dl_config_cmd_t`: opcode + payload |
 | INFO | `D7A60005-…` | read | `dl_info_t`: protocol and firmware version, airframe, layout |
-| SCAN | `D7A60006-…` | notify (one per LiDAR turn, 10 Hz) | header + one byte per 2-degree bin: nearest distance in 5 cm steps, clockwise from the nose (0 = nothing seen, 255 = 12.75 m or more) |
+| SCAN | `D7A60006-…` | notify (one per LiDAR turn, 10 Hz) | header + one byte per bin: nearest distance in 5 cm steps, clockwise from the nose (0 = nothing seen, 255 = 12.75 m or more). Bins are 2 degrees wide (192 bytes in all), or 3 degrees (132 bytes) if the phone's notifications are too short for that |
 
 Stream rules:
 
@@ -116,46 +118,113 @@ ground-station failsafe watches heartbeats from system 255 only, so if the app
 or the Bluetooth link dies the flight controller notices within its timeout
 even though the bridge is still alive. This property has a simulator test.
 
+The bridge cannot sign its own frames, so MAVLink signing must stay off in the
+flight controller; with a signing key it would ignore the obstacle messages.
+
 ## 4. Obstacle messages
 
-Every ranging cycle (10 Hz default) the firmware:
+The sensors measure at the ranging rate (10 Hz default), each on its own clock.
+For every new 8x8 grid the firmware:
 
-1. reads each sensor's 8x8 distances and per-zone status, drops invalid zones
-   and zones in that sensor's mask (zones that see the airframe or the props);
+1. drops invalid zones and zones in that sensor's mask (zones that see the
+   airframe or the props);
 2. turns each remaining zone into a point in the body frame (x forward, y
    right, z down) using the sensor's position and direction;
-3. to the flight controller sends, for each of ArduPilot's 8 x 5 boundary faces
-   that has points, the nearest point as `OBSTACLE_DISTANCE_3D` (frame
-   `MAV_FRAME_BODY_FRD`, the same `time_boot_ms` for the whole cycle), and the
-   nearest upward distance as `DISTANCE_SENSOR` with orientation 24 (`MAV_SENSOR_ROTATION_PITCH_90`, up);
-4. to the phone sends one RANGES notification per sensor with the raw grid.
+3. sends the raw grid to the phone at once, as one RANGES notification.
+
+Every 30 ms it sends the flight controller a set of messages made from the newest
+grid of every sensor: for each of ArduPilot's 8 x 5 boundary faces that has
+points, the nearest point as `OBSTACLE_DISTANCE_3D` (frame `MAV_FRAME_BODY_FRD`,
+the same `time_boot_ms` for the whole set), and the nearest upward distance as
+`DISTANCE_SENSOR` with orientation 24 (`MAV_SENSOR_ROTATION_PITCH_90`, up). With
+many obstacles in view a set is long; then the sets follow each other more slowly,
+up to 50 ms, so that they never take more than half of the serial line.
+
+**Age of the ring's readings:** when a reading reaches the flight controller it is
+typically 140 to 160 ms old and in the worst case 200 to 225 ms, counted from the
+start of the sensor's 100 ms exposure (simulated with the real scheduling code,
+`firmware/link/tests/test_latency.c`). Speed limits near obstacles have to allow
+for this distance on top of the flight controller's own reaction time.
+
+Details of the sets that matter to the flight controller:
+
+- The top sensor feeds only the upward distance, not the faces.
+- Where the nearest point of a middle face lies below the drone's centre, the
+  nearest one above it is sent as well: near the ground ArduPilot discards the
+  first as ground (`PRX_IGN_GND`), and with it the only news of a wall behind.
+- While disarmed, points below the drone's centre are left out. The ring sees
+  the ground 0.4 m away then, and ArduPilot does not arm with anything within
+  0.6 m.
+- Every set ends with one more `OBSTACLE_DISTANCE_3D`, whose point lies
+  outside the distance limits stated in the message. ArduPilot ignores the
+  point but counts the message as a sign of life and starts using the points
+  before it. So when no sensor and no LiDAR bin sees anything, this one message
+  is still sent every 30 ms; without it "nothing in view" would look like "no
+  data" and block arming with "PRX1: No Data".
+- While disarmed, nothing at all is sent if a fitted sensor or the configured
+  LiDAR does not work (`DL_FLAG_PRX_HELD` in STATUS). ArduPilot then refuses to
+  arm. In flight the remaining sensors keep reporting.
+
+**The flight controller gives no warning when these messages stop in flight:**
+its avoidance forgets the last obstacles after 1 to 2 seconds and then does
+nothing, without a failsafe or a text. The app must watch the age of the ring's
+data itself and treat anything older than 0.5 s as blind.
 
 With a LiDAR fitted the firmware also checks each packet's CRC, removes noise
 (intensity and consistency filter: in bright light this sensor family reports
 false close returns), keeps the nearest return per 2-degree bin for each turn,
 adds the nearest LiDAR return of each 45-degree sector to the
-`OBSTACLE_DISTANCE_3D` set, and sends the bins to the phone as one SCAN
-notification per turn. A board without LiDAR reports "not present" in STATUS
-and behaves as described above.
+`OBSTACLE_DISTANCE_3D` set (ArduPilot keeps the nearest point per face), and
+sends the bins to the phone as one SCAN notification per turn. A board without
+LiDAR reports "not present" in STATUS and behaves as described above.
+
+The LiDAR's 5 V is switched on 2 s after the board starts, so that the LiDAR
+never spins up during the servo's power-up move. It has 5 s to send good
+packets (the maker allows 3 s for reaching its speed); a running one may be
+silent for 2 s. After that it is switched off for 5 s and tried again, three
+times at most, never while the servo's switch reports an overload. Then it stays
+off and STATUS shows fault 11.
 
 The flight controller uses these for its own stop-or-slide avoidance
 (`PRX1_TYPE = 2`); the phone uses the grids, together with its own depth
 camera, for planning.
 
+An overload of the servo's 5 V switch (stalled or blocked cradle servo) is
+reported at once: `DL_FLAG_SERVO_FAULT` and fault 8 stay set for 2 s after it
+ended, and `servo_faults` counts every one, however short. The board cannot stop
+the servo, which takes its orders from the flight controller; the app must move
+the cradle back.
+
 ## 5. Optional Wi-Fi monitor link (off by default)
 
 On request from the app, or by a console command, the board also opens a Wi-Fi
 access point and relays MAVLink over UDP (port 14550) so a laptop running
-QGroundControl can watch a test flight and send Land or Brake. The laptop uses
-system id 254 so it never masks a dead phone app. It is switched off for
-normal flying because Wi-Fi and Bluetooth share one radio.
+QGroundControl can watch a test flight and send Land or Brake. It is switched
+off for normal flying because Wi-Fi and Bluetooth share one radio.
+
+The flight controller obeys any system id, so the bridge filters what comes in
+over Wi-Fi. Only this passes:
+
+- `HEARTBEAT`, `PARAM_REQUEST_READ`, `PARAM_REQUEST_LIST`;
+- a change of flight mode to LAND (9) or BRAKE (17), as `SET_MODE` or as
+  `MAV_CMD_DO_SET_MODE` in a `COMMAND_LONG` or `COMMAND_INT`;
+- `REQUEST_DATA_STREAM` and `MAV_CMD_SET_MESSAGE_INTERVAL`, but only until a
+  phone has connected for the first time since power-up: both share one serial
+  port, so a laptop would change the phone's message rates.
+
+Everything else is dropped and counted, for example arming, disarming, parameter
+changes and missions. Everything with system id 255 is dropped too, because it
+would hide a dead phone from the failsafe. That is QGroundControl's default, so
+**the laptop must be set to system id 254**; until then STATUS shows
+`DL_FLAG_LAPTOP_ID` and the USB console says so. At most 64 frames per second
+pass, so a laptop cannot hold up the obstacle messages.
 
 ## 6. Status LED
 
 | Pattern | Meaning |
 |---|---|
 | slow blue blink | advertising, no phone |
-| fast blue blink | pairing window open |
+| fast blue blink | pairing window open (two minutes) |
 | green | phone connected, flight controller heard |
 | yellow | phone connected, flight controller silent |
-| red blink | sensor or power fault (count of blinks = sensor number, 8 = 5 V rail) |
+| red blinks, then a pause | fault; the number of blinks says which: 1–7 = sensor on mux channel 0–6, 8 = servo's 5 V switch overloaded, 9 = sensors' 3.3 V switch overloaded, 10 = spare sensor channel, 11 = LiDAR silent |

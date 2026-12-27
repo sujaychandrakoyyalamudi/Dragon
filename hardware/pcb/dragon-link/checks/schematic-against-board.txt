@@ -1,0 +1,7 @@
+1. Schematic against the hand-written connection table: AGREE. 70 nets, 329 connected pins, 24 pins left open on purpose, 106 parts.
+   Open on purpose: J4.1 J5.A8 J5.B8 U5.25 U5.26 U5.27 U5.28 U5.29 U5.30 U5.31 U5.32 U5.33 U5.34 U5.35 U5.36 U5.37 U5.38 U5.41 U5.44 U5.5 U5.6 U5.7 U5.8 U8.4
+2. Schematic against the board: 94 of 94 nets have exactly the same pins on the board; different: none; on the board only: none.
+   (24 of these are single open pins, 70 are real connections.)
+   Parts: 106 in the schematic, 106 on the board; missing: none; only on the board: none.
+   Values and footprints that differ: none
+3. Copper connections still missing on the board (KiCad connectivity): 0

@@ -1,0 +1,12 @@
+(version 1)
+
+# Two through-hole ground pins sit right next to a power area on one or two layers, so
+# there is room for only one heat-relief spoke on those layers. Both pins have their full
+# set of spokes on the ground plane and on the bottom. All other pads need two spokes.
+(rule "LiDAR socket ground pin"
+	(condition "A.Type == 'Pad' && A.insideCourtyard('J6')")
+	(constraint min_resolved_spokes 1))
+
+(rule "Servo header ground pin"
+	(condition "A.Type == 'Pad' && A.insideCourtyard('J2')")
+	(constraint min_resolved_spokes 1))

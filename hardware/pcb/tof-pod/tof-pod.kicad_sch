@@ -6,7 +6,7 @@
   (title_block
     (title "ToF pod - distance sensor VL53L7CX")
     (date "2026-12-26")
-    (rev "A")
+    (rev "1.0")
     (company "Dragon camera drone")
     (comment 1 "Runs from 3.3 V, plugs into a sensor port of the Dragon Link")
   )

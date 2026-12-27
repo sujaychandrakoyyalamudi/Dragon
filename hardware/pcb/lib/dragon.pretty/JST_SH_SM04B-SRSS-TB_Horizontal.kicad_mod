@@ -170,7 +170,7 @@
       )
     )
   )
-  (model ${KICAD7_3DMODEL_DIR}/Connector_JST.3dshapes/JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal.wrl
+  (model "${KIPRJMOD}/../lib/dragon.3dshapes/JST_SH_4_side.wrl"
     (offset
       (xyz 0 0 0)
     )

@@ -6,7 +6,7 @@
   (title_block
     (title "Port for the optional scanning LiDAR")
     (date "2026-12-26")
-    (rev "A")
+    (rev "1.0")
     (company "Dragon camera drone")
     (comment 1 "LDROBOT LD19, STL-19P or STL-27L")
   )
@@ -2158,7 +2158,7 @@
         ) hide
       )
     )
-    (property "Alternate" "TCJB107M010R0070 (10 V, preferred if in stock); Panasonic 6TPE100MAZB"
+    (property "Alternate" "TCJB107M010R0070 (10 V, preferred if in stock); TCJB107M006R0040 (C597702); Panasonic 6TPE100MAZB"
       (at 119.38 49.53 0)
       (effects
         (font
