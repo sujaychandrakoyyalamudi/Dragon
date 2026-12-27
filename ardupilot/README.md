@@ -64,7 +64,7 @@ These come from simulator flights in which each rule was broken on purpose. They
 | # | Rule | What happened without it |
 |---|---|---|
 | P1 | Send heartbeats only while the control loop has run within the last second, never from a separate timer | A frozen app with a live timer left the drone hovering with no failsafe for as long as tested |
-| P2 | If the flight mode changes and the app did not ask for it, the session is over. After that the app may send Land or Brake, and takes control again only when the user says so | An app that kept taking control back flew 250 m out through a 60 m fence |
+| P2 | If the flight mode changes and the app did not ask for it, the session is over. After that the app may send only Land, Brake or the return, and takes control again only when the user says so. If nobody says anything for 60 s it starts the return. On a low battery it sends nothing: the flight controller's own battery failsafe acts | An app that kept taking control back flew 250 m out through a 60 m fence |
 | P3 | Move the drone with velocity commands only, never with position targets | The flight controller's obstacle stop acts on velocity commands only. Position targets, returns and take-off went through a reported wall |
 | P4 | Clamp the speed in the last function before sending | `WP_SPD` does not limit the phone's commands: Dragon-L was asked for 18 m/s and flew 18.4 |
 | P5 | Near obstacles fly no faster than the sensors allow (the tracking core computes this from sensor reach, 0.25 s / 0.65 s reaction and 1.9 / 4.0 m/s² braking for Dragon-S / L). Stop when obstacle data is older than 0.5 s | With a wall first seen at 3.5 m both drones stopped from 2 m/s, came within 0.4 to 0.8 m from 3 m/s and hit it from 4 m/s |
@@ -73,7 +73,7 @@ These come from simulator flights in which each rule was broken on purpose. They
 | P8 | Outdoors, arm only when GPS is in use. Where GPS is weak, stay within the height sensor's range (4 m Dragon-S, 9 m Dragon-L). For a start without GPS, send the phone's location as the map origin first | Above that range a GPS loss is a drift with the wind |
 | P9 | Set the home point only with an explicit position, with the drone's own take-off altitude, never the phone's. Reject a jump of more than 10 m. Send "home = here" before every arming. Do not put home on top of the user: use a point on the drone's own recent path at least 5 m from them | One bad phone fix 300 m away made the drone land on the spot; 81 m away, it flew there. A return lands exactly on the home point |
 | P10 | When home follows the user (open-country sessions), change `FS_GCS_ENABLE` to 1, `FENCE_ACTION` to 1 and `BATT_FS_LOW_ACT` to 2 together, and all three back afterwards | With only two changed, a low battery retraced a 500 m path, crossed the moved fence, turned round and used three times the charge |
-| P11 | End the shot and return at the message "SmartRTL Low on space" | The path memory holds about 2.3 km of wandering; when it is full a lost phone means landing on the spot |
+| P11 | End the shot and return at the message "SmartRTL Low on space" (not in sessions where home follows the user: those do not retrace) | The path memory holds about 2.3 km of wandering; when it is full a lost phone means landing on the spot |
 | P12 | Arm only from the phone, after it has sent heartbeats | The lost-phone failsafe starts only after it has heard the phone once |
 | P13 | Arm only when the guard script reports (`DGUARD` value once a second) and obstacle data is fresh | |
 
