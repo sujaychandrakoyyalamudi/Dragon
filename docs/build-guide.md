@@ -51,7 +51,7 @@ You said you can solder, so you may own most of this. Prices are rough.
 | 7 | Wire it | section 4 to 6 below |
 | 8 | Checks before the first battery, then first power | sections 7 and 8 below |
 | 9 | Calibrate and check on the bench | ardupilot/README.md, steps 4 to 9 |
-| 10 | The app: pair the phone, bench session without propellers | [ios/README.md](../ios/README.md) |
+| 10 | The app: pair the phone and go through its first-time steps, propellers off | [ios/README.md](../ios/README.md), section 2 |
 | 11 | Fly, in stages | flight-test-plan.md, from stage 1 |
 
 Do steps 4 and 5 before the parts are screwed into the frame. A board that does not start is much easier to

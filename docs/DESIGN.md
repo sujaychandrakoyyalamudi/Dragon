@@ -230,7 +230,7 @@ saved for reuse.
 | Voice through AirPods ("Dragon, ...") | Bluetooth, about 10–30 m | take off, follow me, orbit, photo, come back, land, stop |
 | AirPods stem press | same | pause and hover, photo, come back and land |
 | Body gestures seen by the camera | while framed, to about 40 m | both arms up: come back and land; arms crossed: stop; one arm up: photo |
-| Phone screen | before take-off | plan, checklist, countdown start |
+| Phone screen | before take-off | plan, checklist, *Ready to fly* |
 | Stop switch (pocket radio, ExpressLRS) | well beyond the fence | land now; motors off. Nothing else: its sticks do nothing |
 
 ## 8. Safety concept (nobody flies by hand; a stop switch)
@@ -256,10 +256,12 @@ pocket stop switch for the moment when both have failed.
 
 **Hands and propellers.** A drone with a battery in it can start its motors. So "land now" on the pocket switch
 is on whenever a hand is at such a drone: the flight controller refuses to start the motors while it is on [sim].
-The order is always the same: handset on, "land now" on, battery in, phone in and set up, step back 3 m
-(Dragon-S) or 5 m (Dragon-L), "land now" off, then the start by voice or with both arms. The app starts the motors
-only when it has seen that order and sees the owner at that distance. After the landing: "land now" on, walk
-up, unplug, and only then touch anything else.
+The order is always the same: handset on, "land now" on, battery in, phone in and set up, *Ready to fly*, step
+back 4 m (Dragon-S) or 9 m (Dragon-L), "land now" off, then the start by voice or with both arms. The app starts
+the motors only when it has seen that order and sees all of the owner at its nearest filming distance (3.5 m
+Dragon-S, 8 m Dragon-L) or farther. The one exception is the first hop of a new drone, which the owner starts
+from 30 m with the switch in the hand, after a spoken count of ten. After the landing: "land now" on, walk up,
+unplug, and only then touch anything else.
 
 A second review flew the flight-controller settings in the simulator and broke them on purpose. It found
 three gaps that no setting closes, and they are now closed by a short script inside the flight controller

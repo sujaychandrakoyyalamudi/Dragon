@@ -21,9 +21,11 @@ and a bucket of sand where you charge.
 - Stop switch: handset charged, switched on before the drone, and in your hand for the whole flight.
 - **Hands and propellers.** "Land now" is **on** before the battery goes in, and stays on while you put the
   phone in and set the flight up: the flight controller refuses to start the motors while it is on, and the app
-  shows that it sees the switch. Step back 3 m (Dragon-S) or 5 m (Dragon-L), switch it off, and only then give
-  the start by voice or with both arms. After the landing switch it on again before you walk up, and unplug
-  the battery before you touch anything else. Never reach for a drone whose motors turn.
+  does not go on before it has seen the switch on. Press *Ready to fly*, step back 4 m (Dragon-S) or 9 m
+  (Dragon-L) and switch it off there. The app starts only when it sees all of you at that distance or farther:
+  wait for "I see you", then say "Dragon, take off" and "Dragon, yes", or hold both arms up for a second.
+  After the landing switch "land now" on again before you walk up, and unplug the battery before you touch
+  anything else. Never reach for a drone whose motors turn.
 - Nobody within 30 m at take-off and landing, and never fly over people.
 
 **Before every take-off: look up.** The drone does not see above itself. A take-off climbs to 2.5 m (Dragon-S)
@@ -102,8 +104,10 @@ to keep that plane, and the motor, away from you.
 
    Put the **smallest** reach you found for each sensor, by day and in dim light, into the app's settings.
    The speed limits near obstacles follow from them.
-6. Vibration: run the app's vibration check with the motors at a low test speed (props still off), then repeat
-   in stage 2 in a hover.
+6. Motors: on the app's page Drone, *Motors* turns one motor for two seconds per button (props still off). The
+   right motor must turn, in the direction the button says. The page also shows how much the phone shakes. It
+   has no pass mark: compare the four motors with each other. The vibration that counts is in the log of the
+   first hover (stage 2, step 2).
 7. Cradle: full travel with the phone in it, drone standing on its legs: nothing touches the ground or the frame.
    **Compass, Dragon-S:** the phone's magnets hang about 130 mm from the satellite receiver with its compass.
    Outdoors, motors off, phone in: watch the heading in the app while the cradle goes through its whole
@@ -112,9 +116,15 @@ to keep that plane, and the motor, away from you.
    heading from the satellite receiver's movement instead, which this project has not tried.
 8. AirPods: speak the commands from 10, 20 and 30 m with the drone's motors off, and note where recognition ends.
 9. Stop switch, props off:
-   - handset off: the app refuses to start and says that the stop switch is not heard;
-   - handset on: the app shows it as ready. Start the motors in the app's bench session, flip "land now": the
-     app reports it. With "land now" on, hold "motors off" for a second: the motors stop and stay off;
+   - handset off: after five seconds the app's page Drone shows the stop switch as *not heard*, and the app
+     refuses to start;
+   - handset on: the page shows *ready*, and *"land now"* and *"motors off"* while those switches are on. On
+     the page Fly the checklist's line *Stop switch* turns green only when the app has seen "land now" on.
+     Press *Ready to fly*, switch "land now" off and touch the screen: the app must begin again and ask for
+     the switch;
+   - on running motors: step 9 of the flight-controller set-up (`ardupilot/README.md`), outdoors. Arm from
+     QGroundControl on the Mac, because the app starts the motors only for a take-off. "Land now" must change
+     the mode to Land. "Motors off", held for a second, must stop the motors, and they must stay off;
    - range: someone watches the app while you walk away with the handset in the open. It must stay "ready"
      to at least 200 m. In flight a silent stop switch changes nothing, so the app is the only place that
      shows it.
@@ -123,10 +133,15 @@ to keep that plane, and the motor, away from you.
 
 Load `30_first_flights.parm`. Wind under 4 m/s. Nobody within 30 m.
 
-1. **Hop:** switch on "First flights" in the app and choose "First hop" on the page Fly. After a countdown of
-   30 s the drone takes off to about 1.2 m, hovers 20 s and lands, with nobody in the picture. It lands at
-   once if it drifts more than 3 m. The motors must stop by themselves within a few seconds. The app then
-   says the "swing figure" of that hover (stage 3).
+1. **Hop:** before you plug in the battery, press *Try the count's sound* on the page Fly and turn the
+   iPhone up until you would hear it at 30 m. Switch on *First flights* in the app and choose *First hop* on
+   the page Fly. With "land now" on, press *Ready to fly*, go 30 m away with the handset in your hand, and
+   switch "land now" off there. The iPhone counts ten seconds aloud, with a loud tone for each. Then the drone
+   climbs to about 1.2 m, hovers for 20 s and lands. "Land now" stops the count and the flight at any time.
+   The drone lands at once if it drifts more than 3 m. The motors must stop by themselves within a few
+   seconds. The app then says the "swing figure" of that hover (stage 3).
+   This is the only flight that starts without the app seeing you. Every other flight, the rest of the first
+   flights included, starts as "Hands and propellers" above says.
 2. Read the log (QGroundControl or the app): hover throttle near the model's (Dragon-S 0.28, Dragon-L 0.15),
    hover current near Dragon-S 17 A on a half-used pack / Dragon-L 13 A, vibration under 30 m/s², no
    oscillation in roll or pitch.
@@ -135,8 +150,8 @@ Load `30_first_flights.parm`. Wind under 4 m/s. Nobody within 30 m.
    wind than the documents state, and run the sizing again with the measured power before stage 7.
 3. **Hold:** 3 m up for 2 minutes. The drone should stay within about a metre without wandering or twitching.
 4. **Stop switch:** hover at 1.5 m and flip "land now". The drone must land where it is, and the app must say
-   that the stop switch was used. Flip it back after the landing. Try "motors off" only on the ground: in
-   the air the drone falls.
+   that the stop switch was used. Leave the switch on until you have unplugged the battery. Try "motors off"
+   only on the ground: in the air the drone falls.
 5. **Lost phone:** switch on "Test flights" in the app's settings (it switches itself off after every
    flight), hover at 2 m and say "Dragon, play dead", then "Dragon, yes". The app then stops talking to the
    flight controller, as a crashed phone would, but still hears "land". The drone must start to land within

@@ -272,9 +272,11 @@ Props off for every step until the last one. You need the Mac, a USB-C cable and
    More travel afterwards: only if the servo follows pulses down to 900 without buzzing at the end, lower `SERVO5_MIN`
    and `MNT1_PITCH_MIN` together at the measured scale (at 0.12, 83 us for every 10 degrees), never past 90 down.
    Never raise the upper limit past 55: the cradle touches its own tube at 58.
-9. **Stop switch and failsafes on the bench.** Props still off. With the handset off, arming must be refused. Switch
-   it on and arm: "land now" must change the mode to Land, "motors off" must stop the motors. Then arm, quit the app,
-   and watch the mode change to SmartRTL or Land within about 3 s. Pull the card out and check that arming is refused.
+9. **Stop switch and failsafes on the bench.** Props still off, outdoors, the phone connected. Arm from
+   QGroundControl (its system id set to 254): the app starts the motors only for a take-off. With the handset off,
+   arming must be refused. Switch it on and arm: "land now" must change the mode to Land, "motors off" must stop the
+   motors. Then arm, quit the app, and watch the mode change to SmartRTL or Land within about 3 s. Pull the card out
+   and check that arming is refused.
 10. **First flights** with `30_first_flights.parm` loaded: wind below 4 m/s, short grass, nobody nearby. Start
     with a one-metre hover and a landing. When the drone has shown that it flies well, load the settings again
     without `--extra`.
