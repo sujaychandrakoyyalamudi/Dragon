@@ -77,8 +77,12 @@ to keep that plane, and the motor, away from you.
    level within a few degrees. Move the pack until it does and mark the position.
 4. Link: app connected for 10 minutes; the longest gap between telemetry messages must stay under 0.3 s.
 5. Obstacle sensors: hold a sheet of cardboard 1, 2 and 3 m from each pod, in shade and in direct sun, and note
-   where the app stops seeing it. Dragon-L: the same with the LiDAR out to 10 m. Put the measured reach into the
-   app's settings; the speed limits near obstacles follow from it.
+   where the app stops seeing it. Dragon-L: the same with the LiDAR out to 10 m.
+   Then repeat it with a broom handle held upright, straight out to each side and half-way between each pair
+   of neighbouring pods. Two pods share the view there, each with the weakest corner of its field, and a thin
+   post is the hardest thing for them. Put the **smallest** reach you found into the app's settings; the speed
+   limits near obstacles follow from it. If the broom handle is not seen at 1.5 m in one of these directions,
+   stop and find out why before any flight near obstacles.
 6. Vibration: run the app's vibration check with the motors at a low test speed (props still off), then repeat
    in stage 2 in a hover.
 7. Cradle: full travel with the phone in it, drone standing on its legs: nothing touches the ground or the frame.
