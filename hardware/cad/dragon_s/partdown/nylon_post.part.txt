@@ -1,0 +1,12 @@
+partdown 3
+// A nylon post of the scanner's stand. Its origin is in the middle of its lower end.
+part "Nylon post" {
+  material "Nylon 6" (density: 1140 kg/m3)
+  color "#e8e8e2"
+  bought
+  designation "M2 × 15 mm nylon standoff, 4 mm hexagon, female threads at both ends"
+  sketch plan on xy { outline = ngon(6, across: 4 mm) - circle(d: 1.7 mm) }
+  post = extrude(plan, 15 mm)
+  // why: turned like this, the post beside the link board's scanner socket faces it with a flat side.
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [cos(30 deg), sin(30 deg), 0])
+}

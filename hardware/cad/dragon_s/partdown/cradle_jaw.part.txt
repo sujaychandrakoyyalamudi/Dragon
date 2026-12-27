@@ -10,11 +10,12 @@ part "Sliding jaw" {
   use rail = part("cradle_frame.part")
   param slide_gap = 0.4 mm in 0.2 mm..0.8 mm "Play on the rail tubes"
   // why: the clamp's lasting pull bends the jaws most here, behind the screen.
-  param aft_wall = 3.5 mm in 2 mm..5 mm "Jaw wall behind the screen"
-  param jaw_wall = 2.7 mm in 1.5 mm..3 mm "Jaw wall"
+  param aft_wall = 4.2 mm in 2 mm..5 mm "Jaw wall behind the screen"
+  // why: the thumbscrew and the two safety rings together bend the hooks here.
+  param jaw_wall = 3 mm in 1.5 mm..3.4 mm "Jaw wall"
   param sleeve = 11 mm in 8 mm..14 mm "Length of the sleeves"
   // why: a thinner bar would creep and bend under the clamp screw's lasting pull.
-  param bar_thick = 8 mm in 4 mm..9 mm "Crossbar thickness"
+  param bar_thick = 9 mm in 4 mm..10 mm "Crossbar thickness"
 
   let edge = 75 mm
   let corner_x = edge - phone.corner_r
@@ -40,6 +41,12 @@ part "Sliding jaw" {
   // The crossbar that the clamp screw pulls on. It stays behind the screen, so the end of the phone is open for the cable.
   sketch bar_plan on yz(outer - sleeve) { bar = rect(7.9 mm, 2 * rail.tube_z - 5 mm, center: [-aft_lip + 3.95 mm, 0]) }
   bar = extrude(bar_plan, bar_thick)
+
+  // Two horns behind the crossbar take the safety bands.
+  sketch horn_plan on xz(-5.2 mm) { outline = repeat(rect(4.4 mm, 4 mm, corner: 1.5 mm), at: [[outer - sleeve + 5.3 mm, rail.peg_z], [outer - sleeve + 5.3 mm, -rail.peg_z]]) }
+  horns = extrude(horn_plan, 5.6 mm)
+  sketch horn_head_plan on xz(-5.2 mm) { outline = repeat(rect(6 mm, 5 mm, corner: 2 mm), at: [[outer - sleeve + 6.1 mm, rail.peg_z], [outer - sleeve + 6.1 mm, -rail.peg_z]]) }
+  horn_heads = extrude(horn_head_plan, 1.4 mm)
 
   sketch hole_plan on yz(outer + 1 mm) {
     tubes = circle(d: rail.tube_d + slide_gap, center: [-rail.tube_ahead, rail.tube_z]) + circle(d: rail.tube_d + slide_gap, center: [-rail.tube_ahead, -rail.tube_z])

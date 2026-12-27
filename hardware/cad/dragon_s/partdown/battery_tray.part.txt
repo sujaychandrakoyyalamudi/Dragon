@@ -1,0 +1,99 @@
+partdown 3
+// The battery tray under the rear of the base plate, between the streams of the two rear propellers. The pack slides in from behind and stands on its long edge. Two bars bolt to the plate, and four ribbed posts carry a trough round the pack's lower edge. The nose points to -Y, and zero height is the base plate's top.
+part "Battery tray" {
+  material "PA12"
+  color "#d9622b"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+
+  use base = part("base_plate.part")
+  param pack: count = 2 in 2..3 "Pack: 2 Li-ion or 3 LiPo"
+  use cells = part("battery.part", pack: pack)
+  param play = 0.8 mm in 0.5 mm..1.2 mm "Room beside the pack"
+  param wall = 1.6 mm in 1.2 mm..2.2 mm "Wall"
+  param pack_top = -6.9 mm in -8 mm..-6.7 mm "Pack's upper edge, under the plate's top"
+  // why: a LiPo pack is short, and hanging it lower brings its weight nearer to the phone's height.
+  param lipo_drop = 14 mm in 0 mm..30 mm "How much lower a LiPo pack hangs"
+  param pad = 1 mm in 0.8 mm..2 mm "Grip pad under the pack"
+  param floor_thick = 1.4 mm in 1.2 mm..2.4 mm "Floor"
+  param runner = 1.6 mm in 1.4 mm..3 mm "Runners below the floor, so a strap never touches the ground"
+  param trough = 9 mm in 8 mm..14 mm "Trough's walls beside the pack"
+  param bar = 4.5 mm in 3.2 mm..5 mm "Bars under the plate"
+  param rib = 5 mm in 2.5 mm..6 mm "Ribs on the posts"
+  param front_strap_at = 23 mm in 21 mm..23 mm "Front strap behind the middle"
+  param rear_strap_at = 66.5 mm in 66 mm..70 mm "Rear strap behind the middle"
+  // why: a mark shows where the pack's rear end goes, so the drone balances with the phone in.
+  param liion_back = 51 mm in 43.5 mm..56 mm "Li-ion pack, middle behind the motors' middle"
+  param lipo_back = 52 mm in 51.5 mm..58 mm "LiPo pack, middle behind the motors' middle"
+  let middle = [liion_back, lipo_back][pack - 2]
+  let drop = [0 mm, lipo_drop][pack - 2]
+  let half_pack = cells.wide / 2
+  let in_x = half_pack + play
+  let out_x = in_x + wall
+  let under = -base.thick
+  let pack_low = pack_top - drop - cells.high
+  let floor_top = pack_low - pad
+  let floor_low = floor_top - floor_thick
+  let low = floor_low - runner
+  let rim = pack_low + trough
+  let chord = -13 mm
+  let front = middle - cells.long / 2 + 1.5 mm
+  let rear = middle + cells.long / 2 + 3 mm
+  let strap = 13.6 mm
+  // A Li-ion pack's straps pass through loops at the ends of this chord. A LiPo pack's straps pass below it.
+  let chord_front = [front_strap_at - 9 mm, 29.5 mm][pack - 2]
+  let chord_rear = [rear_strap_at + 9 mm, 59 mm][pack - 2]
+  let brace_top = min(chord, pack_top - drop - 5.5 mm)
+
+  // One side: a chord along the plate, two posts, two braces and the trough's wall, which reaches below the floor as a runner.
+  sketch side_plan on yz(in_x) {
+    trough_side = polygon([[front + 3 mm, low], [rear - 3 mm, low], [rear, low + 3 mm], [rear, rim], [front, rim], [front, low + 3 mm]])
+    chord_side = polygon([[chord_front, under], [chord_rear, under], [chord_rear, chord + 3 mm], [chord_rear - 3 mm, chord], [chord_front + 3 mm, chord], [chord_front, chord + 3 mm]])
+    posts = rect(7 mm, chord - rim + 2 mm, center: [34 mm, (chord + rim) / 2]) + rect(7 mm, chord - rim + 2 mm, center: [54 mm, (chord + rim) / 2])
+    // The middle diagonal carries a knock from below at the rear end over to the front screws.
+    braces = stroke([[53 mm, brace_top - 1 mm], [35 mm, rim + 1 mm]], width: 3.8 mm) + stroke([[33 mm, brace_top + 2 mm], [front + 5 mm, rim - 1 mm]], width: 3.8 mm) + stroke([[55 mm, brace_top + 2 mm], [rear - 7 mm, rim - 2 mm]], width: 4.6 mm)
+    loops = repeat(rect(strap, 5 mm, corner: 1.5 mm), at: [[front_strap_at, -6.7 mm], [rear_strap_at, -6.7 mm]])
+    notches = repeat(rect(strap, 4 mm, corner: 1 mm), at: [[front_strap_at, floor_low - 2 mm], [rear_strap_at, floor_low - 2 mm]])
+    outline = round(trough_side + chord_side + posts + braces, 1.5 mm) - loops - notches
+  }
+  left_side = extrude(side_plan, wall)
+  // A rib up each post makes it stiff sideways.
+  sketch rib_plan on xy(rim - 5 mm) { outline = repeat(rect(rib + 0.3 mm, 1.6 mm), at: [[out_x + rib / 2 - 0.15 mm, 34 mm], [out_x + rib / 2 - 0.15 mm, 54 mm]]) }
+  left_ribs = extrude(rib_plan, under - rim + 5 mm)
+  right_side = mirror(left_side + left_ribs, across: yz)
+
+  // The two bars under the plate. The rear one is held by the long screw of the guard's rear column, the front one by two more screws. A washer lies under each head, so the print isn't crushed, and the heads sit above the bars' lower faces, clear of the pack.
+  sketch bar_plan on xy(under) { outline = rect(2 * out_x, 9 mm, center: [0, 34 mm]) + rect(2 * out_x, 10 mm, center: [0, base.motor_at]) }
+  bars = extrude(bar_plan, bar, down: true)
+  front_holes = hole(bars.end, at: [[7 mm, -34 mm], [-7 mm, -34 mm]], d: 3.3 mm, counterbore_d: 7.4 mm, counterbore_depth: 2.3 mm)
+  column_hole = hole(bars.end, at: [0, -base.motor_at], d: 3.3 mm, counterbore_d: 7.4 mm, counterbore_depth: 2.3 mm)
+  // Room for the head of the flight controller's rear screw. It's open to the front, because a skin left there would be too thin to print.
+  sketch relief_plan on xy(under) { outline = circle(d: 4.8 mm, center: [0, 32 mm]) + rect(4.8 mm, 4 mm, center: [0, 30 mm]) }
+  relief = cut(relief_plan, depth: bar)
+
+  // The floor, with openings for the screws with their washers, the hex key and to save weight.
+  sketch floor_plan on xy(floor_top) {
+    whole = rect(2 * in_x + 0.4 mm, rear - front - 2 mm, center: [0, (front + rear) / 2])
+    keys = rect(2 * in_x - 1.2 mm, 9.5 mm, center: [0, 34 mm], corner: 2 mm) + rect(2 * in_x - 4 mm, 12 mm, center: [0, 53 mm], corner: 3 mm)
+    light = rect(2 * in_x - 6 mm, 9 mm, center: [0, 23 mm], corner: 3 mm) + rect(2 * in_x - 6 mm, 10 mm, center: [0, 67 mm], corner: 3 mm)
+    outline = whole - keys - light
+  }
+  bottom = extrude(floor_plan, floor_thick, down: true)
+
+  // A line on each side shows where the pack's rear end goes.
+  let line_at = middle + cells.long / 2
+  let mark_z = rim - trough / 2
+  sketch left_mark on yz(out_x) { outline = rect(0.8 mm, trough - 2 mm, center: [line_at, mark_z]) + text("PACK END", height: 2.8 mm, font: bold, at: [line_at - 13 mm, mark_z - 1.4 mm], align: center) }
+  left_line = cut(left_mark, depth: 0.4 mm)
+  frame right_face = place(origin: [-out_x, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch right_mark on right_face { outline = rect(0.8 mm, trough - 2 mm, center: [-line_at, mark_z]) + text("PACK END", height: 2.8 mm, font: bold, at: [-line_at + 13 mm, mark_z - 1.4 mm], align: center) }
+  right_line = cut(right_mark, depth: 0.4 mm)
+
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame front_seats = axis(front_holes, at: front_holes.counterbore_floor)
+  frame column_seat = axis(column_hole, at: column_hole.counterbore_floor)
+  frame pad_seat = place(origin: [0, 0, floor_top], z: [0, 0, 1], x: [1, 0, 0])
+  frame battery_rail = place(origin: [0, 0, pack_low], z: [0, 1, 0], x: [1, 0, 0])
+  frame front_strap = place(origin: [0, front_strap_at, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame rear_strap = place(origin: [0, rear_strap_at, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

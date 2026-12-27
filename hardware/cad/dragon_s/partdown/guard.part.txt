@@ -19,8 +19,9 @@ part "Guard frame" {
   param leg_box = 9 mm in 7 mm..12 mm "Width of the ribs to the legs"
   param socket_deep = 10.5 mm in 9 mm..12 mm "Leg goes in this far above the plate"
   param sensor_up = 16 mm in 14 mm..17 mm "Sensor centers above the plate"
-  param face_out = 54 mm in 53 mm..58 mm "Back of a sensor board from the motor's axis"
-  param rim_out = 58.4 mm in 57 mm..64 mm "Bumper rims beside a sensor from the motor's axis"
+  // why: the board stands on a corner, so its top reaches past the lip. This keeps it in front of the lip.
+  param face_out = 55 mm in 54.8 mm..58 mm "Back of a sensor board from the motor's axis"
+  param rim_out = 59.4 mm in 59 mm..64 mm "Bumper rims beside a sensor from the motor's axis"
   let m = base.motor_at
   let r = duct_d / 2
   let top = ring_low + ring_high
@@ -52,6 +53,10 @@ part "Guard frame" {
   frame nose_spoke_plane = place(origin: [m, -m, 0], z: [-cos(35 deg), sin(35 deg), 0], x: [-sin(35 deg), -cos(35 deg), 0])
   sketch nose_spoke_plan on nose_spoke_plane { outline = spoke_shape(r + 1 mm) }
   nose_spoke = extrude(nose_spoke_plan, spoke, both: true)
+  // why: a hard landing shears the spokes off the ring first, so their ends widen there.
+  frame nose_flare_plane = place(origin: [m, -m, 9 mm], z: [0, 0, 1], x: [-sin(35 deg), -cos(35 deg), 0])
+  sketch nose_flare_plan on nose_flare_plane { outline = polygon([[37 mm, -1 mm], [r + 0.4 mm, -4 mm], [r + 0.4 mm, 4 mm], [37 mm, 1 mm]]) }
+  nose_flare = extrude(nose_flare_plan, 7 mm)
   // A rib along the plate's arm, from the pad to the column between two rings. It takes the landing loads to the middle.
   frame column_rib_plane = place(origin: [m, -m, 0], z: [0, 1, 0], x: [-1, 0, 0])
   sketch column_rib_plan on column_rib_plane { outline = polygon([[9 mm, 0], [m - 3 mm, 0], [m - 3 mm, 16 mm], [40 mm, 15 mm], [16.5 mm, 8.5 mm], [13.4 mm, 8.5 mm], [13.4 mm, 2 mm], [9 mm, 2 mm]]) }
@@ -78,24 +83,25 @@ part "Guard frame" {
   sketch powder_plan on leg_plane { outline = repeat(circle(d: 4.5 mm), at: [[20 mm, 0], [38 mm, 0]]) }
   powder_holes = cut(powder_plan, depth: 3 mm, both: true)
 
-  // The sensor's seat in front of the block, below the lip. The board hangs with its socket down, because a cable that left upward would cross the propeller's inlet.
+  // The sensor's seat in front of the block and the lip. Each board stands on a corner: from socket down, it's turned by an eighth of a turn, clockwise for somebody who looks out with it. Its square view is then a diamond that overlaps its neighbours' at the horizon, and the cable leaves down and to the left, clear of the propeller's inlet.
   let half_seat = eye.wide / 2 + eye.play
-  let board_mid = sensor_up - eye.eye_low
-  let seat_top = board_mid + eye.high / 2 + eye.play
-  let seat_low = board_mid - eye.hole_y - 2.2 mm
+  let board_mid = sensor_up - eye.eye_low * k
+  // In that turn, one of the board's two screws lies below its middle and the other beside it.
+  let screw_far = (eye.hole_x + eye.hole_y) * k
+  let screw_near = (eye.hole_x - eye.hole_y) * k
+  let seat_low = board_mid - screw_far - 2.2 mm
   // It reaches a millimeter into the ring's lip, so they print as one.
-  let seat_high = seat_top + 2.4 mm
+  let seat_high = top - lip_out - 0.9 mm
   frame seat_plane = place(origin: [m, -m, seat_low], z: [0, 0, 1], x: [across_x, -across_y, 0])
-  sketch floor_plan on seat_plane { outline = rect(2.2 mm, 2 * half_seat + 1 mm, center: [face_out - 1.1 mm, 0]) }
+  sketch floor_plan on seat_plane { outline = rect(2.2 mm, 2 * half_seat + 2 mm, center: [face_out - 1.1 mm, 0]) }
   seat_floor = extrude(floor_plan, seat_high - seat_low)
-  sketch boss_plan on seat_plane { outline = repeat(rect(4 mm, 4.6 mm), at: [[face_out - 2 mm, eye.hole_x], [face_out - 2 mm, -eye.hole_x]]) }
-  seat_bosses = extrude(boss_plan, 4.4 mm)
-  // why: these two rims stand 3.4 mm in front of the board, so a wall meets them and not the sensor or its plug.
-  sketch rim_plan on leg_plane { outline = repeat(rect(rim_out - face_out + 2.2 mm, 2.2 mm), at: [[(rim_out + face_out - 2.2 mm) / 2, half_seat + 1.1 mm], [(rim_out + face_out - 2.2 mm) / 2, -half_seat - 1.1 mm]]) }
+  sketch side_boss_plan on leg_plane { outline = repeat(rect(5 mm, 4.6 mm), at: [[face_out - 2.5 mm, screw_far], [face_out - 2.5 mm, -screw_far]]) }
+  side_bosses = extrude(side_boss_plan, 6.4 mm, from: board_mid + screw_near - 4.1 mm)
+  sketch low_boss_plan on seat_plane { outline = rect(4 mm, 8 mm, center: [face_out - 2 mm, 0]) }
+  low_boss = extrude(low_boss_plan, socket_deep + 2.5 mm - seat_low)
+  // why: these rims stand 3.4 mm in front of the board, so a wall meets them and not the sensor or its plug.
+  sketch rim_plan on leg_plane { outline = repeat(rect(rim_out - face_out + 2.2 mm, 2.2 mm), at: [[(rim_out + face_out - 2.2 mm) / 2, base.block_screw], [(rim_out + face_out - 2.2 mm) / 2, -base.block_screw]]) }
   rims = extrude(rim_plan, seat_high)
-  frame end_plane = place(origin: [m, -m, seat_top], z: [0, 0, 1], x: [across_x, -across_y, 0])
-  sketch end_plan on end_plane { outline = rect(3.4 mm, 2 * half_seat + 1 mm, center: [face_out - 0.5 mm, 0]) }
-  seat_end = extrude(end_plan, seat_high - seat_top)
   // Two cheeks tie the block, the ring's wall, its lip and the sensor's face into one box.
   sketch cheek_plan on leg_plane { outline = repeat(rect(7.4 mm, 2.2 mm), at: [[49.9 mm, base.block_screw], [49.9 mm, -base.block_screw]]) }
   cheeks = extrude(cheek_plan, top - 2.6 mm)
@@ -115,8 +121,8 @@ part "Guard frame" {
   side_web = extrude(web_plan, ring_high - 2 mm)
 
   // The rear left quarter is the front's mirror image, and then the right side the left's.
-  rear_left = mirror(duct + pad + side_spoke + nose_spoke + column_rib + spoke_feet + leg_block + leg_rib + rib_room + powder_holes + cheeks + skirt_near + skirt_mid + skirt_far + seat_floor + seat_bosses + rims + seat_end + side_web, across: xz)
-  right = mirror(duct + pad + side_spoke + nose_spoke + column_rib + spoke_feet + leg_block + leg_rib + rib_room + powder_holes + cheeks + skirt_near + skirt_mid + skirt_far + seat_floor + seat_bosses + rims + seat_end + side_web + rear_left, across: yz)
+  rear_left = mirror(duct + pad + side_spoke + nose_spoke + nose_flare + column_rib + spoke_feet + leg_block + leg_rib + rib_room + powder_holes + cheeks + skirt_near + skirt_mid + skirt_far + seat_floor + side_bosses + low_boss + rims + side_web, across: xz)
+  right = mirror(duct + pad + side_spoke + nose_spoke + nose_flare + column_rib + spoke_feet + leg_block + leg_rib + rib_room + powder_holes + cheeks + skirt_near + skirt_mid + skirt_far + seat_floor + side_bosses + low_boss + rims + side_web + rear_left, across: yz)
 
   // Where left and right rings meet, at the nose and the tail, a column for a long screw.
   sketch column_plan on xy { outline = repeat(circle(d: 9.4 mm), at: [[0, -m], [0, m]]) }
@@ -127,6 +133,14 @@ part "Guard frame" {
   // Where two rings meet, a strip fills the narrow groove between their lips.
   sketch join_plan on xy(top - lip) { outline = repeat(rect(28 mm, 3.2 mm), at: [[m, 0], [-m, 0]]) + repeat(rect(3.2 mm, 28 mm), at: [[0, -m], [0, m]]) }
   joins = extrude(join_plan, lip - 1 mm)
+
+  // On the right, where the front and rear rings meet, a small bar carries the stop switch's antenna. Its crossbar lies under the bar, sideways, outside both propellers' streams.
+  param antenna_out = 70 mm in 68 mm..74 mm "Middle of the antenna from the drone's middle"
+  sketch bar_root_plan on xy(ring_low - 1.5 mm) { outline = rect(8 mm, 15 mm, center: [-m, 0], corner: 1 mm) }
+  bar_root = extrude(bar_root_plan, 3.5 mm)
+  sketch antenna_bar_plan on xy(ring_low - 1.5 mm) { outline = rect(34 mm, 4.4 mm, center: [-antenna_out + 1 mm, 0], corner: 1 mm) - repeat(rect(2.8 mm, 1 mm), at: [[-antenna_out + 9 mm, 2.2 mm], [-antenna_out + 9 mm, -2.2 mm], [-antenna_out - 12 mm, 2.2 mm], [-antenna_out - 12 mm, -2.2 mm]]) }
+  antenna_bar = extrude(antenna_bar_plan, 2.5 mm)
+  frame antenna_seat = place(origin: [-antenna_out, 0, ring_low - 1.5 mm], z: [0, 0, -1], x: [1, 0, 0])
 
   // Holes for the motors' screws, the two long screws, the legs and the small screws beside them.
   frame underside = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
@@ -144,12 +158,41 @@ part "Guard frame" {
   sketch pilot_plan on underside { outline = repeat(circle(d: 1.7 mm), at: mirrored([[base.leg_x - base.side_x, base.leg_y + base.side_y], [base.leg_x + base.side_x, base.leg_y - base.side_y]], across: both)) }
   pilot_holes = cut(pilot_plan, depth: 8 mm)
 
-  // Two small screws hold each sensor board. They cut their own thread.
-  frame front_left_face = place(origin: [m + face_out * across_x, -m - face_out * across_y, board_mid], z: [across_x, -across_y, 0], x: [across_y, across_x, 0])
-  sketch eye_pilot_plan on front_left_face { outline = repeat(circle(d: 1.4 mm), at: [[eye.hole_x, -eye.hole_y], [-eye.hole_x, -eye.hole_y]]) }
-  eye_pilots = cut(eye_pilot_plan, depth: 4 mm)
-  rear_pilots = mirror(eye_pilots, across: xz)
-  right_pilots = mirror(eye_pilots + rear_pilots, across: yz)
+  // The four boards' own directions. X and Y are the board's, and Y points to its socket: down and to the left, looking out.
+  frame pod_front_right = place(origin: [-m - face_out * across_x, -m - face_out * across_y, board_mid], z: [-across_x, -across_y, 0], x: [-across_y, across_x, -1])
+  frame pod_front_left = place(origin: [m + face_out * across_x, -m - face_out * across_y, board_mid], z: [across_x, -across_y, 0], x: [-across_y, -across_x, -1])
+  frame pod_rear_left = place(origin: [m + face_out * across_x, m + face_out * across_y, board_mid], z: [across_x, across_y, 0], x: [across_y, -across_x, -1])
+  frame pod_rear_right = place(origin: [-m - face_out * across_x, m + face_out * across_y, board_mid], z: [-across_x, across_y, 0], x: [across_y, across_x, -1])
+  // In front of the seat, the rims leave room for the board, its screws' heads, and the plug with its cable.
+  let room = formula(gap, is: rect(eye.wide + 2 * gap, eye.high + 2 * gap, corner: 1 mm + gap) + repeat(circle(d: 4.4 mm), at: [[eye.hole_x, eye.hole_y], [-eye.hole_x, eye.hole_y]]) + rect(16 mm, 15.8 mm, center: [0.5 mm, 11.1 mm]))
+  // A peg beside the plug, so a board can't go on the wrong way round.
+  let peg = formula(size, is: rect(size, 2.4 mm, center: [5.8 mm, 8 mm]))
+  // Two small screws hold each board. They cut their own thread.
+  let pilots = formula(size, is: repeat(circle(d: size), at: [[eye.hole_x, eye.hole_y], [-eye.hole_x, eye.hole_y]]))
+  sketch room_fr on pod_front_right { outline = room(eye.play) }
+  room_cut_fr = cut(room_fr, depth: 6 mm, from: -6 mm)
+  sketch peg_fr on pod_front_right { outline = peg(2 mm) }
+  peg_on_fr = extrude(peg_fr, 5 mm, from: -3.6 mm)
+  sketch pilots_fr on pod_front_right { outline = pilots(1.4 mm) }
+  eye_pilots_fr = cut(pilots_fr, depth: 4 mm)
+  sketch room_fl on pod_front_left { outline = room(eye.play) }
+  room_cut_fl = cut(room_fl, depth: 6 mm, from: -6 mm)
+  sketch peg_fl on pod_front_left { outline = peg(2 mm) }
+  peg_on_fl = extrude(peg_fl, 5 mm, from: -3.6 mm)
+  sketch pilots_fl on pod_front_left { outline = pilots(1.4 mm) }
+  eye_pilots_fl = cut(pilots_fl, depth: 4 mm)
+  sketch room_rl on pod_rear_left { outline = room(eye.play) }
+  room_cut_rl = cut(room_rl, depth: 6 mm, from: -6 mm)
+  sketch peg_rl on pod_rear_left { outline = peg(2 mm) }
+  peg_on_rl = extrude(peg_rl, 5 mm, from: -3.6 mm)
+  sketch pilots_rl on pod_rear_left { outline = pilots(1.4 mm) }
+  eye_pilots_rl = cut(pilots_rl, depth: 4 mm)
+  sketch room_rr on pod_rear_right { outline = room(eye.play) }
+  room_cut_rr = cut(room_rr, depth: 6 mm, from: -6 mm)
+  sketch peg_rr on pod_rear_right { outline = peg(2 mm) }
+  peg_on_rr = extrude(peg_rr, 5 mm, from: -3.6 mm)
+  sketch pilots_rr on pod_rear_right { outline = pilots(1.4 mm) }
+  eye_pilots_rr = cut(pilots_rr, depth: 4 mm)
 
   frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   // The motors' seats, starting at the front right and going round by way of the front left.
@@ -158,9 +201,4 @@ part "Guard frame" {
   frame leg_front_left = place(origin: [base.leg_x, -base.leg_y, socket_deep], z: [0, 0, 1], x: [1, 0, 0])
   frame leg_rear_left = place(origin: [base.leg_x, base.leg_y, socket_deep], z: [0, 0, 1], x: [1, 0, 0])
   frame leg_rear_right = place(origin: [-base.leg_x, base.leg_y, socket_deep], z: [0, 0, 1], x: [1, 0, 0])
-  // Each board's Y points down here, so these four are turned by half a turn.
-  frame pod_front_right = place(origin: [-m - face_out * across_x, -m - face_out * across_y, board_mid], z: [-across_x, -across_y, 0], x: [-across_y, across_x, 0])
-  frame pod_front_left = place(origin: [m + face_out * across_x, -m - face_out * across_y, board_mid], z: [across_x, -across_y, 0], x: [-across_y, -across_x, 0])
-  frame pod_rear_left = place(origin: [m + face_out * across_x, m + face_out * across_y, board_mid], z: [across_x, across_y, 0], x: [across_y, -across_x, 0])
-  frame pod_rear_right = place(origin: [-m - face_out * across_x, m + face_out * across_y, board_mid], z: [-across_x, across_y, 0], x: [across_y, across_x, 0])
 }

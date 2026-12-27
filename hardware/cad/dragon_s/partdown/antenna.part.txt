@@ -1,0 +1,14 @@
+partdown 3
+// The receiver's T-shaped antenna: the crossbar, whose lead runs to the receiver. Its origin is in the middle of its back.
+part "Receiver antenna" {
+  material "Heat-shrink and wire" (density: 1100 kg/m3)
+  color "#24272c"
+  bought
+  mass 0.5 g
+  designation "2.4 GHz T antenna on a 65 mm lead, comes with the receiver"
+  // rough: the crossbar's length isn't printed anywhere. 55 mm is half a wavelength with its sleeve.
+  param long = 55 mm in 40 mm..60 mm "Crossbar"
+  sketch plan on xy { outline = rect(long, 3 mm, corner: 1.4 mm) + rect(3 mm, 6 mm, center: [0, 2 mm], corner: 1 mm) }
+  bar = extrude(plan, 2.2 mm)
+  frame back = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

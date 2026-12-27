@@ -1,0 +1,20 @@
+partdown 3
+// The tray's nut holder: it keeps the two locknuts for the battery tray's front screws in place on top of the base plate, where the guard covers them. The nuts themselves lie right on the carbon. Its origin is on the plate, over the motors' middle.
+part "Tray nut holder" {
+  material "PA12"
+  color "#d9622b"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+  param out = 7 mm in 6 mm..8 mm "Nuts from the middle"
+  param back = 34 mm in 32 mm..36 mm "Nuts behind the motors' middle"
+  param high = 3 mm in 2.4 mm..3.6 mm "Height"
+  // It passes behind the rubber sleeve of the flight controller's rear screw.
+  sketch plan on xy {
+    cups = repeat(circle(d: 8.8 mm), at: [[out, back], [-out, back]])
+    bridge = stroke([[out, back], [out, back + 6 mm], [-out, back + 6 mm], [-out, back]], width: 3.6 mm)
+    pockets = repeat(ngon(6, across: 5.7 mm), at: [[out, back], [-out, back]])
+    outline = cups + bridge - pockets
+  }
+  holder = extrude(plan, high)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -17,6 +17,9 @@
    "parts": [
     "guard.part",
     "rail.part",
+    "battery_tray.part",
+    "scanner_plate.part",
+    "tray_nut_bar.part",
     "nut_bar.part",
     "sky_mast.part",
     "nose_pod.part",
@@ -105,7 +108,7 @@
    "parts": [
     "grip_pad.part"
    ],
-   "note": "A piece 40 × 90 mm"
+   "note": "A piece 30 × 90 mm"
   },
   {
    "name": "Slow epoxy glue",
@@ -121,28 +124,28 @@
   },
   {
    "name": "Double-sided foam tape, 1 mm",
-   "note": "For the satellite receiver and the flow sensor"
+   "note": "For the satellite receiver, the flow sensor and the stop switch's receiver"
   },
   {
    "name": "Silicone wire",
-   "note": "18 AWG for the battery lead"
+   "note": "16 AWG for the battery lead, 28 AWG for the stop switch's receiver"
   },
   {
    "name": "Sensor cables, 4 wires with a JST-SH plug at both ends, 200 mm",
    "count": 2,
-   "note": "For the nose and front right sensors. Sold as Qwiic or STEMMA QT cables"
+   "note": "Option, only with the short-range sensors: nose and front right. Sold as Qwiic or STEMMA QT cables"
   },
   {
    "name": "Sensor cables, the same, 300 mm",
    "count": 5,
-   "note": "For the other five sensors"
+   "note": "Option, for the other five short-range sensors"
   },
   {
    "name": "Rosin-core solder and heat-shrink tube"
   },
   {
-   "name": "Small cable ties",
-   "count": 20
+   "name": "Small cable ties, 2 mm wide",
+   "count": 25
   },
   {
    "name": "Balance charger, and a battery bag that is meant to resist fire"
@@ -161,6 +164,7 @@
   "Fine hacksaw",
   "Small vise",
   "Calipers",
+  "Ruler and small set square",
   "Scissors",
   "Sandpaper, 240 grit",
   "Dust mask and safety glasses",
@@ -169,11 +173,23 @@
  "before": [
   {
    "title": "Measure the bought parts first",
-   "note": "Compare the servo, the sensor boards, the rubber balls and the motors' screw holes with this model before you order any prints. Sellers change parts.\nChange a size here if yours differs."
+   "note": "Compare the servo, the scanner, the rubber balls and the motors' screw holes with this model before you order any prints. Sellers change parts.\nChange a size here if yours differs."
   },
   {
    "title": "Check your phone's corners",
    "note": "Print the phone's outline at full size from its file and lay your phone on it. The corners must match within about half a millimeter, since the jaws hold only there."
+  },
+  {
+   "title": "Check the scanner's screw holes",
+   "note": "The maker's drawing gives the spacing of the three holes. Their place in the outline was scaled from the picture. Print the outline of the scanner plate at full size, hold your scanner on it, and move the holes in the design if they don't match."
+  },
+  {
+   "title": "Choose the battery tray",
+   "note": "The tray comes in two sizes, one for the Li-ion pack and one for the LiPo pack. Order the one for your pack, or both."
+  },
+  {
+   "title": "Measure the stop switch's receiver",
+   "note": "Its size and its antenna's length are rough here, since the maker gives no drawing. There is room for a board of 11 × 16 mm and an antenna up to 60 mm long."
   },
   {
    "title": "Order the prints and plates",
@@ -200,6 +216,14 @@
    ]
   }
  ],
+ "flexible": [
+  "cradle.bands",
+  "front_strap",
+  "rear_strap",
+  "front_strap_end",
+  "rear_strap_end",
+  "grip_pad"
+ ],
  "steps": [
   {
    "title": "Press the bearing screw's nut into the hanger",
@@ -220,7 +244,7 @@
   },
   {
    "title": "Set the servo to its middle",
-   "note": "Plug it into the link board or a servo tester and send 1500 µs. Unplug it, and don't turn the shaft by hand again.\nThis servo turns 120 degrees with the usual 1000 to 2000 µs. The full tilt range needs 145 degrees, so test now whether yours follows 900 to 2100 µs.",
+   "note": "Plug it into the link board or a servo tester and send 1500 µs. Unplug it, and don't turn the shaft by hand again.\nBoth drones use the same travel, from 70 degrees down to 50 degrees up. That's 120 degrees, which this servo should reach whichever way its data sheet is read.",
    "show": [
     "cradle.servo"
    ]
@@ -250,7 +274,7 @@
   },
   {
    "title": "Push the arm onto the servo",
-   "note": "Hold the hanger the way it flies. At the servo's middle the arm points up and about 30 degrees toward the nose. Use the nearest tooth, and fix the arm with the servo's own small screw.\nThat puts the servo's middle in the middle of the tilt range. If yours turns only 120 degrees, this still gives about 75 degrees down and 45 up.",
+   "note": "At the servo's middle, the cradle should look 10 degrees down. For that, the arm points up and 23 degrees toward the nose: its outer hole sits 4.4 mm nearer to the nose than the shaft's middle. Hold a ruler beside it and use the nearest tooth.\nThen fix the arm with the servo's own small screw. You check the angle again once the frame is on.",
    "moves": [
     {
      "add": "cradle.arm",
@@ -336,7 +360,7 @@
   },
   {
    "title": "Slide the frame over the servo's arm",
-   "note": "The arm fits into the slot inside the frame. Screw it on from outside, with a drop of threadlocker on each M2 screw.",
+   "note": "The arm fits into the slot inside the frame. Screw it on from outside, with a drop of threadlocker on each M2 screw.\nNow see the 10 degrees: lay the hanger upside down on its flat plate and stand a set square beside the two tubes. The tube near the table should be 6 mm nearer to the nose than the other one. Each millimeter off is 1.6 degrees, which you enter in the settings.",
    "moves": [
     {
      "on": "cradle.hanger",
@@ -358,7 +382,7 @@
   },
   {
    "title": "Close the bearing side",
-   "note": "Put the shims between the screw's head and the bearing. Turn the screw until all side play is gone, then a quarter turn back.\nThe frame must swing freely by hand from straight down to 55 degrees up.",
+   "note": "Put the shims between the screw's head and the bearing. Turn the screw until all side play is gone, then a quarter turn back.\nThe frame must swing freely by hand from straight down to 55 degrees up, but turn it slowly, since the servo's gears turn with it.",
    "moves": [
     {
      "add": "cradle.shim",
@@ -427,8 +451,8 @@
    ]
   },
   {
-   "title": "Stick the nut bar on the base plate",
-   "note": "Press a locknut into each end, then tape or glue the bar over the two rear cradle holes. Look through from below: the holes must line up.\nIt goes on first, because the guard covers it.",
+   "title": "Stick the two nut holders on the base plate",
+   "note": "They go on first, because the guard covers them.\nPress a locknut into each end of the nut bar, and glue the bar over the two rear cradle holes. Press two more into the tray's nut holder, and glue that over the two holes behind the middle.\nLook through from below: every hole must line up with its nut.",
    "moves": [
     {
      "on": "plate",
@@ -446,6 +470,19 @@
      "on": "plate",
      "from": "+z",
      "glue": true
+    },
+    {
+     "add": "tray_nut_bar",
+     "on": "plate",
+     "from": "+z",
+     "glue": true
+    },
+    {
+     "add": "tray_nuts",
+     "on": "tray_nut_bar",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
     }
    ]
   },
@@ -511,7 +548,7 @@
   },
   {
    "title": "Solder the wires to the flight controller",
-   "note": "Hold the board above the middle on a piece of card while you solder.\nFirst the XT30 lead and the capacitor on the battery pads. Mind the plus and the minus. Then three wires from each motor, about 80 mm long.",
+   "note": "Hold the board above the middle on a piece of card while you solder.\nFirst the XT30 lead of 16 AWG wire and the capacitor on the battery pads. Mind the plus and the minus. Then three wires from each motor, about 80 mm long.\nLast, four 28 AWG wires, 80 mm long, for the stop switch's receiver on the UART6 pads: 5 V, ground, TX and RX.",
    "show": [
     "controller",
     "motors"
@@ -568,20 +605,70 @@
    ]
   },
   {
-   "title": "Stick the flow sensor under the plate",
-   "note": "Clean the carbon with alcohol. Its lens looks straight down, and nothing may hang in front of it.",
+   "title": "Tape in the stop switch's receiver",
+   "note": "Solder the four wires on: 5 V to 5 V, ground to ground, and TX to RX both ways. Then tape it beside the flight controller, with a cable tie through the slot and round the plate's edge.\nTie the antenna's crossbar under the small bar on the guard's right side. Its bare ends must stay free.",
    "moves": [
     {
-     "add": "flow_sensor",
+     "add": "receiver",
      "on": "plate",
+     "from": "-x",
+     "glue": true
+    },
+    {
+     "add": "receiver_antenna",
+     "on": "guard",
      "from": "-z",
+     "by": "snap",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Screw the battery tray under the plate",
+   "note": "On the bench, lead each strap through the two loops at the tray's top, with its rough side down.\nA washer goes under each screw's head, so the print isn't crushed. Pass both through the wide opening in the floor, and turn the screws into the two nuts above the plate.\nStick the grip pad on the floor last. The tray's rear hole stays empty until the rail goes on.",
+   "moves": [
+    {
+     "on": "tray",
+     "up": "+z"
+    },
+    {
+     "add": [
+      "front_strap",
+      "rear_strap"
+     ],
+     "on": "tray",
+     "from": "+z",
+     "by": "snap",
+     "with": "hand"
+    },
+    {
+     "add": "tray",
+     "on": "plate",
+     "from": "-z"
+    },
+    {
+     "add": "tray_washers",
+     "on": "tray",
+     "from": "-z"
+    },
+    {
+     "add": "tray_screws",
+     "on": "tray",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "grip_pad",
+     "on": "tray",
+     "from": "+y",
      "glue": true
     }
    ]
   },
   {
-   "title": "Fit the nose sensor",
-   "note": "Plug a cable in first. The arrow on the board points up. The two small screws cut their own thread, so stop when they're snug.\nThe cradle's front screws will hold the frame.",
+   "title": "Fit the nose frame",
+   "note": "The cradle's front screws will hold it, so it goes on with or without the short-range sensors.\nWith them: first plug a cable into the nose sensor, and screw it in with its arrow up. The two small screws cut their own thread, so stop when they're snug.",
    "moves": [
     {
      "add": "eyes[0]",
@@ -606,8 +693,8 @@
    ]
   },
   {
-   "title": "Screw the four side sensors on",
-   "note": "Here the arrow on each board points down, toward the foot. A cable that left upward would cross the propeller's air.\nLead the cable under the plate's arm to the middle and tie it there.",
+   "title": "Screw on the four corner sensors (option)",
+   "note": "Skip this step if you build without the short-range sensors.\nThese four boards stand on a corner. Turn each ring toward you: the arrow on its board must point down and to the right, the same way on all four. A small peg is meant to stop a board that's the wrong way round. The two small screws cut their own thread, so stop when they're snug.\nPlug in the cable, lead it round the leg and under the plate's arm to the middle, and tie it there.",
    "moves": [
     {
      "add": "eyes[1]",
@@ -704,8 +791,8 @@
    ]
   },
   {
-   "title": "Build the mast on the battery rail",
-   "note": "Press the two locknuts into the pockets under the tail first.\nTape the satellite receiver on, with its arrow to the nose. The Remote ID module clips in beside it.\nThe tail sensor's arrow points up, and the sky sensor's to the nose. Lead the tail cable through the hole in the tower.",
+   "title": "Build the mast on the top rail",
+   "note": "Press the two locknuts into the pockets under the tail first. Tape the flow sensor under the tail's foot. Its lens looks straight down, and nothing may hang in front of it.\nTape the satellite receiver on, with its arrow to the nose. The Remote ID module clips in beside it.\nWith the short-range sensors: the tail sensor's arrow points up, and the sky sensor's to the nose. Lead the tail cable through the hole in the tower.",
    "moves": [
     {
      "on": "rail",
@@ -717,6 +804,12 @@
      "from": "-z",
      "by": "press",
      "with": "hand"
+    },
+    {
+     "add": "flow_sensor",
+     "on": "rail",
+     "from": "-z",
+     "glue": true
     },
     {
      "add": "mast",
@@ -787,7 +880,7 @@
   },
   {
    "title": "Mount the link board on the rail",
-   "note": "Its antenna points to the drone's left, away from the battery, and ports 0 to 3 face the nose.\nUse the nylon screws here. Steel this near would weaken the radio.",
+   "note": "Its antenna points to the drone's left, and ports 0 to 3 face the nose.\nThe four nylon screws come up from below, through the rail and the board, into the four nylon posts. Steel this near would weaken the radio.\nOne post stands right beside the tall socket. Tighten it so that a flat side faces the socket.",
    "moves": [
     {
      "add": "link_board",
@@ -795,24 +888,69 @@
      "from": "+z"
     },
     {
-     "add": "link_screws",
+     "add": "scan_posts",
      "on": "link_board",
+     "from": "+z"
+    },
+    {
+     "add": "link_screws",
+     "on": "rail",
+     "from": "-z",
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Put the scanner on its plate",
+   "note": "Plug the scanner's cable into the tall socket first, because the plate covers it. Then screw the plate onto the posts with the four short nylon screws.\nSet the scanner on it with its cable to the drone's right. The small triangle on its cap then points to the nose. The two steel screws go into the ears on the cable's side, and the nylon one into the ear beside the antenna. Hold each nut under the plate with tweezers, and stop when it's snug.\nThe link board's two buttons stay free from above. Press them with the end of a pen.",
+   "moves": [
+    {
+     "add": "scan_plate",
+     "on": "scan_posts",
+     "from": "+z"
+    },
+    {
+     "add": "scan_post_screws",
+     "on": "scan_plate",
      "from": "+z",
      "by": "screw",
      "with": "screwdriver"
     },
     {
-     "add": "link_nuts",
-     "on": "rail",
-     "from": "-z",
+     "add": "scanner",
+     "on": "scan_plate",
+     "from": "+z"
+    },
+    {
+     "add": "scan_nuts",
+     "on": "scan_plate",
+     "from": "-z"
+    },
+    {
+     "add": "scan_nut_left",
+     "on": "scan_plate",
+     "from": "+x"
+    },
+    {
+     "add": "scan_screws",
+     "on": "scanner",
+     "from": "+z",
      "by": "screw",
-     "with": "hand"
+     "with": "hex_key"
+    },
+    {
+     "add": "scan_screw_left",
+     "on": "scanner",
+     "from": "+z",
+     "by": "screw",
+     "with": "screwdriver"
     }
    ]
   },
   {
    "title": "Bolt the rail onto the guard",
-   "note": "First tape the plug and the capacitor under the deck.\nThe two long screws hold the plate, the guard and the rail together.",
+   "note": "First tape the plug and the capacitor under the deck, and tie the battery lead inside the rail, so it can't reach a propeller.\nThe two long screws hold the plate, the guard and the rail together. The rear one also holds the tray. Put a washer under its head and under both nuts.",
    "moves": [
     {
      "add": [
@@ -829,11 +967,21 @@
      "from": "+z"
     },
     {
+     "add": "column_washer",
+     "on": "tray",
+     "from": "-z"
+    },
+    {
      "add": "long_screws",
      "on": "plate",
      "from": "-z",
      "by": "screw",
      "with": "hex_key"
+    },
+    {
+     "add": "nut_washers",
+     "on": "rail",
+     "from": "+z"
     },
     {
      "add": "long_nuts",
@@ -846,9 +994,10 @@
   },
   {
    "title": "Connect the sensors",
-   "note": "Port 0 is the nose. Ports 1 to 5 go on clockwise, seen from above: front right, rear right, tail, rear left, front left. Port 6 looks up.\nKeep every cable 15 mm from the antenna and out of the rings, and tie it to a spoke.",
+   "note": "Plug the other end of the scanner's cable into the scanner. Make a loop of what's left over and tie it under the scanner's plate.\nWith the short-range sensors: port 0 is the nose. Ports 1 to 5 go on clockwise, seen from above: front right, rear right, tail, rear left, front left. Port 6 looks up.\nKeep every cable 15 mm from the antenna and out of the rings, and tie it to a spoke.",
    "show": [
     "link_board",
+    "scanner",
     "eyes"
    ]
   },
@@ -876,7 +1025,7 @@
   },
   {
    "title": "Test it with the propellers off",
-   "note": "Lay the battery beside the drone and connect it through a current limiter the first time.\nCheck that each motor turns the right way, each sensor answers, and the frame tilts from straight down to 55 degrees up without touching anything. Then unplug it.",
+   "note": "Lay the battery beside the drone and connect it through a current limiter the first time.\nCheck that each motor turns the right way, and that the frame tilts from 70 degrees down to 50 up without touching anything.\nThen check every sensor with your hand, as section 2 of the link board's firmware guide says. That shows a swapped cable, or a board that's the wrong way round.\nPress both buttons of the pocket stop switch with the motors turning. “Motors off” must stop them at once. Then unplug the battery.",
    "show": [
     "motors",
     "eyes",
@@ -908,30 +1057,8 @@
    ]
   },
   {
-   "title": "Thread the straps and stick on the grip pad",
-   "note": "Lead each strap through the windows under the deck, with its rough side out.\nStick the pad on behind the two marked lines, with its hole over the rear nut.",
-   "moves": [
-    {
-     "add": [
-      "front_strap",
-      "rear_strap"
-     ],
-     "on": "rail",
-     "from": "+z",
-     "by": "snap",
-     "with": "hand"
-    },
-    {
-     "add": "grip_pad",
-     "on": "rail",
-     "from": "+z",
-     "glue": true
-    }
-   ]
-  },
-  {
    "title": "Put the phone in",
-   "note": "No case. The cameras face the nose, and the camera end goes to the drone's right.\nThe first time, set the phone in the camera end, then slide the jaw on and turn the thumbscrew until the phone can't shift. The buttons stay free.\nAfter that, just open the jaw by 4.5 mm.",
+   "note": "No case. The cameras face the nose, and the camera end goes to the drone's right.\nThe first time, set the phone in the camera end, then slide the jaw on and turn the thumbscrew until the phone can't shift. The buttons stay free.\nHook the two silicone rings over the pegs behind the screen, one above and one below the screw. They're meant to keep the phone clamped if the screw works loose. After that, just take them off and open the jaw by 4.5 mm.",
    "moves": [
     {
      "add": "cradle.phone",
@@ -953,23 +1080,25 @@
     {
      "add": "cradle.jaw",
      "on": "cradle.rails",
+     "from": "+x"
+    },
+    {
+     "add": "cradle.bands",
+     "on": "cradle.frame_body",
      "from": "+y",
-     "slide": [
-      "11 mm",
-      0,
-      0
-     ]
+     "by": "snap",
+     "with": "hand"
     }
    ]
   },
   {
    "title": "Strap on the battery",
-   "note": "Two lines on the deck show where the front end of each pack goes. LiPo is the front line and Li-ion the second.\nPull both straps tight. Don't plug it in yet.",
+   "note": "Slide the pack in from behind until its end is at the line beside “PACK END” on the tray. Close both straps under the tray and tuck in their loose ends.\nLead both battery wires and the balance plug straight up behind the tray, and tie them into the window in the rail's side. No wire may reach a propeller's circle. Don't plug it in yet.\nPull both straps tight. Don't plug it in yet.",
    "moves": [
     {
      "add": "battery",
-     "on": "grip_pad",
-     "from": "+z"
+     "on": "tray",
+     "from": "+y"
     },
     {
      "add": [
@@ -977,7 +1106,7 @@
       "rear_strap_end"
      ],
      "on": "battery",
-     "from": "+z"
+     "from": "-z"
     }
    ]
   },
@@ -987,6 +1116,15 @@
    "show": [
     "battery",
     "cradle.phone"
+   ]
+  },
+  {
+   "title": "Check these before you fly",
+   "note": "Before each flight: the battery wires and the balance plug lie under their tie behind the tray, both straps are tight with their loose ends tucked in, both silicone rings are on, the scanner's window is clean, and the stop switch answers.\nBefore the first flight of each day: try every motor screw and propeller screw with the key. None of them may turn.",
+   "show": [
+    "battery",
+    "cradle.bands",
+    "motor_screws"
    ]
   }
  ]

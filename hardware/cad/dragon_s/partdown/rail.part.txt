@@ -1,6 +1,6 @@
 partdown 3
-// The battery rail: a spine along the middle, above the guard's rings. It carries the link board in front, the battery behind it and the sky mast on its tail. The nose points to -Y, and zero height is the base plate's top.
-part "Battery rail" {
+// The top rail: a spine along the middle, above the guard's rings. It carries the link board in front, the sky mast on its tail and, below the tail, the flow sensor behind the battery. The nose points to -Y, and zero height is the base plate's top.
+part "Top rail" {
   material "PA12"
   color "#d9622b"
   made by print(process: "MJF")
@@ -9,24 +9,23 @@ part "Battery rail" {
   use base = part("base_plate.part")
   use board = part("link_board.part")
   use pod_mast = part("sky_mast.part")
+  use flow = part("flow.part", model: 1)
   param low = 26 mm in 22 mm..34 mm "Its feet above the plate"
-  // why: this leaves 12 mm of air between the rings and a wide battery, so the rear propellers can still breathe.
   param deck_top = 38 mm in 32 mm..46 mm "Deck's top above the plate"
   param deck_thick = 1.8 mm in 1.5 mm..2.5 mm "Deck thickness"
   param web = 1.4 mm in 1.2 mm..2.4 mm "Side webs"
-  param half_deck = 13.5 mm in 12 mm..16 mm "Half width under the battery"
+  // why: with the feet as narrow as the guard's columns, this keeps the rail 5 mm away from the propellers.
+  param web_low = 29 mm in 28 mm..31 mm "Webs' lower edge above the plate"
   param half_front = 16.6 mm in 15.5 mm..20 mm "Half width under the link board"
-  // why: its rear plugs need the 10 mm behind it, and a LiPo pack starts there.
+  // why: its rear plugs need the 10 mm behind it.
   param board_at = -29.5 mm in -31 mm..-26 mm "Link board from the middle"
   param board_up = 3 mm in 2 mm..6 mm "Posts under the link board"
   param mast_at = 106 mm in 100 mm..120 mm "Mast's first screw behind the middle"
-  param liion_front = 11 mm in 6 mm..16 mm "Front end of a Li-ion pack"
-  param lipo_front = 2.8 mm in 0 mm..8 mm "Front end of a LiPo pack"
-  param front_strap_at = 34 mm in 28 mm..40 mm "Front strap behind the middle"
-  param rear_strap_at = 74 mm in 66 mm..80 mm "Rear strap behind the middle"
+  // why: this far back and this high, the flow sensor looks past the battery and its tray.
+  param flow_at = 124 mm in 118 mm..126 mm "Flow sensor behind the middle"
+  param flow_top = 3.5 mm in 0 mm..12 mm "Flow sensor's back above the plate"
   let m = base.motor_at
   let under = deck_top - deck_thick
-  let web_low = low + 1.5 mm
   let tail = mast_at + pod_mast.screw_apart + 4.5 mm
   // why: any wider, and the webs would reach over the edge of the propellers' ducts.
   let web_out = 7.4 mm
@@ -34,24 +33,26 @@ part "Battery rail" {
 
   // The deck, wider under the link board.
   sketch deck_plan on xy(deck_top) {
-    half = polygon([[-0.1 mm, -m - 5.5 mm], [web_out, -m - 5.5 mm], [web_out, board_at - 22 mm], [half_front, board_at - 17 mm], [half_front, board_at + 17.5 mm], [half_deck, board_at + 23 mm], [half_deck, 88 mm], [web_out + 1 mm, 97 mm], [web_out + 1 mm, tail], [-0.1 mm, tail]])
+    half = polygon([[-0.1 mm, -m - 5.5 mm], [web_out, -m - 5.5 mm], [web_out, board_at - 22 mm], [half_front, board_at - 17 mm], [half_front, board_at + 17.5 mm], [web_out, board_at + 26 mm], [web_out, 90 mm], [web_out + 1 mm, 97 mm], [web_out + 1 mm, tail], [-0.1 mm, tail]])
     outline = round(half + mirror(half, across: y), 2.5 mm)
   }
   deck = extrude(deck_plan, deck_thick, down: true)
 
-  // Two webs under it. The straps and the wires pass through their windows.
+  // Two webs under it. The wires pass through their windows, and the last window holds the tie round the battery leads. Behind the propellers each web reaches down as a leg for the flow sensor.
   sketch web_plan on yz(web_out - web) {
-    side = polygon([[-m - 3 mm, under + 0.2 mm], [-m - 5.5 mm, under - 1.2 mm], [-m - 5.5 mm, low], [-m + 6 mm, low], [-m + 8 mm, web_low], [m - 8 mm, web_low], [m - 6 mm, low], [m + 6 mm, low], [m + 8 mm, web_low], [100 mm, web_low], [tail, under - 4.5 mm], [tail, under - 1 mm], [tail - 2.5 mm, under + 0.2 mm]])
-    windows = repeat(rect(14 mm, 5.2 mm, corner: 1.4 mm), at: [[-27 mm, under - 2.6 mm], [-7 mm, under - 2.6 mm], [13 mm, under - 2.6 mm], [front_strap_at, under - 2.6 mm], [rear_strap_at, under - 2.6 mm], [94 mm, under - 2.6 mm]])
+    side = polygon([[-m - 3 mm, under + 0.2 mm], [-m - 5.5 mm, under - 1.2 mm], [-m - 5.5 mm, web_low], [100 mm, web_low], [flow_at - 8 mm, web_low - 3 mm], [flow_at - 5 mm, flow_top], [flow_at + 5 mm, flow_top], [flow_at + 4 mm, web_low + 1 mm], [tail, under - 4.5 mm], [tail, under - 1 mm], [tail - 2.5 mm, under + 0.2 mm]])
+    windows = repeat(rect(14 mm, 4.4 mm, corner: 1.4 mm), at: [[-27 mm, under - 2.2 mm], [-7 mm, under - 2.2 mm], [13 mm, under - 2.2 mm], [94 mm, under - 2.2 mm]])
     outline = side - windows
   }
   left_web = extrude(web_plan, web)
   right_web = mirror(left_web, across: yz)
 
   // Its two feet stand on the guard's columns. A long screw comes up through each, and a locknut goes on through the hole in the deck.
-  sketch foot_plan on xy(low) { outline = repeat(rect(2 * web_out - 1 mm, 11.5 mm), at: [[0, -m + 0.25 mm], [0, m]]) }
+  sketch foot_plan on xy(low) { outline = repeat(rect(9.4 mm, 11.5 mm), at: [[0, -m + 0.25 mm], [0, m]]) }
   feet = extrude(foot_plan, 4 mm)
-  foot_holes = hole(feet.end, at: [[0, -m], [0, m]], d: 3.3 mm)
+  sketch sole_plan on xy(web_low) { outline = repeat(rect(2 * web_out - 1 mm, 11.5 mm), at: [[0, -m + 0.25 mm], [0, m]]) }
+  soles = extrude(sole_plan, low + 4 mm - web_low)
+  foot_holes = hole(soles.end, at: [[0, -m], [0, m]], d: 3.3 mm)
   sketch access_plan on xy(deck_top) { outline = repeat(circle(d: 10 mm), at: [[0, -m], [0, m]]) }
   access = cut(access_plan, depth: deck_thick)
 
@@ -59,8 +60,8 @@ part "Battery rail" {
   sketch post_plan on xy(deck_top) { outline = repeat(circle(d: 4.6 mm), at: grid(center: [0, board_at], count: [2, 2], step: [2 * small, 2 * small])) }
   posts = extrude(post_plan, board_up)
   board_holes = hole(posts.end, at: grid(center: [0, board_at], count: [2, 2], step: [2 * small, 2 * small]), d: 2.2 mm)
-  // Openings under the board and between the straps, for wires and to save weight.
-  sketch opening_plan on xy(deck_top) { outline = rect(11 mm, 27 mm, center: [0, board_at + 1 mm], corner: 3 mm) + rect(11 mm, 9 mm, center: [0, -6.6 mm], corner: 3 mm) + rect(11 mm, 7 mm, center: [0, 90 mm], corner: 2.5 mm) }
+  // Openings for wires and to save weight.
+  sketch opening_plan on xy(deck_top) { outline = rect(11 mm, 27 mm, center: [0, board_at + 1 mm], corner: 3 mm) + rect(9 mm, 9 mm, center: [0, -6.6 mm], corner: 3 mm) + rect(8.6 mm, 14 mm, center: [0, 30 mm], corner: 3 mm) + rect(8.6 mm, 14 mm, center: [0, 76 mm], corner: 3 mm) }
   openings = cut(opening_plan, depth: deck_thick)
 
   // Blocks under the tail hold the locknuts for the mast.
@@ -71,27 +72,19 @@ part "Battery rail" {
   nut_pockets = cut(nut_plan, depth: 3.2 mm)
   mast_holes = hole(deck.start, at: [[0, mast_at], [0, mast_at + pod_mast.screw_apart]], d: 3.3 mm)
 
-  // Two lines on the deck show where each pack's front end goes.
-  frame marks = place(origin: [0, 0, deck_top], z: [0, 0, 1], x: [-1, 0, 0])
-  sketch mark_plan on marks {
-    lines = rect(2 * half_deck, 0.7 mm, center: [0, -lipo_front + 0.35 mm]) + rect(2 * half_deck, 0.7 mm, center: [0, -liion_front + 0.35 mm])
-    words = text("LiPo", height: 2.8 mm, font: bold, at: [0, -lipo_front + 1.2 mm], align: center) + text("Li-ion", height: 2.8 mm, font: bold, at: [0, -liion_front + 1.2 mm], align: center)
-    outline = lines + words
-  }
-  mark_lines = cut(mark_plan, depth: 0.5 mm)
+  // The flow sensor sticks under this plate, crosswise.
+  sketch flow_plan on xy(flow_top) { outline = rect(flow.long, flow.wide, center: [0, flow_at], corner: 2 mm) - rect(9 mm, 7 mm, center: [0, flow_at], corner: 2 mm) }
+  flow_plate = extrude(flow_plan, 1.6 mm)
 
   frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
-  frame long_nuts = axis(foot_holes, at: feet.end)
+  frame long_nuts = axis(foot_holes, at: soles.end)
   // The board's antenna edge points to the drone's left, and its right edge to the nose.
   frame board_seat = place(origin: [0, board_at, deck_top + board_up], z: [0, 0, 1], x: [0, -1, 0])
   frame board_nuts = axis(board_holes, at: deck.end)
   frame mast_seat = place(origin: [0, mast_at, deck_top], z: [0, 0, 1], x: [1, 0, 0])
   frame mast_nut_a = place(origin: [0, mast_at, under - 1.2 mm], z: [0, 0, -1], x: [1, 0, 0])
   frame mast_nut_b = place(origin: [0, mast_at + pod_mast.screw_apart, under - 1.2 mm], z: [0, 0, -1], x: [1, 0, 0])
-  frame pad_seat = place(origin: [0, 0, deck_top], z: [0, 0, 1], x: [1, 0, 0])
-  frame battery_rail = place(origin: [0, 0, deck_top + 1 mm], z: [0, 1, 0], x: [1, 0, 0])
-  frame front_strap = place(origin: [0, front_strap_at, deck_top], z: [0, 0, 1], x: [1, 0, 0])
-  frame rear_strap = place(origin: [0, rear_strap_at, deck_top], z: [0, 0, 1], x: [1, 0, 0])
+  frame flow_seat = place(origin: [0, flow_at, flow_top], z: [0, 0, -1], x: [0, 1, 0])
   // Under the deck: the battery lead's plug in the tail, and the capacitor over the flight controller.
   frame plug_seat = place(origin: [0, 92 mm, under], z: [0, 0, -1], x: [1, 0, 0])
   frame capacitor_seat = place(origin: [0, 8 mm, under - 0.2 mm], z: [0, 0, -1], x: [0, 1, 0])

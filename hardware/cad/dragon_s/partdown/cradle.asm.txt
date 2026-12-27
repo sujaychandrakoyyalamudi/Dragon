@@ -23,6 +23,8 @@ assembly "Phone cradle" {
   use jaw = part("cradle_jaw.part")
   use clamp = part("clamp_screw.part", length: 30 mm)
   use clamp_nut = part("locknut.part", d: 3 mm)
+  // A second hold for the phone, should the thumbscrew work loose.
+  use bands = part("safety_band.part", copies: 2)
   use port_pads = part("pad_port.part", copies: 2)
   use camera_pad_high = part("pad_camera.part")
   use camera_pad_low = part("pad_camera.part", mirror: xy)
@@ -69,6 +71,8 @@ assembly "Phone cradle" {
   // The jaw is drawn at a 150 mm phone. It opens 4.5 to let the phone in, and closes 3.4 further for an iPhone 15 Pro.
   joint jaw_slide = prismatic(frame_body.slide, jaw.seat, limit: -3.4..4.5 mm, at: 0 mm, same_way: true)
   joint clamp_on = fixed(jaw.clamp_head, clamp.seat, same_way: true)
+  joint band_a = fixed(frame_body.band_high, bands[0].seat, same_way: true)
+  joint band_b = fixed(frame_body.band_low, bands[1].seat, same_way: true)
   joint pad_e = fixed(jaw.high_pad, port_pads[0].seat, same_way: true)
   joint pad_f = fixed(jaw.low_pad, port_pads[1].seat, same_way: true)
   joint phone_in = fixed(frame_body.seat, phone.seat, same_way: true)
