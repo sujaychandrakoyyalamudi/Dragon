@@ -33,7 +33,8 @@ struct SettingsScreen: View {
                     }
                 } footer: {
                     Text("If the app stops, the flight controller brings the drone back by itself. Back the way it came: along its own path to the take-off point; best near trees and "
-                        + "houses. Towards me: straight to a point about ten metres from where you were last seen, for walks in open country; it does not look for obstacles. "
+                        + "houses. Towards me: straight to a place where it has been on this flight, \(model.settings.drone == .small ? 5 : 9) metres or more from you, for walks in open "
+                        + "country; it does not look for obstacles. "
                         + "During the first flights it is always the first one.")
                 }
                 Section("Your commands") {

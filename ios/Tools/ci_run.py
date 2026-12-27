@@ -57,7 +57,7 @@ def main() -> int:
     if len(found) > MOST:
         rest = "\n".join(f"{p}:{n}: {t}" if p else t for p, n, t in found[MOST:MOST + 60])
         print(f"::error title={escape(title, True)}: {len(found) - MOST} more::{escape(rest)}")
-    summary = [x for x in lines if re.search(r"Executed \d+ tests?|Test Suite 'All tests'|BUILD SUCCEEDED|TEST SUCCEEDED", x)]
+    summary = [x for x in lines if re.search(r"Executed \d+ tests?|Test Suite 'All tests'|BUILD SUCCEEDED|TEST SUCCEEDED|^PASS |sessions passed", x)]
     if status:
         print(f"::notice title={escape(title, True)} failed with status {status}, last lines::{escape(chr(10).join(lines[-60:]))}")
     elif summary:

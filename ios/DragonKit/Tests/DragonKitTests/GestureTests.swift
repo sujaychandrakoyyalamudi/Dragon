@@ -11,7 +11,7 @@ struct Figure {
     /// Roll of the picture, radians.
     var roll = 0.0
     var noise = 0.0
-    var hidden: Set<Joint> = []
+    var hidden: Set<BodyPose.Joint> = []
 
     static let down = Figure()
     static let y = Figure(left: (150, 160), right: (150, 160))
@@ -32,11 +32,11 @@ struct Figure {
             return [s, e, w]
         }
         let l = arm(-1, left), r = arm(1, right)
-        let points: [(Joint, (Double, Double))] = [
+        let points: [(BodyPose.Joint, (Double, Double))] = [
             (.nose, (0, 0.24)), (.neck, (0, 0.04)), (.leftShoulder, l[0]), (.leftElbow, l[1]), (.leftWrist, l[2]),
             (.rightShoulder, r[0]), (.rightElbow, r[1]), (.rightWrist, r[2]), (.leftHip, (-0.12, -0.5)), (.rightHip, (0.12, -0.5)),
         ]
-        var joints: [Joint: BodyPose.Point] = [:]
+        var joints: [BodyPose.Joint: BodyPose.Point] = [:]
         for (joint, p) in points where !hidden.contains(joint) {
             let x = p.0 * widthScale + noise * dice.normal(), y = -p.1 + noise * dice.normal()
             // A camera rolled clockwise shows the scene turned the other way.
@@ -76,7 +76,7 @@ final class GestureTests: XCTestCase {
     }
 
     func testHiddenJoints() {
-        for joint in [Joint.leftWrist, .rightWrist, .leftShoulder, .leftElbow] {
+        for joint in [BodyPose.Joint.leftWrist, .rightWrist, .leftShoulder, .leftElbow] {
             var f = Figure.y
             f.hidden = [joint]
             XCTAssertNil(classify(f))

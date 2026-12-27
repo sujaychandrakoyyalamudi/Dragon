@@ -1,12 +1,13 @@
 import Foundation
 
-public enum Joint: String, CaseIterable, Codable, Sendable {
-    case nose, neck, leftShoulder, rightShoulder, leftElbow, rightElbow, leftWrist, rightWrist, leftHip, rightHip
-}
-
 /// Joints of one person in one picture. Any unit that is the same in both directions; y down. Left and right are the
 /// person's own.
 public struct BodyPose: Equatable, Sendable {
+    // Not a type of its own at the top: some of Apple's frameworks have a `Joint` too.
+    public enum Joint: String, CaseIterable, Codable, Sendable {
+        case nose, neck, leftShoulder, rightShoulder, leftElbow, rightElbow, leftWrist, rightWrist, leftHip, rightHip
+    }
+
     public struct Point: Equatable, Sendable {
         public var x, y, confidence: Double
 
@@ -93,7 +94,7 @@ public struct GestureClassifier: Sendable {
 
     /// The sign in one picture, judged in the person's own upright frame.
     static func classify(_ pose: BodyPose, roll: Double = 0) -> Gesture? {
-        func joint(_ j: Joint) -> (x: Double, y: Double)? { pose.joints[j].flatMap { $0.confidence >= confidence ? ($0.x, $0.y) : nil } }
+        func joint(_ j: BodyPose.Joint) -> (x: Double, y: Double)? { pose.joints[j].flatMap { $0.confidence >= confidence ? ($0.x, $0.y) : nil } }
         guard let ls = joint(.leftShoulder), let rs = joint(.rightShoulder) else { return nil }
         let middle = ((ls.x + rs.x) / 2, (ls.y + rs.y) / 2)
 
@@ -113,7 +114,7 @@ public struct GestureClassifier: Sendable {
             return ((d.0 * down.1 - d.1 * down.0) / size, -(d.0 * down.0 + d.1 * down.1) / size)
         }
         struct Arm { var shoulder, elbow, wrist: (across: Double, up: Double) }
-        func arm(_ s: (x: Double, y: Double), _ e: Joint, _ w: Joint) -> Arm? {
+        func arm(_ s: (x: Double, y: Double), _ e: BodyPose.Joint, _ w: BodyPose.Joint) -> Arm? {
             guard let e = joint(e), let w = joint(w) else { return nil }
             return Arm(shoulder: local(s), elbow: local(e), wrist: local(w))
         }

@@ -144,7 +144,7 @@ final class PeopleFinder: @unchecked Sendable {
 
     // ------------------------------------------------------------------------------------------------ arms
 
-    private static let joints: [(VNHumanBodyPoseObservation.JointName, Joint)] = [
+    private static let joints: [(VNHumanBodyPoseObservation.JointName, BodyPose.Joint)] = [
         (.nose, .nose), (.neck, .neck), (.leftShoulder, .leftShoulder), (.rightShoulder, .rightShoulder), (.leftElbow, .leftElbow), (.rightElbow, .rightElbow),
         (.leftWrist, .leftWrist), (.rightWrist, .rightWrist), (.leftHip, .leftHip), (.rightHip, .rightHip),
     ]
@@ -155,7 +155,7 @@ final class PeopleFinder: @unchecked Sendable {
         perform([request], on: image, part)
         let ratio = p.geometry.width / p.geometry.height
         return (request.results ?? []).map { o in
-            var joints: [Joint: BodyPose.Point] = [:]
+            var joints: [BodyPose.Joint: BodyPose.Point] = [:]
             for (name, joint) in Self.joints {
                 guard let q = try? o.recognizedPoint(name), q.confidence > 0 else { continue }
                 let x = Double(part.minX + q.location.x * part.width), up = Double(part.minY + q.location.y * part.height)

@@ -454,7 +454,8 @@ extension Director {
     /// What the core reports.
     func react(to c: CoreCommand, _ now: Double) {
         if c.events.contains(.windLimit) { rarely("wind", "Strong wind. I am flying slower.") }
-        if c.events.contains(.blocked) { rarely("blocked", "Something is in my way.") }
+        // At the edge of its area it finds no way either, and says that below.
+        if c.events.contains(.blocked), !c.limits.contains(.geofence) { rarely("blocked", "Something is in my way.") }
         if watches.time(.edge, c.limits.contains(.geofence), now) > 2 {
             rarely("edge", "I am at the edge of my area, \(length(limits.maxRadius)) from the take-off point. I cannot follow you any farther.")
         }

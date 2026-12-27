@@ -50,7 +50,7 @@ import SwiftUI
 
     private func connectParts() {
         let engine = engine, finder = finder, motion = motion, depth = depth, camera = camera, real = real
-        engine.onStatus = { s in DispatchQueue.main.async { [weak self] in self?.show(s) } }
+        engine.onStatus = { [weak self] s in DispatchQueue.main.async { [weak self] in self?.show(s) } }
         engine.perform { [plans] in $0.plans = plans }
 
         // In a rehearsal all this comes from the simulated person instead.
@@ -65,8 +65,8 @@ import SwiftUI
             engine.perform { $0.depth(values, columns: columns, rows: rows, geometry, m, time: time) }
         }
         finder.depth = { depth.get() }
-        finder.onPeople = { time, people, arms, geometry in
-            engine.perform { d in
+        finder.onPeople = { [weak self] time, people, arms, geometry in
+            engine.perform { [weak self] d in
                 let i = d.frame(time, people, raisedArms: arms), c = d.command
                 finder.learn(.init(subject: i, status: d.subject.status, expected: d.isLocked ? (c.predictedX, c.predictedY) : nil))
                 DispatchQueue.main.async { [weak self] in self?.show(people, i, geometry, time) }
@@ -75,11 +75,11 @@ import SwiftUI
         finder.onGesture = { g in engine.perform { $0.gesture(g) } }
 
         camera.newClip = { Folders.name("Film", "mov", in: Folders.media) }
-        camera.onClip = { url, problem in DispatchQueue.main.async { [weak self] in
+        camera.onClip = { [weak self] url, problem in DispatchQueue.main.async { [weak self] in
             self?.media.reload()
             if url == nil { self?.message = problem }
         } }
-        camera.onPhoto = { file, time in
+        camera.onPhoto = { [weak self] file, time in
             let good = MediaStore.store(photo: file, motion.attitude(at: time), drone: camera.drone, motion.mounting ?? .upright)
             DispatchQueue.main.async { [weak self] in
                 self?.media.reload()
@@ -147,7 +147,7 @@ import SwiftUI
         engine.perform { [s] in $0.phone(s) }
         camera.slowDown(s.heat >= .hot)
         // Clouds and shade let the laser sensors see farther than sunshine. In between it stays as it was.
-        camera.brightness { ev in
+        camera.brightness { [weak self] ev in
             guard let ev else { return }
             DispatchQueue.main.async { [weak self] in if ev < 12 { self?.isDim = true } else if ev > 13 { self?.isDim = false } }
         }
@@ -223,7 +223,7 @@ import SwiftUI
     func rehearse(host: String, port: Int) {
         let link = RehearsalLink(settings.drone, host: host, port: port)
         let geometry = PeopleInView().geometry
-        link.onPicture = { people, subject in
+        link.onPicture = { [weak self] people, subject in
             let now = FlightEngine.uptime
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.isRehearsing else { return }
