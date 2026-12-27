@@ -1,0 +1,22 @@
+partdown 3
+// The nut bar: it holds the locknuts for the cradle's two rear screws on top of the main plate, where no wrench could reach. Its origin is on the plate, midway between the screws.
+part "Nut bar" {
+  material "PA12"
+  color "#d9622b"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+  use under = part("cradle_plate.part")
+  param base_thick = 1.2 mm in 1 mm..2 mm "Thickness under a nut"
+  param nut_deep = 3.8 mm in 3 mm..4 mm "Nut pocket depth"
+  let out = under.half_nuts
+  sketch bar_plan on xy { outline = slot(from: [-out, 0], to: [out, 0], width: 9 mm) }
+  bar = extrude(bar_plan, base_thick + 0.8 mm)
+  sketch cup_plan on xy { outline = repeat(circle(d: 9 mm), at: [[-out, 0], [out, 0]]) }
+  cups = extrude(cup_plan, base_thick + nut_deep)
+  sketch nut_plan on xy(base_thick + nut_deep) { outline = repeat(ngon(6, across: 5.7 mm), at: [[-out, 0], [out, 0]]) }
+  pockets = cut(nut_plan, depth: nut_deep)
+  holes = hole(bar.start, at: [[-out, 0], [out, 0]], d: 3.4 mm)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame nut_a = place(origin: [-out, 0, base_thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame nut_b = place(origin: [out, 0, base_thick], z: [0, 0, 1], x: [1, 0, 0])
+}

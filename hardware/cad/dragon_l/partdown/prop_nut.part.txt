@@ -1,0 +1,15 @@
+partdown 3
+part "Prop nut" {
+  material "7075-T6"
+  color "#b8492f"
+  bought
+  designation ""
+  mass 1.4 g
+  param d = 5 mm in 4 mm..6 mm "Thread"
+  // The flanged locknut that comes with the motor.
+  sketch flange_plan on xy { outline = circle(d: 10 mm) - circle(d: d) }
+  flange_ring = extrude(flange_plan, 1.2 mm)
+  sketch nut_plan on xy(1 mm) { outline = ngon(6, across: 8 mm) - circle(d: d) }
+  body = extrude(nut_plan, 4.8 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

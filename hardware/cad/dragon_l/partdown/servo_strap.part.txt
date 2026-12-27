@@ -1,0 +1,21 @@
+partdown 3
+// The strap that holds the servo down in its tray, at the far end of its case. Its origin is on the tilt axis, level with the case.
+part "Servo strap" {
+  material "PA12"
+  color "#d9622b"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+  use servo = part("servo.part")
+  param thick = 1.6 mm in 1.2 mm..2 mm "Thickness"
+  param screw_out = 4.3 mm in 4 mm..5 mm "Screws from the case's middle"
+  let far = servo.case_long - servo.shaft_from_end + 0.1 mm
+  // A flat tongue over the last 4 mm of the case.
+  sketch plan on xy {
+    tongue = rect(9.4 mm, 13 mm, center: [far + 0.6 mm, 0], corner: 2 mm)
+    outline = tongue - circle(d: 2.2 mm, center: [far + 2.7 mm, screw_out]) - circle(d: 2.2 mm, center: [far + 2.7 mm, -screw_out])
+  }
+  bar = extrude(plan, thick)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_a = place(origin: [far + 2.7 mm, screw_out, thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_b = place(origin: [far + 2.7 mm, -screw_out, thick], z: [0, 0, 1], x: [1, 0, 0])
+}

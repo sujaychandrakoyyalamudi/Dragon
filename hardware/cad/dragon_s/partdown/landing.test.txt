@@ -1,0 +1,96 @@
+{
+ "title": "Hard landing",
+ "format": "5.160",
+ "target": 1.5,
+ "maxDeflection": "6 mm",
+ "body": "guard",
+ "inputs": [
+  "battery.mass",
+  "cradle.phone.mass",
+  "legs.length"
+ ],
+ "partMaterial": "PA12",
+ "madeFor": {
+  "loads": "source=dq4kjyh2166136261;axis=z;parts=03b7a,1,0 067zc,1,0 18mpy,1,0 2exv5,4,4 4d4g3,2,0 4h9r5,1,0 6nozc,1,1 8u2op,2,0 b2gar,2,0 d1zm9,49,42 e0ul3,1,0 e9ca9,1,0 fjwku,1,0 gpyc6,1,0 gzcab,5,4 h9krw,6,2 hq7i2,2,0 id4jv,4,4 if8ml,7,5 k70qz,2,0 kuef2,2,2 lag5g,1,0 lcm5x,4,0 libxp,1,1 ll9pv,1,0 lnvwy,1,0 ltm4b,1,1 qls5a,6,4 qred0,1,1 r41r5,1,0 rblxe,14,10 s5nhg,1,0 sdeeg,4,0 stak5,1,0 t3b50,1,1 taiyd,1,0 tci8a,1,0 twlxl,1,1 v3fcz,4,4 xotjs,9,2 y568m,1,1 zaeei,1,1 zvj6u,1,0;2exv5:contact=-109.1,109.1,-66.2,-66.2,41.8,41.8,-41.8,-41.8,66.2,66.2 -108.5,108.5,-66.2,-66.2,41.8,41.8,-41.8,-41.8,66.2,66.2 -2,26,3,3,3,3,23.4,23.4,23.4,23.4;6nozc:contact=-109.1,109.1,-10.8,10.8 -108.5,108.5,34.5,50.5 -2,26,-2,-2;d1zm9:contact=-109.1,109.1,-101.3,-2,2,101.3 -108.5,108.5,-87,-5.1,-1,87 -2,26,-2,1.4,10.9,26;gzcab:contact=-109.1,109.1,-21.1,-3,-3,15,-15,3,3,21.1 -108.5,108.5,-7.1,11,11,29,-1,17,17,35.1 -2,26,7.6,7.6,7.6,7.6,9.2,9.2,9.2,9.2;h9krw:contact=-109.1,109.1,-3.2,-3.2,3.2,3.2 -108.5,108.5,-68.8,-16.3,-63.3,-10.8 -2,26,-2,-2,0.4,0.4;id4jv:contact=-109.1,109.1,-30.5,-30.5,19.5,19.5,-19.5,-19.5,30.5,30.5 -108.5,108.5,-71.5,-71.5,-31.5,-31.5,-60.5,-60.5,-20.5,-20.5 -2,26,-2,-2,-2,-2,-0.4,-0.4,-0.4,-0.4;if8ml:contact=-109.1,109.1,-107.4,-107.4,-6.5,97.5,97.5,-97.5,-97.5,6.5,107.4,107.4 -108.5,108.5,-88.6,-88.6,-78.5,75.4,75.4,-75.4,-75.4,-74.5,88.6,88.6 -2,26,0,7.9,7.9,7.9,7.9,11.1,18.9,18.9,18.9,18.9;kuef2:contact=-109.1,109.1,-4.5,-4.5,4.5,4.5 -108.5,108.5,-70.5,-18,-61.5,-9 -2,26,-2,-2,4.5,4.5;libxp:contact=-109.1,109.1,-18.5,18.5 -108.5,108.5,-75.5,-61.5 -2,26,-1.5,11.1;ltm4b:contact=-109.1,109.1,-23.3,23.3 -108.5,108.5,-9.3,37.3 -2,26,0,11;qls5a:contact=-109.1,109.1,-97.6,-97.6,92.7,92.7,-92.6,-92.6,97.6,97.6 -108.5,108.5,-80.2,-80.2,75.3,75.3,-75.3,-75.3,80.2,80.2 -2,26,-2,-2,-2,-2,10.5,10.5,10.5,10.5;qred0:contact=-109.1,109.1,-30.5,30.5 -108.5,108.5,-71.5,-9 -2,26,-2,-2;rblxe:contact=-109.1,109.1,-106.4,-2.8,2.8,106.4 -108.5,108.5,-88.1,-17.6,-12.1,88.1 -2,26,8,8,11,11;t3b50:contact=-109.1,109.1,-16.6,16.6 -108.5,108.5,-59.5,108.5 -2,26,26,26;twlxl:contact=-109.1,109.1,-18.5,18.5 -108.5,108.5,-30.5,-21.5 -2,26,0,5;v3fcz:contact=-109.1,109.1,-98.3,-94.9,13.1,27.5,-27.5,-13.1,94.9,98.3 -108.5,108.5,-94.9,-80.5,9.7,13.1,-13.1,-9.7,80.5,94.9 -2,26,19,19,19,19,26,26,26,26;xotjs:contact=-109.1,109.1,-17.2,10.8,-10.8,17.2 -108.5,108.5,-28.8,-28.8,-23.3,-23.3 -2,26,1.2,1.2,5.2,5.2;y568m:contact=-109.1,109.1,-5,5 -108.5,108.5,0,16 -2,26,26,26;zaeei:contact=-109.1,109.1,-103.9,103.9 -108.5,108.5,-89.6,89.6 -2,26,-2,0;zaeei:material=Carbon fiber plate;2exv5:material=6061-T6;d1zm9:material=Steel, black oxide;battery.mass @ battery.mass:g1:208 @ battery.mass=208;cradle.phone.mass @ cradle.phone.mass:g1:211 @ cradle.phone.mass=211;legs.length @ legs.length:mm1:132 @ legs.length=132;qls5a:layout=3860,93.7,0.3,-14.7,-57.7,218.2,217,28;stak5:layout=5390,0,0,49.5,49.5,218.2,217,28;fjwku:layout=10900,0,0,-56.6,-62,218.2,217,28;making=13i7nei;weighed=102t6c8,qhhciq 1vs91h5,qhhciq;#=xs37cv",
+  "touches": "0=1;0:zaeei=0.53;0:2exv5=0.5;0:d1zm9=1;1=1;1:zaeei=0.53;1:2exv5=0.5;1:d1zm9=1;2=1;2:zaeei=0.53;2:2exv5=0.5;2:d1zm9=1;3=1;3:zaeei=0.53;3:2exv5=0.5;3:d1zm9=1;4=1;4:d1zm9=1;5=1;5:d1zm9=1;6=1;6:qls5a=1;7=1;7:qls5a=1",
+  "strength": "formed=",
+  "answer": "source=dq4kjyh2166136261;axis=z;solid=2420862054;strength=79003550;up=[0,0,1];asked=797197159;seconds=120",
+  "edges": "urerqd=x 95.14~95.14 92.54~97.74 middle min:92.54 max:97.74,y -77.75~-77.75 -80.35~-75.15 middle min:-80.35 max:-75.15,z -124.5~-124.5 0~10.5 near min:0 min:0"
+ },
+ "partBox": [
+  [-109.08,-108.5,-2],
+  [109.08,108.5,26]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Motor 1 screws",
+   "faces": [
+    "motor_holes hole [0,0,-1] from [-61.2,-61.2,0] to [-58.8,-58.8,3] 0t7z-gr77-314-ft8v-kisd-@rx6k",
+    "motor_holes hole [0,0,-1] from [-49.2,-61.2,0] to [-46.8,-58.8,3] 0t7z-9rjd-314-ft8v-z0e7-@tbeb",
+    "motor_holes hole [0,0,-1] from [-49.2,-49.2,0] to [-46.8,-46.8,3] 0t7z-kr3n-314-ft8v-wuwp-@0v9a",
+    "motor_holes hole [0,0,-1] from [-61.2,-49.2,0] to [-58.8,-46.8,3] 0t7z-5rmx-314-ft8v-y737-@lj31"
+   ]
+  },
+  {
+   "name": "Motor 2 screws",
+   "faces": [
+    "motor_holes hole [0,0,-1] from [46.8,-61.2,0] to [49.2,-58.8,3] 0t7z-wgba-314-78z2-o0xq-@uc6a",
+    "motor_holes hole [0,0,-1] from [58.8,-61.2,0] to [61.2,-58.8,3] 0t7z-5k2c-314-78z2-2nye-@iqc1",
+    "motor_holes hole [0,0,-1] from [58.8,-49.2,0] to [61.2,-46.8,3] 0t7z-kbcu-314-78z2-dpy6-@uppo",
+    "motor_holes hole [0,0,-1] from [46.8,-49.2,0] to [49.2,-46.8,3] 0t7z-e9n0-314-78z2-xuye-@11k3"
+   ]
+  },
+  {
+   "name": "Motor 3 screws",
+   "faces": [
+    "motor_holes hole [0,0,-1] from [46.8,46.8,0] to [49.2,49.2,3] 0t7z-fc39-314-4ixb-hft1-@h58v",
+    "motor_holes hole [0,0,-1] from [58.8,46.8,0] to [61.2,49.2,3] 0t7z-8mrj-314-4ixb-rmjh-@6jew",
+    "motor_holes hole [0,0,-1] from [58.8,58.8,0] to [61.2,61.2,3] 0t7z-twn1-314-4ixb-t5sz-@5lxp",
+    "motor_holes hole [0,0,-1] from [46.8,58.8,0] to [49.2,61.2,3] 0t7z-dncn-314-4ixb-nnfv-@2qsu"
+   ]
+  },
+  {
+   "name": "Motor 4 screws",
+   "faces": [
+    "motor_holes hole [0,0,-1] from [-61.2,46.8,0] to [-58.8,49.2,3] 0t7z-vi7q-314-sh14-sxcs-@8esw",
+    "motor_holes hole [0,0,-1] from [-49.2,46.8,0] to [-46.8,49.2,3] 0t7z-wxig-314-sh14-4p6e-@ojbr",
+    "motor_holes hole [0,0,-1] from [-49.2,58.8,0] to [-46.8,61.2,3] 0t7z-h9sq-314-sh14-la2m-@kezj",
+    "motor_holes hole [0,0,-1] from [-61.2,58.8,0] to [-58.8,61.2,3] 0t7z-zr58-314-sh14-b0jc-@c0uw"
+   ]
+  },
+  {
+   "name": "Front long screw",
+   "faces": [
+    "column_holes hole [0,0,-1] from [-1.65,-55.65,0] to [1.65,-52.35,26] 0t7z-m3x4-314-kc4c-@b5uy"
+   ]
+  },
+  {
+   "name": "Rear long screw",
+   "faces": [
+    "column_holes hole [0,0,-1] from [-1.65,52.35,0] to [1.65,55.65,26] 0t7z-o4ff-314-ts0j-@fljt"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Leg pushed up",
+   "faces": [
+    "leg_holes flat [0,0,-1] from [92.54,-80.35,10.5] to [97.74,-75.15,10.5] 0t7z-em1k-78-73nv-o1jj-@5owb"
+   ],
+   "force": [0,0,"18.9 N"],
+   "supports": false
+  },
+  {
+   "name": "Leg pushed aside",
+   "faces": [
+    "leg_holes hole [0,0,1] from [92.54,-80.35,0] to [97.74,-75.15,10.5] 0t7z-em1k-314-6ttq-x0ui-@oy0q"
+   ],
+   "through": ["95.14 mm","-77.75 mm","-124.5 mm"],
+   "force": ["-4.65 N","-8.05 N",0],
+   "supports": false
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+partdown 3
+// A nylon screw, for places near the radio antenna. Its origin is under the head.
+part "Nylon screw" {
+  material "PA66" (density: 1140 kg/m3)
+  color "#e8e6df"
+  bought
+  param d = 2 mm in 2 mm..3 mm "Thread"
+  param length = 8 mm in 4 mm..20 mm "Length under the head"
+  designation "M{d:mm} × {length:mm} nylon pan-head screw"
+  sketch shank_plan on xy { outline = circle(d: d - 0.1 mm) }
+  shank = extrude(shank_plan, length, down: true)
+  sketch head_plan on xy { outline = circle(d: 1.9 * d) }
+  head = extrude(head_plan, 0.6 * d)
+  sketch slot_plan on head.top { outline = rect(1.6 * d, 0.25 * d) }
+  screw_slot = cut(slot_plan, depth: 0.3 * d)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

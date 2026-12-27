@@ -1,0 +1,82 @@
+partdown 3
+// The one flat carbon plate, under the guard. It carries the motors, the cradle and the legs. The nose points to -Y, and its top face is the drone's zero height.
+part "Base plate" {
+  material "Carbon fiber plate" (density: 1550 kg/m3, modulus: 55 GPa, yield: 400 MPa)
+  color "#2d3035"
+  made by cnc_router
+  or made by waterjet
+
+  use hang = part("hanger.part")
+  use under = part("cradle_plate.part")
+  param thick = 2 mm in 1.5 mm..2.5 mm "Plate thickness"
+  param motor_at = 54 mm in 52 mm..60 mm "Motors from the middle, both ways"
+  // why: 40 keeps the guard out of the main camera until the drone leans about 40 degrees, and either battery can still balance it.
+  param axis_ahead = 40 mm in 36 mm..46 mm "Tilt axis ahead of the middle"
+  param leg_out = 47.5 mm in 44 mm..52 mm "Leg from the motor's axis"
+  param leg_angle = 60 deg in 45 deg..75 deg "Leg's direction, outward from the nose or tail"
+  param arm_wide = 12 mm in 10 mm..18 mm "Arm width"
+  param pad_r = 11 mm in 10 mm..13 mm "Motor pad radius"
+  param half_nose = 19.5 mm in 18 mm..20 mm "Half width at the nose"
+  param half_middle = 22 mm in 21 mm..26 mm "Half width at the flight controller"
+  // why: the cradle's rear keeper comes up through the middle, so the flight controller sits behind it.
+  param stack_back = 14 mm in 12 mm..18 mm "Flight controller behind the middle"
+  param stack_square = 25.5 mm in 20 mm..30.5 mm "Flight controller's screw square"
+  param motor_square = 12 mm in 9 mm..16 mm "Motor screw square"
+
+  let front_row = -axis_ahead + hang.front_y
+  let back_row = -axis_ahead + hang.back_y
+  let nose = front_row - 6 mm
+  let leg_x = motor_at + leg_out * sin(leg_angle)
+  let leg_y = motor_at + leg_out * cos(leg_angle)
+  // Two screws beside each leg, across the arm.
+  param block_screw = 8.5 mm in 7.5 mm..11 mm "Leg block's screws from the leg"
+  let side_x = block_screw * cos(leg_angle)
+  let side_y = block_screw * sin(leg_angle)
+  let diagonal = stack_square * sin(45 deg)
+
+  // The outline, mirrored left to right.
+  sketch plan on xy {
+    spine = polygon([[-0.1 mm, nose], [half_nose, nose], [half_nose, -24 mm], [half_middle, 5 mm], [half_middle, 23 mm], [13 mm, 38 mm], [13 mm, motor_at + 7.5 mm], [-0.1 mm, motor_at + 7.5 mm]])
+    front_arm = stroke([[6 mm, -49.5 mm], [motor_at, -motor_at]], width: arm_wide) + stroke([[motor_at, -motor_at], [leg_x, -leg_y]], width: arm_wide - 3 mm)
+    rear_arm = stroke([[6 mm, 52 mm], [motor_at, motor_at]], width: arm_wide) + stroke([[motor_at, motor_at], [leg_x, leg_y]], width: arm_wide - 3 mm)
+    pads = repeat(circle(r: pad_r), at: [[motor_at, -motor_at], [motor_at, motor_at]])
+    ends = slot(from: [leg_x - side_x, -leg_y - side_y], to: [leg_x + side_x, -leg_y + side_y], width: 9 mm) + slot(from: [leg_x - side_x, leg_y + side_y], to: [leg_x + side_x, leg_y - side_y], width: 9 mm)
+    half = spine + front_arm + rear_arm + pads + ends
+    outline = round(half + mirror(half, across: y), 3 mm)
+  }
+  plate = extrude(plan, thick, down: true)
+
+  // Four screws and a hole for the shaft's end at each motor.
+  motor_holes = hole(plate.start, at: [[-motor_at - motor_square / 2, -motor_at - motor_square / 2], [-motor_at + motor_square / 2, -motor_at - motor_square / 2], [-motor_at + motor_square / 2, -motor_at + motor_square / 2], [-motor_at - motor_square / 2, -motor_at + motor_square / 2], [motor_at - motor_square / 2, -motor_at - motor_square / 2], [motor_at + motor_square / 2, -motor_at - motor_square / 2], [motor_at + motor_square / 2, -motor_at + motor_square / 2], [motor_at - motor_square / 2, -motor_at + motor_square / 2], [motor_at - motor_square / 2, motor_at - motor_square / 2], [motor_at + motor_square / 2, motor_at - motor_square / 2], [motor_at + motor_square / 2, motor_at + motor_square / 2], [motor_at - motor_square / 2, motor_at + motor_square / 2], [-motor_at - motor_square / 2, motor_at - motor_square / 2], [-motor_at + motor_square / 2, motor_at - motor_square / 2], [-motor_at + motor_square / 2, motor_at + motor_square / 2], [-motor_at - motor_square / 2, motor_at + motor_square / 2]], d: 2.2 mm)
+  shaft_holes = hole(plate.start, at: mirrored([[motor_at, motor_at]], across: both), d: 7 mm)
+  // The two long screws that hold the guard and the battery rail.
+  column_holes = hole(plate.start, at: [[0, -motor_at], [0, motor_at]], d: 3.2 mm)
+  stack_holes = hole(plate.start, at: [[0, stack_back - diagonal], [diagonal, stack_back], [0, stack_back + diagonal], [-diagonal, stack_back]], d: 2.2 mm)
+
+  // The cradle hangs here: four screws, a hole for its rear keeper and an open notch for the front one.
+  cradle_screws = hole(plate.start, at: [[under.half_nuts, front_row], [-under.half_nuts, front_row], [under.half_nuts, back_row], [-under.half_nuts, back_row]], d: 3.2 mm)
+  keeper_hole = hole(plate.start, at: [0, -axis_ahead + hang.keeper_back], d: 9 mm)
+  sketch notch_plan on xy { outline = slot(from: [0, front_row], to: [0, front_row - 20 mm], width: 9 mm) }
+  keeper_notch = cut(notch_plan)
+
+  // Each leg passes through the plate into the guard, and two screws hold the guard's block down beside it.
+  leg_holes = hole(plate.start, at: mirrored([[leg_x, leg_y]], across: both), d: 5.1 mm)
+  block_holes = hole(plate.start, at: mirrored([[leg_x - side_x, leg_y + side_y], [leg_x + side_x, leg_y - side_y]], across: both), d: 2.2 mm)
+
+  // Windows for the wires.
+  sketch window_plan on xy { outline = polygon([[-12 mm, -43.5 mm], [12 mm, -43.5 mm], [12 mm, -32.5 mm], [8 mm, -24 mm], [-8 mm, -24 mm], [-12 mm, -32.5 mm]], corner: 3 mm) + circle(d: 25 mm, center: [0, stack_back]) }
+  windows = cut(window_plan)
+
+  frame middle = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame cradle_mount = place(origin: [0, -axis_ahead, -thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame nut_bar_mount = place(origin: [0, back_row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame nose_mount = place(origin: [0, front_row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame motor_low = axis(motor_holes, at: plate.end)
+  frame column_low = axis(column_holes, at: plate.end)
+  frame stack_low = axis(stack_holes, at: plate.end)
+  frame block_low = axis(block_holes, at: plate.end)
+  // The flight controller is turned 45 degrees.
+  frame stack_mount = place(origin: [0, stack_back, 0], z: [0, 0, 1], x: [1, 1, 0])
+  // The flow sensor sticks to the underside, crosswise, between two screw heads.
+  frame flow_mount = place(origin: [0, 42.5 mm, -thick], z: [0, 0, -1], x: [0, 1, 0])
+}

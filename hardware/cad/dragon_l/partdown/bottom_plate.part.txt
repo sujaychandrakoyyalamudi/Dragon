@@ -1,0 +1,88 @@
+partdown 3
+// The main plate, a flat carbon plate. The nose points to -Y. Its top face is the drone's zero height.
+part "Bottom plate" {
+  material "Carbon fiber plate" (density: 1550 kg/m3, modulus: 55 GPa, yield: 400 MPa)
+  color "#2d3035"
+  made by cnc_router
+  or made by waterjet
+
+  use arm = part("arm.part")
+  use hang = part("hanger.part")
+  use under = part("cradle_plate.part")
+  use bracket = part("link_bracket.part")
+  param thick = 2.5 mm in 2 mm..3 mm "Plate thickness"
+  // why: 100 keeps the front props out of the main camera until the drone leans about 35 degrees, and either battery can still balance it.
+  param axis_ahead = 100 mm in 85 mm..105 mm "Tilt axis ahead of the middle"
+  param half_body = 34 mm in 32 mm..38 mm "Half width at the arms"
+  param half_nose = 19.5 mm in 18 mm..24 mm "Half width at the nose"
+  param half_tail = 10.5 mm in 9 mm..14 mm "Half width at the tail"
+  param tail = 139 mm in 130 mm..150 mm "Tail end from the middle"
+  param rear_post_at = 60 mm in 55 mm..66 mm "Rear posts behind the middle"
+  param rear_post_out = 18 mm in 14 mm..20 mm "Rear posts to each side"
+  param tail_post_at = 133 mm in 125 mm..140 mm "Tail post behind the middle"
+
+  let stack = arm.stack_bolt * sin(45 deg)
+  let outer = arm.outer_bolt * sin(45 deg)
+  let front_row = -axis_ahead + hang.front_y
+  let back_row = -axis_ahead + hang.back_y
+  let nose = front_row - 7.5 mm
+  let link_foot = bracket.half + 1.9 mm
+  // why: a millimeter less, and the top plate would come within 15 mm of the radio antenna.
+  param link_ahead = 49.5 mm in 46 mm..51 mm "Link board ahead of the middle"
+
+  // The outline, mirrored left to right.
+  sketch plan on xy {
+    half = polygon([[-0.1 mm, nose], [half_nose, nose], [half_nose, -58 mm], [half_body, -outer - 6 mm], [half_body, outer + 6 mm], [rear_post_out + 5.5 mm, rear_post_at + 6 mm], [half_tail, rear_post_at + 24 mm], [half_tail, tail], [-0.1 mm, tail]])
+    outline = round(half + mirror(half, across: y), 6 mm)
+  }
+  plate = extrude(plan, thick, down: true)
+
+  // Bolts: the stack and the arms, then the posts for the top plate.
+  stack_bolts = hole(plate.start, at: [[stack, stack], [stack, -stack], [-stack, stack], [-stack, -stack]], d: 3.2 mm)
+  outer_bolts = hole(plate.start, at: [[outer, outer], [outer, -outer], [-outer, outer], [-outer, -outer]], d: 3.2 mm)
+  post_holes = hole(plate.start, at: [[rear_post_out, rear_post_at], [-rear_post_out, rear_post_at], [0, tail_post_at]], d: 3.2 mm)
+
+  // The cradle hangs here: four screws, and clearance for its two keepers.
+  cradle_screws = hole(plate.start, at: [[under.half_nuts, front_row], [-under.half_nuts, front_row], [under.half_nuts, back_row], [-under.half_nuts, back_row]], d: 3.2 mm)
+  keeper_holes = hole(plate.start, at: [[0, front_row], [0, -axis_ahead + hang.keeper_back]], d: 9 mm)
+
+  bracket_holes = hole(plate.start, at: [[link_foot, -link_ahead - 9.8 mm], [-link_foot, -link_ahead - 9.8 mm]], d: 3.2 mm)
+
+  // Windows save weight and pass the wires. The rims stay at least 4 mm wide.
+  sketch window_plan on xy {
+    nose_window = rect(18 mm, 25 mm, center: [0, (front_row + back_row) / 2 - 0.5 mm], corner: 5 mm)
+    bay_window = rect(26 mm, 16 mm, center: [0, -46 mm], corner: 4 mm)
+    middle = circle(d: 20 mm)
+    side = polygon([[17.5 mm, 0], [29 mm, -11.5 mm], [29 mm, 11.5 mm]], corner: 2.5 mm)
+    ends = polygon([[0, 17.5 mm], [10 mm, 27.5 mm], [10 mm, 33 mm], [-10 mm, 33 mm], [-10 mm, 27.5 mm]], corner: 2.5 mm)
+    rear_window = rect(20 mm, 17 mm, center: [0, 47.5 mm], corner: 5 mm)
+    tail_window = slot(from: [0, 66 mm], to: [0, 72 mm], width: 13 mm)
+    outline = nose_window + bay_window + middle + side + mirror(side, across: y) + ends + mirror(ends, across: x) + rear_window + tail_window
+  }
+  windows = cut(window_plan)
+
+  // Two pairs of slots for the ties that hold the flow sensor under the tail.
+  sketch tie_plan on xy { outline = repeat(rect(2.2 mm, 5 mm, corner: 1 mm), at: mirrored([[7 mm, 90 mm], [7 mm, 107 mm]], across: y)) }
+  tie_slots = cut(tie_plan)
+
+  frame middle = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // An arm is drawn along its own X, so each frame's X points at a motor. The first is front right.
+  frame arm_front_right = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, -1, 0])
+  frame arm_front_left = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, -1, 0])
+  frame arm_rear_left = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 1, 0])
+  frame arm_rear_right = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 1, 0])
+  frame cradle_mount = place(origin: [0, -axis_ahead, -thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame cradle_top = place(origin: [0, -axis_ahead, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame flow_mount = place(origin: [0, 98.5 mm, -thick], z: [0, 0, -1], x: [1, 0, 0])
+  frame link_mount = place(origin: [0, -link_ahead, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame stack_low = axis(stack_bolts, at: plate.end)
+  frame outer_low = axis(outer_bolts, at: plate.end)
+  frame post_low = axis(post_holes, at: plate.end)
+  frame post_top = axis(post_holes, at: plate.start)
+  frame nose_mount = place(origin: [0, front_row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame nut_bar_mount = place(origin: [0, back_row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame plug_mount = place(origin: [0, 62 mm, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame capacitor_mount = place(origin: [0, 38 mm, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame bracket_nut_a = place(origin: [link_foot, -link_ahead - 9.8 mm, -thick], z: [0, 0, -1], x: [1, 0, 0])
+  frame bracket_nut_b = place(origin: [-link_foot, -link_ahead - 9.8 mm, -thick], z: [0, 0, -1], x: [1, 0, 0])
+}

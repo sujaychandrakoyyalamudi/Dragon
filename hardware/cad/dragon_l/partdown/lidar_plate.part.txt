@@ -1,0 +1,48 @@
+partdown 3
+// The stiff plate that carries the scanning sensor on four posts. The same plate fits both drones. Its origin is in the middle of its underside, on the posts.
+part "Scanner plate" {
+  material "PA12"
+  color "#d9622b"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+  use sensor = part("lidar.part")
+  use board = part("link_board.part")
+  // why: the big drone's M3 posts stand on the middle lines, so all four corners stay free for the sensor's own screws.
+  param post_side = 22 mm in 18 mm..24 mm "Side posts from the middle"
+  param post_front = 16 mm in 14 mm..19 mm "Front and back posts from the middle"
+  param skin = 2.4 mm in 1.6 mm..3 mm "Skin under the sensor"
+  param high = 4.4 mm in 4 mm..6 mm "Height with ribs"
+  // rough: the slots reach screw patterns from about 26 × 26 mm to 43 × 37 mm. Check them against the real sensor before you order the print.
+  param slot_wide = 3 mm in 2.4 mm..3.6 mm "Slots for the sensor's screws"
+  let posts = [[post_side, 0], [0, post_front], [-post_side, 0], [0, -post_front]]
+  let small = board.hole_square / 2
+
+  // The flat top that the sensor sits on.
+  sketch plan on xy(high) { outline = rect(sensor.long, sensor.wide, corner: 7 mm) }
+  plate = extrude(plan, skin, down: true)
+  // A rim, a cross of ribs and the bosses under it make it stiff.
+  sketch rib_plan on xy {
+    rim = rect(sensor.long, sensor.wide, corner: 7 mm) - rect(sensor.long - 3.2 mm, sensor.wide - 3.2 mm, corner: 5.4 mm)
+    bosses = repeat(circle(d: 8.8 mm), at: posts) + repeat(circle(d: 6.6 mm), at: grid(center: [0, 0], count: [2, 2], step: [2 * small, 2 * small]))
+    cross = rect(2 * post_side, 1.8 mm) + rect(1.8 mm, 2 * post_front)
+    outline = rim + bosses + cross
+  }
+  ribs = extrude(rib_plan, high - skin + 0.1 mm)
+
+  // The post screws sit below the sensor's base.
+  post_holes = hole(plate.start, at: posts, d: 3.3 mm, counterbore_d: 6.4 mm, counterbore_depth: 2.2 mm)
+  // Four smaller holes fit posts on the small drone's link board. Slots run on from them for the sensor's own screws, which come from below.
+  small_holes = hole(plate.start, at: grid(center: [0, 0], count: [2, 2], step: [2 * small, 2 * small]), d: 2.3 mm, counterbore_d: 4.6 mm, counterbore_depth: 1.5 mm)
+  sketch slot_plan on xy(high + 1 mm) {
+    one = slot(from: [small + 0.6 mm, small + 0.3 mm], to: [21.5 mm, 18.3 mm], width: slot_wide)
+    outline = one + mirror(one, across: y) + mirror(one, across: x) + mirror(mirror(one, across: y), across: x)
+  }
+  slots = cut(slot_plan, depth: high + 2 mm)
+
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame deck = place(origin: [0, 0, high], z: [0, 0, 1], x: [1, 0, 0])
+  // The posts under it are 35 mm long on the big drone.
+  param post_long = 35 mm in 10 mm..40 mm "Posts under the plate"
+  frame stand = place(origin: [0, 0, -post_long], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_seats = axis(post_holes, at: post_holes.counterbore_floor)
+}

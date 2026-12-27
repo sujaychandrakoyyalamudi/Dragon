@@ -1,0 +1,129 @@
+partdown 3
+// Dragon-S, the small guarded drone. The nose points to -Y, the right side to -X, and zero height is the top of the base plate.
+assembly "Dragon-S" {
+  param pack: count = 2 in 2..3 "Battery: 2 Li-ion, 3 LiPo"
+  // why: these put the center of gravity over the middle of the four motors with a 211 g phone aboard.
+  param liion_back = 49.5 mm in 44 mm..58 mm "Li-ion pack, middle behind the motors' middle"
+  param lipo_back = 50.3 mm in 44 mm..51 mm "LiPo pack, middle behind the motors' middle"
+
+  use plate = part("base_plate.part")
+  use guard = part("guard.part")
+  use motors = part("motor.part", copies: 4)
+  use motor_screws = part("button_screw.part", copies: 16, d: 2 mm, length: 8 mm)
+  use props = part("prop.part", copies: 2)
+  use props_reversed = part("prop.part", mirror: xz, copies: 2)
+  use prop_screws = part("button_screw.part", copies: 4, d: 2 mm, length: 8 mm)
+  use prop_screws_reversed = part("button_screw.part", copies: 4, d: 2 mm, length: 8 mm)
+  use legs = part("tube.part", copies: 4, d: 5 mm, wall: 1 mm, length: 132 mm)
+  use leg_tips = part("leg_tip.part", copies: 4, leg_d: 5 mm)
+  use block_screws = part("button_screw.part", copies: 8, d: 2 mm, length: 8 mm)
+
+  use rail = part("rail.part")
+  use long_screws = part("button_screw.part", copies: 2, d: 3 mm, length: 40 mm)
+  use long_nuts = part("locknut.part", copies: 2, d: 3 mm)
+  use controller = part("aio.part")
+  use controller_screws = part("button_screw.part", copies: 4, d: 2 mm, length: 12 mm)
+  use controller_nuts = part("nut.part", copies: 4, d: 2 mm)
+  use link_board = part("link_board.part")
+  // Nylon, because steel this near would weaken the radio antenna.
+  use link_screws = part("nylon_screw.part", copies: 4, d: 2 mm, length: 8 mm)
+  use link_nuts = part("nylon_nut.part", copies: 4, d: 2 mm)
+  use flow_sensor = part("flow.part", model: 1)
+  use plug = part("plug.part", size: 30)
+  use capacitor = part("capacitor.part")
+  use mast = part("sky_mast.part", high: 25 mm)
+  use mast_screws = part("button_screw.part", copies: 2, d: 3 mm, length: 10 mm)
+  use mast_nuts = part("locknut.part", copies: 2, d: 3 mm)
+  use gps = part("gps.part")
+  use beacon = part("beacon.part")
+  use nose_pod = part("nose_pod.part", sensor_up: 3 mm)
+  // Seven sensors: nose, right front, right rear, tail, left rear, left front, up.
+  use eyes = part("tof.part", copies: 7)
+  use eye_screws = part("pod_screw.part", copies: 14)
+
+  use grip_pad = part("grip_pad.part")
+  use battery = part("battery.part", pack: pack)
+  // Each strap is drawn in two halves, so the assembly steps can thread it before the battery goes on.
+  use front_strap = part("strap_low.part", pack: pack, slot_out: 14.4 mm, plate: 1.8 mm, pad: 1 mm, strap_wide: 12 mm, thick: 1 mm)
+  use rear_strap = part("strap_low.part", pack: pack, slot_out: 14.4 mm, plate: 1.8 mm, pad: 1 mm, strap_wide: 12 mm, thick: 1 mm)
+  use front_strap_end = part("strap_high.part", pack: pack, slot_out: 14.4 mm, plate: 1.8 mm, pad: 1 mm, strap_wide: 12 mm, thick: 1 mm)
+  use rear_strap_end = part("strap_high.part", pack: pack, slot_out: 14.4 mm, plate: 1.8 mm, pad: 1 mm, strap_wide: 12 mm, thick: 1 mm)
+
+  use cradle = assembly("cradle.asm")
+  use cradle_front_screws = part("button_screw.part", copies: 2, d: 3 mm, length: 12 mm)
+  // The cradle's own rear screws go up into these two nuts.
+  use nut_bar = part("nut_bar.part")
+  use cradle_back_nuts = part("locknut.part", copies: 2, d: 3 mm)
+
+  // The body: the plate, the guard on it, and the battery rail on the guard's two columns.
+  joint guard_on = fixed(plate.middle, guard.foot, same_way: true)
+  joint rail_on = fixed(plate.middle, rail.foot, same_way: true)
+  joint long_screws_in = fixed(plate.column_low, long_screws.seat, same_way: true)
+  joint long_nuts_on = fixed(rail.long_nuts, long_nuts.seat, same_way: true)
+
+  // Motors, propellers and legs. The first is front right, and they go round by way of the front left.
+  joint motors_on = fixed(guard.motor_seats, motors.foot, same_way: true)
+  joint motor_screws_in = fixed(plate.motor_low, motor_screws.seat, same_way: true)
+  joint spin_fr = revolute(motors[0].hub, props[0].seat, at: 180 deg, same_way: true)
+  joint spin_rl = revolute(motors[2].hub, props[1].seat, at: 180 deg, same_way: true)
+  joint spin_fl = revolute(motors[1].hub, props_reversed[0].seat, at: 0 deg, same_way: true)
+  joint spin_rr = revolute(motors[3].hub, props_reversed[1].seat, at: 0 deg, same_way: true)
+  joint prop_screws_in = fixed(props.screw_tops, prop_screws.seat, same_way: true)
+  joint prop_screws_in_b = fixed(props_reversed.screw_tops, prop_screws_reversed.seat, same_way: true)
+  joint leg_fr = fixed(guard.leg_front_right, legs[0].tip, same_way: true)
+  joint leg_fl = fixed(guard.leg_front_left, legs[1].tip, same_way: true)
+  joint leg_rl = fixed(guard.leg_rear_left, legs[2].tip, same_way: true)
+  joint leg_rr = fixed(guard.leg_rear_right, legs[3].tip, same_way: true)
+  joint tips_on = fixed(legs.foot, leg_tips.seat, same_way: true)
+  joint block_screws_in = fixed(plate.block_low, block_screws.seat, same_way: true)
+
+  // Electronics and sensors.
+  joint controller_on = fixed(plate.stack_mount, controller.foot, same_way: true)
+  joint controller_screws_in = fixed(plate.stack_low, controller_screws.seat, same_way: true)
+  joint controller_nuts_on = fixed(controller.nut_seats, controller_nuts.seat, same_way: true)
+  joint link_on = fixed(rail.board_seat, link_board.back, same_way: true)
+  joint link_screws_in = fixed(link_board.screw_seats, link_screws.seat, same_way: true)
+  joint link_nuts_on = fixed(rail.board_nuts, link_nuts.seat, same_way: true)
+  joint flow_on = fixed(plate.flow_mount, flow_sensor.back, same_way: true)
+  joint plug_on = fixed(rail.plug_seat, plug.foot, same_way: true)
+  joint capacitor_on = fixed(rail.capacitor_seat, capacitor.foot, same_way: true)
+  joint mast_on = fixed(rail.mast_seat, mast.seat, same_way: true)
+  joint mast_screw_a = fixed(mast.front_screw, mast_screws[0].seat, same_way: true)
+  joint mast_screw_b = fixed(mast.rear_screw, mast_screws[1].seat, same_way: true)
+  joint mast_nut_a = fixed(rail.mast_nut_a, mast_nuts[0].seat, same_way: true)
+  joint mast_nut_b = fixed(rail.mast_nut_b, mast_nuts[1].seat, same_way: true)
+  joint gps_on = fixed(mast.gps_seat, gps.foot, same_way: true)
+  joint beacon_on = fixed(mast.beacon_seat, beacon.foot, same_way: true)
+  joint nose_pod_on = fixed(plate.nose_mount, nose_pod.foot, same_way: true)
+  joint eye_nose = fixed(nose_pod.sensor, eyes[0].seat, same_way: true)
+  joint eye_right_front = fixed(guard.pod_front_right, eyes[1].seat, same_way: true)
+  joint eye_right_rear = fixed(guard.pod_rear_right, eyes[2].seat, same_way: true)
+  joint eye_tail = fixed(mast.back_sensor, eyes[3].seat, same_way: true)
+  joint eye_left_rear = fixed(guard.pod_rear_left, eyes[4].seat, same_way: true)
+  joint eye_left_front = fixed(guard.pod_front_left, eyes[5].seat, same_way: true)
+  joint eye_up = fixed(mast.up_sensor, eyes[6].seat, same_way: true)
+  joint eye_screws_in = fixed(eyes.screws, eye_screws.seat, same_way: true)
+
+  // The battery slides on its pad to balance the drone, and two straps hold it.
+  joint pad_on = fixed(rail.pad_seat, grip_pad.foot, same_way: true)
+  joint battery_slide = prismatic(rail.battery_rail, battery.slide, limit: 44..58 mm, at: [liion_back, lipo_back][pack - 2], same_way: true)
+  joint front_strap_on = fixed(rail.front_strap, front_strap.seat, same_way: true)
+  joint rear_strap_on = fixed(rail.rear_strap, rear_strap.seat, same_way: true)
+  joint front_end_on = fixed(rail.front_strap, front_strap_end.seat, same_way: true)
+  joint rear_end_on = fixed(rail.rear_strap, rear_strap_end.seat, same_way: true)
+
+  // The cradle, one unit on four screws.
+  joint cradle_on = fixed(plate.cradle_mount, cradle.plate.mount, same_way: true)
+  joint cradle_screws_front = fixed(nose_pod.screw_tops, cradle_front_screws.seat, same_way: true)
+  joint nut_bar_on = fixed(plate.nut_bar_mount, nut_bar.foot, same_way: true)
+  joint cradle_nut_a = fixed(nut_bar.nut_a, cradle_back_nuts[0].seat, same_way: true)
+  joint cradle_nut_b = fixed(nut_bar.nut_b, cradle_back_nuts[1].seat, same_way: true)
+
+  fit motor_threads = threaded(motor_screws, motors)
+  fit prop_threads = threaded(prop_screws, motors)
+  fit prop_threads_b = threaded(prop_screws_reversed, motors)
+  fit block_threads = threaded(block_screws, guard)
+  fit eye_threads_a = threaded(eye_screws, guard)
+  fit eye_threads_b = threaded(eye_screws, mast)
+  fit eye_threads_c = threaded(eye_screws, nose_pod)
+}

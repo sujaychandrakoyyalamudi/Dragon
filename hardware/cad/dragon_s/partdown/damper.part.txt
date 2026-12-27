@@ -1,0 +1,19 @@
+partdown 3
+// A soft silicone ball between the two damper plates. Its necks snap into 6 mm holes.
+part "Damper ball" {
+  material "Silicone rubber" (density: 1150 kg/m3)
+  color "#c8443c"
+  bought
+  designation "Silicone gimbal damper ball, about 11 mm, 6 mm neck, about 0.55 N/mm"
+  mass 0.6 g
+  param gap = 9 mm in 7 mm..12 mm "Gap between the plates"
+  param plate = 2.5 mm in 1.5 mm..4 mm "Plate thickness"
+  param neck = 5.9 mm in 4 mm..8 mm "Neck diameter"
+  param d = 11 mm in 8 mm..16 mm "Ball diameter"
+  // rough: makers' shapes differ a little. The ball is hollow, and its origin is on top of the lower plate. Its upper collar is drawn squeezed in, as when it's pulled through the hole.
+  sketch half_section on xz {
+    half = path([1.5 mm, -plate - 1.6 mm], line([3.7 mm, -plate - 1.6 mm]), line([4.2 mm, -plate]), line([neck / 2, -plate]), line([neck / 2, 0]), line([4.3 mm, 0]), arc([4.3 mm, gap], through: [d / 2, gap / 2]), line([neck / 2, gap]), line([neck / 2, gap + plate + 1.6 mm]), line([1.5 mm, gap + plate + 1.6 mm]))
+  }
+  ball_body = revolve(half_section, axis: y)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,75 @@
+partdown 3
+// The motor foot: the motor's own screws hold it under the arm. It carries a landing leg and one obstacle sensor. X points where the sensor looks, and its top is the arm's underside.
+part "Motor foot" {
+  material "PA12"
+  color "#d9622b"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+
+  use arm = part("arm.part")
+  use eye = part("tof.part")
+  param leg_d = 8 mm in 6 mm..10 mm "Leg tube diameter"
+  // why: with 12 mm screws this leaves 3.5 mm in the motor, so they grip well and stay clear of its windings.
+  param plate_thick = 3.5 mm in 2.5 mm..4 mm "Thickness under the arm"
+  param face_out = 21.5 mm in 20 mm..26 mm "Sensor face from the motor's axis"
+  // why: any higher, and the sensor's 74 degree view would catch the propeller tips.
+  param sensor_low = 22.5 mm in 20 mm..26 mm "Sensor center below the arm"
+  param socket_deep = 18 mm in 15 mm..26 mm "Leg socket depth"
+  param leg_gap = 0.3 mm in 0.1 mm..0.5 mm "Play for glue round the leg"
+  param face_thick = 2.4 mm in 2 mm..3 mm "Sensor face thickness"
+  let low = plate_thick + socket_deep
+  let half_seat = eye.wide / 2 + eye.play
+  let half_face = half_seat + 1.4 mm
+  // The board stands with its socket up.
+  let mid_low = sensor_low - eye.eye_low
+  let edge_low = mid_low - eye.high / 2
+
+  // The plate against the arm, as far as the sensor face.
+  sketch plate_plan on xy {
+    disc = circle(d: arm.pad_d)
+    front = polygon([[0, half_face + 2 mm], [face_out, half_face], [face_out, -half_face], [0, -half_face - 2 mm]])
+    outline = disc + front
+  }
+  plate = extrude(plate_plan, plate_thick, down: true)
+
+  // The face that holds the sensor.
+  sketch face_plan on xy { outline = rect(face_thick, 2 * half_face, center: [face_out - face_thick / 2, 0]) }
+  face = extrude(face_plan, mid_low + eye.high / 2 + eye.play + 1.3 mm, down: true)
+  frame face_back = place(origin: [face_out - face_thick + 0.2 mm, 0, -mid_low], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch boss_plan on face_back { outline = repeat(circle(d: 4 mm), at: [[eye.hole_x, eye.hole_y], [-eye.hole_x, eye.hole_y]]) }
+  bosses = extrude(boss_plan, 2 mm)
+
+  // The leg's socket. Four ribs brace it, deep at the socket and shallow at the plate's edge.
+  sketch socket_plan on xy { outline = circle(d: leg_d + 4.6 mm) }
+  socket = extrude(socket_plan, low, down: true)
+  let socket_r = leg_d / 2 + 1.8 mm
+  sketch side_rib_plan on yz { outline = polygon([[-15 mm, 0], [15 mm, 0], [15 mm, -plate_thick - 1 mm], [socket_r, 2.5 mm - low], [-socket_r, 2.5 mm - low], [-15 mm, -plate_thick - 1 mm]]) }
+  side_ribs = extrude(side_rib_plan, 2 mm, both: true)
+  // why: it stops short of the sensor's face, so the cable can pass between them.
+  sketch long_rib_plan on xz { outline = polygon([[-15 mm, 0], [14 mm, 0], [14 mm, -plate_thick - 1 mm], [socket_r, 2.5 mm - low], [-socket_r, 2.5 mm - low], [-15 mm, -plate_thick - 1 mm]]) }
+  long_rib = extrude(long_rib_plan, 2 mm, both: true)
+  // Two gussets hold the sensor's face straight.
+  sketch gusset_plan on xz(half_face - 1.6 mm) { outline = polygon([[face_out - 1 mm, 0], [face_out - 1 mm, -mid_low], [face_out - face_thick, -mid_low], [13.2 mm, -plate_thick], [13.2 mm, 0]]) }
+  left_gusset = extrude(gusset_plan, 1.6 mm)
+  right_gusset = mirror(left_gusset, across: xz)
+
+  frame below = place(origin: [0, 0, -low], z: [0, 0, -1], x: [1, 0, 0])
+  sketch leg_plan on below { outline = circle(d: leg_d + leg_gap) }
+  leg_hole = cut(leg_plan, depth: socket_deep)
+  screw_holes = hole(plate.start, at: grid(center: [0, 0], count: [2, 2], step: [arm.motor_square, arm.motor_square]), d: 3.3 mm)
+
+  // The board's seat, and a window above it that leads the cable back under the arm.
+  frame out_face = place(origin: [face_out, 0, -mid_low], z: [1, 0, 0], x: [0, 1, 0])
+  sketch seat_plan on out_face { outline = rect(2 * half_seat, eye.high + eye.play + 0.4 mm, center: [0, 0.2 mm - eye.play / 2]) }
+  board_seat = cut(seat_plan, depth: eye.thick)
+  sketch window_plan on out_face { outline = rect(9 mm, edge_low - plate_thick - 0.2 mm, center: [0, (eye.high + edge_low - plate_thick + 0.2 mm) / 2], corner: 1.5 mm) }
+  window = cut(window_plan, depth: face_thick + 0.4 mm)
+  sketch pilot_plan on out_face { outline = repeat(circle(d: 1.4 mm), at: [[eye.hole_x, eye.hole_y], [-eye.hole_x, eye.hole_y]]) }
+  pilots = cut(pilot_plan, depth: 5 mm)
+
+  frame mount = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // The leg goes up into its socket.
+  frame leg_top = place(origin: [0, 0, -plate_thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame sensor = place(origin: [face_out - eye.thick, 0, -mid_low], z: [1, 0, 0], x: [0, 1, 0])
+  frame screws = axis(screw_holes, at: plate.end)
+}

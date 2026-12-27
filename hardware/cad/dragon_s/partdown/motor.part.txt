@@ -1,0 +1,35 @@
+partdown 3
+// A brushless motor at true outside size. Its origin is in the middle of its mounting face. Two small screws hold the propeller on its top.
+part "Motor" {
+  material "6061-T6"
+  color "#8d929a"
+  bought
+  mass 18 g
+  designation "EMAX ECO II 2004 motor, for propellers with two M2 screws"
+  param d = 24.5 mm in 20 mm..40 mm "Bell diameter"
+  param high = 16 mm in 12 mm..30 mm "Height without the shaft"
+  param shaft_d = 1.5 mm in 1 mm..6 mm "Shaft diameter"
+  param shaft_high = 4.4 mm in 3 mm..20 mm "Shaft above the bell"
+  param screw_square = 12 mm in 9 mm..20 mm "Mounting screw square"
+  param screw_d = 2 mm in 2 mm..4 mm "Mounting screws"
+  param prop_screws = 5 mm in 4 mm..8 mm "Propeller's screws, apart"
+
+  // The base that stays still, and the bell that turns.
+  sketch base_plan on xy { outline = circle(d: 0.86 * d) }
+  base = extrude(base_plan, 0.2 * high)
+  sketch neck_plan on base.top { outline = circle(d: 0.62 * d) }
+  neck = extrude(neck_plan, 0.1 * high)
+  sketch bell_plan on neck.end { outline = circle(d: d) }
+  bell = extrude(bell_plan, 0.7 * high)
+  rim = fillet(edges(bell.top, bell.sides), 0.08 * d)
+  sketch vent_plan on xy(high) { vents = spin(slot(from: [0.23 * d, 0], to: [0.34 * d, 0], width: 0.1 * d), count: 6) }
+  vents = cut(vent_plan, depth: 0.12 * high)
+  sketch shaft_plan on xy(high - 1 mm) { outline = circle(d: shaft_d) }
+  shaft = extrude(shaft_plan, shaft_high + 1 mm)
+  taps = hole(base.bottom, at: grid(center: [0, 0], count: [2, 2], step: [screw_square, screw_square]), d: screw_d, depth: 3.2 mm)
+  prop_taps = hole(bell.top, at: [[prop_screws / 2, 0], [-prop_screws / 2, 0]], d: 2 mm, depth: 4 mm)
+  color bell "#33363c"
+  color shaft "#c9ccd1"
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame hub = place(origin: [0, 0, high], z: [0, 0, 1], x: [1, 0, 0])
+}

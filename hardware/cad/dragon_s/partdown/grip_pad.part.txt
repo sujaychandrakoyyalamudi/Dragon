@@ -1,0 +1,11 @@
+partdown 3
+part "Grip pad" {
+  material "Neoprene foam" (density: 500 kg/m3)
+  color "#54585f"
+  made by cut
+  param thick = 1 mm in 0.8 mm..3 mm "Thickness"
+  // A strip on the battery rail, with a hole over the rail's rear nut.
+  sketch plan on xy { outline = rect(23 mm, 81 mm, center: [0, 58 mm], corner: 2 mm) - circle(d: 10 mm, center: [0, 54 mm]) }
+  pad = extrude(plan, thick)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

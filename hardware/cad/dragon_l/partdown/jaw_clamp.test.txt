@@ -1,0 +1,88 @@
+{
+ "title": "Phone clamp",
+ "format": "5.160",
+ "target": 2,
+ "maxDeflection": "1.5 mm",
+ "body": "cradle.jaw",
+ "inputs": [
+  "cradle.phone.mass"
+ ],
+ "partMaterial": "PA12",
+ "madeFor": {
+  "loads": "source=d1rib5n12166136261;axis=z;parts=03b7a,1,0 067zc,1,0 0s7mb,4,0 2exv5,4,0 4d4g3,2,0 4h9r5,1,0 4okvh,1,0 63a54,1,0 6nozc,1,0 8u2op,2,0 b2gar,2,2 cie9w,4,0 d1zm9,54,0 e0ul3,1,0 e26jd,1,0 e9ca9,1,0 fjwku,1,1 gpyc6,1,0 gzcab,5,0 h1tgr,11,0 h9krw,6,0 hn77o,1,0 hq7i2,2,0 id4jv,4,0 if8ml,7,0 k70qz,2,0 kuef2,2,0 lag5g,1,0 lcm5x,4,0 libxp,1,0 ll9pv,1,0 lnvwy,1,1 qls5a,6,2 qred0,1,0 r41r5,1,0 rblxe,14,0 s5nhg,1,0 sdeeg,4,0 sfd5i,1,0 stak5,1,0 taiyd,1,0 tci8a,1,0 twlxl,1,0 ujupq,1,0 uojy0,3,0 v3fcz,4,0 v46oo,4,0 wbf86,1,0 xotjs,12,0 y568m,1,0 zvj6u,1,0;b2gar:contact=68.2,79.2,68.2,68.2,76.5,76.5 -23.5,0.7,-21.6,-21.5,-7.2,-7.2 -35.9,35.9,-33.8,14.9,-14.9,33.8;fjwku:contact=68.2,79.2,68.2,75 -23.5,0.7,-23.3,-10 -35.9,35.9,-35.9,35.9;lnvwy:contact=68.2,79.2,68.2,79.2 -23.5,0.7,-7.5,0.7 -35.9,35.9,-5,5;qls5a:contact=68.2,79.2,68.2,68.2,78,78 -23.5,0.7,-6,-6,-2,-2 -35.9,35.9,-19.4,15.6,-15.6,19.4;lnvwy:material=Steel with a nylon knob;cradle.phone.mass @ cradle.phone.mass:g1:211 @ cradle.phone.mass=211;qls5a:layout=5200,125.1,0.3,65.3,-2,11,24.2,71.8;b2gar:layout=542,24.4,72.3,-14.4,0,11,24.2,71.8;fjwku:layout=10900,0,0,-16.6,0,11,24.2,71.8;making=1q9e12t;weighed=1vs91h5,qhhciq;#=11l288e",
+  "touches": "0=1;0:lnvwy=1;1=1;1:b2gar=1;1:fjwku=0.63;2=1;2:b2gar=1;2:fjwku=0.63;3=1;3:b2gar=1;3:fjwku=0.93;4=1;4:b2gar=1;4:fjwku=0.92;5=0.99;5:qls5a=0.99;6=0.99;6:qls5a=0.99",
+  "strength": "formed=",
+  "answer": "source=d1rib5n12166136261;axis=z;solid=225462731;strength=2664931732;up=[0,0,1];asked=638844463;seconds=7",
+  "edges": "fn38vw=z -4~4 -15~15 middle min0:-1.7 max0:1.7|holes hole [-1,0,0] from [68.2,-4.2,-1.7] to [76.2,-0.8,1.7] 0t7z-vxs8-314-rpn8-rbej-@imdf"
+ },
+ "partBox": [
+  [68.2,-23.55,-35.89],
+  [79.2,0.7,35.89]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,0],
+ "loadDuration": "720000 s",
+ "clamps": [
+  {
+   "name": "Clamp screw",
+   "faces": [
+    "bar flat [1,0,0] from [76.2,-7.2,-15] to [76.2,0.7,15] 0t7z-lpm3-92-@r9rl"
+   ],
+   "between": {
+    "z": ["-4 mm","4 mm"]
+   }
+  }
+ ],
+ "forces": [
+  {
+   "name": "Phone pushes, high",
+   "faces": [
+    "hook_round concave [0,-1,0] from [70.96,-21.55,21.95] to [76.5,-7.2,33.82] 0t7z-pm0m-114-ewik-j80m-@uyzu"
+   ],
+   "force": ["10 N",0,0],
+   "supports": false
+  },
+  {
+   "name": "Phone pushes, low",
+   "faces": [
+    "lower_half concave [0,1,0] from [70.96,-21.55,-33.82] to [76.5,-7.2,-21.95] 0t7z-xghk-114-6sl7-lmuh-@lggb"
+   ],
+   "force": ["10 N",0,0],
+   "supports": false
+  },
+  {
+   "name": "Phone pulls, high",
+   "faces": [
+    "hook_straight flat [0,1,0] from [68.39,-21.55,14.95] to [76.5,-21.55,33.82] 0t7z-m3x4-49-pr83-@vdbt"
+   ],
+   "force": [0,"-2.6 N",0],
+   "supports": false
+  },
+  {
+   "name": "Phone pulls, low",
+   "faces": [
+    "lower_half flat [0,1,0] from [68.39,-21.55,-33.82] to [76.5,-21.55,-14.95] 0t7z-bt4j-49-2com-@en4k"
+   ],
+   "force": [0,"-2.6 N",0],
+   "supports": false
+  },
+  {
+   "name": "High tube",
+   "faces": [
+    "holes hole [-1,0,0] from [68.2,-6.2,15.3] to [79.2,-1.8,19.7] 0t7z-xup4-314-72gf-rbej-@n4oy"
+   ],
+   "force": [0,"2.51072979 N",0],
+   "torque": [0,0,"-112.017176 N·mm"],
+   "supports": true
+  },
+  {
+   "name": "Low tube",
+   "faces": [
+    "holes hole [-1,0,0] from [68.2,-6.2,-19.7] to [79.2,-1.8,-15.3] 0t7z-rmna-314-72gf-rpn8-@3qz7"
+   ],
+   "force": [0,"2.51072979 N",0],
+   "torque": [0,0,"-112.017176 N·mm"],
+   "supports": true
+  }
+ ]
+}

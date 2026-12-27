@@ -1,0 +1,135 @@
+partdown 3
+// The hanger: the lower damper plate, the arm behind the phone and the servo's tray on the tilt axis, in one print. Its origin is on the tilt axis.
+part "Hanger" {
+  material "PA12"
+  color "#3b3f45"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+
+  use phone = part("phone.part")
+  use servo = part("servo.part")
+  use rail = part("cradle_frame.part")
+  // why: the phone and its hooks sweep a 43.5 mm circle, so the plate must stay above that.
+  param plate_at = 46 mm in 45 mm..52 mm "Plate underside above the axis"
+  param plate_thick = 2.5 mm in 2 mm..4 mm "Plate thickness"
+  param wall = 1.6 mm in 1.4 mm..2 mm "Tray wall"
+  param fit = 0.1 mm in 0.05 mm..0.3 mm "Play round the servo, each side"
+  // why: with 26, the phone's top edge still clears the arm at 55 degrees up.
+  param arm_back = 26 mm in 14 mm..30 mm "Arm behind the axis"
+  param rib_deep = 14.5 mm in 6 mm..16 mm "Depth of the arm's ribs"
+  param rib_thick = 2.2 mm in 1.8 mm..3 mm "Thickness of the arm's ribs"
+  param balls_wide = 50 mm in 40 mm..56 mm "Damper balls, side to side"
+  param balls_long = 40 mm in 36 mm..50 mm "Damper balls, front to back"
+  // why: the balls sit centered over the phone's weight at the usual camera angles, not over the axis.
+  param balls_ahead = 6 mm in 0 mm..12 mm "Center of the balls ahead of the axis"
+
+  param mount_wide = 28 mm in 24 mm..32 mm "Mounting screws, side to side"
+
+  let front_y = -balls_ahead - balls_long / 2
+  let back_y = -balls_ahead + balls_long / 2
+  let keeper_back = back_y + 12.5 mm
+  let half_wide = balls_wide / 2
+  let tray_floor = servo.case_floor - 4.5 mm
+  let tray_rim = servo.case_floor + servo.case_high - 0.2 mm
+  let half_n = servo.case_thick / 2 + fit
+  let far = servo.case_long - servo.shaft_from_end + fit
+  let near_end = servo.shaft_from_end + fit
+  let left_rib_x = tray_floor + 1.3 mm
+  let right_rib_x = tray_rim - 1.3 mm
+
+  // The tray round the servo. Its near end is trimmed to a circle, so it clears the screen at every tilt.
+  sketch tray_plan on yz(tray_floor) {
+    box = turn(rect(far + near_end + 2 * wall - 0.4 mm, 2 * (half_n + wall), center: [(far - near_end) / 2 + 0.2 mm, 0], corner: 1.2 mm), servo.lean)
+    turning_room = circle(d: 17 mm) + turn(rect(60 mm, 60 mm, center: [30 mm, 0]), servo.lean)
+    outline = box & turning_room
+  }
+  tray = extrude(tray_plan, tray_rim - tray_floor)
+
+  // Two posts past the tray's far end take the strap's screws.
+  sketch post_plan on yz(tray_rim) {
+    outline = turn(slot(from: [far + 2.7 mm, -4.3 mm], to: [far + 2.7 mm, 4.3 mm], width: 4.6 mm) + rect(3 mm, 8 mm, center: [far + 1.4 mm, 0]), servo.lean)
+  }
+  posts = extrude(post_plan, 9 mm, down: true)
+
+  // The arm's side view: from the tray up behind the phone's sweep, then forward to the plate. A web runs along its front, with a rib along each edge.
+  let front_path = [[16.4 mm, 10.8 mm], [arm_back, 19 mm], [arm_back, 29.4 mm], [arm_back - 6 mm, 37.6 mm], [12.5 mm, 43 mm], [5 mm, plate_at + 1 mm]]
+  sketch web_plan on yz(tray_floor) { outline = polygon([front_path[0], front_path[1], front_path[2], front_path[3], front_path[4], front_path[5], [9.6 mm, plate_at + 1 mm], [14 mm, 44.8 mm], [arm_back - 4.2 mm, 38.8 mm], [arm_back + 2.2 mm, 30 mm], [arm_back + 2.2 mm, 18 mm], [17.8 mm, 8.8 mm]], corner: [0, 5 mm, 9 mm, 8 mm, 0, 0, 0, 0, 5 mm, 7 mm, 7 mm, 0]) }
+  web = extrude(web_plan, tray_rim - tray_floor)
+  sketch rib_plan on yz(tray_floor) {
+    outline = polygon([front_path[0], front_path[1], front_path[2], front_path[3], front_path[4], front_path[5], [32.5 mm, plate_at + 1 mm], [32.5 mm, plate_at], [arm_back + rib_deep - 1 mm, 33 mm], [arm_back + rib_deep, 26 mm], [arm_back + rib_deep - 2 mm, 15 mm], [24.6 mm, 1.9 mm], [17.9 mm, -0.2 mm]], corner: [0, 5 mm, 9 mm, 8 mm, 0, 0, 0, 0, 12 mm, 14 mm, 12 mm, 0, 0])
+  }
+  left_rib = extrude(rib_plan, rib_thick)
+  right_rib = extrude(rib_plan, rib_thick, from: tray_rim - tray_floor - rib_thick)
+
+  // The lower damper plate: ears for the four balls, joined to the arm by the shortest ways.
+  sketch plate_plan on xy(plate_at) {
+    ears = repeat(circle(d: 11 mm), at: [[-half_wide, front_y], [half_wide, front_y], [-half_wide, back_y], [half_wide, back_y]])
+    long_beams = stroke([[-half_wide, front_y], [left_rib_x, back_y]], width: 6.5 mm) + stroke([[half_wide, front_y], [right_rib_x, back_y]], width: 6.5 mm)
+    front_beam = stroke([[-half_wide, front_y], [half_wide, front_y]], width: 6.5 mm)
+    back_beam = stroke([[-half_wide, back_y], [half_wide, back_y]], width: 6.5 mm)
+    head = rect(tray_rim - tray_floor, 28 mm, center: [(tray_rim + tray_floor) / 2, back_y + 5 mm], corner: 2 mm)
+    keeper_eye = circle(d: 12 mm, center: [0, front_y])
+    key_eyes = repeat(circle(d: 9 mm), at: [[-mount_wide / 2, back_y], [mount_wide / 2, back_y]])
+    outline = round(ears + long_beams + front_beam + back_beam + head + keeper_eye + key_eyes, 2 mm)
+  }
+  plate = extrude(plate_plan, plate_thick)
+  // why: these ribs run from the front balls to right above the arm's own ribs, so the plate stays much stiffer than the balls.
+  sketch stiffener_plan on xy(plate_at + plate_thick) {
+    left_line = stroke([[-half_wide + 2 mm, front_y + 5.5 mm], [left_rib_x, back_y - 1 mm], [left_rib_x, back_y + 18.5 mm]], width: 3 mm)
+    right_line = stroke([[half_wide - 2.4 mm, front_y + 5.5 mm], [right_rib_x, back_y - 1 mm], [right_rib_x, back_y + 18.5 mm]], width: 3 mm)
+    outline = left_line + right_line
+  }
+  stiffeners = extrude(stiffener_plan, 4.5 mm)
+
+  // The boss that touches only the bearing's inner ring.
+  sketch boss_plan on yz(tray_floor) { outline = circle(d: 4.3 mm) }
+  boss = extrude(boss_plan, rail.lug_in + tray_floor, down: true)
+
+  // The servo's pocket, open toward the arm side.
+  sketch pocket_plan on yz(tray_rim + 1 mm) { outline = turn(rect(far + near_end, 2 * half_n, center: [(far - near_end) / 2, 0], corner: 0.6 mm), servo.lean) }
+  pocket = cut(pocket_plan, depth: tray_rim + 1 mm - servo.case_floor)
+  // Slots at both ends let the servo's lugs and its cable through.
+  sketch slot_plan on yz(tray_rim + 1 mm) { outline = turn(rect(60 mm, 4 mm, center: [(far - near_end) / 2, 0]), servo.lean) & turn(rect(far + near_end + 7.4 mm, 20 mm, center: [(far - near_end) / 2, 0]), servo.lean) }
+  lug_slots = cut(slot_plan, depth: tray_rim + 1 mm - servo.case_floor - 3 mm)
+
+  // The nut for the bearing's screw is trapped behind the servo.
+  sketch nut_plan on yz(servo.case_floor) { outline = ngon(6, across: 5.7 mm) }
+  nut_pocket = cut(nut_plan, depth: 2.5 mm)
+  sketch bolt_plan on yz(servo.case_floor) { outline = circle(d: 3.2 mm) }
+  bolt_hole = cut(bolt_plan)
+
+  // Pilot holes for the strap's two screws.
+  sketch pilot_plan on yz(tray_rim) { outline = turn(circle(d: 1.7 mm, center: [far + 2.7 mm, 4.3 mm]) + circle(d: 1.7 mm, center: [far + 2.7 mm, -4.3 mm]), servo.lean) }
+  pilots = cut(pilot_plan, depth: 8 mm)
+
+  // Windows take out what carries little: in the tray's two long walls, its floor and the web.
+  frame above_tray = place(origin: [0, -8 mm * sin(servo.lean), 8 mm * cos(servo.lean)], z: [0, -sin(servo.lean), cos(servo.lean)], x: [1, 0, 0])
+  sketch wall_window_plan on above_tray { outline = rect(9.6 mm, 9 mm, center: [0.4 mm, 5 mm], corner: 2.5 mm) }
+  wall_windows = cut(wall_window_plan, depth: 16 mm)
+  sketch floor_window_plan on yz(servo.case_floor) { outline = turn(rect(9 mm, 5.4 mm, center: [11.4 mm, 0], corner: 2 mm), servo.lean) }
+  floor_window = cut(floor_window_plan)
+  sketch web_window_plan on xz { outline = slot(from: [-1.35 mm, 23 mm], to: [-1.35 mm, 32 mm], width: 9 mm) }
+  web_window = cut(web_window_plan)
+
+  // The balls' necks and the two loose keeper screws go through the plate.
+  sketch neck_plan on xy(plate_at + plate_thick) {
+    necks = repeat(circle(d: 6 mm), at: [[-half_wide, front_y], [half_wide, front_y], [-half_wide, back_y], [half_wide, back_y]])
+    keepers = circle(d: 7 mm, center: [0, front_y]) + circle(d: 7 mm, center: [0, keeper_back])
+    outline = necks + keepers
+  }
+  neck_holes = cut(neck_plan, depth: plate_thick + 0.5 mm)
+  // why: the small drone's rings cover the rear mounting screws from above, so a 2 mm hex key reaches them from below, through these holes.
+  key_holes = hole(plate.end, at: [[-mount_wide / 2, back_y], [mount_wide / 2, back_y]], d: 3.4 mm)
+
+  // Tilt is counted upward from level.
+  frame axis = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  frame servo_seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame strap_seat = place(origin: [tray_rim + 0.2 mm, 0, 0], z: [1, 0, 0], x: [0, cos(servo.lean), sin(servo.lean)])
+  frame axle_nut = place(origin: [servo.case_floor - 2.5 mm, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame ball_a = place(origin: [-half_wide, front_y, plate_at + plate_thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame ball_b = place(origin: [half_wide, front_y, plate_at + plate_thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame ball_c = place(origin: [-half_wide, back_y, plate_at + plate_thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame ball_d = place(origin: [half_wide, back_y, plate_at + plate_thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame keeper_a = place(origin: [0, front_y, plate_at], z: [0, 0, 1], x: [1, 0, 0])
+  frame keeper_b = place(origin: [0, keeper_back, plate_at], z: [0, 0, 1], x: [1, 0, 0])
+}

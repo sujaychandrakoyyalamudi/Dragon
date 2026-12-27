@@ -1,0 +1,49 @@
+partdown 3
+// The upper damper plate. Four screws hold it, and with it the whole cradle, under either drone: two from above in front, two from below behind. Its origin is on the tilt axis below it.
+part "Upper damper plate" {
+  material "PA12"
+  color "#3b3f45"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+
+  use hang = part("hanger.part")
+  param ball_gap = 9 mm in 7 mm..12 mm "Gap between the plates"
+  param thick = 2.5 mm in 2 mm..4 mm "Plate thickness"
+
+  let low = hang.plate_at + hang.plate_thick + ball_gap
+  let half_wide = hang.balls_wide / 2
+  let half_nuts = hang.mount_wide / 2
+  let nut_places = [[-half_nuts, hang.front_y], [half_nuts, hang.front_y], [-half_nuts, hang.back_y], [half_nuts, hang.back_y]]
+  let ball_places = [[-half_wide, hang.front_y], [half_wide, hang.front_y], [-half_wide, hang.back_y], [half_wide, hang.back_y]]
+  let keeper_places = [[0, hang.front_y], [0, hang.keeper_back]]
+
+  // Two bars across, each from ball to ball, and two links between them.
+  sketch plate_plan on xy(low) {
+    ears = repeat(circle(d: 11 mm), at: ball_places)
+    pads = repeat(circle(d: 9.4 mm), at: nut_places)
+    eyes = repeat(circle(d: 9 mm), at: keeper_places)
+    bars = stroke([[-half_wide, hang.front_y], [half_wide, hang.front_y]], width: 6 mm) + stroke([[-half_wide, hang.back_y], [half_wide, hang.back_y]], width: 6 mm)
+    links = stroke([[-half_nuts, hang.front_y], [-half_nuts, hang.back_y]], width: 5 mm) + stroke([[half_nuts, hang.front_y], [half_nuts, hang.back_y]], width: 5 mm)
+    tail = polygon([[-half_nuts, hang.back_y - 2.5 mm], [half_nuts, hang.back_y - 2.5 mm], [half_nuts, hang.back_y + 2 mm], [4 mm, hang.keeper_back + 1 mm], [-4 mm, hang.keeper_back + 1 mm], [-half_nuts, hang.back_y + 2 mm]])
+    outline = round(ears + pads + eyes + bars + links + tail, 2 mm)
+  }
+  plate = extrude(plate_plan, thick)
+
+  // The bosses under the plate hold two locknuts in front. The two behind have round pockets, where the rear screws' heads stay.
+  sketch boss_plan on xy(low) { outline = repeat(circle(d: 9 mm), at: nut_places) }
+  bosses = extrude(boss_plan, 3.4 mm, down: true)
+  sketch nut_plan on bosses.end { outline = repeat(ngon(6, across: 5.7 mm), at: [[-half_nuts, -hang.front_y], [half_nuts, -hang.front_y]]) + repeat(circle(d: 6.4 mm), at: [[-half_nuts, -hang.back_y], [half_nuts, -hang.back_y]]) }
+  nut_pockets = cut(nut_plan, depth: 4.1 mm)
+  screw_holes = hole(plate.top, at: nut_places, d: 3.4 mm)
+  neck_holes = hole(plate.top, at: ball_places, d: 6 mm)
+  keeper_holes = hole(plate.top, at: keeper_places, d: 3.3 mm)
+
+  frame axis = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  frame mount = place(origin: [0, 0, low + thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame nuts = place(origin: [0, 0, low + thick - 2 mm], z: [0, 0, 1], x: [1, 0, 0])
+  // The locknuts sit in their pockets with the nylon end down.
+  frame nut_a = place(origin: [-half_nuts, hang.front_y, low + 0.7 mm], z: [0, 0, -1], x: [1, 0, 0])
+  frame nut_b = place(origin: [half_nuts, hang.front_y, low + 0.7 mm], z: [0, 0, -1], x: [1, 0, 0])
+  frame screw_c = place(origin: [-half_nuts, hang.back_y, low + 0.7 mm], z: [0, 0, -1], x: [1, 0, 0])
+  frame screw_d = place(origin: [half_nuts, hang.back_y, low + 0.7 mm], z: [0, 0, -1], x: [1, 0, 0])
+}

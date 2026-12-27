@@ -1,0 +1,67 @@
+partdown 3
+// The top plate, a flat carbon plate that carries the battery and, on its tail, the sky mast. The nose points to -Y.
+part "Top plate" {
+  material "Carbon fiber plate" (density: 1550 kg/m3, modulus: 55 GPa, yield: 400 MPa)
+  color "#2d3035"
+  made by cnc_router
+  or made by waterjet
+  use bottom = part("bottom_plate.part")
+  use scan = part("lidar_plate.part")
+  param thick = 2 mm in 1.5 mm..2.5 mm "Plate thickness"
+  param half_body = 34 mm in 32 mm..36 mm "Half width"
+  // why: from here back the outline stays at least 5 mm outside the prop circles, seen from above.
+  param waist_from = 46 mm in 40 mm..47 mm "Full width ends behind the middle"
+  param tail = 156 mm in 145 mm..165 mm "Tail end from the middle"
+  param mast_screw_at = 151 mm in 140 mm..158 mm "Rear mast screw behind the middle"
+  param pad_thick = 3 mm in 2 mm..5 mm "Grip pad under the battery"
+  param front_strap_at = 44 mm in 40 mm..48 mm "Front strap behind the middle"
+  param rear_strap_at = 80 mm in 76 mm..86 mm "Rear strap behind the middle"
+  // why: as near the middle as the battery allows, so the scanner looks out over everything else.
+  param scan_at = -11 mm in -16 mm..-9 mm "Scanner behind the middle"
+  // why: carbon and metal must stay 15 mm from the radio antenna in front of it.
+  param nose_edge = 31 mm in 30 mm..35 mm "Front edge ahead of the middle"
+  let outer = bottom.outer
+
+  sketch plan on xy {
+    half = polygon([[-0.1 mm, -nose_edge], [19 mm, -nose_edge], [23 mm, -outer - 6 mm], [half_body, -outer - 6 mm], [half_body, waist_from], [23.5 mm, 63 mm], [14 mm, 81 mm], [14 mm, 87 mm], [10.5 mm, 97 mm], [10.5 mm, tail], [-0.1 mm, tail]])
+    outline = round(half + mirror(half, across: y), 4 mm)
+  }
+  plate = extrude(plan, thick)
+  post_holes = hole(plate.top, at: [[outer, outer], [outer, -outer], [-outer, outer], [-outer, -outer], [bottom.rear_post_out, bottom.rear_post_at], [-bottom.rear_post_out, bottom.rear_post_at]], d: 3.2 mm)
+  mast_holes = hole(plate.top, at: [[0, bottom.tail_post_at], [0, mast_screw_at]], d: 3.2 mm)
+
+  scan_holes = hole(plate.top, at: [[scan.post_side, scan_at], [-scan.post_side, scan_at], [0, scan_at + scan.post_front], [0, scan_at - scan.post_front]], d: 3.2 mm)
+
+  // Slots for the two battery straps.
+  sketch strap_plan on xy { outline = repeat(rect(3.2 mm, 18 mm, corner: 1.2 mm), at: mirrored([[20 mm, front_strap_at]], across: y)) + repeat(rect(3.2 mm, 18 mm, corner: 1.2 mm), at: mirrored([[9.5 mm, rear_strap_at]], across: y)) }
+  strap_slots = cut(strap_plan)
+
+  // Marks for each pack's front end: two small holes for a LiPo pack, and a notch in each side for a Li-ion pack.
+  param lipo_front = 16 mm in 12 mm..20 mm "Front end of a LiPo pack behind the middle"
+  param liion_front = 20 mm in 16 mm..24 mm "Front end of a Li-ion pack behind the middle"
+  lipo_marks = hole(plate.top, at: [[20.3 mm, lipo_front], [-20.3 mm, lipo_front]], d: 2.2 mm)
+  sketch notch_plan on xy { outline = repeat(circle(d: 3 mm), at: [[half_body, liion_front], [-half_body, liion_front]]) }
+  liion_marks = cut(notch_plan)
+
+  // Windows save weight and let air reach the speed controller.
+  sketch window_plan on xy {
+    front_window = rect(30 mm, 21 mm, center: [0, scan_at], corner: 5 mm)
+    middle_window = rect(28 mm, 24 mm, center: [0, 24 mm], corner: 6 mm)
+    rear_window = rect(22 mm, 16 mm, center: [0, 53 mm], corner: 5 mm)
+    tail_window = slot(from: [0, 103 mm], to: [0, 120 mm], width: 9 mm)
+    outline = front_window + middle_window + rear_window + tail_window
+  }
+  windows = cut(window_plan)
+  frame middle = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame deck = place(origin: [0, 0, thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame mast_seat = place(origin: [0, bottom.tail_post_at, thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame posts_top = axis(post_holes, at: plate.top)
+  frame mast_nut = place(origin: [0, mast_screw_at, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame pad_seat = place(origin: [0, 0, thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame battery_rail = place(origin: [0, 0, thick + pad_thick], z: [0, 1, 0], x: [1, 0, 0])
+  frame front_strap = place(origin: [0, front_strap_at, thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame rear_strap = place(origin: [0, rear_strap_at, thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame scan_posts = axis(scan_holes, at: plate.top)
+  frame scan_screws = axis(scan_holes, at: plate.bottom)
+  frame scan_middle = place(origin: [0, scan_at, thick], z: [0, 0, 1], x: [1, 0, 0])
+}

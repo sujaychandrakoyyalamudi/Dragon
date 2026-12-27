@@ -1,0 +1,23 @@
+partdown 3
+// The optional scanning distance sensor, as its outer envelope. Its origin is in the middle of its base, and its cable faces -Y, the nose.
+part "Scanning distance sensor" {
+  material "ABS"
+  color "#24272c"
+  bought
+  mass 46 g
+  designation "LDROBOT STL-27L scanning distance sensor (LD19 and STL-19P share its body)"
+  param long = 54 mm in 40 mm..60 mm "Body, across the drone"
+  param wide = 46.3 mm in 36 mm..56 mm "Body, front to back"
+  param high = 34.8 mm in 30 mm..40 mm "Height"
+  // rough: the maker's drawing couldn't be read here. This is the lowest its window is taken to start, so nothing else on the drone may be higher.
+  param window_low = 18 mm in 14 mm..24 mm "Window starts above the base"
+  sketch base_plan on xy { outline = rect(long, wide, corner: 8 mm) }
+  base = extrude(base_plan, window_low)
+  sketch head_plan on base.top { outline = circle(d: 38 mm) }
+  head = extrude(head_plan, high - window_low)
+  rim = fillet(edges(head.top, head.sides), 1.5 mm)
+  color head "#101216"
+  sketch socket_plan on xz(wide / 2) { opening = rect(9 mm, 4 mm, center: [0, 5 mm], corner: 0.5 mm) }
+  cable_socket = cut(socket_plan, depth: 4 mm)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

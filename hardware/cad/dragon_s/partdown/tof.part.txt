@@ -1,0 +1,29 @@
+partdown 3
+// An obstacle sensor board. Its origin is in the middle of its back. It looks along Z, and its cable socket is at the Y edge, where the printed arrow points.
+part "Obstacle sensor" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#1f6b4a"
+  bought
+  // The mass counts the plug and the first part of the cable.
+  mass 1.2 g
+  designation "Obstacle sensor board, {wide:mm} × {high:mm} × {thick:mm} mm, with a VL53L7CX and a 4-pin JST-SH side socket"
+  param wide = 13 mm in 12 mm..20 mm "Board width"
+  param high = 11 mm in 10 mm..16 mm "Board height"
+  param thick = 1 mm in 0.8 mm..1.6 mm "Board thickness"
+  param hole_x = 5.2 mm in 4 mm..8 mm "Screw holes from the middle"
+  param hole_y = 3.9 mm in 3 mm..6 mm "Screw holes toward the socket"
+  param eye_low = 2.55 mm in 0 mm..4 mm "Sensor from the middle, away from the socket"
+  // why: a board broken out of its panel can keep nubs of 0.2 mm on three edges, so every seat leaves this much round them.
+  param play = 0.3 mm in 0.3 mm..0.6 mm "Play in its seat"
+  sketch board_plan on xy { outline = rect(wide, high, corner: 1 mm) }
+  board = extrude(board_plan, thick)
+  screw_holes = hole(board.top, at: [[hole_x, hole_y], [-hole_x, hole_y]], d: 1.8 mm)
+  sketch chip_plan on board.top { outline = rect(6.4 mm, 3 mm, center: [0, -eye_low]) }
+  chip = extrude(chip_plan, 1.6 mm)
+  sketch socket_plan on board.top { outline = rect(6 mm, 4.25 mm, center: [0, high / 2 - 2.6 mm]) }
+  socket = extrude(socket_plan, 2.95 mm)
+  color chip "#0f1012"
+  color socket "#d9d4c4"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame screws = axis(screw_holes, at: board.top)
+}

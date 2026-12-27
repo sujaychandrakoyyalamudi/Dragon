@@ -1,0 +1,993 @@
+{
+ "title": "Build it",
+ "about": "Order, cut and assemble the drone",
+ "show": "build",
+ "format": "4.160",
+ "cut": {
+  "cnc_router": {
+   "sheet": [
+    "400 mm",
+    "300 mm"
+   ]
+  }
+ },
+ "buy": [
+  {
+   "name": "{material} prints from an online service, MJF or SLS",
+   "parts": [
+    "guard.part",
+    "rail.part",
+    "nut_bar.part",
+    "sky_mast.part",
+    "nose_pod.part",
+    "hanger.part",
+    "cradle_frame.part",
+    "cradle_jaw.part",
+    "cradle_plate.part",
+    "servo_strap.part"
+   ],
+   "note": "For: {parts}. About {parts.mass as mass} in all."
+  },
+  {
+   "name": "{material} prints from an online service",
+   "parts": [
+    "leg_tip.part",
+    "pad_camera.part",
+    "pad_port.part"
+   ],
+   "note": "For: {parts}"
+  },
+  {
+   "name": "{material}, 2 mm, cut to outline",
+   "parts": [
+    "base_plate.part"
+   ],
+   "note": "One plate, with all its holes."
+  },
+  {
+   "name": "{material}, 5 mm outside, 3 mm inside, 1 m",
+   "size": [
+    "1 m",
+    "5 mm",
+    "5 mm"
+   ],
+   "color": "#1b1c1f",
+   "holdable": [
+    "40 mm",
+    0
+   ],
+   "kerf": "1 mm",
+   "pieces": [
+    {
+     "part": "legs",
+     "name": "Leg"
+    }
+   ],
+   "step": {
+    "title": "Cut the legs",
+    "note": "Wrap tape round each cut line and use a fine blade.\nWear a dust mask and wet the cut. Carbon dust is harmful. Smooth the ends with wet sandpaper.",
+    "do": {
+     "tool": "hacksaw",
+     "in": "vise"
+    }
+   }
+  },
+  {
+   "name": "{material}, 4 mm outside, 3 mm inside, 0.5 m",
+   "size": [
+    "0.5 m",
+    "4 mm",
+    "4 mm"
+   ],
+   "color": "#1b1c1f",
+   "holdable": [
+    "40 mm",
+    0
+   ],
+   "kerf": "1 mm",
+   "pieces": [
+    {
+     "part": "cradle.rails",
+     "name": "Cradle tube"
+    }
+   ],
+   "step": {
+    "title": "Cut the two cradle tubes",
+    "note": "Same way as the legs. Cut both to the same length.",
+    "do": {
+     "tool": "hacksaw",
+     "in": "vise"
+    }
+   }
+  },
+  {
+   "name": "{material} sheet, {grip_pad.thick as length} thick",
+   "parts": [
+    "grip_pad.part"
+   ],
+   "note": "A piece 40 × 90 mm"
+  },
+  {
+   "name": "Slow epoxy glue",
+   "note": "For the tubes"
+  },
+  {
+   "name": "Flexible glue",
+   "note": "For the soft pads and foot tips"
+  },
+  {
+   "name": "Medium threadlocker",
+   "note": "For every metal screw that goes into metal"
+  },
+  {
+   "name": "Double-sided foam tape, 1 mm",
+   "note": "For the satellite receiver and the flow sensor"
+  },
+  {
+   "name": "Silicone wire",
+   "note": "18 AWG for the battery lead"
+  },
+  {
+   "name": "Sensor cables, 4 wires with a JST-SH plug at both ends, 200 mm",
+   "count": 2,
+   "note": "For the nose and front right sensors. Sold as Qwiic or STEMMA QT cables"
+  },
+  {
+   "name": "Sensor cables, the same, 300 mm",
+   "count": 5,
+   "note": "For the other five sensors"
+  },
+  {
+   "name": "Rosin-core solder and heat-shrink tube"
+  },
+  {
+   "name": "Small cable ties",
+   "count": 20
+  },
+  {
+   "name": "Balance charger, and a battery bag that is meant to resist fire"
+  },
+  {
+   "name": "Current limiter for the first power-up",
+   "note": "Sold as a smoke stopper, with an XT30 plug"
+  }
+ ],
+ "tools": [
+  "2 mm hex key, 100 mm long",
+  "1.3 mm and 1.5 mm hex keys",
+  "5.5 mm wrench",
+  "4 mm wrench",
+  "Soldering iron",
+  "Fine hacksaw",
+  "Small vise",
+  "Calipers",
+  "Scissors",
+  "Sandpaper, 240 grit",
+  "Dust mask and safety glasses",
+  "Kitchen scale"
+ ],
+ "before": [
+  {
+   "title": "Measure the bought parts first",
+   "note": "Compare the servo, the sensor boards, the rubber balls and the motors' screw holes with this model before you order any prints. Sellers change parts.\nChange a size here if yours differs."
+  },
+  {
+   "title": "Check your phone's corners",
+   "note": "Print the phone's outline at full size from its file and lay your phone on it. The corners must match within about half a millimeter, since the jaws hold only there."
+  },
+  {
+   "title": "Order the prints and plates",
+   "note": "Send the print files to a service for PA12 nylon (MJF or SLS), and the soft parts for TPU 90A.\nSend the flat outlines to a carbon cutting service with the thickness of each. They're drawn at finished size, so the service allows for its own cutter."
+  }
+ ],
+ "making": [
+  {
+   "parts": [
+    "grip_pad.part"
+   ],
+   "inputs": [
+    "method = Cut"
+   ],
+   "steps": [
+    {
+     "title": "Cut the grip pad",
+     "note": "Trace the outline and cut it with scissors.",
+     "do": {
+      "tool": "scissors",
+      "on": "all"
+     }
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "title": "Press the bearing screw's nut into the hanger",
+   "note": "It sits at the bottom of the servo's pocket, so it goes in first.\nPull it home with a spare M3 screw from the other side.",
+   "moves": [
+    {
+     "on": "cradle.hanger",
+     "up": "+x"
+    },
+    {
+     "add": "cradle.axle_nut",
+     "on": "cradle.hanger",
+     "from": "+x",
+     "by": "press",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Set the servo to its middle",
+   "note": "Plug it into the link board or a servo tester and send 1500 µs. Unplug it, and don't turn the shaft by hand again.\nThis servo turns 120 degrees with the usual 1000 to 2000 µs. The full tilt range needs 145 degrees, so test now whether yours follows 900 to 2100 µs.",
+   "show": [
+    "cradle.servo"
+   ]
+  },
+  {
+   "title": "Strap the servo into the hanger",
+   "note": "Lay it in the pocket with its cable out of the slot.\nTurn the two M2 screws in slowly. They cut their own thread, so stop when the strap is snug.",
+   "moves": [
+    {
+     "add": "cradle.servo",
+     "on": "cradle.hanger",
+     "from": "+x"
+    },
+    {
+     "add": "cradle.strap",
+     "on": "cradle.hanger",
+     "from": "+x"
+    },
+    {
+     "add": "cradle.strap_screws",
+     "on": "cradle.strap",
+     "from": "+x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Push the arm onto the servo",
+   "note": "Hold the hanger the way it flies. At the servo's middle the arm points up and about 30 degrees toward the nose. Use the nearest tooth, and fix the arm with the servo's own small screw.\nThat puts the servo's middle in the middle of the tilt range. If yours turns only 120 degrees, this still gives about 75 degrees down and 45 up.",
+   "moves": [
+    {
+     "add": "cradle.arm",
+     "on": "cradle.servo",
+     "from": "+x",
+     "by": "press",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Glue the two tubes into the frame",
+   "note": "Dry-fit both tubes with the sliding jaw on them first.\nRoughen the last 10 mm with sandpaper, then glue with epoxy. Leave the jaw on until the glue has set, so the tubes stay parallel. Then take it off again.\nKeep glue off the part where the jaw slides.",
+   "moves": [
+    {
+     "on": "cradle.frame_body",
+     "up": "-y"
+    },
+    {
+     "add": "cradle.rails",
+     "on": "cradle.frame_body",
+     "from": "+x",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Press in the bearing and the clamp nut",
+   "note": "Both go in from the inside of the frame. The bearing stops against a thin rim. Push only on its outer ring.\nThe locknut's plastic end points out of its pocket.",
+   "moves": [
+    {
+     "add": "cradle.bearing",
+     "on": "cradle.frame_body",
+     "from": "+y",
+     "by": "press",
+     "slide": [
+      "3 mm",
+      0,
+      0
+     ],
+     "with": "hand"
+    },
+    {
+     "add": "cradle.clamp_nut",
+     "on": "cradle.frame_body",
+     "from": "+y",
+     "by": "press",
+     "slide": [
+      "-6 mm",
+      0,
+      0
+     ],
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Glue in the soft pads",
+   "note": "The two pads with the step go in the camera end, the other two in the sliding jaw. Use a thin film of flexible glue.\nStick the two round bumpers on the frame's flats, facing the phone.",
+   "moves": [
+    {
+     "add": [
+      "cradle.camera_pad_high",
+      "cradle.camera_pad_low"
+     ],
+     "on": "cradle.frame_body",
+     "from": "+x",
+     "glue": true
+    },
+    {
+     "add": "cradle.port_pads",
+     "on": "cradle.jaw",
+     "from": "-x",
+     "glue": true
+    },
+    {
+     "add": "cradle.pads",
+     "on": "cradle.frame_body",
+     "from": "-y",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Slide the frame over the servo's arm",
+   "note": "The arm fits into the slot inside the frame. Screw it on from outside, with a drop of threadlocker on each M2 screw.",
+   "moves": [
+    {
+     "on": "cradle.hanger",
+     "up": "+z"
+    },
+    {
+     "add": "cradle.frame_body",
+     "on": "cradle.hanger",
+     "from": "-y"
+    },
+    {
+     "add": "cradle.arm_screws",
+     "on": "cradle.frame_body",
+     "from": "+x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Close the bearing side",
+   "note": "Put the shims between the screw's head and the bearing. Turn the screw until all side play is gone, then a quarter turn back.\nThe frame must swing freely by hand from straight down to 55 degrees up.",
+   "moves": [
+    {
+     "add": "cradle.shim",
+     "on": "cradle.bearing",
+     "from": "-x"
+    },
+    {
+     "add": "cradle.axle",
+     "on": "cradle.hanger",
+     "from": "-x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Load the upper plate",
+   "note": "Press a locknut into each of the two six-sided pockets.\nLay the two M3 × 10 screws in the round pockets behind and hold them with a dab of grease. They stay in the cradle for good.",
+   "moves": [
+    {
+     "add": "cradle.mount_nuts",
+     "on": "cradle.plate",
+     "from": "-z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "cradle.back_screws",
+     "on": "cradle.plate",
+     "from": "-z"
+    }
+   ]
+  },
+  {
+   "title": "Hang it on the four rubber balls",
+   "note": "First push the two nylon safety screws up through the lower plate, with a washer under each head and one nut turned on. The rear one goes in tilted, from behind.\nPull each ball's neck through its hole with a loop of thread and soapy water, first below and then above.\nClamp the upper plate between the two nuts of each safety screw. The screws must stay loose in the lower plate, since they're only meant to catch the phone if a ball tears.",
+   "moves": [
+    {
+     "add": "cradle.keepers",
+     "on": "cradle.hanger",
+     "from": "-z",
+     "by": "snap",
+     "with": "hand"
+    },
+    {
+     "add": "cradle.balls",
+     "on": "cradle.hanger",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "cradle.plate",
+     "on": "cradle.balls[0]",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "cradle.keeper_nuts",
+     "on": "cradle.plate",
+     "from": "+z",
+     "by": "screw",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Stick the nut bar on the base plate",
+   "note": "Press a locknut into each end, then tape or glue the bar over the two rear cradle holes. Look through from below: the holes must line up.\nIt goes on first, because the guard covers it.",
+   "moves": [
+    {
+     "on": "plate",
+     "up": "+z"
+    },
+    {
+     "add": "cradle_back_nuts",
+     "on": "nut_bar",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "nut_bar",
+     "on": "plate",
+     "from": "+z",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Set the guard on the base plate",
+   "note": "The pads for the motors go into the plate's holes. The rings point up, and the notch in the plate is the nose.",
+   "moves": [
+    {
+     "add": "guard",
+     "on": "plate",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Screw in the four motors",
+   "note": "Lead each motor's wires along the arm to the middle.\nFour M2 screws from below for each motor. Start all four before you tighten any. Use threadlocker, and check that no screw touches the copper.",
+   "moves": [
+    {
+     "add": "motors",
+     "on": "guard",
+     "from": "+z"
+    },
+    {
+     "add": "motor_screws",
+     "on": "plate",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Screw down the four leg blocks",
+   "note": "These M2 screws cut their own thread in the guard. Stop when they're snug.",
+   "moves": [
+    {
+     "add": "block_screws",
+     "on": "plate",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Glue in the legs",
+   "note": "Push each tube through the plate into the guard until it stops, with epoxy. Then glue on the soft tips.\nStand the drone on a flat table while the glue sets, so all four feet touch.",
+   "moves": [
+    {
+     "add": "legs",
+     "on": "guard",
+     "from": "-z",
+     "glue": true
+    },
+    {
+     "add": "leg_tips",
+     "on": "legs",
+     "from": "-z",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Solder the wires to the flight controller",
+   "note": "Hold the board above the middle on a piece of card while you solder.\nFirst the XT30 lead and the capacitor on the battery pads. Mind the plus and the minus. Then three wires from each motor, about 80 mm long.",
+   "show": [
+    "controller",
+    "motors"
+   ]
+  },
+  {
+   "title": "Slide the flight controller into place",
+   "note": "Lower it through the middle opening, then slide it 14 mm back under the rings.\nPush the screws up from below, through the board's rubber sleeves. Set the nuts with tweezers. They only touch, so the rubber still works.",
+   "moves": [
+    {
+     "add": "controller",
+     "on": "plate",
+     "from": "+z",
+     "slide": [
+      0,
+      "-14 mm",
+      0
+     ]
+    },
+    {
+     "add": "controller_screws",
+     "on": "plate",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": [
+      "controller_nuts[0]",
+      "controller_nuts[2]"
+     ],
+     "on": "controller",
+     "from": "+z",
+     "by": "screw",
+     "with": "wrench"
+    },
+    {
+     "add": [
+      "controller_nuts[1]",
+      "controller_nuts[3]"
+     ],
+     "on": "controller",
+     "from": [
+      0,
+      -0.6,
+      0.8
+     ],
+     "slide": [
+      0,
+      0,
+      "3 mm"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Stick the flow sensor under the plate",
+   "note": "Clean the carbon with alcohol. Its lens looks straight down, and nothing may hang in front of it.",
+   "moves": [
+    {
+     "add": "flow_sensor",
+     "on": "plate",
+     "from": "-z",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Fit the nose sensor",
+   "note": "Plug a cable in first. The arrow on the board points up. The two small screws cut their own thread, so stop when they're snug.\nThe cradle's front screws will hold the frame.",
+   "moves": [
+    {
+     "add": "eyes[0]",
+     "on": "nose_pod",
+     "from": "-y"
+    },
+    {
+     "add": [
+      "eye_screws[0]",
+      "eye_screws[1]"
+     ],
+     "on": "eyes[0]",
+     "from": "-y",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "nose_pod",
+     "on": "plate",
+     "from": "-y"
+    }
+   ]
+  },
+  {
+   "title": "Screw the four side sensors on",
+   "note": "Here the arrow on each board points down, toward the foot. A cable that left upward would cross the propeller's air.\nLead the cable under the plate's arm to the middle and tie it there.",
+   "moves": [
+    {
+     "add": "eyes[1]",
+     "on": "guard",
+     "from": [
+      -0.866,
+      -0.5,
+      0
+     ]
+    },
+    {
+     "add": [
+      "eye_screws[2]",
+      "eye_screws[3]"
+     ],
+     "on": "eyes[1]",
+     "from": [
+      -0.866,
+      -0.5,
+      0
+     ],
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "eyes[2]",
+     "on": "guard",
+     "from": [
+      -0.866,
+      0.5,
+      0
+     ]
+    },
+    {
+     "add": [
+      "eye_screws[4]",
+      "eye_screws[5]"
+     ],
+     "on": "eyes[2]",
+     "from": [
+      -0.866,
+      0.5,
+      0
+     ],
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "eyes[4]",
+     "on": "guard",
+     "from": [
+      0.866,
+      0.5,
+      0
+     ]
+    },
+    {
+     "add": [
+      "eye_screws[8]",
+      "eye_screws[9]"
+     ],
+     "on": "eyes[4]",
+     "from": [
+      0.866,
+      0.5,
+      0
+     ],
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "eyes[5]",
+     "on": "guard",
+     "from": [
+      0.866,
+      -0.5,
+      0
+     ]
+    },
+    {
+     "add": [
+      "eye_screws[10]",
+      "eye_screws[11]"
+     ],
+     "on": "eyes[5]",
+     "from": [
+      0.866,
+      -0.5,
+      0
+     ],
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Build the mast on the battery rail",
+   "note": "Press the two locknuts into the pockets under the tail first.\nTape the satellite receiver on, with its arrow to the nose. The Remote ID module clips in beside it.\nThe tail sensor's arrow points up, and the sky sensor's to the nose. Lead the tail cable through the hole in the tower.",
+   "moves": [
+    {
+     "on": "rail",
+     "up": "+z"
+    },
+    {
+     "add": "mast_nuts",
+     "on": "rail",
+     "from": "-z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "mast",
+     "on": "rail",
+     "from": "+z"
+    },
+    {
+     "add": "mast_screws[0]",
+     "on": "mast",
+     "from": "+z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "mast_screws[1]",
+     "on": "mast",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key",
+     "slide": [
+      0,
+      0,
+      "11 mm"
+     ]
+    },
+    {
+     "add": "gps",
+     "on": "mast",
+     "from": "+z",
+     "glue": true
+    },
+    {
+     "add": "beacon",
+     "on": "mast",
+     "from": "+z"
+    },
+    {
+     "add": "eyes[3]",
+     "on": "mast",
+     "from": "+y"
+    },
+    {
+     "add": [
+      "eye_screws[6]",
+      "eye_screws[7]"
+     ],
+     "on": "eyes[3]",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "eyes[6]",
+     "on": "mast",
+     "from": "+z"
+    },
+    {
+     "add": [
+      "eye_screws[12]",
+      "eye_screws[13]"
+     ],
+     "on": "eyes[6]",
+     "from": "+z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Mount the link board on the rail",
+   "note": "Its antenna points to the drone's left, away from the battery, and ports 0 to 3 face the nose.\nUse the nylon screws here. Steel this near would weaken the radio.",
+   "moves": [
+    {
+     "add": "link_board",
+     "on": "rail",
+     "from": "+z"
+    },
+    {
+     "add": "link_screws",
+     "on": "link_board",
+     "from": "+z",
+     "by": "screw",
+     "with": "screwdriver"
+    },
+    {
+     "add": "link_nuts",
+     "on": "rail",
+     "from": "-z",
+     "by": "screw",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Bolt the rail onto the guard",
+   "note": "First tape the plug and the capacitor under the deck.\nThe two long screws hold the plate, the guard and the rail together.",
+   "moves": [
+    {
+     "add": [
+      "plug",
+      "capacitor"
+     ],
+     "on": "rail",
+     "from": "-z",
+     "glue": true
+    },
+    {
+     "add": "rail",
+     "on": "guard",
+     "from": "+z"
+    },
+    {
+     "add": "long_screws",
+     "on": "plate",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "long_nuts",
+     "on": "rail",
+     "from": "+z",
+     "by": "screw",
+     "with": "wrench"
+    }
+   ]
+  },
+  {
+   "title": "Connect the sensors",
+   "note": "Port 0 is the nose. Ports 1 to 5 go on clockwise, seen from above: front right, rear right, tail, rear left, front left. Port 6 looks up.\nKeep every cable 15 mm from the antenna and out of the rings, and tie it to a spoke.",
+   "show": [
+    "link_board",
+    "eyes"
+   ]
+  },
+  {
+   "title": "Hang the cradle under the nose",
+   "note": "Plug in the servo. Put the two front screws in from above, through the nose sensor's frame.\nTurn the two rear screws from below. Push a long 2 mm hex key up through the small holes in the cradle's lower plate.\nThe loose safety screws pass through the plate's notch and hole.",
+   "moves": [
+    {
+     "add": "cradle.plate",
+     "on": "plate",
+     "from": "-z"
+    },
+    {
+     "add": "cradle_front_screws",
+     "on": "nose_pod",
+     "from": "+z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ],
+   "do": {
+    "tool": "hex_key",
+    "on": "cradle.back_screws"
+   }
+  },
+  {
+   "title": "Test it with the propellers off",
+   "note": "Lay the battery beside the drone and connect it through a current limiter the first time.\nCheck that each motor turns the right way, each sensor answers, and the frame tilts from straight down to 55 degrees up without touching anything. Then unplug it.",
+   "show": [
+    "motors",
+    "eyes",
+    "cradle.frame_body"
+   ]
+  },
+  {
+   "title": "Screw on the propellers",
+   "note": "Fit each one on the motor that turns its way, as the flight software's motor page shows. The curved, higher edge of a blade goes first.\nTurn the wide gap between two blades toward the middle, so it passes the rail.\nTake them off for any work on the bench. They cut.",
+   "moves": [
+    {
+     "add": [
+      "props",
+      "props_reversed"
+     ],
+     "on": "motors",
+     "from": "+z"
+    },
+    {
+     "add": [
+      "prop_screws",
+      "prop_screws_reversed"
+     ],
+     "on": "motors",
+     "from": "+z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Thread the straps and stick on the grip pad",
+   "note": "Lead each strap through the windows under the deck, with its rough side out.\nStick the pad on behind the two marked lines, with its hole over the rear nut.",
+   "moves": [
+    {
+     "add": [
+      "front_strap",
+      "rear_strap"
+     ],
+     "on": "rail",
+     "from": "+z",
+     "by": "snap",
+     "with": "hand"
+    },
+    {
+     "add": "grip_pad",
+     "on": "rail",
+     "from": "+z",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Put the phone in",
+   "note": "No case. The cameras face the nose, and the camera end goes to the drone's right.\nThe first time, set the phone in the camera end, then slide the jaw on and turn the thumbscrew until the phone can't shift. The buttons stay free.\nAfter that, just open the jaw by 4.5 mm.",
+   "moves": [
+    {
+     "add": "cradle.phone",
+     "on": "cradle.frame_body",
+     "from": "-y",
+     "slide": [
+      "4 mm",
+      0,
+      0
+     ]
+    },
+    {
+     "add": "cradle.clamp",
+     "on": "cradle.jaw",
+     "from": "+x",
+     "by": "screw",
+     "with": "hand"
+    },
+    {
+     "add": "cradle.jaw",
+     "on": "cradle.rails",
+     "from": "+y",
+     "slide": [
+      "11 mm",
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Strap on the battery",
+   "note": "Two lines on the deck show where the front end of each pack goes. LiPo is the front line and Li-ion the second.\nPull both straps tight. Don't plug it in yet.",
+   "moves": [
+    {
+     "add": "battery",
+     "on": "grip_pad",
+     "from": "+z"
+    },
+    {
+     "add": [
+      "front_strap_end",
+      "rear_strap_end"
+     ],
+     "on": "battery",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Check the balance",
+   "note": "Lift the drone with one finger under each side, where the front and rear rings meet. It should hang level with the phone in.\nSlide the battery until it does.",
+   "show": [
+    "battery",
+    "cradle.phone"
+   ]
+  }
+ ]
+}

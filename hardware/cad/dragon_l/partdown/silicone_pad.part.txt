@@ -1,0 +1,12 @@
+partdown 3
+part "Silicone pad" {
+  material "Silicone rubber" (density: 1150 kg/m3)
+  color "#5d646c"
+  bought
+  designation "Self-adhesive silicone bumper, 8 mm across, 2 mm thick"
+  param d = 8 mm in 6 mm..10 mm "Diameter"
+  param thick = 2 mm in 1 mm..3 mm "Thickness"
+  sketch plan on xy { outline = circle(d: d) }
+  pad = extrude(plan, thick)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

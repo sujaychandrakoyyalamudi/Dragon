@@ -1,0 +1,19 @@
+partdown 3
+part "Satellite receiver" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#e9e4d4"
+  bought
+  param wide = 20 mm in 16 mm..26 mm "Width"
+  param long = 20 mm in 16 mm..26 mm "Length"
+  param high = 9 mm in 5 mm..12 mm "Height"
+  param model: count = 0 in 0..1
+  mass [7.5 g, 7.7 g][model]
+  designation "Satellite receiver with compass, {wide:mm} × {long:mm} × {high:mm} mm"
+  // A block at true size, with its antenna on top.
+  sketch plan on xy { outline = rect(wide, long, corner: 1 mm) }
+  board = extrude(plan, 0.45 * high)
+  sketch patch_plan on board.top { outline = rect(0.9 * wide, 0.9 * long, corner: 1.5 mm) }
+  patch = extrude(patch_plan, 0.55 * high)
+  color board "#20507a"
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

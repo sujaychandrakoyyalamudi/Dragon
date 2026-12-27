@@ -1,0 +1,55 @@
+partdown 3
+// The sliding jaw for the charging-port end. It runs on the two rail tubes and is drawn at its place for a 150 mm phone.
+part "Sliding jaw" {
+  material "PA12"
+  color "#d9622b"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+
+  use phone = part("phone.part")
+  use rail = part("cradle_frame.part")
+  param slide_gap = 0.4 mm in 0.2 mm..0.8 mm "Play on the rail tubes"
+  // why: the clamp's lasting pull bends the jaws most here, behind the screen.
+  param aft_wall = 3.5 mm in 2 mm..5 mm "Jaw wall behind the screen"
+  param jaw_wall = 2.7 mm in 1.5 mm..3 mm "Jaw wall"
+  param sleeve = 11 mm in 8 mm..14 mm "Length of the sleeves"
+  // why: a thinner bar would creep and bend under the clamp screw's lasting pull.
+  param bar_thick = 8 mm in 4 mm..9 mm "Crossbar thickness"
+
+  let edge = 75 mm
+  let corner_x = edge - phone.corner_r
+  let corner_z = phone.width / 2 - phone.corner_r
+  let aft_lip = phone.axis_gap - 2.8 mm
+  let lip_front = 2 * phone.axis_gap + phone.thick - aft_lip
+  let outer = edge + 1.5 mm + jaw_wall
+
+  // One hook, open toward the phone, for a rubber pad with a V-groove.
+  sketch hook_section on xy(corner_z) {
+    channel = polygon([[edge - 2.5 mm, -aft_lip + aft_wall], [outer, -aft_lip + aft_wall], [outer, -lip_front - 2 mm], [edge - 2.5 mm, -lip_front - 2 mm], [edge - 2.5 mm, -lip_front], [edge + 1.5 mm, -lip_front], [edge + 1.5 mm, -aft_lip], [edge - 2.5 mm, -aft_lip]])
+  }
+  hook_round = revolve(hook_section, axis: y, at: corner_x, angle: rail.hook)
+  hook_straight = extrude(hook_section, 7 mm, down: true)
+
+  // The sleeve that slides on a rail tube.
+  sketch sleeve_plan on yz(outer - sleeve) {
+    outline = circle(d: 7.6 mm, center: [-rail.tube_ahead, rail.tube_z]) & rect(12 mm, 12 mm, center: [-aft_lip + 6 mm, rail.tube_z])
+  }
+  slider = extrude(sleeve_plan, sleeve)
+  lower_half = mirror(hook_round + hook_straight + slider, across: xy)
+
+  // The crossbar that the clamp screw pulls on. It stays behind the screen, so the end of the phone is open for the cable.
+  sketch bar_plan on yz(outer - sleeve) { bar = rect(7.9 mm, 2 * rail.tube_z - 5 mm, center: [-aft_lip + 3.95 mm, 0]) }
+  bar = extrude(bar_plan, bar_thick)
+
+  sketch hole_plan on yz(outer + 1 mm) {
+    tubes = circle(d: rail.tube_d + slide_gap, center: [-rail.tube_ahead, rail.tube_z]) + circle(d: rail.tube_d + slide_gap, center: [-rail.tube_ahead, -rail.tube_z])
+    screw = circle(d: 3.4 mm, center: [-2.5 mm, 0])
+    outline = tubes + screw
+  }
+  holes = cut(hole_plan, depth: sleeve + 2 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame high_pad = place(origin: [0, -phone.axis_gap - phone.thick / 2, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame low_pad = place(origin: [0, -phone.axis_gap - phone.thick / 2, 0], z: [1, 0, 0], x: [0, -1, 0])
+  frame clamp_head = place(origin: [outer - sleeve + bar_thick, -2.5 mm, 0], z: [1, 0, 0], x: [0, 1, 0])
+}
