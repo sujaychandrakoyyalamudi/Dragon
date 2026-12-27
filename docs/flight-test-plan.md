@@ -20,6 +20,11 @@ and a bucket of sand where you charge.
 - Phone in the cradle with the thumbscrew tight and the second hold on.
 - Nobody within 30 m at take-off and landing, and never fly over people.
 
+**Before every take-off: look up.** The drone does not see above itself. A take-off climbs to 2.5 m (Dragon-S)
+or 5 m (Dragon-L) and needs 2 to 3 m to stop a climb, so nothing on the drone can save it from a roof, a wire or
+a branch over the take-off spot. Start only where the sky is free to at least 4 m (Dragon-S) or 7 m (Dragon-L)
+above the ground, and before any shot that rises, to the height of that shot.
+
 | Stage | Where | Props | Phone on the drone |
 |---|---|---|---|
 | 0 Parts (optional) | outdoors, on the ground, behind a barrier | one, on a test rig | no |
