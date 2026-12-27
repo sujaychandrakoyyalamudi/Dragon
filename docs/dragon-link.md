@@ -61,7 +61,10 @@ Mux channels 0–5 are the ring, clockwise seen from above, starting at the nose
 (0 = front, 1 = front-right, 2 = rear-right, 3 = rear, 4 = rear-left,
 5 = front-left); channel 6 looks up; channel 7 is spare. Exact position and
 direction of each sensor are a per-airframe table in the firmware
-(`layouts/`), taken from the CAD.
+(`layouts/`), taken from the CAD (`hardware/cad/README.md`, section 2(d)). The
+four corner sensors of Dragon-S hang upside down; the firmware turns their grids
+as soon as it has read them, so every grid outside the board has its top row
+first.
 
 Sensor pod board: VL53L7CX, decoupling, 2.2 k pull-ups on SDA and SCL, one
 JST-SH socket; about 13 x 11 mm.
@@ -138,20 +141,23 @@ points, the nearest point as `OBSTACLE_DISTANCE_3D` (frame `MAV_FRAME_BODY_FRD`,
 the same `time_boot_ms` for the whole set), and the nearest upward distance as
 `DISTANCE_SENSOR` with orientation 24 (`MAV_SENSOR_ROTATION_PITCH_90`, up). With
 many obstacles in view a set is long; then the sets follow each other more slowly,
-up to 50 ms, so that they never take more than half of the serial line.
+up to 50 ms, with a LiDAR up to 70 ms, so that they never take more than half of
+the serial line.
 
 **Age of the ring's readings:** when a reading reaches the flight controller it is
 typically 140 to 160 ms old and in the worst case 200 to 225 ms, counted from the
 start of the sensor's 100 ms exposure (simulated with the real scheduling code,
-`firmware/link/tests/test_latency.c`). Speed limits near obstacles have to allow
-for this distance on top of the flight controller's own reaction time.
+`firmware/link/tests/test_latency.c`). With a LiDAR and obstacles all round it is
+180 and 250 ms. Speed limits near obstacles have to allow for this on top of the
+flight controller's own reaction time.
 
 Details of the sets that matter to the flight controller:
 
 - The top sensor feeds only the upward distance, not the faces.
 - Where the nearest point of a middle face lies below the drone's centre, the
   nearest one above it is sent as well: near the ground ArduPilot discards the
-  first as ground (`PRX_IGN_GND`), and with it the only news of a wall behind.
+  first as ground (`PRX_IGN_GND`), and with it the only news of a wall behind. If
+  the two differ by less than 2 cm, only the one above is sent.
 - While disarmed, points below the drone's centre are left out. The ring sees
   the ground 0.4 m away then, and ArduPilot does not arm with anything within
   0.6 m.

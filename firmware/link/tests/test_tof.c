@@ -182,7 +182,7 @@ static void test_normal(void)
     uint32_t gap = 0;
     for (int s = 0; s < 7; s++) {
         CHECK(F[s].delivered >= 98 && F[s].delivered <= 101);
-        CHECK(F[s].longest_gap <= 130);
+        CHECK(F[s].longest_gap <= 155); /* one period, and six others may be read first */
         gap = F[s].longest_gap > gap ? F[s].longest_gap : gap;
         CHECK(T.sensor[s].errors == 0 && T.sensor[s].starts == 1);
     }

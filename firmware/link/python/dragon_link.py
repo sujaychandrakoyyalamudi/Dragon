@@ -29,7 +29,7 @@ MM_NO_TARGET, MM_INVALID, MM_MASKED = 0xFFFF, 0xFFFE, 0xFFFD
 (OP_NOP, OP_SAVE, OP_RANGING, OP_AIRFRAME, OP_MOUNT, OP_MASK, OP_LEARN, OP_RESTART, OP_WIFI,
  OP_LIDAR, OP_LIDAR_FILTER) = range(11)
 LIDAR_NONE, LIDAR_AUTO, LIDAR_STL27L, LIDAR_LD19 = range(4)
-MOUNT_ENABLED, MOUNT_FACES, MOUNT_UP, MOUNT_MIRROR = 1, 2, 4, 8
+MOUNT_ENABLED, MOUNT_FACES, MOUNT_UP, MOUNT_MIRROR, MOUNT_TURNED = 1, 2, 4, 8, 16
 FLAGS = {
     0x0001: "FC_HEARD", 0x0002: "FC_ARMED", 0x0004: "PHONE_READY", 0x0008: "PAIRING_OPEN",
     0x0010: "RANGING_ON", 0x0020: "SENSOR_POWER", 0x0040: "SENSOR_FAULT", 0x0080: "SERVO_FAULT",
@@ -152,8 +152,7 @@ def find_library():
     name = "libdragon_link" + (".dylib" if sys.platform == "darwin" else ".so")
     here = pathlib.Path(__file__).resolve().parent.parent
     places = [os.environ.get("DRAGON_LINK_LIB", "")]
-    places += [here / "build" / name, pathlib.Path.home() / "build-link" / "host" / name,
-               pathlib.Path("/home/user/build-link/host") / name]
+    places += [here / "build" / name, pathlib.Path.home() / "build-link" / "host" / name]
     for p in places:
         if p and pathlib.Path(p).is_file():
             return str(p)
@@ -403,7 +402,7 @@ def _self_test(library):
     check(list(link.info().sensors[2].mask) == [255] * 8 and link.status(1000).last_cmd_seq == 9)
     check(link.config_write(OP_MASK, bytes([9, 0] + [255] * 8)) == 3)
     check(link.info().airframe == ord("L") and link.info().build == b"python")
-    check(abs(link.scene().nearest_m - 1.06) < 0.02 and link.scene().up_m > 1.0)
+    check(abs(link.scene().nearest_m - 1.14) < 0.01 and link.scene().up_m > 1.0)   # ahead: 0.137 + 1.000
 
     # scanning LiDAR: a wall 4 m ahead between -30 and +30 degrees, sent as an LD19 would
     link = DragonLink("L", library=library)

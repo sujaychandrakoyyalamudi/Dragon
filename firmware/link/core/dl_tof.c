@@ -193,6 +193,7 @@ int dl_tof_look(dl_tof_t *t, uint32_t now_ms)
     }
     if (best >= 0) {
         t->sensor[best].reading = true;
+        t->sensor[best].look_ms = now_ms;
     }
     return best;
 }
@@ -211,11 +212,23 @@ void dl_tof_looked(dl_tof_t *t, int sensor, dl_tof_result_t result, uint32_t now
         return; /* it was stopped in the meantime */
     }
     if (result != DL_TOF_FRAME) {
+        p->waited = result == DL_TOF_NOTHING_NEW;
+        p->early_ms = p->look_ms;
         p->due_ms = now_ms + DL_TOF_LOOK_MS;
         return;
     }
+    /* Each sensor measures on its own clock, so its rhythm has to be found and
+     * followed. If the look before this one was too early, the frame has just come and
+     * the next one is a period away; 3 % less allow for the clock's error. If the first
+     * look found the frame, it may have been waiting for a while: look clearly earlier
+     * next time, until a look is too early again. Always count from the looks, never
+     * from now, or every delay on the bus would stay for good. */
     const uint32_t period = 1000u / (t->rate_hz > 0 ? t->rate_hz : 1u);
-    p->due_ms = now_ms + (period > DL_TOF_EARLY_MS ? period - DL_TOF_EARLY_MS : 0u);
+    p->due_ms = p->waited ? p->early_ms + period - period / 32u : p->due_ms + period - period / 8u;
+    if (reached(now_ms, p->due_ms)) {
+        p->due_ms = now_ms; /* the bus is too slow: the others have waited longer */
+    }
+    p->waited = false;
     p->frame_ms = now_ms;
     p->delivering = true;
     p->frames++;
@@ -251,6 +264,7 @@ void dl_tof_started(dl_tof_t *t, int sensor, bool ok, uint32_t now_ms)
     if (ok) {
         p->state = DL_TOF_RUNNING;
         p->delivering = false;
+        p->waited = false;
         p->since_ms = now_ms;
         p->frame_ms = now_ms;
         p->due_ms = now_ms + DL_TOF_LOOK_MS;

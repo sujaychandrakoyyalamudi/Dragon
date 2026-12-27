@@ -2,8 +2,8 @@
  * The time-of-flight sensors: seven VL53L7CX with the same address, each on its own
  * channel of an I2C multiplexer. One task reads all running sensors, another one
  * starts them (core/dl_tof.c decides who does what, when). Transfers are short, at
- * most 512 bytes or 12 ms, and the bus is free in between, so starting one sensor
- * hardly disturbs the others.
+ * most 324 bytes or 9 ms, and the bus is free in between, so starting one sensor
+ * hardly disturbs the others (tests/test_latency.c).
  */
 #include "app.h"
 

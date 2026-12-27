@@ -115,14 +115,15 @@ class Tof:
     latency_ms: int = 60        # from the middle of the exposure until the bridge has the grid
     period_ms: int = 100
 
-    def rays(self, mount, parts=3):
+    def rays(self, mount, turned, parts=3):
         """Body-frame rays of all zones, `parts` x `parts` per zone, one metre long measured
-        along the line of sight (that is the distance ST's driver reports)."""
+        along the line of sight (that is the distance ST's driver reports). A board that hangs
+        upside down (`turned`) delivers its zones in the opposite order."""
         step = 7.5
         offsets = (np.arange(parts) - (parts - 1) / 2) * step / parts
         out = []
         for zone in range(64):
-            row, col = divmod(zone, 8)
+            row, col = divmod(63 - zone if turned else zone, 8)
             for up in offsets:
                 for right in offsets:
                     az = math.radians((col - 3.5) * step + right)

@@ -37,6 +37,8 @@
 #define DL_FC_SILENT_MS 2000u    /* no frame for this long: flight controller is "silent" */
 #define DL_STATUS_MS 500u        /* STATUS notification */
 #define DL_HOLD_MS 4u            /* wait this long to fill a notification with more frames */
+#define DL_OBSTACLE_MS 30u       /* one set of obstacle messages this often, or less often ... */
+#define DL_OBSTACLE_BYTES_PER_MS 23u /* ... if it is long: at most half of the serial line */
 #define DL_GRID_MAX_AGE_MS 250u  /* older grids are not used for obstacles */
 #define DL_SENSOR_DEAD_MS 500u   /* a sensor silent for longer counts as failed */
 #define DL_SENSOR_START_MS 30000u /* time sensors get to start before the red LED complains */
@@ -108,7 +110,7 @@ typedef void (*dl_tap_fn)(void *ctx, const uint8_t *frame, uint16_t len);
 
 #define DL_PHONE_FIFO 4096u   /* about 90 ms of UART time */
 #define DL_OWN_FIFO 1024u     /* bridge heartbeat, status text, monitor laptop */
-#define DL_OBSTACLE_FIFO 2560u /* one complete ranging cycle: at most 58 x 42 bytes */
+#define DL_OBSTACLE_FIFO 2560u /* one complete set: at most 58 x 42 bytes */
 
 typedef struct dl_link {
     dl_identity_t identity;
@@ -143,8 +145,9 @@ typedef struct dl_link {
     dl_mav_ident_t ident;
     uint32_t to_fc_frames;
     uint32_t to_fc_lost;
+    uint32_t obstacle_sets;
     uint32_t obstacle_frames;
-    uint32_t obstacle_unsent; /* obstacle frames overtaken by the next cycle */
+    uint32_t obstacle_unsent; /* obstacle frames overtaken by the next set */
     uint32_t monitor_window_ms;
     uint8_t monitor_in_window;
     uint32_t monitor_passed;
@@ -159,13 +162,12 @@ typedef struct dl_link {
     dl_todo_t todo;
     dl_ranging_t ranging;
     dl_scene_t scene;
-    uint16_t cycle;
+    uint16_t cycle; /* counts periods of the ranging rate; the sensors run on their own clocks */
     uint16_t cycle_ms;
     uint32_t cycle_last_ms;
     uint32_t sensors_since_ms; /* when sensors were last (re)started */
     bool prx_held;
-    uint32_t ranges_sent_ms[DL_SENSOR_COUNT]; /* time stamp of the last grid sent */
-    bool ranges_new[DL_SENSOR_COUNT];
+    bool ranges_new[DL_SENSOR_COUNT]; /* the grid has not been sent to the phone */
     dl_lidar_t lidar;
     dl_lidar_supply_t supply;
     uint8_t lidar_type; /* the type its data rate belongs to */
@@ -176,6 +178,7 @@ typedef struct dl_link {
     /* --- only used by dl_link_poll() --- */
     uint32_t heartbeat_ms;
     uint32_t cycle_due_ms;
+    uint32_t obstacle_due_ms;
 } dl_link_t;
 
 /* `lock` may be NULL if only one thread uses the bridge. */
@@ -183,7 +186,7 @@ void dl_link_init(dl_link_t *l, const dl_config_t *config, const dl_identity_t *
                   const dl_lock_t *lock, uint32_t now_ms);
 size_t dl_link_size(void);
 
-/* Periodic work: heartbeat, ranging cycle, timeouts. */
+/* Periodic work: heartbeat, obstacle messages, timeouts. */
 void dl_link_poll(dl_link_t *l, uint32_t now_ms);
 
 /* ---- flight controller side ----------------------------------------------- */

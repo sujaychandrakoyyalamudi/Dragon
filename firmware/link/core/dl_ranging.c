@@ -137,15 +137,19 @@ void dl_ranging_grid(dl_ranging_t *r, uint8_t sensor, const int16_t mm[DL_ZONE_C
     }
     dl_grid_t *g = &r->grid[sensor];
     const bool learning = r->learn.state == DL_LEARN_RUNNING;
+    const bool turned = (r->mount[sensor].flags & DL_MOUNT_TURNED) != 0;
 
     for (uint8_t z = 0; z < DL_ZONE_COUNT; z++) {
+        /* z counts from the top left corner; a sensor that hangs upside down
+         * has its last zone there */
+        const uint8_t in = turned ? (uint8_t)(DL_ZONE_COUNT - 1 - z) : z;
         uint16_t v;
-        if (targets[z] == 0 || status[z] == DL_STATUS_NO_TARGET) {
+        if (targets[in] == 0 || status[in] == DL_STATUS_NO_TARGET) {
             v = DL_MM_NO_TARGET;
-        } else if (!trusted(r, status[z]) || mm[z] <= 0) {
+        } else if (!trusted(r, status[in]) || mm[in] <= 0) {
             v = DL_MM_INVALID;
         } else {
-            v = (uint16_t)mm[z];
+            v = (uint16_t)mm[in];
             /* Learning looks at everything the sensor sees, also at zones that
              * are masked now or nearer than the lower limit. */
             if (learning && v < r->learn.near_mm && r->learn.hits[sensor][z] < UINT16_MAX) {
@@ -250,7 +254,13 @@ void dl_ranging_reduce(const dl_ranging_t *r, uint32_t now_ms, uint32_t max_age_
         }
     }
     for (uint8_t sector = 0; sector < DL_SECTORS; sector++) {
-        if (out->face[DL_MIDDLE_LAYER][sector].z <= 0.0f) {
+        dl_vec3_t *nearest = &out->face[DL_MIDDLE_LAYER][sector];
+        float *nearest_m = &out->face_m[DL_MIDDLE_LAYER][sector];
+        if (out->level_m[sector] > 0.0f && out->level_m[sector] < *nearest_m + DL_SAME_M) {
+            *nearest = out->level[sector];
+            *nearest_m = out->level_m[sector];
+        }
+        if (nearest->z <= 0.0f) {
             out->level_m[sector] = 0.0f; /* it is the same point */
         }
     }

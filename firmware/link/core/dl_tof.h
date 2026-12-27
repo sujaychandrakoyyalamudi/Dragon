@@ -23,8 +23,7 @@
 #define DL_TOF_FIRST_MS 1000u   /* the first frame has to come within this time */
 #define DL_TOF_SILENT_MS 500u   /* a sensor without frames for this long is lost */
 #define DL_TOF_PROVEN_MS 10000u /* so long without trouble: earlier failures are forgotten */
-#define DL_TOF_EARLY_MS 8u      /* look for a frame from this long before it is due ... */
-#define DL_TOF_LOOK_MS 4u       /* ... and then this often */
+#define DL_TOF_LOOK_MS 4u       /* how often to look for a frame that may be ready */
 #define DL_TOF_FAULT_MS 100u    /* an overload of the supply that lasts this long: off */
 #define DL_TOF_OFF_MS 2000u     /* how long the supply stays off to wake a stuck sensor */
 #define DL_TOF_IDLE_MS 500u     /* shortest off time when no sensor was wanted */
@@ -43,6 +42,9 @@ typedef struct dl_tof_sensor {
     uint8_t failures;  /* in a row */
     bool reading;      /* the reader is at it */
     bool delivering;   /* a frame came since the start */
+    bool waited;       /* the last look was too early ... */
+    uint32_t early_ms; /* ... and began at this time */
+    uint32_t look_ms;  /* when the look under way began */
     uint32_t due_ms;   /* waiting: next start; running: next look */
     uint32_t frame_ms; /* last frame, or the start */
     uint32_t since_ms; /* running since */

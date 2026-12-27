@@ -22,6 +22,7 @@ const dl_cli_command_t dl_cli_commands[] = {
      "                               one sensor: mm forward, right, down; degrees\n"
      "layout use <0..7> off | ring | up\n"
      "                               not fitted, looks around, or looks up\n"
+     "layout turn <0..7> on | off    its board hangs upside down (cable socket down)\n"
      "layout mirror <0..7> on | off  swap left and right of its picture\n"
      "layout mask <0..7> <16 hex digits> | none\n"
      "                               ignore zones: two digits per row from the top,\n"
@@ -344,7 +345,7 @@ static dl_cli_result_t cmd_ranging(const cli_t *c, int argc, char *const argv[])
         p.range_max_mm = (uint16_t)b;
     } else if (argc <= 3 && is(argv[1], "restart") &&
                (argc == 2 || number(argv[2], 0, DL_SENSOR_COUNT - 1, &a))) {
-        const dl_op_sensors_t r = {argc == 2 ? 0xFFu : (uint8_t)(1u << a)};
+        const dl_op_sensors_t r = {(uint8_t)(argc == 2 ? 0xFFu : 1u << a)};
         return send(c, DL_OP_RESTART_SENSORS, &r, sizeof(r),
                     "starting; a sensor needs about 3 s, all together about 20 s\n");
     } else if (argc == 3 && is(argv[1], "show") && number(argv[2], 0, DL_SENSOR_COUNT - 1, &a)) {
@@ -375,6 +376,7 @@ static void print_layout(const cli_t *c, const dl_config_t *cfg)
         for (int row = 0; row < DL_ZONE_ROWS; row++) {
             fprintf(c->out, "%02x", m->mask[row]);
         }
+        fputs(m->flags & DL_MOUNT_TURNED ? "  upside down" : "", c->out);
         fputs(m->flags & DL_MOUNT_MIRROR ? "  mirrored\n" : "\n", c->out);
     }
 }
@@ -435,21 +437,24 @@ static dl_cli_result_t cmd_layout(const cli_t *c, int argc, char *const argv[])
         return send(c, DL_OP_MASK, &mask, sizeof(mask), NOT_SAVED);
     }
     if (is(argv[1], "use") && argc == 4) {
-        const uint8_t mirror = m->flags & DL_MOUNT_MIRROR;
+        const uint8_t way = m->flags & (DL_MOUNT_MIRROR | DL_MOUNT_TURNED);
         if (is(argv[3], "off")) {
-            p.flags = mirror;
+            p.flags = way;
         } else if (is(argv[3], "ring")) {
-            p.flags = mirror | DL_MOUNT_ENABLED | DL_MOUNT_FACES;
+            p.flags = way | DL_MOUNT_ENABLED | DL_MOUNT_FACES;
         } else if (is(argv[3], "up")) {
-            p.flags = mirror | DL_MOUNT_ENABLED | DL_MOUNT_UP;
+            p.flags = way | DL_MOUNT_ENABLED | DL_MOUNT_UP;
         } else {
             return DL_CLI_USAGE;
         }
         return send(c, DL_OP_MOUNT, &p, sizeof(p), NOT_SAVED);
     }
     bool on;
-    if (is(argv[1], "mirror") && argc == 4 && on_off(argv[3], &on)) {
-        p.flags = (uint8_t)((m->flags & ~DL_MOUNT_MIRROR) | (on ? DL_MOUNT_MIRROR : 0));
+    const uint8_t way = is(argv[1], "mirror") ? DL_MOUNT_MIRROR
+                      : is(argv[1], "turn")   ? DL_MOUNT_TURNED
+                                              : 0;
+    if (way != 0 && argc == 4 && on_off(argv[3], &on)) {
+        p.flags = (uint8_t)((m->flags & ~way) | (on ? way : 0));
         return send(c, DL_OP_MOUNT, &p, sizeof(p), NOT_SAVED);
     }
     long x;
@@ -470,6 +475,26 @@ static dl_cli_result_t cmd_layout(const cli_t *c, int argc, char *const argv[])
     return DL_CLI_USAGE;
 }
 
+/* Lets one check on the bench which way the LiDAR's zero points. */
+static void print_lidar_nearest(const cli_t *c)
+{
+    dl_scene_t scene;
+    dl_link_get_scene(c->l, &scene);
+    int at = -1;
+    for (int k = 0; k < DL_SECTORS; k++) {
+        if (scene.lidar_m[k] > 0.0f && (at < 0 || scene.lidar_m[k] < scene.lidar_m[at])) {
+            at = k;
+        }
+    }
+    if (at < 0) {
+        fputs("nearest: nothing in range\n", c->out);
+        return;
+    }
+    const double deg = atan2((double)scene.lidar[at].y, (double)scene.lidar[at].x) * 57.29577951;
+    fprintf(c->out, "nearest %.2f m at %ld deg (0 = nose, 90 = right)\n", (double)scene.lidar_m[at],
+            (lround(deg) + 360) % 360);
+}
+
 static dl_cli_result_t cmd_lidar(const cli_t *c, int argc, char *const argv[])
 {
     dl_config_t cfg;
@@ -488,6 +513,9 @@ static dl_cli_result_t cmd_lidar(const cli_t *c, int argc, char *const argv[])
                     e->x_mm, e->y_mm, e->z_mm, e->yaw_cdeg / 100.0,
                     e->flags & DL_LIDAR_INVERTED ? ", upside down" : "", e->min_mm, e->max_mm,
                     e->bright, e->dark, e->min_points, e->turns);
+            if (s.flags & DL_FLAG_LIDAR_OK) {
+                print_lidar_nearest(c);
+            }
         }
         return DL_CLI_OK;
     }

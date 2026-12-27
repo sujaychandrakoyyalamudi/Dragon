@@ -25,7 +25,7 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 sys.path[:0] = [str(REPO / "sim"), str(REPO / "ardupilot" / "tools"), str(HERE.parents[1] / "python")]
-SCRATCH = pathlib.Path(os.environ.get("DRAGON_LINK_SITL_DIR", "/home/user/build-link/sitl"))
+SCRATCH = pathlib.Path(os.environ.get("DRAGON_LINK_SITL_DIR", pathlib.Path.home() / "build-link" / "sitl"))
 SCRATCH.mkdir(parents=True, exist_ok=True)
 
 import harness  # noqa: E402
@@ -89,7 +89,7 @@ class Rig(Harness):
         self.lag = []                           # age of our data when it reaches the flight controller, ms
         mounts = self.link.config().mount
         self.fitted = [i for i in range(8) if mounts[i].flags & dl.MOUNT_ENABLED]
-        self._rays = {i: self.tof.rays(mounts[i]) for i in self.fitted}
+        self._rays = {i: self.tof.rays(mounts[i], mounts[i].flags & dl.MOUNT_TURNED) for i in self.fitted}
         self._pos = {i: np.array([mounts[i].x_mm, mounts[i].y_mm, mounts[i].z_mm]) / 1000 for i in self.fitted}
         self._next = {i: self.now + 13 * i for i in self.fitted}     # each sensor runs on its own clock
         self._late = []                                 # grids on their way: (due, sensor, grid)

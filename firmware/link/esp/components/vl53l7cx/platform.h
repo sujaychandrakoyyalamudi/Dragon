@@ -44,7 +44,7 @@ typedef struct {
 #define DL_SENSOR_FRAME_BYTES 320u
 
 /* Longer writes are split, so that other sensors can be read in between. */
-#define DL_SENSOR_CHUNK 512u
+#define DL_SENSOR_CHUNK 256u
 
 uint8_t VL53L7CX_RdByte(VL53L7CX_Platform *p, uint16_t reg, uint8_t *value);
 uint8_t VL53L7CX_WrByte(VL53L7CX_Platform *p, uint16_t reg, uint8_t value);

@@ -1,0 +1,72 @@
+name: link firmware
+
+on:
+  push:
+    paths:
+      - "firmware/link/**"
+      - ".github/workflows/link-firmware.yml"
+  pull_request:
+    paths:
+      - "firmware/link/**"
+      - ".github/workflows/link-firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: link-firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host:
+    name: Tests on a PC (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: plain, sanitize: ""}
+          - {name: memory errors, sanitize: "address,undefined"}
+          - {name: missing locks, sanitize: "thread"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pymavlink==2.4.50
+      - run: sudo sysctl vm.mmap_rnd_bits=28   # or the sanitizers may not start
+      - run: cmake -S firmware/link -B build/link "-DDL_SANITIZE=${{ matrix.sanitize }}"
+      - run: cmake --build build/link -j4
+      - run: ctest --test-dir build/link --output-on-failure
+
+  esp32:
+    name: ESP32 firmware
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for both boards with Espressif's container
+        run: |
+          docker run --rm -v "$PWD:/project" -w /project/firmware/link/esp \
+            -e IDF_GIT_SAFE_DIR=/project -e IDF_COMPONENT_MANAGER=0 espressif/idf:v5.5.7 bash -ec '
+              build() {
+                idf.py -B "build-$1" -DSDKCONFIG="build-$1/sdkconfig" -DSDKCONFIG_DEFAULTS="$2" build
+                idf.py -B "build-$1" -DSDKCONFIG="build-$1/sdkconfig" size
+                idf.py -B "build-$1" -DSDKCONFIG="build-$1/sdkconfig" merge-bin -o "dragon-link-$1-new-board-at-0x0.bin"
+              }
+              build v1 "sdkconfig.defaults"
+              build xiao "sdkconfig.defaults;sdkconfig.xiao"
+            '
+      - name: Collect the files to flash
+        run: |
+          mkdir out
+          cd firmware/link/esp
+          for board in v1 xiao; do
+            cp "build-$board/dragon-link-$board-new-board-at-0x0.bin" ../../../out/
+            cp "build-$board/dragon_link.bin" "../../../out/dragon-link-$board-update-at-0x20000.bin"
+          done
+          cp components/vl53l7cx/st/LICENSE.md ../../../out/LICENSE-ST-sensor-driver.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dragon-link-firmware
+          path: out/

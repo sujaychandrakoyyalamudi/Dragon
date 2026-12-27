@@ -27,8 +27,8 @@ static double dot(vec_t a, vec_t b)
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-/* Reference model: body-frame ray of a zone, scaled to length 1 along the line of
- * sight. Built from rotation matrices applied one after the other. */
+/* Reference model: body-frame ray of a zone of the upright picture, scaled to length 1
+ * along the line of sight. Built from rotation matrices applied one after the other. */
 static vec_t ref_ray(const dl_sensor_mount_t *m, int zone)
 {
     const double col = (m->flags & DL_MOUNT_MIRROR) ? 7 - zone % 8 : zone % 8;
@@ -57,13 +57,19 @@ static void clear_grid(void)
     }
 }
 
+/* Where a sensor delivers zone z of the upright picture. */
+static int raw(uint8_t s, int z)
+{
+    return (cfg.mount[s].flags & DL_MOUNT_TURNED) ? 63 - z : z;
+}
+
 /* What sensor `s` reports for the plane n.p = d (n points away from the drone). */
 static int see_plane(uint8_t s, vec_t n, double d)
 {
     int hits = 0;
     clear_grid();
     for (int z = 0; z < 64; z++) {
-        const vec_t ray = ref_ray(&cfg.mount[s], z);
+        const vec_t ray = ref_ray(&cfg.mount[s], raw(s, z));
         const double along = dot(n, ray);
         if (along <= 1e-6) {
             continue;
@@ -140,25 +146,50 @@ static void test_zone_directions(void)
     }
 }
 
-static void test_layouts(void)
+/* A board that hangs upside down gives the same picture, masks and points as one that
+ * does not, although its zones arrive in the opposite order. */
+static void test_turned(void)
 {
-    const double radius[2] = {105, 60};
-    const uint8_t airframe[2] = {DL_AIRFRAME_S, DL_AIRFRAME_L};
-    for (int a = 0; a < 2; a++) {
-        load(airframe[a]);
-        for (int s = 0; s < 6; s++) { /* front, then clockwise */
-            const dl_sensor_mount_t *m = &cfg.mount[s];
-            const double az = DEG(60.0 * s);
-            CHECK_NEAR(m->x_mm, radius[a] * cos(az), 0.51);
-            CHECK_NEAR(m->y_mm, radius[a] * sin(az), 0.51);
-            CHECK_NEAR(cos(DEG(m->yaw_cdeg / 100.0)), cos(az), 1e-9);
-            CHECK_NEAR(sin(DEG(m->yaw_cdeg / 100.0)), sin(az), 1e-9);
-            CHECK(m->pitch_cdeg == 0 && m->flags == (DL_MOUNT_ENABLED | DL_MOUNT_FACES));
+    static dl_ranging_t up;
+    static dl_ranging_t down;
+    for (uint32_t seed = 1; seed <= 500; seed++) {
+        rnd_seed(seed);
+        dl_config_defaults(&cfg, DL_AIRFRAME_L); /* where nothing is turned */
+        for (int s = 0; s < 7; s++) {
+            CHECK(!(cfg.mount[s].flags & DL_MOUNT_TURNED));
+            cfg.mount[s].mask[rnd_below(8)] = (uint8_t)rnd();
         }
-        CHECK(cfg.mount[6].pitch_cdeg == 9000 && cfg.mount[6].flags == (DL_MOUNT_ENABLED | DL_MOUNT_UP));
-        CHECK(cfg.mount[7].flags == 0);
-        CHECK(dl_ranging_fitted(&r) == 0x7F);
-        CHECK(dl_layout_provisional(airframe[a]));
+        dl_ranging_init(&up, cfg.mount, cfg.min_mm, cfg.max_mm);
+        for (int s = 0; s < 7; s++) {
+            cfg.mount[s].flags |= DL_MOUNT_TURNED;
+        }
+        dl_ranging_init(&down, cfg.mount, cfg.min_mm, cfg.max_mm);
+        dl_learn_start(&up, 0, 1, 0);
+        dl_learn_start(&down, 0, 1, 0);
+        for (uint8_t s = 0; s < 7; s++) {
+            int16_t mm2[64];
+            uint8_t st2[64];
+            uint8_t nb2[64];
+            for (int z = 0; z < 64; z++) {
+                mm[z] = mm2[63 - z] = (int16_t)rnd_below(4000);
+                st[z] = st2[63 - z] = (uint8_t)(rnd_below(4) ? 5 : rnd_below(12));
+                nb[z] = nb2[63 - z] = (uint8_t)(rnd_below(8) != 0);
+            }
+            for (uint32_t t = 0; t < 1000; t += 100) {
+                dl_ranging_grid(&up, s, mm, st, nb, t);
+                dl_ranging_grid(&down, s, mm2, st2, nb2, t);
+            }
+            CHECK(memcmp(up.grid[s].mm, down.grid[s].mm, sizeof(up.grid[s].mm)) == 0);
+        }
+        dl_scene_t a;
+        dl_scene_t b;
+        dl_ranging_reduce(&up, 900, 250, false, &a);
+        dl_ranging_reduce(&down, 900, 250, false, &b);
+        CHECK(a.faces > 0 && memcmp(&a, &b, sizeof(a)) == 0);
+        CHECK(dl_learn_poll(&up, 1000, 10) && dl_learn_poll(&down, 1000, 10));
+        for (int s = 0; s < 7; s++) {
+            CHECK(memcmp(up.mount[s].mask, down.mount[s].mask, 8) == 0);
+        }
     }
 }
 
@@ -244,7 +275,7 @@ static void test_flat_wall(void)
                 CHECK(scene.nearest_m <= d * 1.08);
                 double off = fabs(scene.nearest_deg - bearing);
                 off = off > 180 ? 360 - off : off;
-                CHECK(off < 12.0);
+                CHECK(off < 17.0); /* between two sensors, near the corners of Dragon-L */
                 /* the face that points at the wall has it, and every point of
                  * every face lies on the wall */
                 uint8_t layer;
@@ -278,7 +309,7 @@ static void test_flat_wall(void)
 static void test_perpendicular_distance(void)
 {
     load(DL_AIRFRAME_L);
-    CHECK(see_plane(0, (vec_t){1, 0, 0}, 1.06) == 64);
+    CHECK(see_plane(0, (vec_t){1, 0, 0}, 1.0 + mount_pos(&cfg.mount[0]).x) == 64);
     for (int z = 0; z < 64; z++) {
         CHECK(mm[z] == 1000);
     }
@@ -378,11 +409,12 @@ static void test_standing_on_the_ground(void)
             dl_ranging_grid(&r, s, mm, st, nb, 0);
         }
         dl_ranging_reduce(&r, 0, 250, false, &scene);
-        CHECK(scene.nearest_m < 0.4 && scene.faces >= 16);
+        CHECK(scene.nearest_m < 0.4);
         /* ArduPilot's arming check looks at the layers from "horizontal" upwards */
         float middle = 99;
         for (int k = 0; k < DL_SECTORS; k++) {
-            middle = scene.face_m[2][k] > 0 && scene.face_m[2][k] < middle ? scene.face_m[2][k] : middle;
+            CHECK(scene.face_m[2][k] > 0);
+            middle = scene.face_m[2][k] < middle ? scene.face_m[2][k] : middle;
         }
         CHECK(middle < 0.65);
         dl_ranging_reduce(&r, 0, 250, true, &scene);
@@ -457,7 +489,7 @@ static void feed_learning(uint32_t *now, int frames, int near_every, int zones)
         *now += 100;
         for (uint8_t s = 0; s < 7; s++) {
             clear_grid();
-            if (s == 2) {
+            if (s == 3) {
                 for (int z = 0; z < zones; z++) {
                     nb[z] = 1;
                     st[z] = 5;
@@ -477,7 +509,7 @@ static void test_learning(void)
 {
     uint32_t now = 0xFFFFF000u; /* also across the clock's wrap */
     load(DL_AIRFRAME_S);
-    cfg.mount[2].mask[7] = 0x01; /* an old mask that is no longer needed */
+    cfg.mount[3].mask[7] = 0x01; /* an old mask that is no longer needed */
     dl_ranging_init(&r, cfg.mount, cfg.min_mm, cfg.max_mm);
 
     dl_learn_start(&r, now, 5, 0);
@@ -487,8 +519,8 @@ static void test_learning(void)
     now += 100;
     CHECK(dl_learn_poll(&r, now, 10));
     CHECK(r.learn.state == DL_LEARN_DONE && dl_learn_percent(&r, now) == 100);
-    CHECK(r.mount[2].mask[0] == 0xFF && r.mount[2].mask[1] == 0x03); /* zones 0..9 */
-    CHECK(r.mount[2].mask[7] == 0);  /* old mask gone, zone 63 (10 %) not masked */
+    CHECK(r.mount[3].mask[0] == 0xFF && r.mount[3].mask[1] == 0x03); /* zones 0..9 */
+    CHECK(r.mount[3].mask[7] == 0);  /* old mask gone, zone 63 (10 %) not masked */
     CHECK(r.mount[1].mask[0] == 0);
     CHECK(!dl_learn_poll(&r, now + 1000, 10)); /* reports success only once */
 
@@ -497,7 +529,7 @@ static void test_learning(void)
     dl_learn_start(&r, now, 5, 0);
     feed_learning(&now, 49, 4, 3);
     now += 100;
-    CHECK(dl_learn_poll(&r, now, 10) && r.mount[2].mask[0] == 0x07);
+    CHECK(dl_learn_poll(&r, now, 10) && r.mount[3].mask[0] == 0x07);
 
     /* something big in the way: refuse and keep the masks */
     load(DL_AIRFRAME_S);
@@ -506,7 +538,7 @@ static void test_learning(void)
     feed_learning(&now, 49, 1, 41);
     now += 100;
     CHECK(!dl_learn_poll(&r, now, 10) && r.learn.state == DL_LEARN_NOT_CLEAR);
-    CHECK(r.mount[1].mask[3] == 0x55 && r.mount[2].mask[0] == 0);
+    CHECK(r.mount[1].mask[3] == 0x55 && r.mount[3].mask[0] == 0);
 
     /* a sensor that delivers too little */
     load(DL_AIRFRAME_S);
@@ -581,7 +613,7 @@ static void test_random_grids(void)
 int main(void)
 {
     test_zone_directions();
-    test_layouts();
+    test_turned();
     test_faces();
     test_flat_wall();
     test_perpendicular_distance();

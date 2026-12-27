@@ -11,7 +11,8 @@
 #define BLOB_MAGIC_1 'L'
 #define BLOB_VERSION 2u
 
-#define MOUNT_FLAGS (DL_MOUNT_ENABLED | DL_MOUNT_FACES | DL_MOUNT_UP | DL_MOUNT_MIRROR)
+#define MOUNT_FLAGS                                                                          \
+    (DL_MOUNT_ENABLED | DL_MOUNT_FACES | DL_MOUNT_UP | DL_MOUNT_MIRROR | DL_MOUNT_TURNED)
 
 static const dl_lidar_setup_t *built_in_lidar(uint8_t airframe)
 {

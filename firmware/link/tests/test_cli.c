@@ -1,5 +1,6 @@
 /* The console's text commands: what they change, what they print, what they refuse. */
 #include "dl_cli.h"
+#include "lidar_sim.h"
 #include "test.h"
 
 #include <math.h>
@@ -65,7 +66,16 @@ static void test_settings(void)
     CHECK(run("ranging restart 3") == DL_CLI_OK && dl_link_take_todo(&L).restart_sensors == 8);
 
     CHECK(run("layout l") == DL_CLI_OK && config().airframe == 'L' && !config().custom_layout);
-    CHECK(run("layout") == DL_CLI_OK && prints("airframe L, built-in table (PROVISIONAL"));
+    CHECK(run("layout") == DL_CLI_OK && prints("airframe L, built-in table\n"));
+    CHECK(strstr(text, "upside down") == NULL);
+    CHECK(run("layout s") == DL_CLI_OK && run("layout") == DL_CLI_OK &&
+          prints(" 5  ring    82  -103   -16     -60.0    0.0    0.0"));
+    CHECK(run("layout turn 5 off") == DL_CLI_OK && !(config().mount[5].flags & DL_MOUNT_TURNED));
+    CHECK(run("layout turn 5 on") == DL_CLI_OK && (config().mount[5].flags & DL_MOUNT_TURNED));
+    CHECK(run("layout use 5 up") == DL_CLI_OK && /* the board still hangs the same way */
+          config().mount[5].flags == (DL_MOUNT_ENABLED | DL_MOUNT_UP | DL_MOUNT_TURNED));
+    CHECK(run("layout") == DL_CLI_OK && prints("0000000000000000  upside down\n"));
+    CHECK(run("layout l") == DL_CLI_OK);
     CHECK(run("layout set 2 -10 20 -30 240 -5.25 90") == DL_CLI_OK);
     dl_sensor_mount_t m = config().mount[2];
     CHECK(m.x_mm == -10 && m.y_mm == 20 && m.z_mm == -30 && m.yaw_cdeg == -12000 &&
@@ -131,7 +141,7 @@ static void test_mistakes(void)
         "layout set 1 0 0 0 nan", "layout set 1 0 0 0 0 inf", "layout set 1 5000 0 0 0",
         "layout set 1 0 0 0 0 0 0 0", "layout set 1 1.5 0 0 0", "layout use 1", "layout use 1 down",
         "layout use 1 on", "layout mask 1 00", "layout mask 1 010203040506070g",
-        "layout mask 1 01020304050607080", "layout mirror 1", "layout learn 61", "layout learn no",
+        "layout mask 1 01020304050607080", "layout mirror 1", "layout turn 1", "layout turn 1 180", "layout learn 61", "layout learn no",
         "lidar on", "lidar at 1 2 3", "lidar at 1 2 3 x", "lidar filter 1 2 3", "lidar filter 1 2 3 256",
         "lidar limits 1", "lidar inverted", "lidar inverted 1", "wifi", "wifi 1", "save all"};
     setup();
@@ -203,12 +213,47 @@ static void test_status(void)
     CHECK(prints("  ###   14   18   22   26   30   34   38\n   42  ---   50"));
 }
 
+/* The check on the bench: a hand in front of the nose, then to the right of the drone. */
+static void test_lidar_direction(void)
+{
+    static const struct {
+        const char *layout;
+        double x, y, yaw; /* the LiDAR's axis, and where its zero points */
+    } drones[] = {{"layout s", 0.0295, 0.0039, 0}, {"layout l", 0.0149, 0, -90}};
+    static const sim_thing_t hands[] = {{0.5, 0, 0, 0, 0.05, 200}, {0, 0.5, 0, 0, 0.05, 200}};
+    for (int d = 0; d < 2; d++) {
+        for (int h = 0; h < 2; h++) {
+            setup();
+            sim_lidar_t dev = sim_stl27l();
+            dev.sigma_m = 0;
+            dev.x_m = drones[d].x;
+            dev.y_m = drones[d].y;
+            dev.yaw_deg = drones[d].yaw;
+            CHECK(run(drones[d].layout) == DL_CLI_OK && run("lidar stl27l") == DL_CLI_OK);
+            uint32_t now = 0;
+            for (; now < 4000; now += 10) {
+                for (double until = dev.time_ms + 10; dev.time_ms < until;) {
+                    uint8_t p[47];
+                    sim_packet(&dev, &hands[h], 1, p);
+                    dl_link_from_lidar(&L, p, sizeof(p), now);
+                }
+                dl_link_poll(&L, now);
+            }
+            CHECK(run_at(now, "lidar") == DL_CLI_OK && prints("nearest 0.46 m at "));
+            const char *at = strstr(text, " m at ");
+            const long deg = at != NULL ? strtol(at + 6, NULL, 10) : -1;
+            CHECK(deg >= 0 && deg < 360 && labs((deg - 90 * h + 180) % 360 - 180) <= 2);
+        }
+    }
+    CHECK(run_at(9000, "lidar") == DL_CLI_OK && prints("silent") && strstr(text, "nearest") == NULL);
+}
+
 /* Any words in any order: no crash, and the settings always stay valid. */
 static void test_random_words(void)
 {
     static const char *const words[] = {
         "status", "ranging", "layout", "lidar", "wifi", "save", "on", "off", "rate", "limits",
-        "restart", "show", "set", "use", "ring", "up", "mirror", "mask", "none", "learn", "stop",
+        "restart", "show", "set", "use", "ring", "up", "mirror", "turn", "mask", "none", "learn", "stop",
         "at", "inverted", "filter", "auto", "stl27l", "ld19", "s", "l", "0", "1", "7", "8", "-1",
         "100", "255", "3500", "65000", "99999999999999999999", "-0", "1e9", "nan", "0x10", "",
         "%s%n", "ffffffffffffffff", "90", "-90", "359.99", "-180", "180.001"};
@@ -246,6 +291,7 @@ int main(void)
     test_settings();
     test_mistakes();
     test_status();
+    test_lidar_direction();
     test_random_words();
     return test_result("test_cli");
 }

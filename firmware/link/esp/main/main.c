@@ -16,13 +16,25 @@
 
 #define BUTTON_HOLD_MS 2000u /* long enough not to happen by accident */
 
-enum { JOB_SAVE = 1, JOB_WIFI_ON = 2, JOB_WIFI_OFF = 4 };
+#if CONFIG_DRAGON_LINK_AIRFRAME_L
+#define NEW_BOARD_AIRFRAME DL_AIRFRAME_L
+#else
+#define NEW_BOARD_AIRFRAME DL_AIRFRAME_S
+#endif
+#if CONFIG_DRAGON_LINK_WIFI
+#define WITH_WIFI true
+#else
+#define WITH_WIFI false
+#endif
+
+enum { JOB_SAVE = 1, JOB_WIFI = 2 };
 
 static const char *const TAG = "main";
 
 dl_link_t bridge;
 static SemaphoreHandle_t locks[DL_LOCK_COUNT];
 static TaskHandle_t jobs_task;
+static atomic_bool wifi_wanted;
 static atomic_bool servo_pulse; /* the servo's fault line went low since the last look */
 
 uint32_t now_ms(void)
@@ -171,11 +183,12 @@ static void jobs(void *arg)
                 ESP_LOGE(TAG, "the settings could not be stored");
             }
         }
-        if (todo & JOB_WIFI_OFF) {
-            wifi_stop();
-        }
-        if (todo & JOB_WIFI_ON) {
-            wifi_start();
+        if (todo & JOB_WIFI) {
+            if (wifi_wanted) {
+                wifi_start();
+            } else {
+                wifi_stop();
+            }
         }
     }
 }
@@ -244,10 +257,12 @@ static void housekeeping(void *arg)
         lidar_uart_set(dl_link_lidar_port(&bridge));
 
         todo = dl_link_take_todo(&bridge);
-        const uint32_t job = (todo.save_config ? JOB_SAVE : 0u) |
-                             (todo.wifi_change ? (todo.wifi_on ? JOB_WIFI_ON : JOB_WIFI_OFF) : 0u);
-        if (job != 0) {
-            xTaskNotify(jobs_task, job, eSetBits);
+        if (todo.save_config) {
+            xTaskNotify(jobs_task, JOB_SAVE, eSetBits);
+        }
+        if (todo.wifi_change) {
+            wifi_wanted = todo.wifi_on;
+            xTaskNotify(jobs_task, JOB_WIFI, eSetBits);
         }
         watch_button(now);
         show_led(now);
@@ -285,16 +300,15 @@ void app_main(void)
 
     dl_config_t config;
     if (!store_load_config(&config)) {
-        dl_config_defaults(&config, IS_ENABLED(CONFIG_DRAGON_LINK_AIRFRAME_L) ? DL_AIRFRAME_L
-                                                                              : DL_AIRFRAME_S);
+        dl_config_defaults(&config, NEW_BOARD_AIRFRAME);
     }
     dl_identity_t identity = {.board = BOARD_ID,
-                              .wifi_supported = IS_ENABLED(CONFIG_DRAGON_LINK_WIFI),
+                              .wifi_supported = WITH_WIFI,
                               .lidar_always_on = PIN_LIDAR_POWER < 0};
     uint8_t mac[6] = {0};
     ESP_ERROR_CHECK(esp_read_mac(mac, ESP_MAC_BT));
     memcpy(identity.device_id, &mac[4], 2);
-    snprintf(identity.build, sizeof(identity.build), "%s", esp_app_get_description()->version);
+    snprintf(identity.build, sizeof(identity.build), "%.15s", esp_app_get_description()->version);
 
     for (int i = 0; i < DL_LOCK_COUNT; i++) {
         locks[i] = xSemaphoreCreateMutex();

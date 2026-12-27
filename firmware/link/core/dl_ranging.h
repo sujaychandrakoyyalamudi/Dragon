@@ -19,6 +19,7 @@
 #define DL_LAYERS 5
 #define DL_MIDDLE_LAYER 2
 #define DL_FACES (DL_SECTORS * DL_LAYERS)
+#define DL_SAME_M 0.02f
 
 /* Target status codes of ST's driver that are accepted by default:
  *   5 = valid, 6 = valid but first range (no wrap-around check),
@@ -58,15 +59,16 @@ typedef struct dl_ranging {
     dl_learn_t learn;
 } dl_ranging_t;
 
-/* What one ranging cycle found. Distances of 0 mean that nothing was there. */
+/* What the newest grids show. Distances of 0 mean that nothing is there. */
 typedef struct dl_scene {
     dl_vec3_t face[DL_LAYERS][DL_SECTORS]; /* nearest point in each face ... */
     float face_m[DL_LAYERS][DL_SECTORS];   /* ... and its distance */
     uint8_t faces;                         /* how many faces have a point */
     /* Nearest point of the middle layer that is not below the drone's centre, set
-     * only where the nearest one of all is below. That one can be the ground,
-     * which ArduPilot throws away in low flight, and with it the only news of a
-     * wall behind. */
+     * only where the nearest one of all is below and nearer by DL_SAME_M or more.
+     * That one can be the ground, which ArduPilot throws away in low flight, and with
+     * it the only news of a wall behind. If the two are about equally far, the one
+     * that is not below takes the place in `face` and this is not needed. */
     dl_vec3_t level[DL_SECTORS];
     float level_m[DL_SECTORS];
     /* Nearest return of the scanning LiDAR in each sector (filled in by dl_link). */
@@ -91,7 +93,8 @@ bool dl_mask_get(const dl_sensor_mount_t *mount, uint8_t zone);
 float dl_face_of(dl_vec3_t p, uint8_t *layer, uint8_t *sector);
 
 /* Stores one sensor's readings as ST's driver returns them (64 zones, one target
- * per zone). Also feeds a running mask learning. */
+ * per zone), turned upright if its board hangs upside down. Also feeds a running
+ * mask learning. */
 void dl_ranging_grid(dl_ranging_t *r, uint8_t sensor, const int16_t mm[DL_ZONE_COUNT],
                      const uint8_t status[DL_ZONE_COUNT], const uint8_t targets[DL_ZONE_COUNT],
                      uint32_t now_ms);

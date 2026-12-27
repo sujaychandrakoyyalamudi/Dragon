@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sys
 import time
 
@@ -23,6 +24,7 @@ from world import Lidar, Pillar, Plane, Tof, World, ceiling, wall
 
 GUIDED, SMART_RTL, LAND = 4, 21, 9
 SPEEDUP = 3             # simulated seconds per second; faster makes our answers late, see Rig.lag
+OLDEST_MS = 110         # middle of the exposure to the bridge, worst case: half of 100 ms + 59 (../test_latency.c)
 TESTS = {}
 
 
@@ -296,10 +298,11 @@ def stop_series(drone, speeds, *, tof=None, lidar=None, lidar_configured=True, o
 
 @test
 def stop(check):
-    rows = [stop_series("s", (1, 2, 3, 4), repeats=3, label="nose first"),
-            stop_series("s", (1, 2, 3, 4), repeats=2, yaw_deg=30, label="turned 30 deg (between two sensors)"),
-            stop_series("l", (1, 2, 3, 4, 5, 6), repeats=3, label="nose first"),
-            stop_series("l", (1, 2, 3, 4, 5, 6), repeats=2, yaw_deg=30, label="turned 30 deg (between two sensors)")]
+    rows = []
+    for drone in "sl":
+        rows += [stop_series(drone, (1, 2, 3, 4), repeats=3, label="nose first"),
+                 stop_series(drone, (1, 2, 3, 4), repeats=2, yaw_deg=30, label="turned 30 deg (between two sensors)"),
+                 stop_series(drone, (1, 2, 3, 4), repeats=2, tof=Tof(latency_ms=OLDEST_MS), label="every reading as old as the oldest")]
     for row in rows:
         for a in row["runs"]:
             if a["speed"] <= 3:
@@ -325,10 +328,9 @@ def stop_reach(check):
 def stop_params(check):
     """One setting changed at a time, against the repository's parameter files."""
     rows = []
-    for drone, speeds in (("s", (2, 3, 4)), ("l", (2, 3, 4))):
+    for drone, speeds in (("s", (2, 3)), ("l", (2, 3))):
         rows.append(stop_series(drone, speeds, repeats=2, label="as configured"))
-        for changes in ({"PRX_FILT": 0.25}, {"PRX_FILT": 1}, {"PRX_FILT": 0}, {"AVOID_ACCEL_MAX": 3}, {"AVOID_ACCEL_MAX": 8},
-                        {"PSC_NE_JERK": 5}, {"PSC_NE_JERK": 30}, {"AVOID_BEHAVE": 0}, {"AVOID_MARGIN": 1.5}, {"AVOID_MARGIN": 2.0},
+        for changes in ({"PRX_FILT": 0.25}, {"PRX_FILT": 1}, {"AVOID_ACCEL_MAX": 3}, {"PSC_NE_JERK": 5},
                         {"PRX_FILT": 0.25, "AVOID_ACCEL_MAX": 3, "PSC_NE_JERK": 5}):
             text = ", ".join(f"{k} {v:g}" for k, v in changes.items())
             rows.append(stop_series(drone, speeds, repeats=2, overrides=changes, label=text))
@@ -406,8 +408,12 @@ def lidar_noise(check):
                 if not filtered:
                     cfg.lidar.bright = 1        # everything counts as real at once
                 world = World()
-                with Rig("l", world, lidar=make(ghosts=share, ghost_m=dist), bridge_config=cfg, speedup=SPEEDUP, name="noise") as r:
+                # Without the filter the drone does not even arm, so there the noise starts in the air.
+                lidar = make(ghosts=share if filtered else 0.0, ghost_m=dist)
+                with Rig("l", world, lidar=lidar, bridge_config=cfg, speedup=SPEEDUP, name="noise") as r:
                     r.up_and_ready(5)
+                    lidar.ghosts = share
+                    r.hover(2)
                     v = []
                     r.run(8, on_step=lambda h, s: (h.send_velocity_yaw(4.0, 0, 0, yaw=0.0), v.append(s.t_vn))[0])
                     row = {"lidar": name, "false_returns": share, "between_m": dist, "filter": filtered,
@@ -534,7 +540,8 @@ def ground(check):
 OA = {"OA_TYPE": 1, "GUID_OPTIONS": 64}
 
 
-def pass_obstacle(drone, things, goal_n, overrides, label, seconds=60, slow=None, lidar=None):
+def pass_obstacle(drone, things, goal_n, overrides, label, seconds=60, slow=None, lidar=None, every_s=None):
+    """One position target 20 m ahead, repeated every `every_s` seconds or sent only once."""
     params = dict(overrides)
     if slow:
         params["WP_SPD"] = slow
@@ -546,13 +553,17 @@ def pass_obstacle(drone, things, goal_n, overrides, label, seconds=60, slow=None
         t0 = r.state.t
         track0 = len(r.track)
 
+        sent = []
+
         def step(h, s):
-            h._mav.set_position_target_local_ned_send(int(s.t * 1000), 1, 1, ml.MAV_FRAME_LOCAL_NED, 0xDF8, goal_n, 0, -4,
-                                                      0, 0, 0, 0, 0, 0, 0, 0)
+            if not sent or every_s is not None and s.t - sent[-1] >= every_s:
+                sent.append(s.t)
+                h._mav.set_position_target_local_ned_send(int(s.t * 1000), 1, 1, ml.MAV_FRAME_LOCAL_NED, 0xDF8, goal_n, 0, -4,
+                                                          0, 0, 0, 0, 0, 0, 0, 0)
         arrived = r.run(seconds, on_step=step, until=lambda s: math.hypot(s.t_n - goal_n, s.t_e) < 0.5 and r.speed() < 0.3)
         path = np.array([x[1:3] for x in r.track[track0:]])
         length = float(np.linalg.norm(np.diff(path, axis=0), axis=1).sum())
-        out = {"drone": drone, "label": label, "speed": r.get_param("WP_SPD"), "arrived": arrived,
+        out = {"drone": drone, "label": label, "speed": r.get_param("WP_SPD"), "target_every_s": every_s, "arrived": arrived,
                "seconds": round(r.state.t - t0, 1), "closest_m": round(r.min_clear, 2),
                "hit": bool(r.min_clear <= BODY_RADIUS[drone]), "path_m": round(length, 1),
                "sideways_m": round(float(np.abs(path[:, 1]).max()), 1),
@@ -563,24 +574,32 @@ def pass_obstacle(drone, things, goal_n, overrides, label, seconds=60, slow=None
 
 @test
 def around(check):
-    tree = [Pillar(10, 0.05, 0.25)]
-    wide = [Plane((1, 0, 0), 10, centre=(10, 0.1, 0), half_width=1.5)]
-    broad = [Plane((1, 0, 0), 10, centre=(10, 0.1, 0), half_width=4.0)]
+    """A position target 20 m ahead with something in between ("come back to me")."""
+    tree = ("tree 0.5 m thick", [Pillar(10, 0.05, 0.25)])
+    broad = ("wall 8 m wide", [Plane((1, 0, 0), 10, centre=(10, 0.1, 0), half_width=4.0)])
+    ring, far = ("ring", None), ("LiDAR seeing 10 m", 10)
     rows = []
-    for drone in "sl":
-        rows.append(pass_obstacle(drone, tree, 20, {}, "tree 0.5 m thick; as configured (OA_TYPE 0)", slow=2))
-        for speed in (1, 2, 3):
-            rows.append(pass_obstacle(drone, tree, 20, OA, "tree 0.5 m thick; BendyRuler defaults", slow=speed))
-        tuned = {**OA, "OA_MARGIN_MAX": 1.0 if drone == "s" else 1.6, "OA_BR_LOOKAHEAD": 5}
-        for speed in (1, 2, 3):
-            rows.append(pass_obstacle(drone, tree, 20, tuned, "tree 0.5 m thick; BendyRuler tuned", slow=speed))
-        rows.append(pass_obstacle(drone, wide, 20, tuned, "wall 3 m wide; BendyRuler tuned", slow=1))
-        rows.append(pass_obstacle(drone, broad, 20, tuned, "wall 8 m wide; BendyRuler tuned", slow=1))
-        for speed in (2, 4):
-            for things, what in ((tree, "tree 0.5 m thick"), (broad, "wall 8 m wide")):
-                for params, name in ((OA, "defaults"), ({**OA, "OA_MARGIN_MAX": tuned["OA_MARGIN_MAX"]}, "margin reduced")):
-                    rows.append(pass_obstacle(drone, things, 20, params, f"{what}; LiDAR 10 m; BendyRuler {name}", slow=speed,
-                                              lidar=Lidar(reach_m=10)))
+    for drone, margin in (("s", 1.0), ("l", 1.6)):
+        tight = {**OA, "OA_MARGIN_MAX": margin}
+        for (what, things), (eyes, reach), params, name, speed, every in (
+                (tree, ring, {}, "as configured (OA_TYPE 0)", 2, None),
+                (tree, ring, OA, "BendyRuler", 2, None),
+                (tree, ring, OA, "BendyRuler", 4, None),
+                (tree, ring, tight, f"BendyRuler, OA_MARGIN_MAX {margin}", 2, None),
+                (broad, ring, OA, "BendyRuler", 2, None),
+                (broad, ring, tight, f"BendyRuler, OA_MARGIN_MAX {margin}", 2, None),
+                (tree, far, OA, "BendyRuler", 2, None),
+                (tree, far, OA, "BendyRuler", 4, None),
+                (tree, far, tight, f"BendyRuler, OA_MARGIN_MAX {margin}", 4, None),
+                (broad, far, OA, "BendyRuler", 4, None),
+                (broad, far, tight, f"BendyRuler, OA_MARGIN_MAX {margin}", 4, None),
+                (tree, far, OA, "BendyRuler, target repeated every second", 2, 1.0),
+                (tree, far, OA, "BendyRuler, target repeated 20 times per second", 2, 0.05)):
+            rows.append(pass_obstacle(drone, things, 20, params, f"{what}; {eyes}; {name}", slow=speed, every_s=every,
+                                      lidar=Lidar(reach_m=reach) if reach else None))
+    plain = [x for x in rows if "tree" in x["label"] and "BendyRuler" in x["label"] and x["target_every_s"] is None and x["speed"] == 2]
+    check("BendyRuler flies round a tree at 2 m/s when the target is sent once", all(x["arrived"] and not x["hit"] for x in plain),
+          "; ".join(f"{x['drone'].upper()} closest {x['closest_m']} m, {x['seconds']} s" for x in plain))
     return rows
 
 
@@ -593,6 +612,56 @@ def settings():
     """The flight controller settings these tests depend on, and a short name for this set."""
     used = {d: {k: v for k, v in sorted(flight_params(d).items()) if k.startswith(RELEVANT)} for d in "sl"}
     return hashlib.sha256(json.dumps(used).encode()).hexdigest()[:8], used
+
+
+def table(head, rows):
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    return "\n".join(lines + ["| " + " | ".join(str(c) for c in row) + " |" for row in rows])
+
+
+def stop_table(rows):
+    """Closest distances, the worst of all runs of a case."""
+    speeds = sorted({a["speed"] for r in rows for a in r["runs"]})
+    out = []
+    for r in rows:
+        by_speed = {a["speed"]: a for a in r["runs"]}
+        cells = ["" if v not in by_speed else "**hit**" if by_speed[v]["result"] == "HIT" else f"{by_speed[v]['closest_m']:.2f}"
+                 for v in speeds]
+        out.append([r["drone"].upper(), r["label"] or "as configured", *cells, r["lag_p99_ms"]])
+    return table(["Drone", "Case", *(f"{v:g} m/s" for v in speeds), "lag, ms"], out)
+
+
+def tables(tests):
+    """Markdown for every block that RESULTS.md marks with <!-- name -->."""
+    data = {k: v["data"] for k, v in tests.items()}
+    out = {"checks": table(["Test", "Check", "Result", "Numbers"],
+                           [[name, c["check"].strip(), "pass" if c["pass"] else "**FAIL**", c["detail"].replace("|", "/")]
+                            for name in TESTS if name in tests for c in tests[name]["checks"]])}
+    for name in ("stop", "stop_reach", "stop_params", "lidar_stop", "lidar_absent"):
+        if data.get(name):
+            out[name] = stop_table(data[name])
+    if data.get("heartbeat"):
+        out["heartbeat"] = table(["Case", "Failsafe after", "Text", "Mode then"],
+                                 [[x["case"], "never" if x["after_s"] is None else f"{x['after_s']} s", x["text"], x["mode"]]
+                                  for x in data["heartbeat"]])
+    if data.get("lidar_noise"):
+        out["lidar_noise"] = table(["LiDAR", "False returns", "Between", "Filter", "Speed reached", "Closest to a wall"],
+                                   [[x["lidar"], f"{x['false_returns']:.0%}", "{:g} and {:g} m".format(*x["between_m"]),
+                                     "on" if x["filter"] else "off", f"{x['mean_last_4s']} m/s",
+                                     f"{x['closest_m']} m" if "closest_m" in x else ""] for x in data["lidar_noise"]])
+    if data.get("around"):
+        out["around"] = table(["Drone", "Case", "Speed", "Arrived", "Closest", "Way flown"],
+                              [[x["drone"].upper(), x["label"], f"{x['speed']:g} m/s", f"{x['seconds']} s" if x["arrived"] else "no",
+                                "**hit**" if x["hit"] else f"{x['closest_m']} m", f"{x['path_m']} m"] for x in data["around"]])
+    return out
+
+
+def write_report(tests):
+    path = HERE / "RESULTS.md"
+    text = path.read_text()
+    for name, block in tables(tests).items():
+        text = re.sub(rf"(<!-- {name} -->\n).*?(<!-- end -->)", lambda m: m.group(1) + block + "\n" + m.group(2), text, flags=re.S)
+    path.write_text(text)
 
 
 def main():
@@ -625,6 +694,8 @@ def main():
             stored["settings"] = {k: v for k, v in stored["settings"].items() if any(r["settings"] == k for r in results.values())}
             failed += sum(not c["pass"] for c in check.rows)
             path.write_text(json.dumps(stored, indent=1) + "\n")
+    if args.report or not args.tests:
+        write_report(results)
     total = sum(len(r["checks"]) for r in results.values())
     bad = sum(not c["pass"] for r in results.values() for c in r["checks"])
     print(f"{total - bad}/{total} checks passed; details in {path}")

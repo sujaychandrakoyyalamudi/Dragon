@@ -1,4 +1,4 @@
-/* The complete bridge: identities, ordering, obstacle cycle, status, faults. */
+/* The complete bridge: identities, ordering, obstacle messages, status, faults. */
 #include <math.h>
 
 #include "dl_link.h"
@@ -262,7 +262,7 @@ static void test_taking_turns(void)
     CHECK(count(DL_MSGID_HEARTBEAT) == 1 && count(DL_MSGID_OBSTACLE_DISTANCE_3D) > 5);
 }
 
-/* Obstacle frames of a scene: its points and one that ends the cycle. */
+/* Obstacle frames of a scene: its points and one that ends the set. */
 static unsigned expected_frames(const dl_scene_t *scene)
 {
     unsigned n = scene->faces + 1u;
@@ -272,8 +272,8 @@ static unsigned expected_frames(const dl_scene_t *scene)
     return n;
 }
 
-/* What one ranging cycle puts on the UART. */
-static void test_cycle_frames(void)
+/* What one set of obstacle messages consists of. */
+static void test_set_frames(void)
 {
     setup(0);
     fc_heartbeat(1, false, 1000);
@@ -296,17 +296,17 @@ static void test_cycle_frames(void)
             CHECK(isfinite(d) && lo < hi);
             if (++k < n) {
                 CHECK(u32(p) == 1000 && d >= lo && d <= hi);
-            } else { /* the last one ends the cycle and is out of range */
+            } else { /* the last one ends the set and is out of range */
                 CHECK(u32(p) == 1001 && d > hi);
             }
         } else if (tx[i].msgid == DL_MSGID_DISTANCE_SENSOR) {
             CHECK(p[12] == 24); /* up, not 25 = down */
-            CHECK((p[8] | p[9] << 8) == 154); /* 1.50 m + 4 cm that the sensor sits higher */
+            CHECK((p[8] | p[9] << 8) == 157); /* 1.50 m + 6.6 cm that the sensor sits higher */
         }
     }
     CHECK(L.obstacle_frames == n + 1);
 
-    /* nothing in range: one sign of life per cycle and nothing else */
+    /* nothing in range: one sign of life per set and nothing else */
     for (uint32_t t = 1100; t < 2100; t += 100) {
         all_grids(0, t);
         tx_len = 0;
@@ -315,7 +315,7 @@ static void test_cycle_frames(void)
         CHECK(count(DL_MSGID_OBSTACLE_DISTANCE_3D) == 1 && count(DL_MSGID_DISTANCE_SENSOR) == 0);
     }
 
-    /* a cycle that could not be sent in time is replaced, not queued up */
+    /* a set that could not be sent in time is replaced, not queued up */
     for (uint32_t t = 2100; t < 4100; t += 100) {
         all_grids(1000, t);
         dl_link_poll(&L, t);
@@ -479,7 +479,7 @@ static void test_phone_side(void)
     CHECK(s.version == DL_PROTOCOL_VERSION && s.uptime_ms == 2010 && s.sensors_ok == 0x7F);
     CHECK((s.flags & DL_FLAG_FC_HEARD) && (s.flags & DL_FLAG_FC_ARMED) && (s.flags & DL_FLAG_PHONE_READY));
     CHECK(s.fc_age_ms == 10 && s.phone_age_ms == 0xFFFF && s.fc_sysid == 1);
-    CHECK(s.nearest_mm > 1200 && s.nearest_mm < 1400 && s.up_mm == 1274);
+    CHECK(s.nearest_mm > 1200 && s.nearest_mm < 1400 && s.up_mm == 1300);
     CHECK(dl_link_to_phone(&L, 2010, out, 182, &n) == DL_CHR_NUS_TX);
     unsigned sensors = 0;
     for (int i = 0; i < 7; i++) {
@@ -489,10 +489,13 @@ static void test_phone_side(void)
         sensors |= 1u << r.sensor;
         CHECK(r.time_ms == 2000 && r.cycle == L.cycle && r.mm[0] == 1234 && r.mm[63] == 1234);
     }
-    CHECK(sensors == 0x7F); /* each sensor once per cycle */
+    CHECK(sensors == 0x7F); /* each grid once */
     CHECK(dl_link_to_phone(&L, 2010, out, 182, &n) == DL_CHR_NONE);
-    dl_link_poll(&L, 2100); /* a cycle without new grids sends nothing again */
+    dl_link_poll(&L, 2100); /* without new grids nothing is sent again */
     CHECK(dl_link_to_phone(&L, 2100, out, 182, &n) == DL_CHR_NONE);
+    grid(3, 1000, 2103); /* a new one goes out at once, it does not wait for the others */
+    CHECK(dl_link_to_phone(&L, 2103, out, 182, &n) == DL_CHR_RANGES && out[0] == 3);
+    CHECK(dl_link_to_phone(&L, 2103, out, 182, &n) == DL_CHR_NONE);
     CHECK(dl_link_to_phone(&L, 2509, out, 182, &n) == DL_CHR_NONE);
     CHECK(dl_link_to_phone(&L, 2510, out, 182, &n) == DL_CHR_STATUS);
 
@@ -565,7 +568,7 @@ static void test_config(void)
     CHECK(s.sensors_fitted == 0xFF && (s.flags & DL_FLAG_CONFIG_UNSAVED));
     dl_link_get_info(&L, &info);
     CHECK(info.sensors[7].x_mm == 1 && info.sensors[7].roll_cdeg == 600);
-    CHECK(info.flags == (DL_INFO_WIFI | DL_INFO_LAYOUT_CUSTOM | DL_INFO_LAYOUT_PROVISIONAL));
+    CHECK(info.flags == (DL_INFO_WIFI | DL_INFO_LAYOUT_CUSTOM));
     CHECK(info.version == DL_PROTOCOL_VERSION && info.board == DL_BOARD_HOST && info.airframe == 'S');
     CHECK(info.device_id[0] == 0xAB && strcmp(info.build, "test") == 0 && info.range_max_mm == 3500);
     CHECK(!dl_link_take_todo(&L).save_config);
@@ -637,7 +640,56 @@ static void test_learning_and_saving(void)
     CHECK(dl_link_take_todo(&L).save_config);
     dl_config_t cfg;
     dl_link_get_config(&L, &cfg);
-    CHECK(cfg.mount[1].mask[0] == 0x01 && cfg.mount[0].mask[0] == 0);
+    /* sensor 1 hangs upside down: its first zone is the one at the bottom right */
+    CHECK(cfg.mount[1].mask[7] == 0x80 && cfg.mount[1].mask[0] == 0 && cfg.mount[0].mask[0] == 0);
+}
+
+/* Obstacle sets go out every 30 ms, whatever the sensors' rate; long ones less often,
+ * so that half of the serial line stays free. */
+static void test_set_rhythm(void)
+{
+    static const struct {
+        uint8_t rate_hz;
+        int16_t distance; /* 0 = nothing in range */
+    } cases[] = {{10, 0}, {1, 0}, {15, 0}, {10, 1500}, {10, 3400}, {10, 400}};
+    for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); c++) {
+        setup(0);
+        fc_heartbeat(1, true, 0);
+        const dl_op_ranging_t rate = {1, cases[c].rate_hz, 0, 0};
+        fc_heartbeat(1, false, 0);
+        CHECK(config(DL_OP_RANGING, 0, &rate, sizeof(rate), 0) == DL_RESULT_OK);
+        fc_heartbeat(1, true, 0);
+        uint32_t bytes = 0;
+        uint32_t last = L.obstacle_sets;
+        uint32_t last_ms = 0;
+        uint32_t longest = 0;
+        for (uint32_t t = 0; t < 10000; t += 10) {
+            if (t % 100 == 0) {
+                all_grids(cases[c].distance, t);
+            }
+            if (t % 1000 == 0) {
+                fc_heartbeat(1, true, t);
+            }
+            dl_link_poll(&L, t);
+            if (L.obstacle_sets != last) {
+                CHECK(L.obstacle_sets == last + 1);
+                longest = t - last_ms > longest ? t - last_ms : longest;
+                last = L.obstacle_sets;
+                last_ms = t;
+            }
+            uint8_t out[DL_MAV_MAX_FRAME];
+            for (size_t n; (n = dl_link_to_fc(&L, out, sizeof(out))) > 0;) {
+                bytes += (uint32_t)n;
+            }
+        }
+        CHECK(bytes < 10000u * 46u / 2u + 1000u);
+        if (cases[c].distance == 0) {
+            CHECK(L.obstacle_sets >= 333 && L.obstacle_sets <= 335 && longest == 30);
+        } else {
+            CHECK(L.obstacle_sets >= 150 && longest <= 60);
+        }
+        CHECK(L.obstacle_unsent == 0);
+    }
 }
 
 /* ---- scanning LiDAR ---- */
@@ -740,7 +792,7 @@ static void test_without_lidar(void)
     CHECK(plain_len > 90000 && plain_len == noisy_len && memcmp(plain, noisy, plain_len) == 0);
 }
 
-/* LiDAR and ring in one cycle: all points carry the same time and the same
+/* LiDAR and ring in one set: all points carry the same time and the same
  * limits, which cover the LiDAR's range. */
 static void test_lidar_frames(void)
 {
@@ -761,11 +813,11 @@ static void test_lidar_frames(void)
     for (int ring = 0; ring < 2; ring++) {
         now = run_lidar(now, 200, ring ? 1500 : 0, &wall, 1);
         drain_uart();
-        while (now % 100 != 0) {
-            now = run_lidar(now, 10, -1, &wall, 1);
+        for (const uint32_t sets = L.obstacle_sets; L.obstacle_sets == sets;) {
+            drain_uart();
+            tx_len = 0;
+            now = run_lidar(now, 10, ring ? 1500 : 0, &wall, 1);
         }
-        tx_len = 0;
-        now = run_lidar(now, 10, ring ? 1500 : 0, &wall, 1);
         drain_uart();
         dl_link_get_scene(&L, &scene);
         const unsigned n = count(DL_MSGID_OBSTACLE_DISTANCE_3D);
@@ -820,9 +872,11 @@ static void test_lidar_frames(void)
         drain_uart();
     }
     all_grids(1500, now);
-    tx_len = 0;
-    dl_link_poll(&L, now);
-    drain_uart();
+    for (const uint32_t sets = L.obstacle_sets; L.obstacle_sets == sets; now++) {
+        tx_len = 0;
+        dl_link_poll(&L, now);
+        drain_uart();
+    }
     dl_link_get_scene(&L, &scene);
     CHECK(scene.lidar_m[0] == 0 && scene.faces > 0 && count(DL_MSGID_OBSTACLE_DISTANCE_3D) > 8);
     CHECK(f32(tx[0].payload + 20) < 6.0f || tx[0].msgid != DL_MSGID_OBSTACLE_DISTANCE_3D);
@@ -830,7 +884,7 @@ static void test_lidar_frames(void)
 
 /* Every combination of faces, level points and LiDAR points fits into the queue
  * to the flight controller. */
-static void test_full_cycles(void)
+static void test_full_sets(void)
 {
     unsigned most = 0;
     for (uint32_t seed = 1; seed <= 300; seed++) {
@@ -874,7 +928,7 @@ static void test_full_cycles(void)
         most = n > most ? n : most;
     }
     CHECK(most > 35); /* the limit is 40 + 8 + 8 + 1 */
-    printf("full cycles: up to %u obstacle frames\n", most);
+    printf("full sets: up to %u obstacle frames\n", most);
 }
 
 /* A configured LiDAR counts like a sensor of the ring: it has to work before the
@@ -1303,7 +1357,6 @@ static void test_monitor_flood(void)
         n += heartbeat(burst + n, 254, 190, 8, false);
         in_burst++;
     }
-    unsigned cycles = 0;
     tx_len = 0;
     uint32_t sent = 0;
     for (uint32_t now = 0; now < 5000; now++) {
@@ -1312,7 +1365,6 @@ static void test_monitor_flood(void)
         if (now % 10 == 0) {
             if (now % 100 == 0) {
                 all_grids(1500, now);
-                cycles++;
             }
             dl_link_poll(&L, now);
         }
@@ -1333,7 +1385,8 @@ static void test_monitor_flood(void)
         obstacle += tx[i].msgid == DL_MSGID_OBSTACLE_DISTANCE_3D;
     }
     CHECK(laptop <= 5000 / DL_LAPTOP_WINDOW_MS * DL_LAPTOP_BURST && laptop > 200);
-    CHECK(bridge == 5 && L.obstacle_unsent == 0 && obstacle >= cycles * 6);
+    CHECK(bridge == 5 && L.obstacle_unsent == 0 && obstacle >= L.obstacle_sets * 6);
+    CHECK(L.obstacle_sets >= 100);
     const dl_monitor_t m = dl_link_monitor(&L, 5000);
     CHECK(m.passed + m.dropped == sent);
     printf("flood: %u of %u laptop frames passed in 5 s, %u obstacle frames, none late\n", laptop,
@@ -1422,7 +1475,8 @@ int main(void)
     test_heartbeat_rule();
     test_injection();
     test_taking_turns();
-    test_cycle_frames();
+    test_set_frames();
+    test_set_rhythm();
     test_ground_points();
     test_hold_until_all_sensors_work();
     test_cycle_timing();
@@ -1432,7 +1486,7 @@ int main(void)
     test_learning_and_saving();
     test_without_lidar();
     test_lidar_frames();
-    test_full_cycles();
+    test_full_sets();
     test_hold_for_lidar();
     test_lidar_below_the_centre();
     test_scan();

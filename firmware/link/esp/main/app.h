@@ -9,7 +9,7 @@
  *   lidar_uart.c  serial port from the LiDAR and its 5 V switch
  *   sensors.c     the time-of-flight sensors behind the I2C multiplexer
  *   store.c       settings and keys in flash
- *   console.c     text commands on USB
+ *   console.c     text commands, on USB (console_usb.c)
  *   wifi.c        optional link for a laptop
  */
 #ifndef APP_H
@@ -19,6 +19,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "esp_console.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -97,5 +98,7 @@ void wifi_print(FILE *out);
 
 /* console.c */
 void console_start(void);
+/* console_usb.c */
+esp_console_repl_t *console_port(const esp_console_repl_config_t *config);
 
 #endif /* APP_H */

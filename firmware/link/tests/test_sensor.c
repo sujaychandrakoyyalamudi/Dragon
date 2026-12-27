@@ -131,7 +131,7 @@ static bool fake_read(uint8_t channel, uint16_t reg, uint8_t *data, uint32_t siz
             data[at] ^= (uint8_t)(1u << rnd_below(8));
         }
     } else {
-        CHECK(!"unexpected read");
+        CHECK(false); /* unexpected read */
     }
     return true;
 }

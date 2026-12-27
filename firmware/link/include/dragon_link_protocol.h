@@ -21,7 +21,9 @@
  *     imported on macOS or iOS. A unit test keeps it that way.
  *
  * Directions: body frame "FRD" means x forward, y right, z down, measured from
- * the centre of gravity. Angles are in hundredths of a degree (cdeg).
+ * the centre of the drone: the middle between its four motors, at the height of
+ * the main plate's upper face. (The centre of gravity is within 20 mm of it.)
+ * Angles are in hundredths of a degree (cdeg).
  */
 #ifndef DRAGON_LINK_PROTOCOL_H
 #define DRAGON_LINK_PROTOCOL_H
@@ -104,7 +106,13 @@ enum {
  * line of sight, with the sensor upright, row 0 is the top row and column 0 the
  * left column. (ST's datasheet shows the module from the front: zone 0 sees the
  * top right-hand side of the scene there, which is the same thing.) "Upright"
- * means: facing the module, receiver window on the left, emitter on the right.
+ * means: facing the module, receiver window on the left, emitter on the right. On
+ * the drones' sensor boards that is with the cable socket up.
+ *
+ * Some boards hang upside down, with the socket down (DL_MOUNT_TURNED). The bridge
+ * turns their grid by half a turn, zone n becoming zone 63 - n, as soon as it has
+ * read it. So all grids and masks in this protocol are upright, roll_cdeg does not
+ * contain the half turn, and a reader of RANGES has nothing to do about it.
  *
  * From a grid to points in the body frame, for a zone that is not a DL_MM_ code:
  *     az = (column - 3.5) * 7.5 deg        positive to the right
@@ -128,7 +136,9 @@ enum {
     DL_MOUNT_ENABLED = 0x01, /* a sensor is fitted here */
     DL_MOUNT_FACES = 0x02,   /* its points go to the flight controller as obstacles */
     DL_MOUNT_UP = 0x04,      /* it measures the free height above the drone */
-    DL_MOUNT_MIRROR = 0x08   /* swap left and right columns */
+    DL_MOUNT_MIRROR = 0x08,  /* swap left and right columns */
+    DL_MOUNT_TURNED = 0x10   /* the board hangs upside down; the bridge has put its grid
+                                upright already */
 };
 
 /* Where a sensor sits, where it looks and which of its zones to ignore. */
@@ -189,8 +199,10 @@ typedef struct dragon_link_lidar_setup {
     uint8_t flags;      /* DL_LIDAR_INVERTED */
     int16_t x_mm;       /* centre of the scan plane: forward, */
     int16_t y_mm;       /* right */
-    int16_t z_mm;       /* and down from the centre of gravity; negative = on top */
-    int16_t yaw_cdeg;   /* where the LiDAR's own front points: 0 = nose, clockwise from above */
+    int16_t z_mm;       /* and down from the centre of the drone; negative = on top */
+    int16_t yaw_cdeg;   /* where the LiDAR's own front points, that is the small triangle on
+                           its cap: 0 = nose, clockwise from above. Seen from above its plug
+                           is a quarter turn clockwise from the triangle */
     uint16_t min_mm;    /* nearer returns are the drone itself: ignored */
     uint16_t max_mm;    /* farther returns are ignored */
     uint8_t bright;     /* intensity, 0..255 as the LiDAR reports it */

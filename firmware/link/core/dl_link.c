@@ -3,9 +3,9 @@
 #include <string.h>
 
 /* Every face, a second point for the middle layer, the LiDAR, the end of the
- * cycle and the upward distance; 40 bytes and 2 bytes of queue head each. */
+ * set and the upward distance; 40 bytes and 2 bytes of queue head each. */
 DL_STATIC_ASSERT(DL_OBSTACLE_FIFO >= (DL_FACES + 2 * DL_SECTORS + 2) * 42,
-                 obstacle_fifo_holds_one_cycle);
+                 obstacle_fifo_holds_one_set);
 
 static void no_lock(void *ctx, int which)
 {
@@ -74,6 +74,7 @@ void dl_link_init(dl_link_t *l, const dl_config_t *config, const dl_identity_t *
     l->heartbeat_ms = now_ms - DL_HEARTBEAT_MS; /* first one at once */
     l->cycle_due_ms = now_ms;
     l->cycle_last_ms = now_ms;
+    l->obstacle_due_ms = now_ms;
 }
 
 size_t dl_link_size(void)
@@ -324,6 +325,9 @@ void dl_link_grid(dl_link_t *l, uint8_t sensor, const int16_t mm[DL_ZONE_COUNT],
 {
     take(l, DL_LOCK_RANGING);
     dl_ranging_grid(&l->ranging, sensor, mm, status, targets, now_ms);
+    if (sensor < DL_SENSOR_COUNT) {
+        l->ranges_new[sensor] = l->config.ranging_on != 0;
+    }
     give(l, DL_LOCK_RANGING);
 }
 
@@ -382,7 +386,7 @@ bool dl_link_get_ranges(dl_link_t *l, uint8_t sensor, dl_ranges_t *out)
     return ok;
 }
 
-/* Puts one frame of the current cycle into the obstacle queue. DL_LOCK_UP held. */
+/* Puts one frame of the current set into the obstacle queue. DL_LOCK_UP held. */
 static void queue_obstacle(dl_link_t *l, const uint8_t *frame, size_t len)
 {
     if (len > 0) {
@@ -412,7 +416,11 @@ static void add_lidar(const dl_lidar_t *lidar, bool standing, dl_scene_t *scene)
     }
 }
 
-static void ranging_cycle(dl_link_t *l, uint32_t now_ms)
+/* Sends the flight controller all that is known about obstacles now, from the newest
+ * grid of each sensor and the last turn of the LiDAR. The sensors measure on clocks of
+ * their own, so this happens more often than they deliver: a new grid does not have to
+ * wait long. Returns the number of bytes. */
+static size_t send_obstacles(dl_link_t *l, uint32_t now_ms)
 {
     const fc_state_t fc = fc_state(l);
 
@@ -438,13 +446,6 @@ static void ranging_cycle(dl_link_t *l, uint32_t now_ms)
      * sensors keep protecting the drone. */
     l->prx_held = !fc.armed && (alive != fitted || lidar != lidar_alive);
     const bool send = !l->prx_held && (alive != 0 || lidar_alive);
-    l->cycle++;
-    l->cycle_ms = age16(true, now_ms, l->cycle_last_ms);
-    l->cycle_last_ms = now_ms;
-    for (uint8_t s = 0; s < DL_SENSOR_COUNT; s++) {
-        const dl_grid_t *g = &l->ranging.grid[s];
-        l->ranges_new[s] = (alive & (1u << s)) != 0 && g->time_ms != l->ranges_sent_ms[s];
-    }
     give(l, DL_LOCK_RANGING);
 
     uint8_t frame[DL_MAV_MAX_FRAME];
@@ -454,8 +455,9 @@ static void ranging_cycle(dl_link_t *l, uint32_t now_ms)
     const float min_m = 0.05f;
 
     take(l, DL_LOCK_UP);
+    l->obstacle_sets++;
     l->obstacle_unsent += l->obstacle_fifo.frames;
-    dl_fifo_clear(&l->obstacle_fifo); /* whatever is left of the last cycle is outdated */
+    dl_fifo_clear(&l->obstacle_fifo); /* whatever is left of the last set is outdated */
     if (send) {
         set_ident(l, fc.sysid);
         /* ArduPilot throws away points near the ground, then keeps the nearest one
@@ -473,9 +475,9 @@ static void ranging_cycle(dl_link_t *l, uint32_t now_ms)
                 queue_point(l, now_ms, scene.lidar[sector], min_m, max_m);
             }
         }
-        /* End of cycle. ArduPilot collects the points of one time stamp and uses
+        /* End of the set. ArduPilot collects the points of one time stamp and uses
          * them only when a frame with another time stamp arrives; without this
-         * one it would always be a whole cycle behind. The point itself lies
+         * one it would always be a whole set behind. The point itself lies
          * outside the stated range, so ArduPilot ignores it as an obstacle but
          * still counts the frame as a sign of life. That keeps "PRX1: No Data"
          * away when there is nothing in range. */
@@ -489,7 +491,22 @@ static void ranging_cycle(dl_link_t *l, uint32_t now_ms)
                                               sizeof(frame)));
         }
     }
+    const size_t bytes = l->obstacle_fifo.used;
     give(l, DL_LOCK_UP);
+    return bytes;
+}
+
+/* True when it is time; the next time is `period` later, without catching up. */
+static bool due(uint32_t *due_ms, uint32_t period, uint32_t now_ms)
+{
+    if ((int32_t)(now_ms - *due_ms) < 0) {
+        return false;
+    }
+    *due_ms += period;
+    if ((int32_t)(now_ms - *due_ms) >= 0) {
+        *due_ms = now_ms + period;
+    }
+    return true;
 }
 
 /* ---- periodic work ---------------------------------------------------------- */
@@ -530,18 +547,22 @@ void dl_link_poll(dl_link_t *l, uint32_t now_ms)
                         l->lidar.packets, servo_fault, now_ms)) {
         lidar_reset(l, l->supply.listen);
     }
+    if (!on) {
+        l->cycle_due_ms = now_ms;
+    } else if (due(&l->cycle_due_ms, period, now_ms)) {
+        l->cycle++;
+        l->cycle_ms = age16(true, now_ms, l->cycle_last_ms);
+        l->cycle_last_ms = now_ms;
+    }
     give(l, DL_LOCK_RANGING);
 
     if (!on) {
-        l->cycle_due_ms = now_ms;
-        return;
-    }
-    if ((int32_t)(now_ms - l->cycle_due_ms) >= 0) {
-        l->cycle_due_ms += period;
-        if ((int32_t)(now_ms - l->cycle_due_ms) >= (int32_t)period) {
-            l->cycle_due_ms = now_ms + period; /* far behind: skip, do not catch up */
+        l->obstacle_due_ms = now_ms;
+    } else if (due(&l->obstacle_due_ms, DL_OBSTACLE_MS, now_ms)) {
+        const uint32_t half_line_ms = (uint32_t)(send_obstacles(l, now_ms) / DL_OBSTACLE_BYTES_PER_MS);
+        if (half_line_ms > DL_OBSTACLE_MS) {
+            l->obstacle_due_ms = now_ms + half_line_ms;
         }
-        ranging_cycle(l, now_ms);
     }
 }
 
@@ -572,7 +593,6 @@ static bool next_ranges(dl_link_t *l, uint8_t first, dl_ranges_t *out)
         if (l->ranges_new[s] && l->ranging.grid[s].valid) {
             fill_ranges(l, s, out);
             l->ranges_new[s] = false;
-            l->ranges_sent_ms[s] = out->time_ms;
             return true;
         }
     }

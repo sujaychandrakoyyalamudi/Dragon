@@ -4,7 +4,7 @@
 
 #include <string.h>
 
-#include "esp_console.h"
+#include "dl_cli.h"
 #include "esp_system.h"
 
 static const char HARDWARE_HELP[] =
@@ -16,10 +16,10 @@ static const char HARDWARE_HELP[] =
     "restart                        start the board again\n"
     "help                           this list\n";
 
-static int done(bool ok)
+static bool done(bool ok)
 {
     puts(ok ? "ok" : "refused: not while the motors are armed");
-    return 0;
+    return ok;
 }
 
 static int on_core_command(int argc, char **argv)
@@ -43,18 +43,18 @@ static int on_hardware_command(int argc, char **argv)
     if (strcmp(name, "passkey") == 0 && argc == 1) {
         printf("%06lu\n", (unsigned long)store_passkey());
     } else if (strcmp(name, "pair") == 0 && argc == 1) {
-        done(ble_open_pairing());
+        (void)done(ble_open_pairing());
     } else if (strcmp(name, "bonds") == 0 && argc == 1) {
         ble_print(stdout);
     } else if (strcmp(name, "bonds") == 0 && argc == 2 && strcmp(argv[1], "clear") == 0) {
-        if (done(ble_clear_bonds()) == 0) {
+        if (done(ble_clear_bonds())) {
             puts("Now also remove the drone in each iPhone: Settings, Bluetooth, (i), Forget.");
         }
     } else if (strcmp(name, "memory") == 0 && argc == 1) {
         tasks_print(stdout);
     } else if (strcmp(name, "restart") == 0 && argc == 1) {
         if (dl_link_fc_armed(&bridge)) {
-            done(false);
+            (void)done(false);
         } else {
             esp_restart();
         }
@@ -70,15 +70,12 @@ static int on_hardware_command(int argc, char **argv)
 void console_start(void)
 {
     static const char *const hardware[] = {"passkey", "pair", "bonds", "memory", "restart", "help"};
-    esp_console_repl_t *repl = NULL;
     esp_console_repl_config_t config = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
     config.prompt = "dragon>";
     config.task_stack_size = 6144;
     config.task_priority = PRIO_CONSOLE;
     config.max_cmdline_length = 200;
-    const esp_console_dev_usb_serial_jtag_config_t port =
-        ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_console_new_repl_usb_serial_jtag(&port, &config, &repl));
+    esp_console_repl_t *const repl = console_port(&config);
     for (const dl_cli_command_t *k = dl_cli_commands; k->name != NULL; k++) {
         const esp_console_cmd_t c = {.command = k->name, .func = on_core_command};
         ESP_ERROR_CHECK(esp_console_cmd_register(&c));

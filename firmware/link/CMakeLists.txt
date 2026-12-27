@@ -49,7 +49,8 @@ set_target_properties(dragon_link_shared PROPERTIES OUTPUT_NAME dragon_link)
 
 enable_testing()
 find_package(Threads REQUIRED)
-foreach(test protocol mavlink queue ranging lidar power tof config link cli threads)
+foreach(test protocol mavlink queue ranging lidar power tof config link airframes latency cli
+             threads)
   add_executable(test_${test} tests/test_${test}.c)
   target_compile_options(test_${test} PRIVATE -Wall -Wextra)
   target_compile_definitions(test_${test} PRIVATE
