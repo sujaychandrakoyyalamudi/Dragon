@@ -74,8 +74,8 @@ public struct BatteryGauge: Sendable {
             charge = Double(p) / 100
         }
         watchVoltage(t, dt)
-        // The voltage dips with every manoeuvre; only a lasting low counts.
-        if t.armed, let v = t.voltage, v < lowVoltage + 0.02 * cells { low = low ?? now } else { low = nil }
+        // As in the flight controller, the voltage at rest counts: the current of a hover alone costs a Li-ion pack a volt.
+        if t.armed, let v = atRest ?? t.voltage, v < lowVoltage + 0.02 * cells { low = low ?? now } else { low = nil }
     }
 
     private mutating func watchVoltage(_ t: Telemetry, _ dt: Double) {
@@ -129,10 +129,16 @@ public struct BatteryGauge: Sendable {
         return max(charge * capacity - mAh, 0) * 3.6 / current
     }
 
-    /// Before take-off: minutes of filming with this charge, in still air and in the strongest wind allowed.
-    public var filmingMinutes: (still: Double, windy: Double)? {
-        charge.map { max($0 - lowMAh / capacity, 0) / (1 - lowMAh / capacity) }.map { ($0 * pack.filming, $0 * pack.filmingInWind) }
+    /// From take-off with this charge until the flight controller would return, minutes: in still air and in the strongest wind allowed.
+    private func minutes(_ charge: Double) -> (still: Double, windy: Double) {
+        let share = max(charge - lowMAh / capacity, 0) / 0.75
+        return (share * pack.threeQuarters, share * pack.threeQuartersInWind)
     }
+
+    /// Before take-off: minutes of filming with this charge.
+    public var filmingMinutes: (still: Double, windy: Double)? { charge.map(minutes) }
+    /// ... and with a full pack.
+    public var fullMinutes: (still: Double, windy: Double) { minutes(1) }
 
     /// Below this charge the flight controller refuses to start.
     public var leastCharge: Double { Self.charge(type, cellVoltage: armVoltage / cells) }

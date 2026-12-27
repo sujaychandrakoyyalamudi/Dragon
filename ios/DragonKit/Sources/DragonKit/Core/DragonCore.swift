@@ -241,17 +241,19 @@ public struct CoreConfiguration {
     public var returnDistance: Double { get { c.return_distance } set { c.return_distance = newValue } }
     public var returnHeight: Double { get { c.return_height } set { c.return_height = newValue } }
     public var returnSpeed: Double { get { c.return_speed } set { c.return_speed = newValue } }
-    /// Reach of the sensor ring, m; 0 = the owner declares open space and speed is not capped by sight.
+    /// Reach of the sensor ring, m; 0 = the owner declares open space and speed is not capped by sight. Without a ring: next to
+    /// nothing, and the core reckons with the other sensors.
     public var senseRange: Double { get { c.sense_range } set { c.sense_range = newValue } }
     /// Reach of the phone's depth camera, m; 0 = none.
     public var depthRange: Double { get { c.depth_range } set { c.depth_range = newValue } }
     /// Reach of the scanning rangefinder, m; 0 = none.
     public var scanRange: Double { get { c.scan_range } set { c.scan_range = newValue } }
-    /// Highest speed at which the core can still stop inside what these sensors see all round (SPEC-v3, 2.2), m/s. Only for
-    /// telling the owner; nil = no limit.
-    public var carefulSpeed: Double? {
+    /// Highest speed at which the core can still stop inside what ring and scanner see to the sides and behind (SPEC-v3, 2.2),
+    /// m/s; nil = no limit. For telling the owner, and to find out what a drone can do that has lost one of the two.
+    public func carefulSpeed(ring: Bool = true, scanner: Bool = true) -> Double? {
         guard c.sense_range > 0 else { return nil }
-        let free = max(c.sense_range, c.scan_range) - c.vehicle_radius - c.obstacle_margin, a = c.obstacle_brake, t = c.obstacle_react
+        let reach = max(ring ? c.sense_range : 0, scanner ? c.scan_range : 0)
+        let free = reach - c.vehicle_radius - c.obstacle_margin, a = c.obstacle_brake, t = c.obstacle_react
         return min(free > 0 ? (a * a * t * t + 2 * a * free).squareRoot() - a * t : 0, c.limits.max_speed_xy)
     }
     public var depthHalfAngle: Double { get { c.depth_half_fov } set { c.depth_half_fov = newValue } }

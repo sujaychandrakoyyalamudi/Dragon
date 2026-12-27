@@ -85,8 +85,8 @@ public protocol Announcer: AnyObject {
 /// Compares the flight controller's safety settings with what they should be.
 public protocol SettingsChecker: AnyObject {
     func check(_ wanted: ParameterSet, mayWrite: Bool, _ done: @escaping (ParameterGuard.Result) -> Void)
-    /// Where the flight controller returns to by itself. True = all of it is in force.
-    func use(_ profile: ReturnProfile, _ done: @escaping (Bool) -> Void)
+    /// Settings for one flight. True = all are in force; false = all are back to what `files` say.
+    func use(_ values: [String: Double], otherwise files: ParameterSet, _ done: @escaping (Bool) -> Void)
 }
 
 extension ParameterGuard: SettingsChecker {}

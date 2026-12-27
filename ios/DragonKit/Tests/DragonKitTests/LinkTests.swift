@@ -122,6 +122,23 @@ final class LinkTests: XCTestCase {
         XCTAssertNil(health.fault, "not a fault of the obstacle sensors")
     }
 
+    /// A new board expects the ring of small sensors. On a drone without one it reports them missing until it has been told.
+    func testRingIsAnOption() throws {
+        var s = dl_status_t()
+        (s.version, s.fault_code, s.sensors_fitted, s.sensors_ok) = (UInt8(DL_PROTOCOL_VERSION), 1, 0x7F, 0)
+        func fault(_ hasRing: Bool?) -> String? { LinkStatus(encode(s)).flatMap { SensorHealth($0, hasRing: hasRing).fault } }
+        XCTAssertEqual(fault(nil), SensorHealth.question)
+        XCTAssertNil(fault(false))
+        XCTAssertEqual(fault(true)?.contains("1, 2, 3, 4, 5, 6, 7."), true)
+        // The scanner is no option.
+        (s.lidar_type, s.fault_code) = (UInt8(DL_LIDAR_AUTO), 11)
+        XCTAssertEqual(fault(false)?.contains("scanning LiDAR"), true)
+        (s.fault_code, s.sensors_fitted) = (0, 0)
+        XCTAssertEqual(fault(false)?.contains("scanning LiDAR"), true)
+        s.flags = UInt16(DL_FLAG_LIDAR_OK)
+        XCTAssertNil(fault(false) ?? fault(true) ?? fault(nil), "no ring is no fault")
+    }
+
     func testRanges() throws {
         var r = dl_ranges_t()
         r.sensor = 5
@@ -252,6 +269,7 @@ final class LinkTests: XCTestCase {
         XCTAssertEqual(LinkCommand.learnMasks(seconds: 10).encoded(sequence: 4), [6, 4, 0, 4, 1, 10, 0, 0])
         XCTAssertEqual(LinkCommand.restartSensors(0x7F).encoded(sequence: 5), [7, 5, 0, 1, 0x7F])
         XCTAssertEqual(LinkCommand.wifi(on: false).encoded(sequence: 6), [8, 6, 0, 1, 0])
+        XCTAssertEqual(LinkCommand.ring(fitted: false).encoded(sequence: 7, save: true), [11, 7, 1, 1, 0])
         XCTAssertEqual(LinkResult(attError: 0x84), .armed)
         XCTAssertNil(LinkResult(attError: 5))
         XCTAssertEqual(LinkResult(attError: 0x90), .other(16))

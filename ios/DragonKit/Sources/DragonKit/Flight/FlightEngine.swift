@@ -28,6 +28,10 @@ public struct FlightStatus: Sendable {
     /// How fast the drone swung in its last hover, degrees per second; see `SwingGauge`.
     public var swing: Double?
     public var isFilming = false
+    /// What the drone hears from the stop switch; nil = the flight controller has not reported it lately.
+    public var stopSwitch: StopSwitch?
+    /// It has been used in this flight.
+    public var stopped: StopSwitch?
     /// The last sentences, newest at the end.
     public var spoken: [String] = []
     public var remoteIDConfirmed = false
@@ -69,6 +73,8 @@ public final class FlightEngine: @unchecked Sendable {
     /// When the link board last sent its status, or the connection was made.
     private var boardHeard = Double.infinity
     private var heard: Double?
+    /// What the link board has been told about the ring of small sensors since the connection was made.
+    private var toldRing: Bool?
     /// The board reports twice a second.
     static let boardPatience = 5.0
 
@@ -146,7 +152,7 @@ public final class FlightEngine: @unchecked Sendable {
             client.reset()
             // Together with a simulator there is no link board.
             (status.connection, boardHeard) = (.on, director.simulated ? .infinity : now)
-            (status.longestSilence, heard) = (0, nil)
+            (status.longestSilence, heard, toldRing) = (0, nil, nil)
             director.connected()
         case let .disconnected(why):
             if status.connection == .on { lost() }
@@ -167,9 +173,27 @@ public final class FlightEngine: @unchecked Sendable {
         case let .status(bytes):
             guard let s = LinkStatus(bytes) else { return }
             (status.board, boardHeard) = (s, now)
-            director.sensorHealth(status.boardProblem.map { SensorHealth(fault: $0) } ?? SensorHealth(s))
+            tellAboutRing(s)
+            director.sensorHealth(status.boardProblem.map { SensorHealth(fault: $0) } ?? SensorHealth(s, hasRing: director.settings.hasRing))
         case let .ranges(bytes): RangeGrid(bytes).map(director.ranges)
         case let .scan(bytes): LinkScan(bytes).map(director.scan)
+        }
+    }
+
+    /// The link board has to know whether there is a ring of small sensors, or it takes the missing ones for broken and keeps the
+    /// drone on the ground. What the owner has said goes to it when it thinks otherwise.
+    private func tellAboutRing(_ s: LinkStatus) {
+        guard let has = director.settings.hasRing, has != (s.sensorsFitted != 0), has != toldRing, !s.flightControllerArmed else { return }
+        toldRing = has
+        let mine = connection
+        configureBoard(.ring(fitted: has), save: true) { [weak self] r in
+            guard let self, self.connection == mine, r != .ok else { return }
+            // Without an answer, or while the motors are armed: once more with the next status.
+            if r == nil || r == .armed {
+                self.toldRing = nil
+            } else {
+                self.status.boardProblem = r == .unknownCommand ? "The link board does not know a drone without the ring of small sensors. Update its software." : r?.text
+            }
         }
     }
 
@@ -196,6 +220,7 @@ public final class FlightEngine: @unchecked Sendable {
         (status.telemetry, status.charge, status.minutesLeft) = (client.telemetry, d.gauge.charge, d.secondsLeft.map { $0 / 60 })
         (status.distance, status.tracking, status.isFilming) = (d.distance, d.subject.status, d.isFilming)
         (status.wind, status.swing) = (d.state.isInAir ? d.wind.wind : nil, d.swing.swing)
+        (status.stopSwitch, status.stopped) = (client.telemetry.stopSwitchNow(clock()), d.stopped)
         status.activity = d.activity
         status.spoken = d.spoken.suffix(20).map(\.text)
         status.remoteIDConfirmed = d.remoteIDConfirmed

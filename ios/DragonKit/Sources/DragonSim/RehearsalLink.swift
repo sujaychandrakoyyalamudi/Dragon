@@ -10,16 +10,16 @@ public final class RehearsalLink: Transport, @unchecked Sendable {
     public var walking = 1.4
 
     private let link: TCPLink
-    private let drone: Drone, scanner: Bool
+    private let drone: Drone
     private let clock: () -> Double
     private var director: Director?
     private var world: SimWorld?
     private var parser = MAVLinkParser()
     private var inAir = false
 
-    public init(_ drone: Drone, scanner: Bool? = nil, host: String, port: Int, clock: @escaping () -> Double = { FlightEngine.uptime }) {
+    public init(_ drone: Drone, host: String, port: Int, clock: @escaping () -> Double = { FlightEngine.uptime }) {
         link = TCPLink(host: host, port: port)
-        (self.drone, self.scanner, self.clock) = (drone, scanner ?? (drone == .large), clock)
+        (self.drone, self.clock) = (drone, clock)
     }
 
     /// Whose eyes and ears this is. Call it on the flight queue before the connection is made (`FlightEngine.perform`).
@@ -28,7 +28,7 @@ public final class RehearsalLink: Transport, @unchecked Sendable {
     /// The phone as the flight logic is told about it: at the simulator's place, hanging in its cradle.
     public static var phone: PhoneStatus {
         var p = PhoneStatus()
-        (p.place, p.isDim) = (GeoPoint(latitude: 40, longitude: -100), true)
+        (p.place, p.light) = (GeoPoint(latitude: 40, longitude: -100), SimLinkBoard.Air.shade.light)
         return p
     }
 
@@ -52,12 +52,10 @@ public final class RehearsalLink: Transport, @unchecked Sendable {
         }
         let person = SimPerson(Vec3(drone == .small ? 5 : 11, 0, 0), [.init(0, speed: 0, heading: 180)])
         let new = SimWorld(drone, [person], board: board)
-        new.board.scannerFitted = scanner
-        (new.board.ringReach, new.board.scannerReach) = (3.5, 10)
         new.phone.onFrame = { [weak self] people, subject in self?.onPicture?(people, subject) }
         (world, parser, inAir) = (new, MAVLinkParser(), false)
         d.sensorLayout(new.board.mounts, new.board.scannerMount)
-        d.sensorHealth(SensorHealth(fitted: 7))
+        d.sensorHealth(new.board.health)
         d.phone(Self.phone)
     }
 

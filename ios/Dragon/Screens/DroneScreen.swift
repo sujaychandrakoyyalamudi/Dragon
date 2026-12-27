@@ -157,7 +157,10 @@ struct MotorView: View {
                 Text("Each turns slowly for two seconds. If the wrong motor turns, the four signal wires are mixed up. If it turns the wrong way, swap two of its three wires. "
                     + "A drone with one wrong motor flips over at take-off.")
             }
-            Section { LabeledContent("Phone shakes", value: model.vibration.map { "\($0.formatted(.number.precision(.fractionLength(2)))) m/s²" } ?? "–") }
+            Section {
+                LabeledContent("Phone shakes", value: model.vibration.map { "\($0.formatted(.number.precision(.fractionLength(2)))) m/s²" } ?? "–")
+                LabeledContent("Stop switch", value: model.status.stopSwitch?.title ?? "–")
+            }
         }
         .navigationTitle("Motors").navigationBarTitleDisplayMode(.inline)
     }
@@ -193,8 +196,9 @@ struct CradleView: View {
                 LabeledContent("The phone measures", value: hangs ? "\(Int((model.scene.elevation * 180 / .pi).rounded()))°" : "phone does not hang in landscape")
                 LabeledContent("Phone shakes", value: model.vibration.map { "\($0.formatted(.number.precision(.fractionLength(2)))) m/s²" } ?? "–")
             } footer: {
-                Text("With the phone in its cradle, both angles must agree within three degrees, and the camera must stay level when you tilt the drone. If not, adjust the servo's "
-                    + "end points as ardupilot/README.md says.")
+                Text("Step 8 of the set-up in ardupilot/README.md. At −10° put the arm on the servo so that the phone hangs 10° down. Then write down what the phone measures at −34° "
+                    + "and at 14°: that gives the servo's end points. In the end −70°, 0° and 50° must agree within two degrees, the servo must not buzz, and the camera must "
+                    + "stay level when you tilt the drone.")
             }
         }
         .navigationTitle("Cradle").navigationBarTitleDisplayMode(.inline)
@@ -222,8 +226,10 @@ struct BoardView: View {
             if let b = model.status.board {
                 ForEach(b.warnings, id: \.self) { Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
                 sensors(b)
-                learning(b)
+                ring
                 scanner
+                if b.sensorsFitted != 0, model.settings.hasRing != false { learning(b) }
+                Section { Button("Store the board's settings") { order(.save) } }
                 connection(b)
             } else {
                 Text("The link board has not reported yet.")
@@ -233,21 +239,44 @@ struct BoardView: View {
                     LabeledContent("Hardware", value: i.board)
                     LabeledContent("Software", value: "\(i.firmware) \(i.build)")
                     LabeledContent("Set up for", value: "Dragon-\(i.airframe.rawValue)")
+                    LabeledContent("Places of the sensors", value: i.customLayout ? "changed by hand" : i.provisionalLayout ? "provisional" : "from the plans")
                     Button("Set up for \(model.settings.drone.name)") { order(.airframe(model.settings.drone == .small ? .small : .large)) }
                 }
             }
             if !answer.isEmpty { Section { Text(answer) } }
         }
         .navigationTitle("Link board").navigationBarTitleDisplayMode(.inline)
-        .onAppear { if let l = model.status.info?.lidar { scannerFront = (Int((l.yaw * 180 / .pi / 90).rounded()) + 4) % 4 * 90 } }
+        .onAppear {
+            let yaw = (model.status.info?.lidar ?? .place(on: model.settings.drone)).yaw
+            scannerFront = (Int((yaw * 180 / .pi / 90).rounded()) + 4) % 4 * 90
+        }
     }
 
     private func sensors(_ b: LinkStatus) -> some View {
-        Section("Sensors") {
-            LabeledContent("Ring sensors working", value: "\((b.sensorsFitted & b.sensorsOK).nonzeroBitCount) of \(b.sensorsFitted.nonzeroBitCount)")
-            LabeledContent("Nearest obstacle", value: b.nearest.map { "\(metres($0.distance)), \(Int($0.bearing))° from the nose" } ?? "nothing in reach")
-            LabeledContent("Free space above", value: b.clearanceAbove.map(metres) ?? "nothing in reach")
+        let ring = b.sensorsFitted.nonzeroBitCount
+        return Section {
             LabeledContent("Scanning LiDAR", value: !b.lidarFitted ? "none" : b.lidarOK ? "works" : "silent")
+            LabeledContent("Ring sensors", value: ring == 0 ? "none" : "\((b.sensorsFitted & b.sensorsOK).nonzeroBitCount) of \(ring) work")
+            LabeledContent("Nearest obstacle", value: b.nearest.map { "\(metres($0.distance)), \(Int($0.bearing))° from the nose" } ?? "nothing in reach")
+            if ring > 0 { LabeledContent("Free space above", value: b.clearanceAbove.map(metres) ?? "nothing in reach") }
+        } header: { Text("Sensors") } footer: {
+            Text(b.lidarFitted ? "The scanning LiDAR sees one level plane all round, at its own height. What is higher or lower it does not see."
+                : "Without the scanning LiDAR the drone cannot see to its sides or behind.")
+        }
+    }
+
+    /// The app passes the answer on to the board.
+    private var ring: some View {
+        Section {
+            Picker("Ring of small sensors", selection: $model.settings.hasRing) {
+                if model.settings.hasRing == nil { Text("not said yet").tag(Bool?.none) }
+                Text("not fitted").tag(Bool?.some(false))
+                Text("fitted").tag(Bool?.some(true))
+            }
+            .disabled(!model.mayChange)
+        } header: { Text("Does this drone have the ring of small sensors?") } footer: {
+            Text("Six of them look round and one looks up. They are an option. A new link board looks for them and keeps the drone on the ground without them, until you "
+                + "have said here that there are none.")
         }
     }
 
@@ -261,16 +290,12 @@ struct BoardView: View {
             case .idle, .cancelled: EmptyView()
             }
             Button("Learn what the sensors see of the drone") { order(.learnMasks(seconds: 10)) }.disabled(b.learning == .running)
-            Button("Store the board's settings") { order(.save) }
             Button("Restart the ring sensors") { order(.restartSensors(b.sensorsFitted)) }
-        } header: { Text("Set-up") } footer: {
+        } header: { Text("Ring sensors") } footer: {
             Text("Once after building: hang the drone up with a metre of free space around it, propellers and phone in place, then let the board learn which directions are hidden "
                 + "by the drone itself.")
         }
     }
-
-    /// Middle of the scan plane as the airframes have it (hardware/cad/README.md, table "Sensors, scanner and other positions").
-    private var scannerPlace: Vec3 { model.settings.drone == .small ? Vec3(0.0295, 0, -0.079) : Vec3(0.011, 0, -0.101) }
 
     private var scanner: some View {
         Section {
@@ -281,7 +306,9 @@ struct BoardView: View {
                 Text("the left").tag(270)
             }
             ForEach(LidarMount.Model.allCases, id: \.self) { m in
-                Button("Fitted: \(m.name)") { order(.lidar(LidarMount(m, position: scannerPlace, yaw: Double(scannerFront) * .pi / 180))) }
+                Button("Fitted: \(m.name)") {
+                    order(.lidar(LidarMount(m, position: LidarMount.place(on: model.settings.drone).position, yaw: Double(scannerFront) * .pi / 180)))
+                }
             }
             Button("Not fitted") { order(.lidar(nil)) }
         } header: { Text("Scanning LiDAR") } footer: {
@@ -325,6 +352,7 @@ struct ReadingsView: View {
                 LabeledContent("Motors", value: t.armed ? "armed" : "off")
                 LabeledContent("Ready by its own checks", value: t.prearmOK ? "yes" : "no")
                 LabeledContent("Guard script", value: t.guardVersion.map { "version \($0)" } ?? "not heard")
+                LabeledContent("Stop switch", value: model.status.stopSwitch?.title ?? "–")
                 if let text = model.status.text { LabeledContent("Last message", value: text.text) }
                 ForEach(t.armingProblems, id: \.self) { Text($0).foregroundStyle(.orange) }
             }
@@ -341,6 +369,11 @@ struct ReadingsView: View {
             Section("Vibration") {
                 LabeledContent("Flight controller", value: t.vibration.map { "\(number($0.x, 1)), \(number($0.y, 1)), \(number($0.z, 1)) m/s²" } ?? "–")
                 LabeledContent("Phone", value: "\(number(model.vibration, 2)) m/s²")
+            }
+            Section {
+                LabeledContent("On the scene", value: model.light.map { "\($0.formatted(.number.precision(.significantDigits(2)))) lux" } ?? "–")
+            } header: { Text("Light") } footer: {
+                Text("From the camera's exposure: 50,000 and more in the sun, 5,000 on a dull day, 100 at dusk. The sensors see farther in dim light.")
             }
             Section {
                 LabeledContent("Swing figure", value: number(model.status.swing, 0))

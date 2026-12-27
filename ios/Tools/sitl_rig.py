@@ -107,10 +107,12 @@ class App:
 
 class Session(Harness):
     """One flight. `on_phase(session, name)` is called when the app reports a phase; `on_step(session)` after every step.
-    `waits`: the simulator waits for the app after every step; without it both run in real time."""
+    `waits`: the simulator waits for the app after every step; without it both run in real time.
+    `tries_switch`: before every start the owner flips "land now" and back, as the app asks for."""
 
     def __init__(self, drone: str, session: str, battery: str = "liion", *, run_dir: Path, changes: dict | None = None, seed: int = 1,
-                 speedup: float = 8, app: list[str] | None = None, first_flights: bool = False, on_phase=None, on_step=None, waits: bool = True, **options):
+                 speedup: float = 8, app: list[str] | None = None, first_flights: bool = False, on_phase=None, on_step=None, waits: bool = True,
+                 tries_switch: bool = True, **options):
         import vehicle_model as vm
         from dataclasses import replace
         pack = PACKS[(drone, battery)]
@@ -122,8 +124,9 @@ class Session(Harness):
         self.heartbeat = False
         self.laptop = ml.MAVLink(self, srcSystem=254, srcComponent=190)
         self.drone, self.session, self.battery, self.seed = drone, session, battery, seed
+        self.files = settings(drone, battery, first_flights=first_flights)
         self.arguments = ["--first-flights", "on" if first_flights else "off", *(app or [])]
-        self.on_phase, self.on_step, self.waits = on_phase, on_step, waits
+        self.on_phase, self.on_step, self.waits, self.tries_switch = on_phase, on_step, waits, tries_switch
         self.lag: list[float] = []
         self.checks: list[dict] = []
         self.app = self.start_app(session)
@@ -132,7 +135,15 @@ class Session(Harness):
         log = Path(self.run_dir) / f"app-{session.replace(' ', '-')}.jsonl"
         self.app = App(["--connect", f"tcp:127.0.0.1:{5762 + 10 * self.instance}", "--drone", self.drone.upper(), "--battery", self.battery,
                         "--session", session, "--seed", str(self.seed), *self.arguments], log)
+        self._flip = None
         return self.app
+
+    def _try_switch(self) -> None:
+        """Once per connection, while the app shows its checklist: "land now" for a second and a half."""
+        if self._flip is None and self.app.world.get("state") == "preflight" and not self.state.armed:
+            self._flip, self.radio.land = self.state.t + 1.5, True
+        elif self._flip and self.state.t >= self._flip:
+            self._flip, self.radio.land = 0, False
 
     def _on_HEARTBEAT(self, m) -> None:
         super()._on_HEARTBEAT(m)
@@ -161,6 +172,8 @@ class Session(Harness):
             self.app.wait(s.t - 0.10)
             if not self.app.done:
                 self.lag.append(s.t - self.app.time)
+        if self.tries_switch:
+            self._try_switch()
         for m in self.app.news():
             if m["kind"] == "phase" and self.on_phase:
                 self.on_phase(self, m["name"])

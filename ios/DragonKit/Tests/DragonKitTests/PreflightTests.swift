@@ -15,8 +15,9 @@ final class PreflightTests: XCTestCase {
         gauge.update(t, 0)
         var settings = FlightSettings(.small)
         settings.firstFlights = false
-        return Preflight(settings: settings, telemetry: t, gauge: gauge, needed: 0.6, parameters: .ok, guardAlive: true,
-                         sensors: SensorHealth(fitted: 7), ringAlive: true, overhead: .clear, phone: PhoneStatus(), remoteIDConfirmed: true, cradle: .works, person: .good(5))
+        return Preflight(settings: settings, telemetry: t, gauge: gauge, needed: 0.6, parameters: .ok, guardAlive: true, stopSwitch: .ready, stopSwitchTried: true,
+                         sensors: SensorHealth(), ringAlive: nil, scannerAlive: true, carefulSpeed: 3.3, overhead: .unwatched, phone: PhoneStatus(), remoteIDConfirmed: true,
+                         cradle: .works, person: .good(5))
     }
 
     private func gate(_ kind: Gate.Kind, _ change: (inout Preflight) -> Void) -> Gate? {
@@ -29,10 +30,19 @@ final class PreflightTests: XCTestCase {
         let gates = good.gates()
         XCTAssertEqual(gates.map(\.id), Gate.Kind.allCases, "every kind has its line")
         XCTAssert(!gates.contains(where: \.stopsFlight))
-        // Always there: how much wind it can take, and for Li-ion the reminder about cold packs.
-        XCTAssertEqual(gates.filter { $0.state == .hint }.map(\.id), [.pack, .wind])
+        // Always there: how much wind it can take, to look up, and for Li-ion the reminder about cold packs.
+        XCTAssertEqual(gates.filter { $0.state == .hint }.map(\.id), [.pack, .wind, .overhead])
         XCTAssert(gates.allSatisfy { !$0.text.isEmpty })
-        XCTAssertEqual(gates.first { $0.id == .battery }?.text.contains("8 minutes"), true)
+        XCTAssertEqual(gates.first { $0.id == .battery }?.text.contains("7 minutes"), true)
+    }
+
+    /// What needs a hand is shown before what goes away by itself, and the stop switch only in its own line.
+    func testReasonOfTheFlightController() {
+        func text(_ problems: [String]) -> String? { gate(.flightController) { ($0.telemetry.prearmOK, $0.telemetry.armingProblems) = (false, problems) }?.text }
+        XCTAssertEqual(text(["Accels inconsistent", "Compass not calibrated"])?.contains("compass"), true)
+        XCTAssertEqual(text(["Accels inconsistent", "Guard: stop switch radio not heard"])?.contains("motion sensors"), true)
+        XCTAssertEqual(text(["Guard: stop switch radio not heard"]), "It waits for the stop switch.")
+        XCTAssertEqual(text([]), "It is still checking itself.")
     }
 
     func testEachReasonStopsTheFlight() {
@@ -40,8 +50,15 @@ final class PreflightTests: XCTestCase {
             (.flightController, .waiting, { $0.telemetry.prearmOK = false }),
             (.flightController, .blocked, { $0.telemetry.armed = true }),
             (.flightController, .blocked, { $0.telemetry.prearmOK = false; $0.telemetry.armingProblems = ["Compass not calibrated"] }),
-            (.flightController, .blocked, { $0.telemetry.prearmOK = false; $0.sensors = SensorHealth(fitted: 7, fault: "Sensor 2.", blocksArming: true) }),
+            (.flightController, .blocked, { $0.telemetry.prearmOK = false; $0.sensors = SensorHealth(fault: "Sensor 2.", blocksArming: true) }),
             (.guardScript, .blocked, { $0.guardAlive = false }),
+            (.stopSwitch, .waiting, { $0.stopSwitch = nil }),
+            (.stopSwitch, .blocked, { $0.stopSwitch = .notHeard }),
+            (.stopSwitch, .blocked, { $0.stopSwitchTried = false }),
+            (.stopSwitch, .blocked, { $0.stopSwitch = .landNow }),
+            (.stopSwitch, .blocked, { $0.stopSwitch = .motorsOff }),
+            (.stopSwitch, .blocked, { $0.stopSwitch = .notSetUp }),
+            (.stopSwitch, .blocked, { $0.stopSwitch = .notFitted }),
             (.settings, .waiting, { $0.parameters = nil }),
             (.settings, .waiting, { $0.parameters = .unreadable(3) }),
             (.position, .waiting, { $0.telemetry.estimatorFlags |= MAV.EKFFlag.constPosMode }),
@@ -52,20 +69,22 @@ final class PreflightTests: XCTestCase {
             (.gps, .waiting, { $0.telemetry.hdop = nil }),
             (.home, .waiting, { $0.telemetry.home = nil }),
             (.battery, .blocked, { $0.needed = 1.01 }),
-            (.sensors, .blocked, { $0.sensors = nil }),
-            (.sensors, .blocked, { $0.sensors = SensorHealth(fitted: 7, fault: "Sensor 2.") }),
+            (.sensors, .waiting, { $0.sensors = nil }),
+            (.sensors, .blocked, { $0.sensors = SensorHealth(fault: "Sensor 2.") }),
             (.sensors, .waiting, { $0.ringAlive = false }),
-            (.sensors, .waiting, { $0.settings.obstacles = .open; $0.ringAlive = false }),
-            (.sensors, .blocked, { $0.settings.obstacles = .open; $0.sensors = nil }),
-            (.sensors, .blocked, { $0.settings.drone = .large }),       // without its scanning LiDAR
+            (.sensors, .waiting, { $0.carefulSpeed = nil; $0.scannerAlive = false }),
+            (.sensors, .blocked, { $0.carefulSpeed = nil; $0.scannerAlive = nil }),
+            (.sensors, .blocked, { ($0.ringAlive, $0.scannerAlive, $0.carefulSpeed) = (true, nil, 0) }),       // the ring alone, by day
             (.sensors, .waiting, { $0.scannerAlive = false }),
             (.overhead, .blocked, { $0.overhead = .blocked(2.1) }),
             (.overhead, .waiting, { $0.overhead = .unknown }),
+            (.phoneFails, .blocked, { $0.settings.use(.open); $0.scannerAlive = nil }),
+            (.phoneFails, .waiting, { $0.settings.use(.open); $0.scannerAlive = false }),
             (.camera, .blocked, { $0.phone.mounting = nil }),
             (.camera, .waiting, { $0.phone.cameraRunning = false }),
             (.camera, .waiting, { $0.cradle = .running }),
             (.camera, .blocked, { $0.cradle = .fails }),
-            (.camera, .blocked, { $0.sensors = SensorHealth(fitted: 7, cradleOverload: true) }),
+            (.camera, .blocked, { $0.sensors = SensorHealth(cradleOverload: true) }),
             (.phoneBattery, .blocked, { $0.phone.battery = 0.29 }),
             (.phoneStorage, .blocked, { $0.phone.freeBytes = 3_000_000_000 }),
             (.phoneHeat, .blocked, { $0.phone.heat = .hot }),
@@ -82,15 +101,28 @@ final class PreflightTests: XCTestCase {
         XCTAssertEqual(gate(.person) { $0.person = .nobody }?.state, .hint)
         XCTAssertEqual(gate(.person) { $0.person = .tooClose(2, needed: 3.45) }?.text, "2 metres away. Step back to at least 4 metres.")
         XCTAssertEqual(gate(.voice) { $0.phone.voiceLink = false }?.state, .hint)
-        // Open field: the screen says what that means.
-        let g = gate(.sensors) { $0.settings.obstacles = .open }
+        // Open field: the screen says what that means, and what a drone without the scanner does not see.
+        let g = gate(.sensors) { $0.carefulSpeed = nil }
         XCTAssertEqual(g?.state, .hint)
         XCTAssertEqual(g?.text.contains("nothing is in the way"), true)
+        XCTAssertEqual(g?.text.contains("to its sides or behind"), false)
+        XCTAssertEqual(gate(.sensors) { ($0.carefulSpeed, $0.ringAlive, $0.scannerAlive) = (nil, true, nil) }?.text.contains("to its sides or behind"), true)
         XCTAssertEqual(gate(.sensors) { $0.carefulSpeed = 1.6 }?.text.contains("1.6 metres per second"), true)
-        XCTAssertEqual(gate(.sensors) { ($0.settings.drone, $0.scannerAlive) = (.large, true) }?.state, .good)
-        // The sun shines on the sensor that looks up, so there is no roof.
-        XCTAssertEqual(gate(.overhead) { $0.overhead = .blinded }?.state, .hint)
+        XCTAssertEqual(gate(.sensors) { ($0.carefulSpeed, $0.ringAlive, $0.scannerAlive) = (1.2, true, nil) }?.state, .good, "a ring that sees far enough at dusk")
+        // No sensor sees far enough for the climb: whatever it says, the owner has to look up.
+        for o in [ObstacleFeed.Overhead.clear, .blinded, .unwatched] { XCTAssertEqual(gate(.overhead) { $0.overhead = o }?.state, .hint) }
         XCTAssertEqual(gate(.wind) { $0.settings.firstFlights = true }?.text.contains("less than 4 metres per second"), true)
+    }
+
+    /// P10: before the start the owner reads what happens if the phone fails.
+    func testWhatHappensWithoutThePhone() {
+        func line(_ change: (inout Preflight) -> Void) -> (Gate.State?, String) { let g = gate(.phoneFails, change); return (g?.state, g?.text ?? "") }
+        let usual = line { _ in }, first = line { ($0.settings.walksOn, $0.settings.firstFlights) = (true, true) }
+        XCTAssert(usual.0 == .good && usual.1.contains("lands where it started"), usual.1)
+        XCTAssert(first.0 == .good && first.1.contains("lands where it is"), first.1)
+        let open = line { $0.settings.use(.open) }, careful = line { $0.settings.use(.land) }
+        XCTAssert(open.0 == .hint && open.1.contains("where the sky is free"), open.1)
+        XCTAssert(careful.0 == .hint && careful.1.contains("over water, a drop or thick brush"), careful.1)
     }
 
     /// P8: only if the owner has chosen so.

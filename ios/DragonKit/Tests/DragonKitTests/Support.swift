@@ -34,3 +34,17 @@ func assertClose(_ a: Double?, _ b: Double, _ tolerance: Double = 1e-9, _ note: 
 func assertClose(_ a: Vec3, _ b: Vec3, _ tolerance: Double = 1e-9, _ note: String = "", file: StaticString = #filePath, line: UInt = #line) {
     XCTAssert((a - b).length <= tolerance, "\(a) is not \(b). \(note)", file: file, line: line)
 }
+
+extension FlightSettings {
+    /// What makes the flight controller do this when the phone fails.
+    mutating func use(_ p: ReturnProfile) {
+        (walksOn, firstFlights) = (p != .retrace, false)
+        if p != .retrace { obstacles = p == .land ? .careful : .open }
+    }
+
+    /// As far and as high as the flight controller's files allow.
+    mutating func useAllRoom() {
+        firstFlights = false
+        (radius, ceiling) = (Room.widest(parameters()).radius, Room.widest(parameters()).height)
+    }
+}

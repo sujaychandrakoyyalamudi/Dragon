@@ -112,7 +112,7 @@ final class ParameterTests: XCTestCase {
     func testFirstFlights() {
         for drone in Drone.allCases {
             let gentle = set(drone, first: true), usual = set(drone)
-            for name in ["ATC_ANGLE_MAX", "WP_SPD", "RTL_ALT_M", "FENCE_ALT_MAX", "FENCE_RADIUS"] {
+            for name in ["ATC_ANGLE_MAX", "RTL_SPEED_MS", "RTL_ALT_M", "FENCE_ALT_MAX", "FENCE_RADIUS"] {
                 XCTAssertLessThan(gentle[name] ?? .infinity, usual[name] ?? 0, "\(drone) \(name)")
             }
             // The app stays inside the fence, which acts two metres before its edge.
@@ -129,19 +129,83 @@ final class ParameterTests: XCTestCase {
         XCTAssertEqual(board.values, matching(set()))
     }
 
+    /// P15: what `python3 ardupilot/tools/reserve.py` prints, and no more than the files hold for the whole fence.
+    func testBatteryLevelFollowsTheFence() {
+        let table: [(Drone, BatteryType, whole: Double, usual: Double)] = [(.small, .liion, 1000, 700), (.small, .lipo, 800, 550),
+                                                                          (.large, .liion, 1400, 1000), (.large, .lipo, 1100, 700)]
+        for (drone, battery, whole, usual) in table {
+            let files = set(drone, battery), pack = Pack.of(drone, battery), widest = Room.widest(files)
+            XCTAssertEqual(widest, drone == .small ? Room(radius: 58, height: 55) : Room(radius: 148, height: 105))
+            XCTAssertEqual(widest.level(files, pack), whole, pack.name)
+            XCTAssertEqual(Room.usual(drone).level(files, pack), usual, pack.name)
+
+            var s = FlightSettings(drone)
+            (s.battery, s.firstFlights) = (battery, false)
+            let fence = drone == .small ? (radius: 32.0, height: 20.0) : (radius: 62, height: 45)
+            XCTAssertEqual(s.flightValues, ["FENCE_RADIUS": fence.radius, "FENCE_ALT_MAX": fence.height, "BATT_LOW_MAH": usual])
+            // As wide as possible: just what the files say.
+            s.useAllRoom()
+            for (name, value) in s.flightValues { XCTAssertEqual(value, files[name], name) }
+            XCTAssertEqual(s.inFlight, files)
+            // Wider than the fence is not possible, and the limits of the core are those of the flight.
+            (s.radius, s.ceiling) = (1000, 1000)
+            XCTAssertEqual(s.room, widest)
+            let own = drone == .small ? Room(radius: 45, height: 30) : Room(radius: 100, height: 60)
+            (s.radius, s.ceiling) = (own.radius, own.height)
+            let c = s.configuration(ObstacleFeed()), v = s.flightValues
+            XCTAssertEqual([c.maxRadius, c.ceiling, v["FENCE_RADIUS"], v["FENCE_ALT_MAX"]], [own.radius, own.height, own.radius + 2, own.height + 5])
+            XCTAssert((usual + 50..<whole).contains(v["BATT_LOW_MAH"] ?? 0), "\(v)")
+        }
+    }
+
+    /// P10 and P15: on a walk the fence goes along, and its height keeps the files' value, because the ground rises. A drone that lands
+    /// where it is needs no charge for a way home.
+    func testSettingsOfEveryKindOfFlight() {
+        func values(_ drone: Drone, _ battery: BatteryType, _ change: (inout FlightSettings) -> Void) -> [String: Double] {
+            var s = FlightSettings(drone)
+            s.battery = battery
+            change(&s)
+            return s.flightValues
+        }
+        let open = values(.small, .liion) { $0.use(.open) }, land = values(.small, .lipo) { $0.use(.land) }, first = values(.small, .lipo) { _ in }
+        XCTAssertEqual(open, ["FS_GCS_ENABLE": 1, "BATT_FS_LOW_ACT": 2, "FENCE_ACTION": 1, "FENCE_RADIUS": 32, "FENCE_ALT_MAX": 60, "BATT_LOW_MAH": 700])
+        XCTAssertEqual(land, ["FS_GCS_ENABLE": 5, "BATT_FS_LOW_ACT": 1, "FENCE_ACTION": 2, "FENCE_RADIUS": 32, "FENCE_ALT_MAX": 60, "BATT_LOW_MAH": 400])
+        XCTAssertEqual(first, ["FENCE_RADIUS": 30, "FENCE_ALT_MAX": 12, "BATT_LOW_MAH": 550], "their own small fence, and they sink slowly")
+        for drone in Drone.allCases {
+            for battery in BatteryType.allCases {
+                let files = set(drone, battery), capacity = files["BATT_CAPACITY"] ?? 0, low = files["BATT_LOW_MAH"] ?? 0
+                for change: (inout FlightSettings) -> Void in [{ _ in }, { $0.use(.retrace) }, { $0.use(.open) }, { $0.use(.land) }] {
+                    let level = values(drone, battery, change)["BATT_LOW_MAH"] ?? 0
+                    XCTAssert(level >= 0.22 * capacity && level <= low && level > files["BATT_CRT_MAH"] ?? .infinity, "\(level)")
+                }
+            }
+        }
+    }
+
+    func testReserveTableIsUpToDate() throws {
+        let text = try String(contentsOf: repository.appendingPathComponent("ardupilot/tools/reserve.py"), encoding: .utf8), t = ReserveTable.self
+        for line in ["SECONDS_PER_METRE = \(t.secondsPerMetre)", "LAND_SPEED = \(t.landSpeed) ", "FIXED_S = \(t.fixed)", "FLOOR = \(t.floor)",
+                     "CEILING_BELOW_FENCE = \(t.belowFence)", "(\"s\", \"liion\"): \(t.sLiion),", "(\"s\", \"lipo\"): \(t.sLipo),", "(\"l\", \"liion\"): \(t.lLiion),",
+                     "(\"l\", \"lipo\"): \(t.lLipo)}", "\"s\": (\(t.small.radius), \(t.small.height))", "\"l\": (\(t.large.radius), \(t.large.height))"] {
+            XCTAssert(text.contains(line), "\(line): run python3 ios/Tools/gen_tables.py")
+        }
+    }
+
     /// P10: all three settings, or none.
     func testMovingReturnPoint() {
-        func use(_ board: FakeParameterBoard) -> Bool? {
+        func use(_ board: FakeParameterBoard, _ profile: ReturnProfile = .open) -> Bool? {
             var result: Bool?
             let guardian = ParameterGuard(board.client.parameters)
             board.run(1.5)
-            guardian.use(.open) { result = $0 }
+            guardian.use(profile.parameters, otherwise: set()) { result = $0 }
             board.run(90, until: { result != nil })
             return result
         }
         let names = ["BATT_FS_LOW_ACT", "FENCE_ACTION", "FS_GCS_ENABLE"]
         let board = FakeParameterBoard(matching(set()))
         board.loss = 0.2
+        XCTAssertEqual(use(board, .land), true)
+        XCTAssertEqual(names.map { board.values[$0] }, [1, 2, 5])
         XCTAssertEqual(use(board), true)
         XCTAssertEqual(names.map { board.values[$0] }, [2, 1, 1])
         // The next check on the ground puts them back.
@@ -192,7 +256,7 @@ final class ParameterTests: XCTestCase {
     func testGuardSwitchesTheBattery() {
         let board = FakeParameterBoard(matching(set()))
         XCTAssertEqual(check(board, set(.small, .lipo)), .ok)
-        XCTAssertEqual(board.values["BATT_LOW_MAH"], 450)
+        XCTAssertEqual(board.values["BATT_LOW_MAH"], 800)
         assertClose(board.client.parameters.known["RNGFND1_GNDCLR"], 0.1, 1e-6)     // needed to know when it stands
     }
 

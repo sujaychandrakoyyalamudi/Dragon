@@ -12,9 +12,11 @@
  *     and "packed" and "unpacked" are the same layout. The size checks after
  *     each struct fail the build if that ever stops being true.
  *   - Within one protocol version, new fields may only be appended to
- *     dl_status_t and dl_info_t, and unused bits of their flags may get a
- *     meaning. A reader must accept a longer value and ignore the tail and
- *     flags it does not know. Anything else needs a new DL_PROTOCOL_VERSION.
+ *     dl_status_t and dl_info_t, unused bits of their flags may get a meaning,
+ *     and commands may be added. A reader must accept a longer value and ignore
+ *     the tail and flags it does not know; a board answers a command that it does
+ *     not know with DL_RESULT_UNKNOWN_OP. Anything else needs a new
+ *     DL_PROTOCOL_VERSION.
  *   - The type names are dl_..._t, but the struct tags are dragon_link_...: tags
  *     starting with dl_ belong to the system. Apple's <dlfcn.h> already has a
  *     "struct dl_info", and with the same tag here the header could not be
@@ -111,8 +113,14 @@ enum {
  *
  * Some boards hang upside down, with the socket down (DL_MOUNT_TURNED). The bridge
  * turns their grid by half a turn, zone n becoming zone 63 - n, as soon as it has
- * read it. So all grids and masks in this protocol are upright, roll_cdeg does not
- * contain the half turn, and a reader of RANGES has nothing to do about it.
+ * read it. roll_cdeg does not contain the half turn, and a reader of RANGES has
+ * nothing to do about it.
+ *
+ * Boards can also be turned about their line of sight by any other angle, which is
+ * in roll_cdeg: the four corner sensors of both drones by 45 degrees. The bridge
+ * does not touch their grids, so THEIR ROWS ARE NOT LEVEL: with a roll of 4500, row
+ * 0 looks up and to the right, and the highest zone is number 0. Never read a height
+ * or a bearing off row and column; calculate it:
  *
  * From a grid to points in the body frame, for a zone that is not a DL_MM_ code:
  *     az = (column - 3.5) * 7.5 deg        positive to the right
@@ -141,7 +149,8 @@ enum {
                                 upright already */
 };
 
-/* Where a sensor sits, where it looks and which of its zones to ignore. */
+/* Where a sensor sits, where it looks and which of its zones to ignore. The rows and
+ * columns of the mask are those of the grid. */
 typedef struct dragon_link_sensor_mount {
     int16_t x_mm; /* forward  */
     int16_t y_mm; /* right    */
@@ -169,7 +178,7 @@ typedef struct dragon_link_ranges {
 DL_STATIC_ASSERT(sizeof(dl_ranges_t) == 136, dl_ranges_size);
 
 /* ------------------------------------------------------------------------- */
-/* Scanning LiDAR (optional)                                                 */
+/* Scanning LiDAR                                                            */
 /* ------------------------------------------------------------------------- */
 
 enum {
@@ -302,7 +311,8 @@ typedef struct dragon_link_status {
                                until DL_OP_LIDAR is written or the board restarts */
     uint16_t flags;         /* DL_FLAG_ */
     uint32_t uptime_ms;
-    uint8_t sensors_fitted; /* bit n = sensor n is enabled in the layout */
+    uint8_t sensors_fitted; /* bit n = sensor n is enabled in the layout; 0 = this drone has
+                               no ring (DL_OP_RING), and that is not a fault */
     uint8_t sensors_ok;     /* bit n = sensor n delivered a grid in the last 500 ms */
     uint8_t fc_sysid;       /* system id heard from the flight controller, 0 = none yet */
     uint8_t ranging_hz;     /* configured cycle rate */
@@ -311,7 +321,8 @@ typedef struct dragon_link_status {
     uint16_t nearest_mm;    /* nearest obstacle point of the last cycle, LiDAR included,
                                65535 = none */
     uint16_t nearest_deg;   /* its bearing, 0..359 clockwise from the nose */
-    uint16_t up_mm;         /* free height above the drone, 65535 = nothing in range */
+    uint16_t up_mm;         /* free height above the drone, 65535 = nothing in range, or no
+                               sensor that looks up */
     uint16_t cycle_ms;      /* measured time between the last two ranging cycles */
     uint32_t to_phone_frames;   /* frames handed to Bluetooth */
     uint32_t to_fc_frames;      /* phone frames put on the UART */
@@ -377,7 +388,8 @@ typedef struct dragon_link_info {
     uint8_t device_id[2];  /* the xxxx in the Bluetooth name, most significant first */
     uint8_t reserved[2];
     char build[16];        /* build description, zero-terminated */
-    dl_sensor_mount_t sensors[DL_SENSOR_COUNT];
+    dl_sensor_mount_t sensors[DL_SENSOR_COUNT]; /* without a ring none is DL_MOUNT_ENABLED. This
+                               can change while connected: then sensors_fitted in STATUS does, too */
     /* since version 2 */
     dl_lidar_setup_t lidar; /* as configured, with the built-in filter values filled in */
 } dl_info_t;
@@ -395,14 +407,16 @@ enum {
     DL_OP_NOP = 0,             /* no payload: checks that the link works */
     DL_OP_SAVE = 1,            /* no payload: store the current settings in flash */
     DL_OP_RANGING = 2,         /* dl_op_ranging_t */
-    DL_OP_AIRFRAME = 3,        /* dl_op_airframe_t: load that built-in layout, clear masks */
+    DL_OP_AIRFRAME = 3,        /* dl_op_airframe_t: load that built-in layout, clear masks, and
+                                  switch the LiDAR on (DL_LIDAR_AUTO) if none is configured */
     DL_OP_MOUNT = 4,           /* dl_op_mount_t: one sensor's place and direction */
     DL_OP_MASK = 5,            /* dl_op_mask_t: one sensor's zone mask */
     DL_OP_LEARN_MASKS = 6,     /* dl_op_learn_t */
     DL_OP_RESTART_SENSORS = 7, /* dl_op_sensors_t: power-up procedure again */
     DL_OP_WIFI = 8,            /* dl_op_wifi_t: never saved, always off after power-up */
     DL_OP_LIDAR = 9,           /* dl_op_lidar_t: which LiDAR and where; also restarts it */
-    DL_OP_LIDAR_FILTER = 10    /* dl_op_lidar_filter_t */
+    DL_OP_LIDAR_FILTER = 10,   /* dl_op_lidar_filter_t */
+    DL_OP_RING = 11            /* dl_op_ring_t: is the ring of small sensors fitted? */
 };
 
 enum {
@@ -484,6 +498,14 @@ typedef struct dragon_link_op_lidar_filter {
 } dl_op_lidar_filter_t; /* fields as in dl_lidar_setup_t */
 DL_STATIC_ASSERT(sizeof(dl_op_lidar_filter_t) == 8, dl_op_lidar_filter_size);
 
+/* "Not fitted" goes for all ports, whatever the layout says: nobody looks for
+ * sensors there, nothing waits for them and none of them counts as failed. STATUS
+ * and INFO then show them as not fitted. The layout itself stays as it is. */
+typedef struct dragon_link_op_ring {
+    uint8_t fitted; /* 0 = no, 1 = yes (a new board) */
+} dl_op_ring_t;
+DL_STATIC_ASSERT(sizeof(dl_op_ring_t) == 1, dl_op_ring_size);
+
 typedef struct dragon_link_config_cmd {
     uint8_t opcode; /* DL_OP_ */
     uint8_t seq;    /* any number; repeated in STATUS */
@@ -499,6 +521,7 @@ typedef struct dragon_link_config_cmd {
         dl_op_wifi_t wifi;
         dl_op_lidar_t lidar;
         dl_op_lidar_filter_t lidar_filter;
+        dl_op_ring_t ring;
     } payload;
 } dl_config_cmd_t;
 DL_STATIC_ASSERT(sizeof(dl_config_cmd_t) == 18, dl_config_cmd_size);

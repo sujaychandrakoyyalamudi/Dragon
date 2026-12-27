@@ -27,7 +27,7 @@ def sessions(data: dict) -> str:
     names = list(dict.fromkeys(r["session"] for r in results))
     failed = [f"- {r['session']}, {r['drone']}: " + "; ".join(f"{c['name']} ({c['detail']})" for c in r["checks"] if not c["ok"])[:300] for r in results if not r["passed"]]
     text = (f"**Whole flights and failures: {len(results) - len(failed)} of {len(results)} passed**, Li-ion packs, {len(names)} sessions with each drone: "
-            f"{'; '.join(names)}. (P1 to P13 are the rules in [ardupilot/README.md](../ardupilot/README.md).) Every check: "
+            f"{'; '.join(names)}. (P1 to P15 are the rules in [ardupilot/README.md](../ardupilot/README.md).) Every check: "
             f"[sitl_sessions.md](TestResults/sitl_sessions.md). {flown(data)}\n")
     longest = [f"- {r['drone']}, phone dead a second before the app would have turned back because of its long path: {c['detail']}."
                for r in results for c in r["checks"] if c["name"] == "before the battery makes it land"]

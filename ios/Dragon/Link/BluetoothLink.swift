@@ -17,6 +17,8 @@ final class BluetoothLink: NSObject, Transport, @unchecked Sendable {
     private var sequence: UInt8 = 0
     private var orders: [(bytes: [UInt8], done: (LinkResult?) -> Void)] = []
     private var asked = false
+    /// What the status said is fitted.
+    private var fitted: [Int]?
 
     private static let uart = CBUUID(string: DragonLinkUUID.uartService), service = CBUUID(string: DragonLinkUUID.service)
     private static let write = CBUUID(string: DragonLinkUUID.uartWrite), notify = CBUUID(string: DragonLinkUUID.uartNotify)
@@ -99,7 +101,7 @@ final class BluetoothLink: NSObject, Transport, @unchecked Sendable {
     }
 
     private func closed() {
-        (isOpen, hasWritten, asked, servicesLeft) = (false, false, false, 0)
+        (isOpen, hasWritten, asked, servicesLeft, fitted) = (false, false, false, 0, nil)
         parts = [:]
         waiting.removeAll()
         let open = orders
@@ -128,6 +130,15 @@ final class BluetoothLink: NSObject, Transport, @unchecked Sendable {
         guard !asked, let first = orders.first, let board, let c = parts[Self.config] else { return }
         asked = true
         board.writeValue(Data(first.bytes), for: c, type: .withResponse)
+    }
+
+    /// The board's description holds only until something is fitted, taken away or learnt.
+    private func readAgain() { if let board, let c = parts[Self.info] { board.readValue(for: c) } }
+
+    private func compare(_ status: LinkStatus) {
+        let new = [Int(status.sensorsFitted), status.lidarFitted ? 1 : 0, status.learning == .done ? 1 : 0]
+        if let fitted, fitted != new { readAgain() }
+        fitted = new
     }
 
     private func words(_ error: Error?) -> String {
@@ -200,7 +211,9 @@ extension BluetoothLink: CBPeripheralDelegate {
         let bytes = [UInt8](value)
         switch c.uuid {
         case Self.notify: report?(.received(bytes))
-        case Self.status: report?(.status(bytes))
+        case Self.status:
+            report?(.status(bytes))
+            LinkStatus(bytes).map(compare)
         case Self.ranges: report?(.ranges(bytes))
         case Self.scan: report?(.scan(bytes))
         case Self.info: report?(.info(bytes))
@@ -215,6 +228,7 @@ extension BluetoothLink: CBPeripheralDelegate {
         asked = false
         let done = orders.removeFirst().done
         done(error.map { LinkResult(attError: ($0 as NSError).code) ?? .failed } ?? .ok)
+        if error == nil { readAgain() }
         order()
     }
 }

@@ -50,6 +50,9 @@ public protocol Autopilot: AnyObject {
     func setHomeHere(_ done: @escaping (CommandOutcome) -> Void)
     /// Tells a flight controller without satellites where on the map it is.
     func setOrigin(_ point: GeoPoint, altitude: Double)
+    /// Drops every request for a mode, a take-off, a return point or the motors that is still waiting for its answer. It is not
+    /// repeated any more, and nobody learns how it ended.
+    func forgetRequests()
     /// Ask for the arming checks now; what they find arrives as `telemetry.armingProblems`.
     func runArmingChecks()
 
@@ -89,6 +92,7 @@ public final class AutopilotClient: Autopilot {
     private var velocity = Vec3.zero
     private var ground: (height: Double, time: Double)?
     private var partialText: (id: UInt16, chunks: [UInt8: String], severity: UInt8)?
+    private var armingChecked = -Double.infinity
 
     private struct Command {
         let id: UInt16
@@ -179,7 +183,9 @@ public final class AutopilotClient: Autopilot {
             let usable = healthy && slant > 0.01 && slant < (parameters.known["RNGFND1_MAX"] ?? 5) * 0.98
             ground = usable ? (slant * tilt, now) : nil
         } else if let m = f.decode(MAV.NamedValueFloat.self) {
-            if m.name == "DGUARD" { (telemetry.guardVersion, telemetry.guardHeard) = (Int(m.value.isFinite ? m.value : 0), now) }
+            let value = Int(exactly: m.value.rounded())     // nil for what is no number
+            if m.name == "DGUARD" { (telemetry.guardVersion, telemetry.guardHeard) = (value ?? 0, now) }
+            if m.name == "DSTOP" { telemetry.reported(value.flatMap(StopSwitch.init), now) }
         } else if let m = f.decode(MAV.ExtendedSysState.self) {
             telemetry.landed = m.landedState
         } else if let m = f.decode(MAV.GlobalPositionInt.self) {
@@ -253,12 +259,16 @@ public final class AutopilotClient: Autopilot {
     private func finish(text: String, _ severity: UInt8) {
         for prefix in ["PreArm: ", "Arm: "] where text.hasPrefix(prefix) {
             let reason = String(text.dropFirst(prefix.count))
+            // The reasons of one check come together. What an earlier check has found may be over.
+            if now - armingChecked > 1 { telemetry.armingProblems.removeAll() }
+            armingChecked = now
             if !telemetry.armingProblems.contains(reason) { telemetry.armingProblems.append(reason) }
-            if telemetry.armingProblems.count > 8 { telemetry.armingProblems.removeFirst() }
         }
         // The guard script says so at once; the estimator's own report follows later.
         if text.hasPrefix("Guard: no GPS") { telemetry.usesFlow = true }
         if text.hasPrefix("Guard: GPS in use") || text.hasPrefix("Guard: version") { telemetry.usesFlow = false }
+        // Together with the value that says the same, in case one of the two gets lost.
+        if text.hasPrefix("Guard: stop switch is at") { telemetry.reported(text.hasSuffix("MOTORS OFF") ? .motorsOff : .landNow, now) }
         onText?(StatusText(time: now, severity: severity, text: text))
     }
 
@@ -358,6 +368,11 @@ public final class AutopilotClient: Autopilot {
         // The newest wish counts: forget mode changes that still wait.
         commands.removeAll { $0.id == MAV.Cmd.doSetMode }
         command(MAV.Cmd.doSetMode, [Double(MAV.ModeFlag.customModeEnabled), Double(mode.number)], done)
+    }
+
+    public func forgetRequests() {
+        let moving = [MAV.Cmd.doSetMode, MAV.Cmd.navTakeoff, MAV.Cmd.doSetHome, MAV.Cmd.componentArmDisarm]
+        commands.removeAll { moving.contains($0.id) }
     }
 
     public func setHomeHere(_ done: @escaping (CommandOutcome) -> Void) {

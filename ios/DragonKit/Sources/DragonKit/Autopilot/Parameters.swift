@@ -37,8 +37,11 @@ public enum BatteryType: String, Codable, CaseIterable, Sendable {
 public enum ReturnProfile: String, Codable, CaseIterable, Sendable {
     /// Fly back along its own path to the take-off point and land there.
     case retrace
-    /// Fly straight to a home point that the app keeps near the person, and land there. For walks in open country.
+    /// For walks in open country: climb to 5 m, fly straight to a home point that the app keeps near the person, and land there.
     case open
+    /// For walks among obstacles: land on the spot. The take-off point is far away then, and nothing on the drone sees what is
+    /// above it when it climbs for a straight way back.
+    case land
 
     /// These three belong together: with only two of them changed, a low battery would retrace a path that a fence which has
     /// moved now cuts.
@@ -46,12 +49,13 @@ public enum ReturnProfile: String, Codable, CaseIterable, Sendable {
         switch self {
         case .retrace: return ["FS_GCS_ENABLE": 4, "BATT_FS_LOW_ACT": 4, "FENCE_ACTION": 5]
         case .open: return ["FS_GCS_ENABLE": 1, "BATT_FS_LOW_ACT": 2, "FENCE_ACTION": 1]
+        case .land: return ["FS_GCS_ENABLE": 5, "BATT_FS_LOW_ACT": 1, "FENCE_ACTION": 2]
         }
     }
 }
 
-/// The settings a flight controller must have, for one drone and battery. On the ground the return profile is always
-/// "retrace"; for a flight with a moving home point `ParameterGuard.use` changes three settings, and back afterwards.
+/// The settings a flight controller must have, for one drone and battery. For a flight `ParameterGuard.use` changes a few of them
+/// (`FlightSettings.flightValues`), and back afterwards.
 public struct ParameterSet: Equatable, Sendable {
     public struct Item: Equatable, Sendable {
         public var name: String
@@ -73,13 +77,17 @@ public struct ParameterSet: Equatable, Sendable {
         }
         for line in files.joined() where !(simulated && Self.hardwareOnly.contains { line.name.hasPrefix($0) }) {
             // Later files override earlier ones. What the first flights change is never a matter of tuning.
-            set(line.name, line.value, tuned: line.tuned && !Self.gentle.contains(line.name))
+            set(line.name, line.value, tuned: (line.tuned || Self.adjusted.contains(line.name)) && !Self.gentle.contains(line.name))
         }
         if firstFlights { f.firstFlights.forEach { set($0.name, $0.value, tuned: false) } }
     }
 
     /// Names in the file for the first flights.
     private static let gentle = Set(ParameterFiles.firstFlights.map(\.name))
+
+    /// Belongs to the servo's end points, which are measured on the real drone (ardupilot/README.md, step 8): which way it turns, and
+    /// how far down it can go.
+    private static let adjusted: Set = ["SERVO5_REVERSED", "MNT1_PITCH_MIN"]
 
     private mutating func set(_ name: String, _ value: Double, tuned: Bool) {
         if let i = items.firstIndex(where: { $0.name == name }) {
@@ -92,9 +100,16 @@ public struct ParameterSet: Equatable, Sendable {
 
     public subscript(_ name: String) -> Double? { items.first { $0.name == name }?.value }
 
+    /// The same with other values for some of its settings.
+    public func with(_ values: [String: Double]) -> ParameterSet {
+        var new = self
+        for i in new.items.indices { new.items[i].value = values[items[i].name] ?? items[i].value }
+        return new
+    }
+
     /// Settings of parts that the simulator does not have; the same list as in ardupilot/tests/test_config_sitl.py.
-    static let hardwareOnly = ["FRAME_", "MOT_PWM_TYPE", "SERVO_BLH_", "SERVO_DSHOT_ESC", "BRD_", "NTF_", "SERIAL", "BATT_MONITOR",
-                               "BATT_AMP_PERVLT", "FLOW_TYPE", "RNGFND1_TYPE"]
+    static let hardwareOnly = ["FRAME_", "MOT_PWM_TYPE", "SERVO_BLH_", "SERVO_DSHOT_ESC", "BRD_", "NTF_", "SERIAL1_", "SERIAL2_", "SERIAL3_",
+                               "SERIAL4_", "SERIAL5_", "SERIAL8_", "BATT_MONITOR", "BATT_AMP_PERVLT", "FLOW_TYPE", "RNGFND1_TYPE"]
 
     /// Settings that the app itself changes between flights: written back without asking.
     static let managed = ["FS_GCS_ENABLE", "BATT_FS_LOW_ACT", "FENCE_ACTION", "BATT_CAPACITY", "BATT_LOW_MAH", "BATT_CRT_MAH", "BATT_LOW_VOLT",
@@ -104,12 +119,15 @@ public struct ParameterSet: Equatable, Sendable {
     static let critical = managed + [
         "BATT_FS_CRT_ACT", "BATT_FS_VOLTSRC", "BATT_MONITOR", "BATT_AMP_PERVLT",
         "MAV_GCS_SYSID", "MAV_OPTIONS", "GUID_TIMEOUT", "FS_GCS_TIMEOUT", "FS_OPTIONS", "FS_THR_ENABLE", "FS_EKF_ACTION", "FS_EKF_THRESH",
-        "FS_VIBE_ENABLE", "FS_DR_ENABLE", "FS_CRASH_CHECK", "RC_OPTIONS", "FLTMODE_CH", "ARMING_RUDDER", "RC_OVERRIDE_TIME",
+        "FS_VIBE_ENABLE", "FS_DR_ENABLE", "FS_CRASH_CHECK", "FLTMODE_CH", "ARMING_RUDDER", "RC_OVERRIDE_TIME",
+        // The stop switch: its receiver, its two channels, and sticks that do nothing.
+        "SERIAL6_PROTOCOL", "RC_PROTOCOLS", "RC_OPTIONS", "RC6_OPTION", "RC7_OPTION",
+        "RC1_MIN", "RC1_MAX", "RC1_TRIM", "RC1_DZ", "RC2_MIN", "RC2_MAX", "RC2_TRIM", "RC2_DZ", "RC4_MIN", "RC4_MAX", "RC4_TRIM", "RC4_DZ",
         "FENCE_ENABLE", "FENCE_TYPE", "FENCE_MARGIN",
-        "RTL_CLIMB_MIN_M", "RTL_ALT_FINAL_M", "RTL_ALT_TYPE", "LAND_SPD_MS", "SRTL_POINTS", "SRTL_ACCURACY",
+        "RTL_CLIMB_MIN_M", "RTL_ALT_FINAL_M", "RTL_ALT_TYPE", "LAND_SPD_MS", "SRTL_POINTS", "SRTL_ACCURACY", "WP_JERK", "WP_YAW_BEHAVIOR",
         "PRX1_TYPE", "PRX_IGN_GND", "PRX_FILT", "AVOID_ENABLE", "AVOID_BEHAVE", "AVOID_MARGIN", "AVOID_ACCEL_MAX", "AVOID_BACKUP_SPD", "OA_TYPE",
         "PSC_ANGLE_MAX", "SCR_ENABLE", "SCR_LD_CHECKSUM", "SCR_RUN_CHECKSUM", "COMPASS_USE2", "COMPASS_USE3",
-        "FRAME_CLASS", "SERIAL8_PROTOCOL", "MNT1_TYPE", "MNT1_DEFLT_MODE", "MNT1_PITCH_MIN", "MNT1_PITCH_MAX", "SERVO5_FUNCTION",
+        "FRAME_CLASS", "SERIAL8_PROTOCOL", "MNT1_TYPE", "MNT1_DEFLT_MODE", "MNT1_PITCH_MAX", "SERVO5_FUNCTION",
         "RNGFND1_ORIENT", "RNGFND1_MAX", "EK3_SRC1_POSXY", "EK3_SRC1_VELXY", "EK3_SRC1_POSZ", "EK3_SRC1_VELZ", "EK3_SRC1_YAW",
         "EK3_SRC2_POSXY", "EK3_SRC2_VELXY", "EK3_SRC2_POSZ", "EK3_SRC2_VELZ", "EK3_SRC2_YAW", "EK3_SRC_OPTIONS",
     ]
@@ -142,15 +160,12 @@ public final class ParameterGuard {
 
     public init(_ parameters: ParameterClient) { self.parameters = parameters }
 
-    /// Says where the flight controller returns to by itself: all three settings are written and read back, or all three go
-    /// back to "retrace". Only on the ground.
-    public func use(_ profile: ReturnProfile, _ done: @escaping (Bool) -> Void) {
-        func items(_ p: ReturnProfile) -> [ParameterSet.Item] {
-            p.parameters.sorted { $0.key < $1.key }.map { .init(name: $0.key, value: $0.value, tuned: false) }
-        }
-        writeAll(items(profile)) { [self] failed in
+    /// Settings for one flight: all of them are written and read back, or all go back to what `files` say. Only on the ground.
+    public func use(_ values: [String: Double], otherwise files: ParameterSet, _ done: @escaping (Bool) -> Void) {
+        let new = values.sorted { $0.key < $1.key }.map { ParameterSet.Item(name: $0.key, value: $0.value, tuned: false) }
+        writeAll(new) { [self] failed in
             guard !failed.isEmpty else { return done(true) }
-            writeAll(items(.retrace)) { _ in done(false) }
+            writeAll(files.items.filter { values[$0.name] != nil }) { _ in done(false) }
         }
     }
 

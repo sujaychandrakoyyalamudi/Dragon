@@ -1,8 +1,8 @@
 import Foundation
 
 /// The way back that the flight controller has to fly alone if the phone dies. Usually it follows the path that the drone has
-/// flown, without the loops (SmartRTL); with a return point near the person it flies straight to that. It flies slowly, because
-/// it sees little. After a long winding flight that can take longer than the battery lasts.
+/// flown, without the loops (SmartRTL); with a return point near the person it flies straight to that, or lands on the spot. It
+/// flies slowly, because it sees little. After a long winding flight that can take longer than the battery lasts.
 struct WayBack: Sendable {
     /// From the settings of the flight controller, m/s and m.
     private let along, straight, up, down, touchdown, slowBelow, height, spacing: Double
@@ -55,6 +55,11 @@ struct WayBack: Sendable {
     /// Seconds from here straight to a return point, until the motors stop.
     func straight(from p: Vec3, to home: Vec3) -> Double {
         let top = max(-p.z, height)
-        return (top + p.z) / up + (home - p).horizontal / straight + Self.waits + max(top - slowBelow, 0) / down + min(top, slowBelow) / touchdown + Self.stops
+        return (top + p.z) / up + (home - p).horizontal / straight + Self.waits + landing(from: top)
+    }
+
+    /// Seconds for a landing on the spot, from this height above the ground, until the motors stop.
+    func landing(from height: Double) -> Double {
+        max(height - slowBelow, 0) / down + min(max(height, 0), slowBelow) / touchdown + Self.stops
     }
 }

@@ -3,13 +3,14 @@ import Foundation
 /// One line of the checklist before take-off.
 public struct Gate: Equatable, Identifiable, Sendable {
     public enum Kind: String, CaseIterable, Codable, Sendable {
-        case flightController, guardScript, settings, position, gps, home, battery, pack, wind, sensors, overhead
+        case flightController, guardScript, stopSwitch, settings, position, gps, home, battery, pack, wind, sensors, overhead, phoneFails
         case camera, phoneBattery, phoneStorage, phoneHeat, remoteID, person, voice
 
         public var title: String {
             switch self {
             case .flightController: return "Flight controller"
             case .guardScript: return "Guard script"
+            case .stopSwitch: return "Stop switch"
             case .settings: return "Settings of the flight controller"
             case .position: return "Position"
             case .gps: return "Satellites"
@@ -19,6 +20,7 @@ public struct Gate: Equatable, Identifiable, Sendable {
             case .wind: return "Wind"
             case .sensors: return "Obstacle sensors"
             case .overhead: return "Free space above"
+            case .phoneFails: return "If the phone fails"
             case .camera: return "Phone in its cradle"
             case .phoneBattery: return "Phone battery"
             case .phoneStorage: return "Phone storage"
@@ -61,13 +63,15 @@ public struct Preflight {
     var needed: Double
     var parameters: ParameterGuard.Result?
     var guardAlive: Bool
+    /// What the drone hears from the stop switch, and whether the owner has tried it since the drone was switched on.
+    var stopSwitch: StopSwitch?
+    var stopSwitchTried: Bool
     /// What the link board thinks it is mounted on; nil = it does not know.
     var boardDrone: Drone?
     var sensors: SensorHealth?
-    var ringAlive: Bool
-    /// nil = this drone has no scanning LiDAR.
-    var scannerAlive: Bool?
-    /// Highest speed in careful mode, m/s.
+    /// The ring of short-range sensors and the scanning LiDAR report; nil = this drone has none.
+    var ringAlive, scannerAlive: Bool?
+    /// Highest speed in careful mode, m/s; nil = open field.
     var carefulSpeed: Double?
     var overhead: ObstacleFeed.Overhead
     var phone: PhoneStatus
@@ -89,8 +93,8 @@ public struct Preflight {
     static let phoneCharge = 0.3, phoneBytes: Int64 = 4_000_000_000
 
     func gates() -> [Gate] {
-        [flightController, guardGate, parameterGate, position, gps, home, battery, pack, wind, sensorGate, overheadGate, camera, phoneBattery, storage, heat,
-         remoteID, personGate, voice]
+        [flightController, guardGate, stopSwitchGate, parameterGate, position, gps, home, battery, pack, wind, sensorGate, overheadGate, phoneFails,
+         camera, phoneBattery, storage, heat, remoteID, personGate, voice]
     }
 
     private var flightController: Gate {
@@ -100,14 +104,21 @@ public struct Preflight {
         if sensors?.blocksArming == true, let fault = sensors?.fault {
             return Gate(.flightController, .blocked, "The drone refuses to start while a sensor is dead. \(fault)")
         }
-        let reasons = telemetry.armingProblems.map(Self.plain)
-        guard let first = reasons.first else { return Gate(.flightController, .waiting, "It is still checking itself.") }
+        // The stop switch has a line of its own. What needs a hand comes before what goes away by itself.
+        let all = telemetry.armingProblems, reasons = all.filter { !$0.lowercased().contains("stop switch") }.map(Self.plain)
+        guard let first = reasons.first(where: { !$0.waits }) ?? reasons.first else {
+            return Gate(.flightController, .waiting, all.isEmpty ? "It is still checking itself." : "It waits for the stop switch.")
+        }
         return Gate(.flightController, first.waits ? .waiting : .blocked, first.text)
     }
 
     /// ArduPilot's arming messages in plain words, first match counts. `waits`: usually goes away by itself.
     static func plain(_ message: String) -> (text: String, waits: Bool) {
         let table: [(find: [String], text: String, waits: Bool)] = [
+            (["stop switch radio"], stops(.notHeard), false),
+            (["stop switch is at land"], stops(.landNow), false),
+            (["stop switch is at motors"], stops(.motorsOff), false),
+            (["stop switch"], stops(.notSetUp), false),
             (["scripting"], "The guard script is missing or has been changed. Copy dragon_guard.lua to the memory card of the flight controller again.", false),
             (["requires reboot", "crashdump", "internal error", "loop slow"],
              "The flight controller wants a restart. Unplug the battery and plug it in again.", false),
@@ -137,6 +148,25 @@ public struct Preflight {
     private var guardGate: Gate {
         guardAlive ? Gate(.guardScript, .good, "It runs inside the flight controller.")
             : Gate(.guardScript, .blocked, "It does not report. The file dragon_guard.lua has to be on the flight controller's memory card, in the folder APM/scripts.")
+    }
+
+    /// Why the drone does not start because of its stop switch.
+    static func stops(_ s: StopSwitch) -> String {
+        switch s {
+        case .notHeard: return "The drone does not hear the stop switch. Switch the handset on."
+        case .ready: return "The drone hears the stop switch. Now try it: flip “land now”, and back again."
+        case .landNow: return "I see “land now”. Put the switch back."
+        case .motorsOff: return "I see “motors off”. Put both switches back."
+        case .notSetUp: return "The drone hears the handset, but not its two switches. Set up channels 6 and 7 in the handset."
+        case .notFitted: return "The drone is set up to fly without its stop switch. This app does not start that way: when the phone fails, nobody could stop the drone."
+        }
+    }
+
+    /// P13. The only way to stop the drone when the phone has failed.
+    private var stopSwitchGate: Gate {
+        guard let stopSwitch else { return Gate(.stopSwitch, .waiting, "The flight controller has not reported it yet.") }
+        guard stopSwitch == .ready, stopSwitchTried else { return Gate(.stopSwitch, .blocked, Self.stops(stopSwitch)) }
+        return Gate(.stopSwitch, .good, "It works: I have seen “land now”. Keep the handset in your hand until the drone has landed.")
     }
 
     private var parameterGate: Gate {
@@ -181,8 +211,10 @@ public struct Preflight {
             return Gate(.battery, .blocked, needed > gauge.leastCharge ? needs : "\(needs) Every flight starts with a full pack, because the flight controller counts from there.")
         }
         let time = gauge.filmingMinutes ?? (0, 0), windy = time.windy.rounded() < time.still.rounded()
+        // The reserve for the way home depends on how far and how high it may go.
+        let room = settings.room, where_ = settings.movesHome ? "" : String(format: " It stays within %.0f metres of the start.", settings.firstFlights ? FirstFlights.radius : room.radius)
         return Gate(.battery, .good, String(format: "%d percent: about %.0f minutes of filming", percent, time.still)
-            + (windy ? String(format: " in still air, %.0f in strong wind.", time.windy) : "."))
+            + (windy ? String(format: " in still air, %.0f in strong wind.", time.windy) : ".") + where_)
     }
 
     /// Cold and thin air: only a reminder, the flight measures the pack by itself.
@@ -208,27 +240,49 @@ public struct Preflight {
         if let boardDrone, boardDrone != settings.drone {
             return Gate(.sensors, .blocked, "This is \(boardDrone.name), says its link board, but the app is set to \(settings.drone.name). Choose the right drone in the settings.")
         }
-        if let fault = sensors?.fault { return Gate(.sensors, .blocked, fault) }
-        guard let sensors, sensors.fitted > 0 else { return Gate(.sensors, .blocked, "No obstacle sensors. The drone does not start without them.") }
-        guard ringAlive else { return Gate(.sensors, .waiting, "The sensors do not report yet.") }
-        guard settings.obstacles == .careful else {
-            return Gate(.sensors, .hint, "Open field: you say that nothing is in the way. The drone does not slow down for what it cannot see.")
-        }
-        if scannerAlive == nil, settings.needsScanner {
-            return Gate(.sensors, .blocked, "Careful mode needs the scanning LiDAR on this drone: the small sensors do not reach far enough for its size. "
-                + "Fit it, or fly over an open field.")
+        guard let sensors else { return Gate(.sensors, .waiting, "The link board has not reported its sensors yet.") }
+        if let fault = sensors.fault { return Gate(.sensors, .blocked, fault) }
+        if ringAlive == nil, scannerAlive == nil {
+            return Gate(.sensors, .blocked, "No obstacle sensors. The drone does not start without them. If the scanning LiDAR is fitted, tell the link board, under Drone.")
         }
         if scannerAlive == false { return Gate(.sensors, .waiting, "The scanning LiDAR does not report yet.") }
-        return Gate(.sensors, .good, "All report." + (carefulSpeed.map { String(format: " In careful mode the drone flies at most %.1f metres per second.", $0) } ?? ""))
+        if ringAlive == false { return Gate(.sensors, .waiting, "The ring sensors do not report yet.") }
+        let sideways = scannerAlive == nil ? " Without the scanning LiDAR the drone cannot see to its sides or behind." : ""
+        guard let speed = carefulSpeed else {
+            return Gate(.sensors, .hint, "Open field: you say that nothing is in the way. The drone does not slow down for what it cannot see." + sideways)
+        }
+        guard speed >= Rules.crawl else {
+            return Gate(.sensors, .blocked, (sideways.isEmpty ? "The sensors do not reach far enough here." : String(sideways.dropFirst()))
+                + " In careful mode it would not move. Choose Open field in the settings, and fly only where nothing is in the way.")
+        }
+        return Gate(.sensors, .good, "They see what is level with the drone, not what is above or below." + sideways
+            + String(format: " In careful mode it flies at most %.1f metres per second.", speed))
     }
 
-    /// P6. The sun can only blind the sensor where it shines through, so that is no reason to stay down.
+    /// P6. What the sensor that looks up can see is too little for the climb, with or without sun, so this never says "free".
     private var overheadGate: Gate {
+        let look = "Look up yourself: \(settings.drone == .small ? 4 : 7) metres above the drone must be free."
         switch overhead {
-        case .clear: return Gate(.overhead, .good, "Nothing in sight. Look up yourself, too: the sensor sees only two to four metres.")
-        case .blinded: return Gate(.overhead, .hint, "The sun blinds the sensor that looks up. Look yourself: nothing may be above the drone.")
+        case .unwatched: return Gate(.overhead, .hint, "\(look) Nothing on it sees that.")
+        case .clear, .blinded: return Gate(.overhead, .hint, "\(look) Its own sensor sees less than a metre by day, and two metres at most.")
         case .unknown: return Gate(.overhead, .waiting, "The sensor that looks up does not report yet.")
         case let .blocked(d): return Gate(.overhead, .blocked, String(format: "Something is %.1f metres above the drone. Put it where the sky is free.", d))
+        }
+    }
+
+    /// P10. What the flight controller does then is a matter of the settings, and the owner has to like it here.
+    private var phoneFails: Gate {
+        if settings.firstFlights { return Gate(.phoneFails, .good, "The drone lands where it is.") }
+        switch settings.profile {
+        case .retrace: return Gate(.phoneFails, .good, "The drone flies back the way it came and lands where it started.")
+        case .land: return Gate(.phoneFails, .hint, "The drone lands where it is. Do not let it follow you over water, a drop or thick brush.")
+        case .open:
+            if scannerAlive == true {
+                return Gate(.phoneFails, .hint, "The drone climbs to 5 metres, flies straight to where it last knew you, and lands there. "
+                    + "Nothing on it sees what is above it: walk only where the sky is free.")
+            }
+            let why = "On a walk in open country the drone needs its scanning LiDAR: its way back is new to it."
+            return scannerAlive == nil ? Gate(.phoneFails, .blocked, why + " Without one, switch off “I walk on” in the settings.") : Gate(.phoneFails, .waiting, why)
         }
     }
 

@@ -76,6 +76,36 @@ public struct HomePosition: Equatable, Sendable {
     public func geo(_ p: Vec3) -> GeoPoint { LocalFrame(origin: point).geo(north: p.x - local.x, east: p.y - local.y) }
 }
 
+/// The owner's stop switch, a small radio transmitter in the pocket, as the guard script in the flight controller hears it.
+public enum StopSwitch: Int, Sendable {
+    /// Nothing has come from it for five seconds.
+    case notHeard
+    /// It is heard, and both of its switches are off.
+    case ready
+    /// The drone lands where it is.
+    case landNow
+    case motorsOff
+    /// It is heard, but its two switches are not.
+    case notSetUp
+    /// The flight controller is set up to fly without one.
+    case notFitted
+
+    /// Somebody stops the drone with it.
+    public var stops: Bool { self == .landNow || self == .motorsOff }
+
+    /// For the screens.
+    public var title: String {
+        switch self {
+        case .notHeard: return "not heard"
+        case .ready: return "ready"
+        case .landNow: return "“land now”"
+        case .motorsOff: return "“motors off”"
+        case .notSetUp: return "its switches are not set up"
+        case .notFitted: return "none"
+        }
+    }
+}
+
 /// Everything the app knows about the flight controller, from its telemetry. Times are phone time.
 public struct Telemetry: Equatable, Sendable {
     public var lastHeard: Double?
@@ -109,6 +139,11 @@ public struct Telemetry: Equatable, Sendable {
     /// The guard script's sign of life: its version number, once a second.
     public var guardVersion: Int?
     public var guardHeard: Double?
+    /// What it has last said about the stop switch: once a second and at every change.
+    public private(set) var stopSwitch: StopSwitch?
+    private var stopSwitchHeard: Double?
+    /// When it last said that somebody stops the drone, also if the switch has gone back since then.
+    public private(set) var stopSwitchUsed: Double?
 
     public var prearmOK = false
     public var sensorsHealthy: UInt32 = 0
@@ -150,6 +185,14 @@ public struct Telemetry: Equatable, Sendable {
 
     /// The guard script inside the flight controller has reported in the last three seconds.
     public func guardIsAlive(_ now: Double) -> Bool { guardHeard.map { now - $0 < 3 } ?? false }
+
+    public mutating func reported(_ s: StopSwitch?, _ now: Double) {
+        (stopSwitch, stopSwitchHeard) = (s, now)
+        if s?.stops == true { stopSwitchUsed = now }
+    }
+
+    /// The stop switch as reported in the last three seconds.
+    public func stopSwitchNow(_ now: Double) -> StopSwitch? { stopSwitchHeard.map { now - $0 < 3 } ?? false ? stopSwitch : nil }
 
     public func age(_ now: Double) -> Double { lastHeard.map { now - $0 } ?? .infinity }
 }

@@ -1,4 +1,5 @@
 import DragonSim
+import CDragonLink
 import XCTest
 @testable import DragonKit
 #if canImport(Glibc)
@@ -60,13 +61,19 @@ final class EngineTests: XCTestCase {
         /// Message numbers of what was sent.
         private(set) var sent: [Int] = []
         private(set) var stopped = false
+        private(set) var orders: [LinkCommand] = []
+        /// What the board answers; nil = "save" works, anything else not while the motors are armed.
+        var answer: LinkResult?
         private var report: ((LinkEvent) -> Void)?
 
         func start(on queue: DispatchQueue, _ events: @escaping (LinkEvent) -> Void) { report = events }
         func stop() { stopped = true }
         func send(_ bytes: [UInt8], _ kind: FrameKind) { sent.append(Int(bytes[7]) | Int(bytes[8]) << 8 | Int(bytes[9]) << 16) }
         func count(_ message: UInt32) -> Int { sent.filter { $0 == Int(message) }.count }
-        func configure(_ command: LinkCommand, save: Bool, _ done: @escaping (LinkResult?) -> Void) { done(command == .save ? .ok : .armed) }
+        func configure(_ command: LinkCommand, save: Bool, _ done: @escaping (LinkResult?) -> Void) {
+            orders.append(command)
+            done(answer ?? (command == .save ? .ok : .armed))
+        }
         func tell(_ e: LinkEvent) { report?(e) }
     }
 
@@ -154,17 +161,62 @@ final class EngineTests: XCTestCase {
         wait(e, "new board") { $0.boardProblem?.contains("Update the app.") == true }
     }
 
+    /// What the owner has said about the ring of small sensors goes to the board once, when that thinks otherwise.
+    func testBoardIsToldAboutTheRing() throws {
+        let e = try engine(), link = TestLink()
+        var s = dl_status_t()
+        (s.version, s.fault_code, s.sensors_fitted) = (UInt8(DL_PROTOCOL_VERSION), 1, 0x7F)
+        func report() { e.queue.sync { link.tell(.status(withUnsafeBytes(of: s) { Array($0) })) } }
+        func orders() -> [LinkCommand] { e.queue.sync { link.orders } }
+        func settings(_ has: Bool?) {
+            var new = FlightSettings(.small)
+            new.hasRing = has
+            e.perform { [new] in $0.change(new) }
+        }
+        e.connect(link)
+        e.queue.sync { link.tell(.connected) }
+        report()
+        XCTAssertEqual(orders(), [], "nobody has said anything yet")
+        // The board has no time now, then it obeys.
+        settings(false)
+        report()
+        e.queue.sync { link.answer = .ok }
+        report()
+        report()
+        XCTAssertEqual(orders(), [.ring(fitted: false), .ring(fitted: false)])
+        s.sensors_fitted = 0
+        report()
+        XCTAssertEqual(orders().count, 2)
+        settings(true)
+        report()
+        XCTAssertEqual(orders().last, .ring(fitted: true))
+        // An old board does not know this.
+        e.queue.sync {
+            link.answer = .unknownCommand
+            link.tell(.connected)
+        }
+        (s.sensors_fitted, s.flags) = (0x7F, UInt16(DL_FLAG_FC_ARMED))
+        settings(false)
+        report()
+        XCTAssertEqual(orders().count, 3, "not while the motors run")
+        s.flags = 0
+        report()
+        wait(e, "problem") { $0.boardProblem?.contains("Update its software.") == true }
+    }
+
     // ------------------------------------------------------------------------------------------------- TCP
 
     func testTCPLinkComesBackAfterABreak() throws {
         let server = try Server(), link = TCPLink(host: "127.0.0.1", port: server.port), queue = DispatchQueue(label: "test")
         var events: [LinkEvent] = []
-        let twice = expectation(description: "connected twice")
+        let once = expectation(description: "connected"), twice = expectation(description: "connected twice")
         link.start(on: queue) { e in
             events.append(e)
+            if e == .received(Array("one".utf8)) { once.fulfill() }
             if e == .received(Array("two".utf8)) { twice.fulfill() }
         }
         server.accept("one")
+        wait(for: [once], timeout: 10)
         link.send(Array("hello".utf8), .essential)
         XCTAssertEqual(server.read(5), Array("hello".utf8))
         server.hangUp()

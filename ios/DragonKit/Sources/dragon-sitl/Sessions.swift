@@ -107,6 +107,9 @@ final class Flight {
             + "\(short(away)) m from the take-off point")
     }
 
+    /// What the app does after a landing without being asked: it writes the files' settings back.
+    func putAway() throws { try rig.run(8) }
+
     /// After every session: rules P3 and P4.
     func checkAudit() {
         let a = rig.audit, most = rig.settings.speedLimit
@@ -126,8 +129,21 @@ final class Flight {
 /// How near to the wanted distance 95 % of the pictures have to be, m.
 private func tolerance(_ f: Flight) -> Double { f.small ? 2 : 3 }
 
+extension FlightSettings {
+    /// As far and as high as the flight controller's files allow. Without it a flight stays within 30 m (Dragon-S) or 60 m (Dragon-L).
+    mutating func useAllRoom() {
+        let widest = Room.widest(parameters())
+        (radius, ceiling) = (widest.radius, widest.height)
+    }
+}
+
+private func wide(_ s: inout FlightSettings) { s.useAllRoom() }
+
 /// Runners are filmed over an open field: in careful mode the drones are slower than they (docs/DESIGN.md, section 6).
-private func openField(_ s: inout FlightSettings) { s.obstacles = .open }
+private func openField(_ s: inout FlightSettings) {
+    s.obstacles = .open
+    s.useAllRoom()
+}
 
 // ------------------------------------------------------------------------------------------------- filming
 
@@ -138,6 +154,7 @@ private let filming: [Session] = [
         try f.measure(60)
         f.checkFilming(distance: tolerance(f))
         try f.landByVoice()
+        try f.putAway()
     },
     // Dragon-S is not fast enough to keep its distance to a runner: that number is reported, not marked.
     Session(name: "run", setUp: openField) { f in
@@ -196,6 +213,7 @@ private let flights: [Session] = [
         try f.rig.run(12)
         try f.rig.say("dragon come back")
         try f.comesBack(within: 60)
+        try f.putAway()
     },
     // The built-in plan "show time" from the button on the screen to the landing.
     Session(name: "plan") { f in
@@ -317,8 +335,8 @@ private let failures: [Session] = [
                 "\(f.director.state.name), \(f.short(f.rig.distance)) m away")
         try f.landByVoice()
     },
-    // The phone dies far from the start: the driver kills this program.
-    Session(name: "lost phone") { f in
+    // The phone dies far from the start: the driver kills this program. On a walk the area goes along, so that the usual one is enough.
+    Session(name: "lost phone", setUp: { if !$0.walksOn { $0.useAllRoom() } }) { f in
         try f.takeOff()
         f.rig.walk([(0, Flight.walking, 0)])
         try f.rig.run(f.small ? 30 : 60)
@@ -329,7 +347,7 @@ private let failures: [Session] = [
     },
     // The worst moment for the phone to die: after a long walk over new ground, a second before the app would turn back for the
     // sake of the flight controller's way home. The driver kills this program and measures what is left in the battery.
-    Session(name: "last moment") { f in
+    Session(name: "last moment", setUp: wide) { f in
         try f.takeOff()
         f.rig.walkSpiral(Flight.walking, step: f.small ? 8 : 20)
         let began = f.rig.now
@@ -376,15 +394,16 @@ private let failures: [Session] = [
         try f.expectLanding(within: 200)
         f.check("lands where it started", f.away < 2, "\(f.short(f.away)) m from the take-off point")
     },
-    // P6: a roof, first so low that the sensor sees it from the ground, then one that it sees only during the climb.
+    // P6: a roof, first so low that the ring's sensor sees it from the ground, then one that it sees only during the climb. By
+    // then the drone goes up too fast to stop much below the height where the climb ends, so that is where the roof has to be free.
     Session(name: "roof") { f in
-        f.rig.world.board.roof = 2.3
+        f.rig.world.board.roof = 1.3
         f.director.choose(.shot(ShotRequest(.follow)))
         _ = try f.rig.run(until: 75) { f.blocked.map(\.id) == [.overhead] }
         f.check("does not get ready below a roof", f.blocked.map(\.id) == [.overhead], f.blocked.map(\.text).joined(separator: " "))
         f.rig.world.board.roof = nil
         try f.getReady()
-        let roof = f.small ? 3.5 : 6.0
+        let roof = f.small ? 3.2 : 5.8
         f.rig.world.board.roof = roof
         try f.start()
         var highest = 0.0
@@ -396,7 +415,7 @@ private let failures: [Session] = [
             highest = max(highest, f.rig.height)
             return f.director.state == .landed
         }
-        f.check("turns back below a roof", turned && f.director.state == .landed && highest < roof - 0.3,
+        f.check("lands below a roof", turned && f.director.state == .landed && highest < roof - 0.5,
                 "highest \(f.short(highest)) m under a roof at \(f.short(roof)) m: \(f.rig.crew.said.first { $0.contains("above me") } ?? "")")
     },
     // P8: the satellites go while the drone films low.
@@ -418,11 +437,12 @@ private let failures: [Session] = [
         try f.landByVoice()
     },
     // P8: ... and while it flies too high for the camera that looks down.
-    Session(name: "satellites lost high") { f in
+    Session(name: "satellites lost high", setUp: { $0.obstacles = .open }) { f in
         try f.takeOff()
         f.director.command(.station(distance: nil, height: f.small ? 7 : 25), .voice)
         try f.rig.run(f.small ? 12 : 25)
         let height = f.rig.height, from = f.place
+        f.check("flies high", height > (f.small ? 6 : 20), "\(f.short(height)) m")
         f.phase("satellites off")
         let down = try f.rig.run(until: 120) { f.director.state == .landed || (f.director.state == .flying(.shot) && f.rig.height < (f.small ? 4.2 : 9.2) && f.rig.now > 0) }
         f.numbers["drifted_m"] = rounded((f.place - from).horizontal)
@@ -439,6 +459,54 @@ private let failures: [Session] = [
         f.check("stays low", f.rig.height < (f.small ? 4.2 : 9.2), "\(f.short(f.rig.height)) m")
         try f.landByVoice()
     },
+    // P14: the owner flips "land now", soon back again, and then even gives orders: the drone goes on landing.
+    Session(name: "land now") { f in
+        try f.takeOff()
+        f.rig.walkSquare(Flight.walking, side: 20, for: 200)
+        try f.rig.run(12)
+        let place = f.place
+        f.phase("switch on")
+        let noticed = try f.rig.run(until: 3) { f.director.stopped == .landNow && f.rig.mode == .land }
+        f.check("the drone lands, and the app says why", noticed && f.said("Somebody has used the stop switch."), f.rig.crew.said.last ?? "")
+        let modes = f.rig.audit.modes.count, velocities = f.rig.audit.frames[84] ?? 0
+        try f.rig.run(2)
+        f.phase("switch back")
+        try f.rig.run(1)
+        try f.rig.say("dragon come back")
+        try f.rig.run(0.5)
+        try f.rig.say("dragon stop")
+        let height = f.rig.height, down = try f.rig.run(until: 90) { f.director.state == .landed }
+        f.check("lands where it is, whatever is said then", down && height > 0.3 && (f.place - place).horizontal < 3 && f.rig.mode == .land,
+                "\(f.short((f.place - place).horizontal)) m farther on; told to come back at \(f.short(height)) m: \(f.said("The stop switch was used. I land") ? "refuses" : "does not refuse")")
+        f.check("sends nothing after that", f.rig.audit.modes.count == modes && f.rig.audit.frames[84] ?? 0 == velocities,
+                "\(f.rig.audit.modes.count - modes) flight modes, \((f.rig.audit.frames[84] ?? 0) - velocities) velocities")
+    },
+    // P14: ... and "motors off", which nobody should do in the air.
+    Session(name: "motors off") { f in
+        try f.takeOff()
+        try f.rig.run(8)
+        f.phase("switch on")
+        try f.rig.run(1)
+        f.phase("motors off")
+        let height = f.rig.height, began = f.rig.now, off = try f.rig.run(until: 3) { !f.rig.client.telemetry.armed }
+        f.check("the motors stop at once", off, "after \(f.short(f.rig.now - began)) s, \(f.short(height)) m high")
+        try f.rig.run(3)
+        f.check("the app says what has happened", f.said("The stop switch has stopped the motors in the air.") && f.director.state.name.contains("Look at every part"), f.director.state.name)
+    },
+    // P14: the handset falls silent in the air. That changes nothing, but the owner has to know.
+    Session(name: "stop switch silent") { f in
+        try f.takeOff()
+        f.rig.walkSquare(Flight.walking, side: 20, for: 200)
+        try f.rig.run(5)
+        f.phase("silent")
+        let began = f.rig.now, noticed = try f.rig.run(until: 12) { f.said("The stop switch is not heard any more.") }
+        f.check("says so", noticed, "after \(f.short(f.rig.now - began)) s")
+        try f.rig.run(10)
+        f.check("goes on filming", f.director.state == .flying(.shot) && f.rig.mode == .guided, f.director.state.name)
+        f.phase("back")
+        f.check("hears it again", try f.rig.run(until: 5) { f.said("The stop switch is heard again.") }, f.rig.crew.said.last ?? "")
+        try f.landByVoice()
+    },
     // P7: a landing in as much wind as the drone is allowed to fly in.
     Session(name: "landing in wind") { f in
         try f.takeOff()
@@ -449,17 +517,18 @@ private let failures: [Session] = [
         f.numbers["motors_off_after_s"] = rounded(seconds, 1)
         f.check("stops its motors on the ground", off && seconds < 10, "\(f.short(seconds)) s after touching it")
     },
-    // The area of Dragon-S ends 50 m from the take-off point, that of Dragon-L at 140 m; the flight controller's fences lie
-    // 10 m farther out.
-    Session(name: "edge", setUp: openField) { f in
+    // The person leaves the area that the owner has given the drone. The flight controller's fence lies only 2 m farther out (P15).
+    Session(name: "edge", setUp: { $0.obstacles = .open }) { f in
         try f.takeOff()
         f.rig.walk([(0, f.small ? Flight.walking : Flight.running, 0)])
+        let room = f.rig.settings.room.radius
         var farthest = 0.0
-        _ = try f.rig.run(until: f.small ? 65 : 60) {
+        _ = try f.rig.run(until: room / (f.small ? Flight.walking : Flight.running) + 20) {
             farthest = max(farthest, f.away)
             return false
         }
-        f.check("stays inside its area", farthest < (f.small ? 51.5 : 142) && f.rig.mode == .guided, "farthest \(f.short(farthest)) m, \(f.rig.mode.map { "\($0)" } ?? "?")")
+        f.numbers["farthest_m"] = rounded(farthest)
+        f.check("stays inside its area", farthest < room + 1.8 && f.rig.mode == .guided, "farthest \(f.short(farthest)) m of \(Int(room)), \(f.rig.mode.map { "\($0)" } ?? "?")")
         f.check("says so", f.said("I am at the edge of my area"), f.rig.crew.said.last ?? "")
         try f.landByVoice()
     },
@@ -473,7 +542,7 @@ private let failures: [Session] = [
         try f.expectLanding(within: 200)
     },
     // Nobody can be recognised any more: look for them, then give the drone to the flight controller.
-    Session(name: "person gone") { f in
+    Session(name: "person gone", setUp: wide) { f in
         try f.takeOff()
         f.rig.walk([(0, Flight.walking, 0), (12, Flight.walking, 60)])
         try f.rig.run(20)
@@ -487,7 +556,7 @@ private let failures: [Session] = [
         f.check("lands where it started", f.away < 2, "\(f.short(f.away)) m from the take-off point")
     },
     // ... and seen again in time.
-    Session(name: "person found") { f in
+    Session(name: "person found", setUp: wide) { f in
         try f.takeOff()
         f.rig.walk([(0, Flight.walking, 0), (12, Flight.walking, 60)])
         try f.rig.run(20)
@@ -573,11 +642,12 @@ private let starts: [Session] = [
         f.check("hangs still", swing <= SwingGauge.most, "swing figure \(f.short(swing)) (mark \(Int(SwingGauge.most)))")
         try f.expectLanding(within: 40)
     },
-    // A test flight: the app falls silent, and the flight controller has to bring the drone back.
+    // A test flight: the app falls silent, and the flight controller has to bring the drone back. During the first flights it lands it.
     Session(name: "play dead", setUp: { $0.testFlights = true }) { f in
+        let lands = f.rig.settings.firstFlights
         try f.takeOff()
         f.rig.walk([(0, Flight.walking, 0)])
-        try f.rig.run(f.small ? 25 : 50)
+        try f.rig.run(lands ? 8 : f.small ? 18 : 36)
         try f.rig.say("dragon play dead")
         try f.rig.run(1)
         try f.rig.say("dragon yes")
@@ -585,13 +655,20 @@ private let starts: [Session] = [
         func sent() -> [Int] { [0, 84, 287].map { f.rig.audit.frames[$0] ?? 0 } }
         try f.rig.run(0.1)
         let before = sent()
-        let noticed = try f.rig.run(until: 8) { f.rig.mode == .smartReturn }
+        var meanwhile = before
+        let noticed = try f.rig.run(until: 8) {
+            if f.rig.mode == (lands ? .land : .smartReturn) { return true }
+            meanwhile = sent()
+            return false
+        }
+        let from = f.place
         f.check("the flight controller notices", noticed, "\(f.rig.mode.map { "\($0)" } ?? "?") after \(f.short(f.rig.world.boot - start)) s, \(f.short(far)) m away")
-        f.check("nothing was sent meanwhile", sent() == before, "heartbeats, velocities, camera angles: \(before) before, \(sent()) after")
+        f.check("nothing was sent meanwhile", meanwhile == before, "heartbeats, velocities, camera angles: \(before) before, \(meanwhile) after")
         try f.rig.run(1)
         f.check("the app says so", f.said("has noticed it"), f.rig.crew.said.last ?? "")
         try f.expectLanding(within: 150)
-        f.check("lands where it started", f.away < 2, "\(f.short(f.away)) m from the take-off point")
+        let off = lands ? (f.place - from).horizontal : f.away
+        f.check(lands ? "lands where it was" : "lands where it started", off < 2, "\(f.short(off)) m off")
         f.check("only once", !f.director.settings.testFlights, "test flights are switched off again")
     },
 ]
@@ -599,11 +676,11 @@ private let starts: [Session] = [
 // --------------------------------------------------------------------------------------------- obstacles
 
 private let obstacles: [Session] = [
-    // Careful mode in full sunshine: the ring sees only 2.5 m far, and Dragon-S is slower than somebody who jogs a little. It
-    // says so, keeps looking, and catches up when they wait.
-    Session(name: "sunshine") { f in
+    // Careful mode in full sunshine: the scanner sees only 6 m far, and both drones are slower than a runner. They say so, keep
+    // looking, and catch up when the runner waits.
+    Session(name: "sunshine", setUp: wide) { f in
         try f.takeOff()
-        f.rig.walk([(0, 2, 0), (12, 0, 0)])
+        f.rig.walk([(0, Flight.running, 0), (12, 0, 0)])
         f.rig.resetCounts()
         try f.rig.run(14)
         let behind = f.rig.distance
@@ -611,12 +688,46 @@ private let obstacles: [Session] = [
         f.measured(14)
         f.check("catches up", there && f.director.state == .flying(.shot), "\(f.short(behind)) m behind, then \(f.short(f.rig.distance)) m: \(f.director.state.name)")
         f.check("person in the picture", f.rig.world.phone.score.outside == 0, "outside in \(f.rig.world.phone.score.outside) of \(f.rig.world.phone.score.pictures) pictures")
-        if f.small { f.check("says why it falls behind", f.said("I am limited by what I can see."), f.rig.crew.said.last ?? "") }
+        f.check("says that it falls behind", f.said("Please wait for me."), f.rig.crew.said.first { $0.contains("wait for me") } ?? "")
         f.numbers["fastest_careful_mps"] = rounded(f.rig.audit.fastest.horizontal)
         try f.landByVoice()
     },
+    // The scanner falls silent in careful mode: nobody sees to the sides or behind any more.
+    Session(name: "scanner silent", setUp: wide) { f in
+        try f.takeOff()
+        f.rig.walk([(0, Flight.walking, 0)])
+        try f.rig.run(f.small ? 25 : 40)
+        f.rig.world.board.scannerWorks = false
+        let began = f.rig.now, from = f.place
+        let left = try f.rig.run(until: 6) { f.director.state == .flying(.autopilot) && f.rig.mode == .smartReturn }
+        f.numbers["leaves_after_s"] = rounded(f.rig.now - began)
+        f.check("gives the drone to the flight controller", left && f.said("The scanner is silent. I cannot see to my sides or behind."),
+                "after \(f.short(f.rig.now - began)) s and \(f.short((f.place - from).horizontal)) m, \(f.short(f.away)) m from the start: \(f.rig.crew.said.last ?? "")")
+        try f.expectLanding(within: 200)
+        f.check("lands where it started", f.away < 2, "\(f.short(f.away)) m from the take-off point")
+    },
+    // The same in an open field, in front of a wall that the drone was told nothing about: the person walks through its door. The
+    // flight controller's own stop before the wall is blind now, too, and says nothing (firmware/link/tests/sitl).
+    Session(name: "scanner silent at a wall", setUp: { $0.obstacles = .open }) { f in
+        try f.takeOff()
+        let r = 40.0
+        f.rig.world.obstacles = [SimObstacle(north: f.rig.person.position.x + 4 + r, east: f.rig.person.position.y, radius: r, height: 60)]
+        f.rig.walk([(0, Flight.walking, 0), (20, 0, 0)])
+        f.rig.resetCounts()
+        let near = try f.rig.run(until: 30) { f.rig.clearance < (f.small ? 3 : 6) }
+        f.rig.world.board.scannerWorks = false
+        let from = f.place
+        try f.rig.run(1.9)
+        let went = (f.place - from).horizontal
+        f.numbers["went_on_m"] = rounded(went)
+        f.check("stops", near && went < (f.small ? 1.5 : 2.5), "\(f.short(went)) m farther on, \(f.short(f.rig.clearance)) m from the wall")
+        let comes = try f.rig.run(until: 5) { f.said("The scanner is silent. I am coming back to land.") }
+        f.check("says why it comes back", comes, f.rig.crew.said.last ?? "")
+        try f.expectLanding(within: 200)
+        f.checkObstacles()
+    },
     // The person walks round a tree that stands in the drone's way.
-    Session(name: "tree") { f in
+    Session(name: "tree", setUp: wide) { f in
         try f.takeOff()
         let a = f.rig.person.position, side = 2.5
         f.rig.world.obstacles = [SimObstacle(north: a.x + 14, east: a.y, radius: 0.3, height: f.small ? 9 : 15)]

@@ -180,7 +180,7 @@ final class ObstacleTests: XCTestCase {
     func testRing() throws {
         var f = feed()
         XCTAssertEqual(f.expected, [.ring])
-        XCTAssertEqual(f.reach(.ring), 2.5)
+        XCTAssertEqual(f.reach(.ring), 0.3)
         XCTAssertEqual(f.reach(.depth), 0)
         XCTAssertFalse(f.isAlive(.ring, 100))
         XCTAssertEqual(f.opening(100).map(\.source), [.ring])
@@ -204,6 +204,8 @@ final class ObstacleTests: XCTestCase {
     /// P6: what is above the drone before it takes off.
     func testOverhead() {
         var f = ObstacleFeed()
+        f.configure([nose])
+        XCTAssertEqual(f.overhead(4, 10), .unwatched)
         f.configure([nose, SensorMount(position: Vec3(0, 0, -0.05), yaw: 0, pitch: .pi / 2, looksUp: true)])
         XCTAssertEqual(f.overhead(4, 10), .unknown)
         func look(_ mm: [UInt16], _ now: Double) { _ = f.ring(RangeGrid(sensor: 1, cycle: 1, time: now, mm: mm), now) }
@@ -240,8 +242,8 @@ final class ObstacleTests: XCTestCase {
         var f = ObstacleFeed()
         f.configure([nose, right], LidarMount(.ld19, position: Vec3(0, 0, -0.06), reach: 7))
         XCTAssertEqual(f.expected, [.ring, .scan])
-        XCTAssertEqual(f.reach(.scan), 6)       // in the sun
-        f.isDim = true
+        XCTAssertEqual(f.reach(.scan), 6)       // by day
+        f.light(9_000)
         XCTAssertEqual(f.reach(.scan), 7)       // the board passes on no more than this
         var bins = [UInt8](repeating: 0, count: 180)
         bins[1] = 100       // 5 m, 2° right of the nose
@@ -259,25 +261,38 @@ final class ObstacleTests: XCTestCase {
     }
 
     /// How fast each drone may fly in careful mode comes from the core's own braking distance; docs/DESIGN.md, section 6, has the
-    /// table. S with the ring alone follows a walk, but no jogger.
+    /// table. With the scanner; the ring alone is too short for either drone until somebody has measured more.
     func testReachAndCarefulSpeed() {
-        for (drone, scanner, sun, shade) in [(Drone.small, false, 1.0...1.8, 1.8...2.6), (.small, true, 3...4, 3.5...4), (.large, true, 2.5...3.6, 4.5...6)] {
+        for (drone, sun, shade) in [(Drone.small, 3.0...4, 3.5...4), (.large, 2.5...3.6, 4.5...6)] {
             var f = ObstacleFeed(), settings = FlightSettings(drone)
             settings.firstFlights = false
-            f.configure([nose, right], scanner ? LidarMount(.stl27l, position: .zero) : nil)
-            XCTAssert(sun.contains(settings.configuration(f).carefulSpeed ?? 0), "\(settings.configuration(f).carefulSpeed ?? 0)")
-            f.isDim = true
-            XCTAssert(shade.contains(settings.configuration(f).carefulSpeed ?? 0), "\(settings.configuration(f).carefulSpeed ?? 0)")
+            f.configure([], LidarMount(.stl27l, position: .zero))
+            XCTAssertEqual(f.expected, [.scan], "the ring is an option")
+            XCTAssert(sun.contains(settings.configuration(f).carefulSpeed() ?? 0), "\(settings.configuration(f).carefulSpeed() ?? 0)")
+            XCTAssertEqual(settings.configuration(f).carefulSpeed(scanner: false), 0)
+            f.light(5_000)
+            XCTAssert(shade.contains(settings.configuration(f).carefulSpeed() ?? 0), "\(settings.configuration(f).carefulSpeed() ?? 0)")
             settings.obstacles = .open
-            XCTAssertNil(settings.configuration(f).carefulSpeed)
+            XCTAssertNil(settings.configuration(f).carefulSpeed())
+            settings.obstacles = .careful
+            f.configure([nose, right])
+            for light in [50_000.0, 5_000, 20] {
+                f.light(light)
+                XCTAssertEqual(settings.configuration(f).carefulSpeed(), 0)
+            }
+            (settings.ringByDay, settings.ringInDimLight) = (0.4, 3)
+            XCTAssertGreaterThan(settings.configuration(f).carefulSpeed() ?? 0, 0.4)
         }
-        // The small ring alone is too short for the big drone: that is why careful mode asks for the scanner.
-        var f = ObstacleFeed(), settings = FlightSettings(.large)
-        f.configure([nose, right])
-        XCTAssertLessThan(settings.configuration(f).carefulSpeed ?? 9, 0.5)
-        XCTAssert(settings.needsScanner)
-        settings.obstacles = .open
-        XCTAssert(!settings.needsScanner)
+    }
+
+    /// A dull day is dim for the scanner, but not for the ring: daylight blinds its small sensors.
+    func testLight() {
+        var f = ObstacleFeed()
+        f.configure([nose, right], LidarMount(.stl27l, position: .zero))
+        for (light, ring, scanner) in [(60_000.0, 0.3, 6.0), (5_000, 0.3, 10), (15_000, 0.3, 10), (25_000, 0.3, 6), (50, 0.8, 10), (150, 0.8, 10), (300, 0.3, 10)] {
+            f.light(light)
+            XCTAssertEqual([f.reach(.ring), f.reach(.scan)], [ring, scanner], "\(light) lux")
+        }
     }
 
     /// What the owner has measured on the drone replaces what the app assumes, within reason.
@@ -285,17 +300,28 @@ final class ObstacleTests: XCTestCase {
         var f = ObstacleFeed(), settings = FlightSettings(.small)
         settings.firstFlights = false
         f.configure([nose, right], LidarMount(.stl27l, position: .zero))
-        let assumed = settings.configuration(f).carefulSpeed ?? 0
-        (settings.ringReach, settings.scannerReach, settings.maxWind) = (1.8, 4.5, 5)
+        f.expect(.depth, true)
+        let assumed = settings.configuration(f).carefulSpeed() ?? 0
+        (settings.ringByDay, settings.scannerByDay, settings.depthByDay, settings.maxWind) = (0.2, 4.5, 3, 5)
         var c = settings.configuration(f)
-        XCTAssertEqual([c.senseRange, c.scanRange], [1.8, 4.5])
-        XCTAssertLessThan(c.carefulSpeed ?? 9, assumed)
+        XCTAssertEqual([c.senseRange, c.scanRange, c.depthRange], [0.2, 4.5, 3])
+        XCTAssertLessThan(c.carefulSpeed() ?? 9, assumed)
+        // Measured only by day: no better in dim light. And the other way round.
+        XCTAssertEqual(settings.reach(.scan), Reach(day: 4.5, dim: 4.5))
+        (settings.scannerByDay, settings.scannerInDimLight) = (nil, 5)
+        XCTAssertEqual(settings.reach(.scan), Reach(day: 5, dim: 5))
+        settings.scannerInDimLight = 8
+        XCTAssertEqual(settings.reach(.scan), Reach(day: 6, dim: 8))
+        settings.ringInDimLight = 1.5
+        f.light(20)
+        c = settings.configuration(f)
+        XCTAssertEqual([c.senseRange, c.scanRange, c.depthRange], [1.5, 8, 3])
         let pack = Pack.of(.small, .liion)
         assertClose(settings.windRating(pack).mean, 5)
         assertClose(settings.windRating(pack).gust, pack.gust * 5 / pack.wind)
-        (settings.ringReach, settings.scannerReach, settings.maxWind) = (40, 40, 40)
+        (settings.ringInDimLight, settings.scannerInDimLight, settings.depthInDimLight, settings.maxWind) = (40, 40, 40, 40)
         c = settings.configuration(f)
-        XCTAssertEqual([c.senseRange, c.scanRange], [4, 12])
+        XCTAssertEqual([c.senseRange, c.scanRange, c.depthRange], [3.5, 12, 5])
         assertClose(settings.windRating(pack).mean, pack.wind)
         assertClose(settings.windRating(pack).gust, pack.gust)
         // A number for a scanner makes none.

@@ -54,8 +54,8 @@ final class Rig {
     /// Counted from the first moment in the air.
     private(set) var airborne: Double?
 
-    /// `scanner`: the scanning LiDAR is fitted. `shade`: no direct sunshine, so the laser sensors see farther.
-    init(_ settings: FlightSettings, scanner: Bool, shade: Bool, host: String, port: Int, people: [SimPerson], obstacles: [SimObstacle] = [], model: SimCameraModel, seed: UInt64,
+    /// `scanner`, `ring`: these sensors are fitted. `air`: how far they see in this light.
+    init(_ settings: FlightSettings, scanner: Bool, ring: Bool, air: SimLinkBoard.Air, host: String, port: Int, people: [SimPerson], obstacles: [SimObstacle] = [], model: SimCameraModel, seed: UInt64,
          plans: [FlightPlan] = [], log: FlightLog) throws {
         self.settings = settings
         let link = try TCPTransport.connect(host: host, port: port, timeout: 10)
@@ -66,8 +66,7 @@ final class Rig {
         // The link board is wired to the flight controller: no radio in between.
         world = SimWorld(settings.drone, people, model, board: LinkWriter(system: 1, component: 196) { bytes, _ in try? link.send(bytes) }, seed: seed)
         world.obstacles = obstacles
-        world.board.scannerFitted = scanner
-        (world.board.ringReach, world.board.scannerReach) = shade ? (3.5, 10) : (2.5, 6)
+        (world.board.scannerFitted, world.board.ringFitted, world.board.air) = (scanner, ring, air)
         radio = SimRadio(seed: seed)
         let clock = ClockBox()
         self.clock = clock
@@ -82,9 +81,9 @@ final class Rig {
             d.text(t)
         }
         d.sensorLayout(world.board.mounts, world.board.scannerMount)
-        d.sensorHealth(SensorHealth(fitted: 7))
+        d.sensorHealth(world.board.health)
         d.confirmRemoteID(true)
-        (phone.place, phone.altitude, phone.isDim) = (GeoPoint(latitude: 40, longitude: -100), 0, shade)
+        (phone.place, phone.altitude, phone.light) = (GeoPoint(latitude: 40, longitude: -100), 0, air.light)
         d.phone(phone)
         d.connected()
     }

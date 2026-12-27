@@ -14,6 +14,8 @@ import SwiftUI
     @Published var lens = Camera.Lens(rawValue: UserDefaults.standard.string(forKey: "Lens") ?? "") ?? .wide { didSet { if lens != oldValue { lensChanged() } } }
     @Published private(set) var isRehearsing = false
     @Published private(set) var vibration: Double?
+    /// On what the camera looks at, lux.
+    @Published private(set) var light: Double?
     /// Something to tell in a window.
     @Published var message: String?
 
@@ -22,7 +24,7 @@ import SwiftUI
     private let finder = PeopleFinder(), bluetooth = BluetoothLink(), planStore = PlanStore(folder: Folders.plans)
     private let depth = LatestDepth(), real = Switch()
     private var timer: Timer?
-    private var isDim = false, brightnessBefore: CGFloat?
+    private var brightnessBefore: CGFloat?
     private var focusAt = 0.0
     private let isTesting = NSClassFromString("XCTestCase") != nil
 
@@ -143,15 +145,15 @@ import SwiftUI
         var s = phone.status
         (s.mounting, s.cameraRunning, s.hasDepth) = (motion.mounting, camera.isRunning, camera.hasDepth)
         (s.vibration, s.voiceLink) = (motion.vibration, voice.headset != nil)
-        s.isDim = isDim
+        if let light { s.light = light }
         if let m = s.mounting { camera.setMounting(m) }
         vibration = s.vibration
         engine.perform { [s] in $0.phone(s) }
         camera.slowDown(s.heat >= .hot)
-        // Clouds and shade let the laser sensors see farther than sunshine. In between it stays as it was.
-        camera.brightness { [weak self] ev in
-            guard let ev else { return }
-            DispatchQueue.main.async { [weak self] in if ev < 12 { self?.isDim = true } else if ev > 13 { self?.isDim = false } }
+        // How far the laser sensors see depends on it.
+        camera.light { [weak self] lux in
+            guard let lux else { return }
+            DispatchQueue.main.async { [weak self] in self?.light = lux }
         }
     }
 
@@ -210,8 +212,7 @@ import SwiftUI
 
     /// What is wrong with a plan, as far as that is known at home.
     func problems(_ plan: FlightPlan) -> [PlanProblem] {
-        plan.problems(drone: settings.drone, battery: settings.battery, limits: settings.configuration(ObstacleFeed()), takeOff: status.telemetry.home?.point,
-                      retrace: settings.movesHome ? nil : settings.parameters())
+        plan.problems(settings, limits: settings.configuration(ObstacleFeed()), takeOff: status.telemetry.home?.point)
     }
 
     // ------------------------------------------------------------------------------------------ connections

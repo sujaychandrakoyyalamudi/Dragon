@@ -21,7 +21,9 @@ enum Rules {
     /// P5: what the sensors have not seen for so long may be in the way.
     static let blindSensors = 0.5
     /// On top of the second after which a sensor counts as silent.
-    static let ringSilence = 1.0, sensorFault = 3.0
+    static let sensorSilence = 1.0, sensorFault = 3.0
+    /// Slower than this, m/s, careful mode is of no use: no start, and no way back that the app flies itself.
+    static let crawl = 0.5
     /// The core has nothing to say.
     static let noCommand = 5.0
     /// P8: satellites that were lost may be lost again for so long.
@@ -190,6 +192,7 @@ extension Director {
     /// P2: the app has lost the command or given it away. It may stop the drone, land it or send it back. It flies again only
     /// when the owner says so, and only from a standstill.
     private func whileTheAutopilotFlies(_ intent: Intent) {
+        guard stopped == nil else { return say("The stop switch was used. I land, and take no orders until the motors are off.") }
         switch intent {
         case .stop:
             // Whoever is in command again has to be heard, or a phone that dies now goes unnoticed.
@@ -218,8 +221,8 @@ extension Director {
     }
 
     /// Nobody flies it: remind the owner, and after a minute send it back (P2). Below the drone may be a road or water, but where
-    /// the way back ends it has already been. With a low battery the app only speaks: the flight controller returns and lands
-    /// by itself then, and must not be disturbed.
+    /// the way back ends it has already been. (On a walk among obstacles there is no such way, and it lands.) With a low battery
+    /// the app only speaks: the flight controller returns and lands by itself then, and must not be disturbed.
     func waitForOrders(_ now: Double) {
         let left = Rules.waits - watches.time(.waiting, isWaiting, now)
         guard isWaiting else { return }
@@ -227,8 +230,8 @@ extension Director {
             return rarely("waiting", "I hover, and the battery is low. Tell me to come back or to land.", every: 20)
         }
         guard left <= 0 else {
-            return rarely("waiting", "I hover and wait. Tell me to follow you, to come back or to land. In \(Int(left.rounded())) seconds I fly back.",
-                          every: 20)
+            return rarely("waiting", "I hover and wait. Tell me to follow you, to come back or to land. In \(Int(left.rounded())) seconds I "
+                          + (settings.profile == .land ? "land here." : "fly back."), every: 20)
         }
         // The flight controller reports its new mode a moment later.
         watches.restart(.waiting)
@@ -279,7 +282,7 @@ extension Director {
     /// What happens when the phone dies in the air? The app stops talking to the flight controller but goes on listening.
     private func playDead() {
         guard settings.testFlights else { return say("That is only for test flights. Switch them on in the settings before the start.") }
-        ask("I stop talking to the flight controller, as if the phone had died. It has to bring me back by itself. Say: Dragon, yes.") { [weak self] in
+        ask("I stop talking to the flight controller, as if the phone had died. \(alone) Say: Dragon, yes.") { [weak self] in
             guard let self, self.state.isSteering else { return }
             self.letGo("I am silent now.")
             (self.sendsHeartbeats, self.silentSince) = (false, self.now)
@@ -295,7 +298,7 @@ extension Director {
             say("Good. After \(String(format: "%.0f", now - start)) seconds the flight controller has noticed it, and it is \(doing(mode)).")
         } else if now - start > Rules.noticed {
             endSilence()
-            say("The flight controller has not noticed that I am silent. Do not fly again before that is repaired. I send it back.", urgent: true)
+            say("The flight controller has not noticed that I am silent. Do not fly again before that is repaired. \(ownReturn)", urgent: true)
             returnByItself()
         }
     }
@@ -503,9 +506,19 @@ extension Director {
         let turning = turn(now)
         // "Stop" means stop, whatever the core has on its mind.
         let mayMove = state != .flying(.hold) && state != .flying(.panorama) || command.task == .hold
-        let isBlind = settings.obstacles == .careful && feed.age(.ring, now) > Rules.blindSensors
-        if command.isValid { autopilot.fly(velocity: mayMove && !isBlind ? command.velocity : .zero, yawRate: turning ?? command.yawRate) }
+        if command.isValid { autopilot.fly(velocity: mayMove && !isBlind(now) ? command.velocity : .zero, yawRate: turning ?? command.yawRate) }
         tilt(to: turning == nil ? command.cameraElevation : radians(-10))
+    }
+
+    /// P5: what is round the drone is not known any more. The flight controller's own stop before an obstacle ends then, too, without a
+    /// word. So the drone stands still at once, until `lookAfter` decides how it comes home. The way back over an open field is the
+    /// only one that it may fly blind, because the owner has promised that nothing is in the way.
+    private func isBlind(_ now: Double) -> Bool {
+        let scanner = feed.age(.scan, now) > Rules.blindSensors
+        switch settings.obstacles {
+        case .careful: return scanner && feed.age(.ring, now) > Rules.blindSensors
+        case .open: return scanner && feed.expected.contains(.scan) && state != .flying(.returning)
+        }
     }
 
     /// What the core reports.
@@ -565,7 +578,7 @@ extension Director {
         if t.age(now) > Rules.silence {
             // We may still reach it without hearing it. Silence on both sides makes it return by itself.
             sendsHeartbeats = false
-            return handOver("I hear nothing from the flight controller. It has to come back by itself.")
+            return handOver("I hear nothing from the flight controller. \(alone)")
         }
         if lasts(.position, !t.positionGood) > Rules.noPosition { return land("I do not know my position any more. I am landing.", .position) }
         if lasts(.noCommand, !command.isValid) > Rules.noCommand { return handOver("I do not know where to fly. \(ownReturn)") }
@@ -586,17 +599,20 @@ extension Director {
         let low = gauge.voltageIsLow(now) || gauge.secondsToLow.map { $0 < back + Rules.batteryReserve } ?? false
         let jammed = lasts(.cradle, sensors?.cradleOverload == true || abs(elevation - wantedElevation) > Rules.cradleError) > Rules.cradleTime
         let shaking = lasts(.vibration, phone.vibration ?? 0 > Rules.vibration) > Rules.vibrationTime
-        let ringSilent = lasts(.ring, !feed.isAlive(.ring, now)) > Rules.ringSilence
+        let ringSilent = lasts(.ring, feed.isSilent(.ring, now)) > Rules.sensorSilence, scannerSilent = lasts(.scanner, feed.isSilent(.scan, now)) > Rules.sensorSilence
         let sensorFault = lasts(.sensorFault, sensors?.fault != nil) > Rules.sensorFault
-        let scannerSilent = lasts(.scanner, settings.needsScanner && !feed.isAlive(.scan, now)) > Rules.ringSilence
-        if ringSilent || scannerSilent, settings.obstacles == .careful {
-            // Without them nothing but the way it came is known to be free, and that is what the flight controller flies.
-            return handOver("The obstacle sensors are silent. \(ownReturn)")
+        if ringSilent || scannerSilent, limits.carefulSpeed(ring: !ringSilent, scanner: !scannerSilent) ?? .infinity < Rules.crawl {
+            // Nothing but the way it came is known to be free now, and that is what the flight controller flies.
+            return handOver("\(scannerSilent ? "The scanner is" : "The obstacle sensors are") silent. I cannot see to my sides or behind. \(ownReturn)")
         }
         if lasts(.battery, low) > 3 { need(.battery, "The battery is low. I am coming back to land.") }
         // The phone may die at any moment, and then the flight controller needs time for its own way back.
         if lasts(.wayBack, secondsToSpare ?? 1 < 0) > Rules.aloneSure {
-            need(.path, "The way back\(settings.movesHome ? "" : " along my path") is getting long for this battery. I am coming back to land.")
+            switch settings.profile {
+            case .retrace: need(.path, "The way back along my path is getting long for this battery. I am coming back to land.")
+            case .open: need(.path, "The way back is getting long for this battery. I am coming back to land.")
+            case .land: need(.path, "The battery is almost empty. I am coming back to land.")
+            }
         }
         if pathIsFull, !settings.movesHome { need(.path, "I cannot remember a longer way back. I am coming back to land.") }     // P11
         if phone.heat >= .hot {
@@ -607,11 +623,13 @@ extension Director {
         if shaking { need(.phone, "The phone is shaking too much. I am coming back to land. Check the propellers and the cradle.") }
         if jammed { need(.cradle, "The cradle does not turn the phone any more. I am coming back to land.") }
         if gaps.count >= Rules.gapsPerMinute { need(.link, "The link to the flight controller is unreliable. I am coming back to land.") }
-        if ringSilent || sensorFault {
+        if ringSilent || scannerSilent || sensorFault {
             if settings.obstacles == .careful {
                 need(.sensors, "An obstacle sensor does not work. I am coming back slowly to land.")
+            } else if scannerSilent {
+                need(.sensors, "The scanner is silent. I am coming back to land.")
             } else {
-                rarely("sensors", "The obstacle sensors do not work.", every: 120)
+                rarely("sensors", "An obstacle sensor does not work.", every: 120)
             }
         }
         heedWind()
@@ -623,8 +641,12 @@ extension Director {
 
     /// Seconds that the flight controller would need from here until it stands at its return point, if the phone died now.
     public var secondsBackAlone: Double? {
-        guard let p = autopilot.telemetry.state?.position else { return nil }
-        return settings.movesHome ? wayBack.straight(from: p, to: homeMover.home) : wayBack.alongPath(from: p)
+        guard let s = autopilot.telemetry.state else { return nil }
+        switch settings.profile {
+        case .retrace: return wayBack.alongPath(from: s.position)
+        case .open: return wayBack.straight(from: s.position, to: homeMover.home)
+        case .land: return wayBack.landing(from: s.heightAboveGround ?? s.height)
+        }
     }
 
     /// So many seconds beyond the reserve would then be left until the battery made it land on its way; nil = unknown.
@@ -724,12 +746,19 @@ extension Director {
         }
     }
 
-    /// What the flight controller does when it returns by itself.
+    /// What the flight controller does when the app gives it the command.
     var ownReturn: String {
-        settings.movesHome ? "I fly to where I last knew you and land there." : "I fly back the way I came and land where I started."
+        switch settings.profile {
+        case .retrace: return "I fly back the way I came and land where I started."
+        case .open: return "I fly to where I last knew you and land there."
+        case .land: return "I land where I am."
+        }
     }
 
-    private func rarely(_ key: String, _ text: String, every seconds: Double = 30) {
+    /// What it does when it does not hear the phone any more.
+    var alone: String { settings.firstFlights || settings.profile == .land ? "It has to land by itself." : "It has to come back by itself." }
+
+    func rarely(_ key: String, _ text: String, every seconds: Double = 30) {
         guard now - (saidAt[key] ?? -.infinity) >= seconds else { return }
         saidAt[key] = now
         say(text)
@@ -762,7 +791,7 @@ extension Director {
         case .flying(.hold): return "Holding"
         case .flying(.returning): return returning?.arrived == true ? "Back, waiting" : "Coming back"
         case .flying(.panorama): return "Panorama"
-        case .flying(.autopilot): return "The flight controller is \(doing(autopilot.telemetry.mode))"
+        case .flying(.autopilot): return stopped != nil ? "Stop switch used" : "The flight controller is \(doing(autopilot.telemetry.mode))"
         case .landing: return "Landing"
         default: return ""
         }
@@ -779,7 +808,7 @@ extension Director {
         switch state {
         case .disconnected, .connecting: return "I am not connected to the flight controller."
         case .checking: return "I am checking the settings of the flight controller."
-        case .preflight: return gates.first(where: \.stopsFlight)?.text ?? "Almost ready."
+        case .preflight: return missing?.text ?? "Almost ready."
         case .ready, .starting: parts.append("Ready. First: \(mission.title).")
         case .arming, .takingOff: parts.append("Taking off.")
         case .flying(.shot): parts.append("\(shot.kind.title).")
@@ -787,7 +816,7 @@ extension Director {
         case .flying(.hold): parts.append("Holding.")
         case .flying(.returning): parts.append(returning?.arrived == true ? "I am near you." : "Coming back.")
         case .flying(.panorama): parts.append("Taking a panorama.")
-        case .flying(.autopilot): parts.append("The flight controller is flying by itself.")
+        case .flying(.autopilot): parts.append(stopped != nil ? "The stop switch was used." : "The flight controller is flying by itself.")
         case .landing: parts.append("Landing.")
         case .landed: parts.append("Landed.")
         case let .fault(text): return text

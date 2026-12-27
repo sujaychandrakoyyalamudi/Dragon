@@ -100,7 +100,8 @@ extension FlightPlan {
     /// Everything that keeps the plan from being flown, and hints. `takeOff` is known only in the field; without it the
     /// distances from the take-off point are not checked. `retrace`: settings of the flight controller, if it would fly back
     /// along the path when the phone dies.
-    public func problems(drone: Drone, battery: BatteryType, limits: CoreConfiguration, takeOff: GeoPoint?, retrace: ParameterSet? = nil) -> [PlanProblem] {
+    public func problems(_ settings: FlightSettings, limits: CoreConfiguration, takeOff: GeoPoint?) -> [PlanProblem] {
+        let drone = settings.drone, set = settings.inFlight, gauge = BatteryGauge(set, drone, settings.battery)
         var out: [PlanProblem] = []
         func stop(_ step: Int?, _ text: String) { out.append(PlanProblem(step: step, blocks: true, text: text)) }
         func hint(_ step: Int?, _ text: String) { out.append(PlanProblem(step: step, blocks: false, text: text)) }
@@ -125,19 +126,21 @@ extension FlightPlan {
                 if step.seconds == nil { stop(i, "“Wait” needs a time.") }
             case .comeBack:
                 if i != steps.count - 1 { stop(i, "“Come back” ends the plan, so it can only be the last step.") }
-            case let .path(p): check(p, i, limits, takeOff, stop, hint, m)
+            case let .path(p): check(p, i, limits, settings, takeOff, stop, hint, m)
             }
         }
         if steps.reduce(0, { $0 + ($1.pathPoints?.count ?? 0) }) > Self.maxPoints { stop(nil, "The paths have more than \(Self.maxPoints) points.") }
-        let pack = Pack.of(drone, battery), usable = pack.filming * Self.usableShare * 60, needed = duration(drone)
+        let minutes = gauge.fullMinutes
+        let usable = minutes.still * Self.usableShare * 60, needed = duration(drone)
         if needed > usable {
             stop(nil, String(format: "The plan takes about %.0f minutes. This battery is good for %.0f minutes with a reserve for the way back.",
                              needed / 60, usable / 60))
-        } else if needed > pack.filmingInWind * Self.usableShare * 60 {
+        } else if needed > minutes.windy * Self.usableShare * 60 {
             hint(nil, "In strong wind this battery does not last for the whole plan. The drone then comes back earlier.")
         }
         if let last = steps.last, last.action != .comeBack { hint(nil, "After the last step the drone waits in the air until you say what to do.") }
-        if let retrace, !out.contains(where: \.blocks), let i = turnsBack(drone, battery, retrace, takeOff) {
+        // On a walk the flight controller does not retrace.
+        if !settings.movesHome, !out.contains(where: \.blocks), let i = turnsBack(drone, gauge, set, takeOff) {
             hint(i, "The drone will turn back during this step. If the phone failed here, the flight controller would have to fly the whole path back by itself, "
                 + "slowly, and this battery would not last for that.")
         }
@@ -145,10 +148,10 @@ extension FlightPlan {
     }
 
     /// The step in which the drawn paths become too long for the way back that the flight controller flies alone.
-    private func turnsBack(_ drone: Drone, _ battery: BatteryType, _ set: ParameterSet, _ takeOff: GeoPoint?) -> Int? {
+    private func turnsBack(_ drone: Drone, _ gauge: BatteryGauge, _ set: ParameterSet, _ takeOff: GeoPoint?) -> Int? {
         guard let start = takeOff ?? steps.lazy.compactMap({ $0.pathPoints?.first?.place }).first else { return nil }
-        let gauge = BatteryGauge(set, drone, battery), frame = LocalFrame(origin: start)
-        let lasts = gauge.pack.filming * 60 * (gauge.capacity - gauge.criticalMAh) / (gauge.capacity - gauge.lowMAh)
+        let frame = LocalFrame(origin: start)
+        let lasts = gauge.fullMinutes.still * 60 * (gauge.capacity - gauge.criticalMAh) / (gauge.capacity - gauge.lowMAh)
         var way = WayBack(set), here = Vec3.zero, flown = 0.0
         for (i, step) in steps.enumerated() {
             flown += FlightPlan(name: "", steps: [step]).duration(drone)
@@ -162,8 +165,10 @@ extension FlightPlan {
         return nil
     }
 
-    private func check(_ p: PlanPath, _ i: Int, _ limits: CoreConfiguration, _ takeOff: GeoPoint?, _ stop: (Int?, String) -> Void,
+    private func check(_ p: PlanPath, _ i: Int, _ limits: CoreConfiguration, _ settings: FlightSettings, _ takeOff: GeoPoint?, _ stop: (Int?, String) -> Void,
                        _ hint: (Int?, String) -> Void, _ m: (Double) -> String) {
+        let widest = Room.widest(settings.parameters())
+        func more(_ needed: Double, _ possible: Double) -> String { needed <= possible && !settings.firstFlights ? " The settings can allow more." : "" }
         if p.points.isEmpty { return stop(i, "The path has no points yet.") }
         if !(p.speed.isFinite && p.speed >= 0.5 && p.speed <= limits.maxSpeed) {
             stop(i, "The speed must be between 0.5 and \(String(format: "%.0f", limits.maxSpeed)) metres per second.")
@@ -176,16 +181,20 @@ extension FlightPlan {
             stop(i, "A point is \(m(low.height)) above the take-off point; at least 2 m are needed.")
         }
         if let high = p.points.first(where: { $0.height > limits.ceiling }) {
-            stop(i, "A point is \(m(high.height)) above the take-off point; the limit is \(m(limits.ceiling)).")
+            stop(i, "A point is \(m(high.height)) above the take-off point; the limit is \(m(limits.ceiling)).\(more(high.height, widest.height))")
         }
         if let takeOff {
             let frame = LocalFrame(origin: takeOff)
             let far = p.points.map { hypot(frame.north($0.place), frame.east($0.place)) }.max() ?? 0
-            if far > limits.maxRadius { stop(i, "A point is \(m(far)) from the take-off point; the limit is \(m(limits.maxRadius)).") }
+            if far > limits.maxRadius {
+                stop(i, "A point is \(m(far)) from the take-off point; the limit is \(m(limits.maxRadius)).\(more(far, widest.radius))")
+            }
         } else {
             let frame = LocalFrame(origin: p.points[0].place)
             let span = p.points.map { hypot(frame.north($0.place), frame.east($0.place)) }.max() ?? 0
-            if span > 2 * limits.maxRadius { stop(i, "The path is wider than the \(m(limits.maxRadius)) around the take-off point allow.") }
+            if span > 2 * limits.maxRadius {
+                stop(i, "The path is wider than the \(m(limits.maxRadius)) around the take-off point allow.\(more(span, 2 * widest.radius))")
+            }
         }
         hint(i, "Heights count from the take-off point. If the ground rises along the path, add its height. Trees and wires are not on the map.")
     }

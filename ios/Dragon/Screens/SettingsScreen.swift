@@ -23,20 +23,19 @@ struct SettingsScreen: View {
                         Text("Open field").tag(ObstacleMode.open)
                     }
                 } footer: {
-                    Text("Careful: the drone flies no faster than its sensors can see, goes round what they see, and stops if it finds no way. The sensors are a help and no "
-                        + "promise: they miss thin branches, wires and glass. Open field: you say that nothing is in the way, and the drone does not slow down.")
+                    Text("Careful: the drone flies no faster than its sensors can see, goes round what they see, and stops if it finds no way. They see one level plane all round, "
+                        + "at the height of the drone, and a few metres of what the camera looks at. Nothing sees what is above, and they miss thin branches, wires and glass. "
+                        + "Open field: you say that nothing is in the way, and the drone does not slow down.")
                 }
                 Section {
-                    Picker("When the phone fails", selection: $model.settings.profile) {
-                        Text("Back the way it came").tag(ReturnProfile.retrace)
-                        Text("Towards me").tag(ReturnProfile.open)
-                    }
-                } footer: {
-                    Text("If the app stops, the flight controller brings the drone back by itself. Back the way it came: along its own path to the take-off point; best near trees and "
-                        + "houses. Towards me: straight to a place where it has been on this flight, \(model.settings.drone == .small ? 5 : 9) metres or more from you, for walks in open "
-                        + "country; it does not look for obstacles. "
-                        + "During the first flights it is always the first one.")
-                }
+                    Toggle("I walk on: follow me away from the start", isOn: $model.settings.walksOn).disabled(model.settings.firstFlights)
+                } footer: { Text(walk) }
+                Section {
+                    let least = Room.least(model.settings.drone), usual = Room.usual(model.settings.drone), widest = Room.widest(model.settings.parameters())
+                    limit("From the start, at most", $model.settings.radius, usual.radius, least.radius...max(widest.radius, usual.radius), "m", 1)
+                    limit("Above the start, at most", $model.settings.ceiling, usual.height, least.height...max(widest.height, usual.height), "m", 1)
+                } header: { Text("How far it may go") } footer: { Text(room) }
+                    .disabled(model.settings.firstFlights)
                 Section("Your commands") {
                     number("Come back without AirPods beyond", $model.settings.leash, 5...100, 5, "m")
                     number("Seconds without AirPods until then", $model.settings.voicePatience, 5...60, 5, "s")
@@ -51,14 +50,22 @@ struct SettingsScreen: View {
                     number("Your height", $model.settings.personHeight, 1.2...2.2, 0.05, "m", 2)
                 }
                 Section {
-                    limit("Greatest distance", $model.settings.maxDistance, model.settings.drone == .small ? 12 : 60, 5...100, "m")
+                    limit("Greatest distance from you", $model.settings.maxDistance, model.settings.drone == .small ? 12 : 60, 5...100, "m")
                     limit("Greatest height above you", $model.settings.maxHeight, model.settings.drone == .small ? 8 : 30, 3...60, "m")
                     limit("Strongest wind", $model.settings.maxWind, model.settings.drone == .small ? 7 : 11, 2...20, "m/s")
-                    limit("Ring sensors see", $model.settings.ringReach, 2.5, 1...4, "m")
-                    limit("Scanning LiDAR sees", $model.settings.scannerReach, 6, 2...12, "m")
                 } header: { Text("Own limits") } footer: {
                     Text("Only for what you have measured yourself on your drone (docs/flight-test-plan.md). Off: the app's own values. A limit above the drone's own does not count.")
                 }
+                Section {
+                    limit("Scanner, by day", $model.settings.scannerByDay, ObstacleFeed.assumed(.scan).day, 1...ObstacleFeed.most(.scan), "m")
+                    limit("Scanner, in dim light", $model.settings.scannerInDimLight, ObstacleFeed.assumed(.scan).dim, 1...ObstacleFeed.most(.scan), "m")
+                    limit("Phone's depth camera, by day", $model.settings.depthByDay, ObstacleFeed.assumed(.depth).day, 0.5...ObstacleFeed.most(.depth), "m")
+                    limit("Phone's depth camera, in dim light", $model.settings.depthInDimLight, ObstacleFeed.assumed(.depth).dim, 0.5...ObstacleFeed.most(.depth), "m")
+                    if model.settings.hasRing != false {
+                        limit("Ring sensors, by day", $model.settings.ringByDay, ObstacleFeed.assumed(.ring).day, 0.1...ObstacleFeed.most(.ring), "m", 0.1)
+                        limit("Ring sensors, in dim light", $model.settings.ringInDimLight, ObstacleFeed.assumed(.ring).dim, 0.1...ObstacleFeed.most(.ring), "m", 0.1)
+                    }
+                } header: { Text("How far the sensors see") } footer: { Text(assumed) }
                 Section {
                     Toggle("Test flights", isOn: $model.settings.testFlights)
                 } footer: {
@@ -87,10 +94,57 @@ struct SettingsScreen: View {
         }
     }
 
-    @ViewBuilder private func limit(_ title: String, _ value: Binding<Double?>, _ standard: Double, _ range: ClosedRange<Double>, _ unit: String) -> some View {
+    /// How far the drone goes along, and what it does by itself when the phone fails.
+    private var walk: String {
+        let s = model.settings, radius = Int(s.configuration(ObstacleFeed()).maxRadius)
+        if s.firstFlights { return "Not during the first flights: they stay within \(radius) metres of the start. If the phone fails, the drone lands where it is." }
+        switch s.profile {
+        case .retrace:
+            return "Off: the drone stays within \(radius) metres of the start. If the phone fails, it flies back the way it came and lands where it started."
+        case .land:
+            return "The drone goes along as far as you walk. If the phone fails, it lands where it is: do not let it follow you over water, a drop or thick brush. "
+                + "(In open field mode it flies towards you instead.)"
+        case .open:
+            return "The drone goes along as far as you walk; it needs its scanner for that. If the phone fails, it climbs to 5 metres, flies straight to a place where it has been, "
+                + "\(s.drone == .small ? 5 : 9) metres or more from where it last knew you, and lands there. Nothing on it sees what is above it: walk only where the sky is free. "
+                + "(In careful mode it lands where it is.)"
+        }
+    }
+
+    /// What more room costs.
+    private var room: String {
+        let s = model.settings, usual = Room.usual(s.drone), widest = Room.widest(s.parameters())
+        guard !s.firstFlights else {
+            let radius = Int(s.configuration(ObstacleFeed()).maxRadius)
+            return "During the first flights it stays within \(radius) metres of the start and below 8 metres."
+        }
+        var most = s
+        (most.radius, most.ceiling) = (widest.radius, widest.height)
+        let off: String = "Off: \(Int(usual.radius)) metres away and \(Int(usual.height)) metres up."
+        let why: String = "The farther it may go, the earlier it has to turn back, because its way home is slow."
+        let now: String = "With this battery, full, it can film for about \(minutes(s)) minutes as you have set it."
+        let far: String = "With the most, \(Int(widest.radius)) metres away and \(Int(widest.height)) metres up, for about \(minutes(most))."
+        let walk: String = "If you walk on, the distance counts from the return point that comes along, and the height above the start does not count."
+        return [off, why, now, far, walk].joined(separator: " ")
+    }
+
+    private func minutes(_ s: FlightSettings) -> String {
+        BatteryGauge(s.inFlight, s.drone, s.battery).fullMinutes.still.formatted(.number.precision(.fractionLength(1)))
+    }
+
+    private var assumed: String {
+        func reach(_ s: ObstacleSource) -> String { "\(ObstacleFeed.assumed(s).day.formatted()) m" }
+        return "The shortest distance that you have measured for each (docs/flight-test-plan.md, stage 1). The speed in careful mode follows from it. "
+            + "Off: what the app assumes, by day \(reach(.scan)) for the scanner, \(reach(.depth)) for the depth camera and \(reach(.ring)) for the ring sensors, "
+            + "which are an option."
+    }
+
+    @ViewBuilder private func limit(_ title: String, _ value: Binding<Double?>, _ standard: Double, _ range: ClosedRange<Double>, _ unit: String, _ step: Double = 0.5) -> some View {
         Toggle(title, isOn: Binding(get: { value.wrappedValue != nil }, set: { value.wrappedValue = $0 ? standard : nil }))
         if value.wrappedValue != nil {
-            number("", Binding(get: { value.wrappedValue ?? standard }, set: { value.wrappedValue = $0 }), range, 0.5, unit, 1)
+            // The other drone may have other limits: show what counts.
+            let shown = min(max(value.wrappedValue ?? standard, range.lowerBound), range.upperBound)
+            number("", Binding(get: { shown }, set: { value.wrappedValue = $0 }), range, step, unit, 1)
         }
     }
 }

@@ -168,20 +168,27 @@ final class AppTests: XCTestCase {
     }
 
     /// What a connected drone reports.
-    private func connected(_ state: FlightState, _ mission: Mission = .shot(ShotRequest(.follow))) -> FlightStatus {
+    private func connected(_ drone: Drone, _ state: FlightState, _ mission: Mission = .shot(ShotRequest(.follow))) -> FlightStatus {
         var s = FlightStatus()
         (s.connection, s.state, s.mission) = (.on, state, mission)
         (s.charge, s.minutesLeft, s.distance, s.tracking, s.swing) = (0.83, 5.4, 9.6, .tracking, 3)
         (s.telemetry.voltage, s.telemetry.current, s.telemetry.usedMAh, s.telemetry.satellites, s.telemetry.hdop) = (15.7, 16.4, 512, 17, 0.8)
-        (s.telemetry.version, s.telemetry.mode, s.telemetry.guardVersion, s.telemetry.prearmOK) = ("4.7.3", .guided, 2, true)
+        (s.telemetry.version, s.telemetry.mode, s.telemetry.guardVersion, s.telemetry.prearmOK) = ("4.7.3", .guided, 3, true)
+        s.stopSwitch = drone == .small ? .ready : .notHeard
         s.telemetry.vibration = Vec3(4, 5, 7)
         s.telemetry.state = VehicleState(time: 0, position: Vec3(5, 3, -4), roll: 0.05, pitch: -0.1, yaw: 1, heightAboveGround: 4.1)
-        s.gates = [Gate(.flightController, .good, "It has checked itself."), Gate(.gps, .waiting, "7 satellites; 8 are needed. Wait for a clear view of the sky."),
+        s.gates = [Gate(.flightController, .good, "It has checked itself."),
+                   Gate(.stopSwitch, .blocked, "The drone hears the stop switch. Now try it: flip “land now”, and back again."),
+                   Gate(.gps, .waiting, "7 satellites; 8 are needed. Wait for a clear view of the sky."),
                    Gate(.battery, .blocked, "The drone's battery is at 71 percent. Every flight needs a full pack."),
                    Gate(.pack, .hint, "Li-ion: the pack must be 15 °C or warmer, so carry it in an inside pocket.")]
-        s.spoken = ["Something is above me: 2.5 metres. Move me into the open."]
-        // Version 2, six of seven sensors work, an obstacle 1.85 m to the left, everything else zero.
-        s.board = LinkStatus([2, 0, 0, 0, 0, 0, 0, 0, 0x7F, 0x77, 1, 10, 0, 0, 0, 0, 0x3A, 0x07, 0x0E, 0x01, 0xFF, 0xFF] + [UInt8](repeating: 0, count: 58))
+        s.spoken = ["Still missing: satellites, drone battery."]
+        // Version 2, the scanning LiDAR works, an obstacle 1.85 m to the left, everything else zero. Dragon-L also has the ring, and
+        // one of its seven sensors is silent.
+        var board: [UInt8] = [2, 0, 0, 0x08, 0, 0, 0, 0, 0, 0, 1, 10, 0, 0, 0, 0, 0x3A, 0x07, 0x0E, 0x01, 0xFF, 0xFF] + [UInt8](repeating: 0, count: 58)
+        board[68] = 1
+        if drone == .large { (board[8], board[9]) = (0x7F, 0x77) }
+        s.board = LinkStatus(board)
         return s
     }
 
@@ -219,7 +226,7 @@ final class AppTests: XCTestCase {
         for drone in Drone.allCases {
             for first in [true, false] {
                 var s = FlightSettings(drone)
-                s.firstFlights = first
+                (s.firstFlights, s.walksOn, s.obstacles) = (first, !first, drone == .small ? .careful : .open)
                 if first { (s.maxDistance, s.maxHeight, s.maxWind) = (5, 3, 2) }
                 model.settings = s
                 model.status = FlightStatus()
@@ -238,7 +245,7 @@ final class AppTests: XCTestCase {
                 try look("logs", NavigationStack { LogsView() }, pictures: pictures)
                 try look("settings", SettingsScreen(), pictures: pictures)
 
-                model.status = connected(.preflight, first ? .hop : .shot(ShotRequest(.follow)))
+                model.status = connected(drone, .preflight, first ? .hop : .shot(ShotRequest(.follow)))
                 try look("fly-connected", FlyScreen(), pictures: pictures)
                 try look("checklist", NavigationStack { ChecklistView() }, pictures: pictures)
                 try look("setup", NavigationStack { SetUpView() }, pictures: pictures)
@@ -247,14 +254,17 @@ final class AppTests: XCTestCase {
                 try look("board", NavigationStack { BoardView() }, pictures: pictures)
                 try look("readings", NavigationStack { ReadingsView() }, pictures: pictures)
 
-                model.status = connected(.starting)
+                model.status = connected(drone, .starting)
                 model.status.countdown = 7
                 try look("countdown", FlightView(), pictures: pictures)
-                model.status = connected(.flying(.shot))
+                model.status = connected(drone, .flying(.shot))
                 (model.status.activity, model.status.isFilming) = ("Follow me", true)
                 model.status.wind = .init(mean: 5, gust: 8)
                 model.status.spoken = ["9 metres away."]
                 try look("flight", FlightView(), pictures: pictures)
+                model.status.stopped = .landNow
+                (model.status.activity, model.status.spoken) = ("Stop switch used", ["Somebody has used the stop switch."])
+                try look("stopped", FlightView(), pictures: pictures)
             }
         }
     }

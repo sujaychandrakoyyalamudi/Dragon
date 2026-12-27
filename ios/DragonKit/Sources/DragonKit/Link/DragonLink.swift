@@ -97,6 +97,13 @@ public struct LidarMount: Equatable, Sendable {
         (self.model, self.inverted, self.position, self.yaw, self.reach) = (model, inverted, position, yaw, reach)
     }
 
+    /// Where the airframe has it, by the firmware's own table (firmware/link/layouts).
+    public static func place(on drone: Drone) -> LidarMount {
+        var s = drone == .small ? dl_lidar_dragon_s : dl_lidar_dragon_l
+        s.type = UInt8(DL_LIDAR_AUTO)
+        return LidarMount(s) ?? LidarMount(.auto, position: .zero)
+    }
+
     init?(_ s: dl_lidar_setup_t) {
         guard let model = Model(rawValue: Int(s.type)) else { return nil }
         self.init(model, inverted: Int(s.flags) & Int(DL_LIDAR_INVERTED) != 0,
@@ -105,7 +112,7 @@ public struct LidarMount: Equatable, Sendable {
     }
 }
 
-/// INFO characteristic, read once after connecting.
+/// INFO characteristic, read after connecting and whenever something has been changed.
 public struct LinkInfo: Equatable, Sendable {
     public enum Airframe: String, Sendable { case small = "S", large = "L", unknown = "?" }
 
@@ -171,7 +178,7 @@ public struct LinkStatus: Equatable, Sendable {
     public var faultCode: Int
     /// Times that the cradle servo's supply has cut off an overload since the board started.
     public var servoFaults: Int
-    /// Bit n = sensor n.
+    /// Bit n = sensor n. Nothing fitted: this drone has no ring of small sensors.
     public var sensorsFitted, sensorsOK: UInt8
     /// A scanning LiDAR is configured; it finished a turn in the last half second.
     public var lidarFitted, lidarOK: Bool
@@ -247,6 +254,8 @@ public struct LinkStatus: Equatable, Sendable {
 
     /// Numbers of the fitted sensors that deliver nothing.
     public var deadSensors: [Int] { (0..<8).filter { sensorsFitted & ~sensorsOK & (1 << $0) != 0 } }
+    /// The red light means a sensor of the ring.
+    public var blamesRing: Bool { [1, 2, 3, 4, 5, 6, 7, 10].contains(faultCode) }
 
     /// What the red light on the board is saying, in words.
     public var faultText: String? {
@@ -401,6 +410,8 @@ public enum LinkCommand: Equatable, Sendable {
     case restartSensors(UInt8)
     /// Which scanning LiDAR is fitted and where; nil = none.
     case lidar(LidarMount?)
+    /// Is the ring of small sensors fitted? A new board expects it and reports what is missing.
+    case ring(fitted: Bool)
     case wifi(on: Bool)
 
     public func encoded(sequence: UInt8, save: Bool = false) -> [UInt8] {
@@ -423,6 +434,7 @@ public enum LinkCommand: Equatable, Sendable {
             (op, payload) = (Int(DL_OP_LIDAR), bytes(of: dl_op_lidar_t(type: UInt8(m?.model.rawValue ?? Int(DL_LIDAR_NONE)),
                                                                       flags: m?.inverted == true ? UInt8(DL_LIDAR_INVERTED) : 0,
                                                                       x_mm: mm(p.x), y_mm: mm(p.y), z_mm: mm(p.z), yaw_cdeg: yaw)))
+        case let .ring(fitted): (op, payload) = (Int(DL_OP_RING), [fitted ? 1 : 0])
         case let .wifi(on): (op, payload) = (Int(DL_OP_WIFI), [on ? 1 : 0])
         }
         return [UInt8(op), sequence, save ? UInt8(DL_CMD_SAVE) : 0, UInt8(payload.count)] + payload

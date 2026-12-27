@@ -4,7 +4,8 @@ import Foundation
 public struct FlightSettings: Codable, Equatable, Sendable {
     public var drone = Drone.small
     public var battery = BatteryType.liion
-    public var profile = ReturnProfile.retrace
+    /// The owner walks on, and the drone follows away from where it started.
+    public var walksOn = false
     public var obstacles = ObstacleMode.careful
     /// Gentle limits for the first flights of a new drone: slow, low, and never far away. On until the owner switches it off.
     public var firstFlights = true
@@ -24,11 +25,20 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     /// Countdown after "Start" is pressed: time to walk into the picture.
     public var startDelay = 10.0
     public var personHeight = 1.75
-    /// Own, tighter limits; nil = the drone's.
+    /// How far from the start and how high above it a flight may go, m; nil = close and low (`Room.usual`). On a walk the distance counts
+    /// from the return point that follows the person.
+    public var radius, ceiling: Double?
+    /// Own, tighter limits, from the person; nil = the drone's.
     public var maxDistance, maxHeight: Double?
-    /// How far the obstacle sensors of this drone really see, measured in sunshine (docs/flight-test-plan.md), m; nil = what
-    /// the app assumes.
-    public var ringReach, scannerReach: Double?
+    /// How far the obstacle sensors of this drone really see, m: the shortest that its owner has measured by day and in dim light
+    /// (docs/flight-test-plan.md, stage 1). nil = what the app assumes.
+    public var scannerByDay, scannerInDimLight, depthByDay, depthInDimLight, ringByDay, ringInDimLight: Double?
+    /// Whether each drone has the ring of small sensors, an option; nil = the owner has not said it yet.
+    public var ringOnSmall, ringOnLarge: Bool?
+    public var hasRing: Bool? {
+        get { drone == .small ? ringOnSmall : ringOnLarge }
+        set { if drone == .small { ringOnSmall = newValue } else { ringOnLarge = newValue } }
+    }
     /// Strongest wind in which this drone has proved to hold its place, m/s; nil = the calculated rating. Only a lower one counts.
     public var maxWind: Double?
 
@@ -57,17 +67,62 @@ public struct FlightSettings: Codable, Equatable, Sendable {
         leash = drone == .small ? 15 : 40
     }
 
-    /// What the flight controller has to be set to.
+    /// What the flight controller has to be set to, before and after a flight.
     public func parameters(simulated: Bool = false) -> ParameterSet {
         ParameterSet(drone: drone, battery: battery, firstFlights: firstFlights, simulated: simulated)
     }
 
-    /// A moving return point is nothing for the first flights.
-    public var movesHome: Bool { profile == .open && !firstFlights }
+    /// What it holds during the flight instead. The settings for its own return belong together (P10), and so do its fence and the
+    /// charge at which it starts for home (P15).
+    public var flightValues: [String: Double] {
+        let files = parameters(), widest = Room.widest(files), room = room(widest)
+        var v = movesHome ? profile.parameters : [:]
+        v["FENCE_RADIUS"] = room.radius + (files["FENCE_MARGIN"] ?? 0)
+        // On a walk the ground may rise, so the highest limit stays.
+        v["FENCE_ALT_MAX"] = movesHome ? files["FENCE_ALT_MAX"] : room.height + ReserveTable.belowFence
+        // The place that is worst for the way home. On a walk the height counts from the person's feet.
+        var worst = room
+        switch profile {
+        case .retrace: if firstFlights { worst.height = max(room.height, FirstFlights.ceiling) }
+        case .open: worst.height = configuration(ObstacleFeed()).maxHeight + ReserveTable.belowFence
+        case .land: worst = Room(radius: 0, height: configuration(ObstacleFeed()).maxHeight)
+        }
+        // For the widest room the files know better.
+        let level = !firstFlights && worst == widest ? .infinity : worst.level(files, .of(drone, battery))
+        v["BATT_LOW_MAH"] = min(level, files["BATT_LOW_MAH"] ?? level)
+        return v
+    }
+
+    /// The flight controller's settings in the air.
+    public var inFlight: ParameterSet { parameters().with(flightValues) }
+
+    /// Where this flight may go. The first flights have their own small fence in the files.
+    public var room: Room { room(Room.widest(parameters())) }
+
+    private func room(_ widest: Room) -> Room {
+        guard !firstFlights else { return widest }
+        let usual = Room.usual(drone), least = Room.least(drone)
+        return Room(radius: (radius ?? usual.radius).clamped(least.radius, widest.radius), height: (ceiling ?? usual.height).clamped(least.height, widest.height))
+    }
+
+    /// P10: what the flight controller does by itself when the phone fails, the battery is low or the drone reaches its fence. On a
+    /// walk the start is far behind. A straight way back begins with a climb that nothing on the drone can see, so among obstacles it
+    /// lands on the spot. Walks are nothing for the first flights.
+    public var profile: ReturnProfile { !walksOn || firstFlights ? .retrace : obstacles == .careful ? .land : .open }
+    /// The flight controller's return point, and its fence around it, follow the person.
+    public var movesHome: Bool { profile != .retrace }
     public var speedLimit: SpeedLimit { firstFlights ? FirstFlights.speed : drone.speedLimit }
 
-    /// The ring does not reach far enough for the size of Dragon-L.
-    var needsScanner: Bool { drone == .large && obstacles == .careful }
+    /// What to reckon with for a sensor. Somebody who has measured only one of the two values gets no better one for the other.
+    public func reach(_ source: ObstacleSource) -> Reach {
+        let assumed = ObstacleFeed.assumed(source), most = ObstacleFeed.most(source), measured: (day: Double?, dim: Double?)
+        switch source {
+        case .scan: measured = (scannerByDay, scannerInDimLight)
+        case .depth: measured = (depthByDay, depthInDimLight)
+        case .ring: measured = (ringByDay, ringInDimLight)
+        }
+        return Reach(day: min(measured.day ?? min(assumed.day, measured.dim ?? assumed.day), most), dim: min(measured.dim ?? measured.day ?? assumed.dim, most))
+    }
 
     /// Fastest air that may stream at the drone, m/s.
     func windRating(_ pack: Pack) -> (mean: Double, gust: Double) {
@@ -81,17 +136,22 @@ public struct FlightSettings: Codable, Equatable, Sendable {
         c.personHeight = personHeight.clamped(1.2, 2.2)
         if let d = maxDistance { c.maxDistance = d.clamped(1.3 * c.closestStation, c.maxDistance) }
         if let h = maxHeight { c.maxHeight = h.clamped(max(c.returnHeight, c.minHeight + 1), c.maxHeight) }
-        // The flight controller's distance fence moves with its home point, so the start is no centre any more.
-        if movesHome { c.maxRadius = 5000 }
+        if movesHome {
+            // The flight controller's distance fence moves with its home point, so the start is no centre any more.
+            c.maxRadius = 5000
+        } else if !firstFlights {
+            let room = room
+            (c.maxRadius, c.ceiling) = (room.radius, min(c.ceiling, room.height))
+            c.maxHeight = min(c.maxHeight, c.ceiling)
+        }
         if firstFlights {
             c.limitSpeed(FirstFlights.speed)
             (c.ceiling, c.maxRadius, c.maxLean) = (FirstFlights.ceiling, FirstFlights.radius, FirstFlights.lean)
             c.maxHeight = min(c.maxHeight, FirstFlights.ceiling)
         }
-        c.senseRange = obstacles == .careful ? ringReach?.clamped(1, 4) ?? max(feed.reach(.ring), 1) : 0
-        c.depthRange = feed.reach(.depth)
-        let scan = feed.reach(.scan)
-        c.scanRange = scan > 0 ? scannerReach?.clamped(2, 12) ?? scan : 0
+        c.senseRange = obstacles == .careful ? max(feed.reach(.ring, reach(.ring)), 0.01) : 0
+        c.depthRange = feed.reach(.depth, reach(.depth))
+        c.scanRange = feed.reach(.scan, reach(.scan))
         return c
     }
 }
@@ -111,8 +171,9 @@ public struct PhoneStatus: Equatable, Sendable {
     public var mounting: Mounting? = .upright
     public var cameraRunning = true
     public var hasDepth = false
-    /// The scene is dim (overcast, shade, dusk): laser sensors reach farther than in the sun.
-    public var isDim = false
+    /// Light on the scene, lux: 50,000 and more in the sun, 5,000 on a dull day, 100 at dusk. The brighter it is, the less far the
+    /// laser sensors see.
+    public var light = 50_000.0
     /// Shaking of the phone, m/s² (effective value above 10 Hz); nil = not measured.
     public var vibration: Double?
     /// AirPods or another headset with a microphone are connected.
@@ -128,7 +189,6 @@ public struct PhoneStatus: Equatable, Sendable {
 
 /// State of the obstacle sensors and of the cradle's supply, as the link board reports it.
 public struct SensorHealth: Equatable, Sendable {
-    public var fitted = 0
     /// What is wrong with the sensors, in words.
     public var fault: String?
     /// The servo that tilts the phone draws too much, or did within the last two seconds: it is blocked, or its cable has a
@@ -139,21 +199,26 @@ public struct SensorHealth: Equatable, Sendable {
     /// The board makes the flight controller refuse to arm because a sensor is dead.
     public var blocksArming = false
 
-    public init(fitted: Int = 0, fault: String? = nil, cradleOverload: Bool = false, cradleOverloads: Int = 0, blocksArming: Bool = false) {
-        (self.fitted, self.fault, self.cradleOverload) = (fitted, fault, cradleOverload)
+    public init(fault: String? = nil, cradleOverload: Bool = false, cradleOverloads: Int = 0, blocksArming: Bool = false) {
+        (self.fault, self.cradleOverload) = (fault, cradleOverload)
         (self.cradleOverloads, self.blocksArming) = (cradleOverloads, blocksArming)
     }
 
-    public init(_ s: LinkStatus) {
-        fitted = s.sensorsFitted.nonzeroBitCount
-        let dead = s.deadSensors
+    /// `hasRing`: what the owner has said about the ring of small sensors. A new board misses it on every drone that has none.
+    public init(_ s: LinkStatus, hasRing: Bool? = nil) {
+        let dead = s.deadSensors, ring = s.blamesRing || !dead.isEmpty
         (cradleOverload, cradleOverloads) = (s.servoRailFault || s.faultCode == 8, s.servoFaults)
-        fault = s.faultCode == 8 ? nil : s.faultText
-        // The same numbers as the blinks of the board's red light.
-        if fault == nil, !dead.isEmpty { fault = "Obstacle sensor \(dead.map { String($0 + 1) }.joined(separator: ", ")) is not working." }
+        fault = s.faultCode == 8 || s.blamesRing ? nil : s.faultText
         if fault == nil, s.lidarFitted, !s.lidarOK { fault = "The scanning LiDAR is not working. Check its cable and that it turns." }
+        if fault == nil, ring, hasRing != false {
+            // The same numbers as the blinks of the board's red light.
+            let numbers = dead.map { String($0 + 1) }.joined(separator: ", ")
+            fault = hasRing == nil ? Self.question : dead.isEmpty ? s.faultText : "These ring sensors do not work: \(numbers). Check their cables."
+        }
         blocksArming = s.proximityHeld
     }
+
+    static let question = "The link board looks for the ring of small sensors and does not find all of it. Does this drone have one? Tell the app, under Drone, Link board."
 }
 
 /// Nods the phone before the flight and looks at its own motion sensors: the servo is connected, turns the right way, is

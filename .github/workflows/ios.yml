@@ -8,8 +8,10 @@ on:
       - ".github/workflows/ios.yml"
       - "core/**"
       - "firmware/link/include/**"
+      - "firmware/link/layouts/**"
       - "ardupilot/params/**"
       - "ardupilot/scripts/**"
+      - "ardupilot/tools/reserve.py"
       - "sizing/results/lean_vs_airspeed.json"
   workflow_dispatch:
 

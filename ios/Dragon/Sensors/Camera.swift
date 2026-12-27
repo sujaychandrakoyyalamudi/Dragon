@@ -97,12 +97,12 @@ final class Camera: NSObject, CameraControl, @unchecked Sendable {
 
     private func report(_ problem: String?) { locked { $0.problem = problem } }
 
-    /// How bright the scene is, as photographers count it (EV at ISO 100): about 15 in sunshine, 12 under clouds, 10 at dusk.
-    func brightness(_ done: @escaping (Double?) -> Void) {
+    /// Light on the scene, lux, from the exposure that it needs: 80,000 in sunshine, 10,000 under clouds, 100 at dusk.
+    func light(_ done: @escaping (Double?) -> Void) {
         control.async { [self] in
             guard let d = device, d.exposureDuration.seconds > 0, d.iso > 0, d.lensAperture > 0 else { return done(nil) }
             let f = Double(d.lensAperture)
-            done(log2(f * f / d.exposureDuration.seconds) - log2(Double(d.iso) / 100))
+            done(250 * f * f / (d.exposureDuration.seconds * Double(d.iso)))
         }
     }
 

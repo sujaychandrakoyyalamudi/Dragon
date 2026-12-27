@@ -56,11 +56,17 @@ struct FlyScreen: View {
         VStack(spacing: 6) {
             Button { model.begin() } label: { Text("Start").font(.title.bold()).frame(maxWidth: .infinity).padding(.vertical, 6) }
                 .buttonStyle(.borderedProminent).disabled(model.status.state != .ready)
-            Text(model.status.mission == .hop ? "30 seconds after you press Start the drone climbs to about one metre, stays there for 20 seconds and lands. Nobody may be nearer than 30 metres."
-                : "After \(Int(model.settings.startDelay)) seconds the drone looks for you, then it takes off. Keep everybody else away.")
-                .font(.footnote).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Text(hint).font(.footnote).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal).padding(.vertical, 8)
+    }
+
+    private var hint: String {
+        guard model.status.mission == .hop else {
+            return "After \(Int(model.settings.startDelay)) seconds the drone looks for you, then it takes off. Keep everybody else away."
+        }
+        return "30 seconds after you press Start the drone climbs to about one metre, stays there for 20 seconds and lands. Nobody may be nearer than 30 metres. "
+            + "Have the stop switch in your hand: “land now” is tried in the air for the first time on this flight."
     }
 }
 
@@ -176,11 +182,15 @@ struct FlightView: View {
                             row("Battery", s.charge.map { "\(Int($0 * 100)) %" } ?? "–", s.minutesLeft.map { "\(Int($0)) min left" } ?? "")
                             row("Distance", s.distance.map { metres($0) } ?? "–", s.tracking == .tracking ? "sees you" : "does not see you")
                             row("Wind", s.wind.map { "\(Int($0.mean.rounded())) m/s" } ?? "–", s.wind.map { "gusts \(Int($0.gust.rounded()))" } ?? "")
+                            row("Stop switch", (s.stopped ?? s.stopSwitch)?.title ?? "–", "", (s.stopped ?? s.stopSwitch) == .ready ? .white : .orange)
                         }
                         .font(.title2)
-                        button("Stop and hold", .orange) { model.command(.stop) }
-                        button("Come back", .blue) { model.command(.comeBack(land: nil)) }
-                        button("Land now", .red) { model.command(.land) }
+                        // Once somebody has used the stop switch, the app gives no more orders.
+                        if s.stopped == nil {
+                            button("Stop and hold", .orange) { model.command(.stop) }
+                            button("Come back", .blue) { model.command(.comeBack(land: nil)) }
+                            button("Land now", .red) { model.command(.land) }
+                        }
                     }
                     if let last = s.spoken.last { Text(last).font(.title3).multilineTextAlignment(.center) }
                 }
@@ -193,10 +203,10 @@ struct FlightView: View {
 
     private func metres(_ d: Double) -> String { model.settings.feet ? "\(Int((d / 0.3048).rounded())) ft" : "\(Int(d.rounded())) m" }
 
-    private func row(_ name: String, _ value: String, _ note: String) -> some View {
+    private func row(_ name: String, _ value: String, _ note: String, _ colour: Color = .white) -> some View {
         GridRow {
             Text(name).foregroundStyle(.gray)
-            Text(value).monospacedDigit().bold()
+            Text(value).monospacedDigit().bold().foregroundStyle(colour)
             Text(note).foregroundStyle(.gray).font(.body)
         }
     }

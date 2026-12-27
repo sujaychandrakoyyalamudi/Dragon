@@ -212,6 +212,10 @@ final class ClientTests: XCTestCase {
         b.receive(MAV.Statustext(severity: 2, text: String(long.dropFirst(50)), id: 7, chunkSeq: 1))
         XCTAssertEqual(texts.last, long)
         XCTAssertEqual(b.client.telemetry.armingProblems, ["Compass not calibrated", String(long.dropFirst(8))])
+        // The next check finds something else: what was wrong before is over.
+        b.now += 3
+        b.receive(MAV.Statustext(severity: 2, text: "PreArm: Battery 1 low voltage"))
+        XCTAssertEqual(b.client.telemetry.armingProblems, ["Battery 1 low voltage"])
         b.receive(MAV.SysStatus(onboardControlSensorsHealth: MAV.SysSensor.prearmCheck))
         XCTAssertEqual(b.client.telemetry.armingProblems, [])
     }
@@ -273,8 +277,8 @@ final class ClientTests: XCTestCase {
         XCTAssert(!b.client.telemetry.guardIsAlive(b.now))
         b.receive(MAV.NamedValueFloat(value: 7, name: "OTHER"))
         XCTAssert(!b.client.telemetry.guardIsAlive(b.now))
-        b.receive(MAV.NamedValueFloat(value: 2, name: "DGUARD"))
-        XCTAssertEqual(b.client.telemetry.guardVersion, 2)
+        b.receive(MAV.NamedValueFloat(value: 3, name: "DGUARD"))
+        XCTAssertEqual(b.client.telemetry.guardVersion, 3)
         b.now += 2.9
         XCTAssert(b.client.telemetry.guardIsAlive(b.now))
         b.now += 0.2
@@ -293,6 +297,72 @@ final class ClientTests: XCTestCase {
         XCTAssertEqual(b.client.telemetry.positionSource, .satellites)
         b.receive(MAV.EkfStatusReport(flags: flying | f.posHorizAbs | f.predPosHorizAbs | f.constPosMode))
         XCTAssertEqual(b.client.telemetry.positionSource, .none)
+    }
+
+    /// P13 and P14: what it says about the stop switch.
+    func testStopSwitchReports() {
+        let b = Bench()
+        func now() -> StopSwitch? { b.client.telemetry.stopSwitchNow(b.now) }
+        b.heartbeat()
+        XCTAssertNil(now())
+        for (value, state) in [(Float(0), StopSwitch.notHeard), (1, .ready), (2, .landNow), (3, .motorsOff), (4, .notSetUp), (5, .notFitted)] {
+            b.receive(MAV.NamedValueFloat(value: value, name: "DSTOP"))
+            XCTAssertEqual(now(), state)
+        }
+        // What this app does not know counts as nothing, and neither does what is no number.
+        for value in [Float(6), -1, .nan, .infinity, 1e30] {
+            b.receive(MAV.NamedValueFloat(value: 1, name: "DSTOP"))
+            XCTAssertEqual(now(), .ready)
+            b.receive(MAV.NamedValueFloat(value: value, name: "DSTOP"))
+            XCTAssertNil(now(), "\(value)")
+            b.receive(MAV.NamedValueFloat(value: value, name: "DGUARD"))
+        }
+        // A short flip that is over before anybody looks.
+        b.now += 1
+        b.receive(MAV.NamedValueFloat(value: 2, name: "DSTOP"))
+        b.receive(MAV.NamedValueFloat(value: 1, name: "DSTOP"))
+        XCTAssertEqual(now(), .ready)
+        XCTAssertEqual(b.client.telemetry.stopSwitchUsed, b.now)
+        b.now += 2.9
+        XCTAssertEqual(now(), .ready)
+        b.now += 0.2
+        XCTAssertNil(now(), "too old")
+        // The text that comes with it says the same.
+        for (text, state) in [("LAND NOW", StopSwitch.landNow), ("MOTORS OFF", .motorsOff)] {
+            b.now += 1
+            b.receive(MAV.Statustext(severity: 2, text: "Guard: stop switch is at \(text)"))
+            XCTAssertEqual(now(), state)
+            XCTAssertEqual(b.client.telemetry.stopSwitchUsed, b.now)
+        }
+        // On the ground it gives the same reason for not starting.
+        b.now += 1
+        b.receive(MAV.Statustext(severity: 2, text: "PreArm: Guard: stop switch is at LAND NOW"))
+        XCTAssertNotEqual(b.client.telemetry.stopSwitchUsed, b.now)
+        XCTAssertEqual(b.client.telemetry.armingProblems, ["Guard: stop switch is at LAND NOW"])
+    }
+
+    /// P14: what has not been answered yet must not be repeated after somebody has used the stop switch.
+    func testForgottenRequests() {
+        let b = Bench()
+        b.heartbeat()
+        var answers = 0
+        let started = b.sent.count
+        b.client.setMode(.guided) { _ in answers += 1 }
+        b.client.takeOff(to: 2) { _ in answers += 1 }
+        b.client.setHome(GeoPoint(latitude: 47, longitude: 8), altitude: 400) { _ in answers += 1 }
+        b.client.disarm { _ in answers += 1 }
+        XCTAssertEqual(b.sent.count, started + 4)
+        b.client.forgetRequests()
+        for _ in 0..<100 {
+            b.now += 0.1
+            b.client.tick(b.now)
+        }
+        func isRequest(_ f: MAVFrame) -> Bool {
+            let ids = [MAV.Cmd.doSetMode, MAV.Cmd.navTakeoff, MAV.Cmd.doSetHome, MAV.Cmd.componentArmDisarm]
+            return f.decode(MAV.CommandLong.self).map { ids.contains($0.command) } ?? f.decode(MAV.CommandInt.self).map { ids.contains($0.command) } ?? false
+        }
+        XCTAssertEqual(b.sent.dropFirst(started).filter(isRequest).count, 4, "each only once")
+        XCTAssertEqual(answers, 0)
     }
 
     /// P7 and P9: the exact numbers matter.

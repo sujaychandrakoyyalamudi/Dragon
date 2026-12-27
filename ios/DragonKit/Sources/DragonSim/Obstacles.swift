@@ -29,14 +29,32 @@ public struct SimObstacle: Sendable {
 /// The Dragon Link board with its sensors: grids for the phone, obstacle messages for the flight controller. It picks and
 /// delays them the way the real board does (firmware/link/core/dl_ranging.c, dl_link.c; tests/test_latency.c).
 public final class SimLinkBoard {
+    /// How far the sensors see and what the camera measures, lux.
+    public struct Air: Sendable {
+        public var light, scanner, ring: Double
+
+        public static let sun = Air(light: 60_000, scanner: 6, ring: 0.3)
+        /// A dull day, or the shade of trees.
+        public static let shade = Air(light: 5_000, scanner: 10, ring: 0.5)
+        public static let dusk = Air(light: 20, scanner: 10, ring: 1.5)
+    }
+
+    public var air = Air.shade
+    /// Dragon Link always has the scanning LiDAR here; the ring of short-range sensors is an option.
+    public var scannerFitted = true, ringFitted = false
     /// Where the sensors sit and look: the firmware's own tables, read the way the app reads them from the real board.
-    public let mounts: [SensorMount]
+    private let ring: [SensorMount]
     private let scanner: LidarMount?
-    /// The ring sees this far; less in bright sunlight.
-    public var ringReach = 2.5
-    public var scannerReach = 12.0
-    public var scannerFitted = false
+    public var mounts: [SensorMount] {
+        ring.map { m in
+            var m = m
+            m.enabled = m.enabled && ringFitted
+            return m
+        }
+    }
     public var scannerMount: LidarMount? { scannerFitted ? scanner : nil }
+    /// What the board says about their state.
+    public var health: SensorHealth { SensorHealth() }
     /// False = the sensors have stopped working.
     public var ringWorks = true, scannerWorks = true
     /// The motors run. Before that the board leaves out what lies below the drone's centre: on its legs the ground is so near
@@ -63,7 +81,7 @@ public final class SimLinkBoard {
         (i.sensors, i.lidar) = drone == .small ? (dl_layout_dragon_s, dl_lidar_dragon_s) : (dl_layout_dragon_l, dl_lidar_dragon_l)
         i.lidar.type = UInt8(DL_LIDAR_STL27L)
         let info = LinkInfo(withUnsafeBytes(of: i) { Array($0) })
-        (mounts, scanner) = (info?.sensors ?? [], info?.lidar)
+        (ring, scanner) = (info?.sensors ?? [], info?.lidar)
     }
 
     /// Runs the sensors at 10 Hz and returns what reaches the phone now. `time`: the board's clock.
@@ -71,10 +89,10 @@ public final class SimLinkBoard {
         if time >= next {
             next = time + 0.1
             cycle &+= 1
-            // Counted from the middle of the exposure.
-            let onWire = time + random.uniform(0.10, 0.18)
+            // Counted from the middle of the exposure or of the turn. With the ring the sets of messages are longer.
+            let onWire = time + (ringFitted ? random.uniform(0.10, 0.18) : random.uniform(0.07, 0.09))
             var r = Reading(atFlightController: onWire, atPhone: onWire + random.uniform(0.01, 0.04), ring: [], above: nil, grids: [], scan: nil)
-            if ringWorks { look(time, m, obstacles, &r) }
+            if ringFitted, ringWorks { look(time, m, obstacles, &r) }
             if scannerFitted, scannerWorks { r.scan = scan(time, m, obstacles) }
             wire.append(r)
             radio.append(r)
@@ -95,7 +113,7 @@ public final class SimLinkBoard {
                 let ray = mount.ray(zone: zone), from = m.toWorld(mount.position), direction = m.toWorld(mount.position + ray) - from
                 var hits = obstacles.compactMap { $0.hit(from, direction) } + (direction.z > 1e-6 && from.z < 0 ? [-from.z / direction.z] : [])
                 if let roof, direction.z < -1e-6 { hits.append((-roof - from.z) / direction.z) }
-                guard let d = hits.min(), d > 0.05, d < ringReach, random.uniform(0, 1) > 0.02 else { continue }
+                guard let d = hits.min(), d > 0.05, d < air.ring, random.uniform(0, 1) > 0.02 else { continue }
                 let measured = max(d + random.normal(0.01 + 0.01 * d), 0.05), p = mount.position + ray * measured
                 mm[zone] = UInt16(measured * 1000)
                 if mount.facesObstacles { r.ring.append(p) }
@@ -111,7 +129,7 @@ public final class SimLinkBoard {
         let bins = (0..<180).map { bin -> UInt8 in
             let a = radians(2 * Double(bin)), direction = m.toWorld(Vec3(cos(a), sin(a), height)) - middle
             let hits = obstacles.compactMap { $0.hit(middle, direction) } + (direction.z > 1e-6 ? [-middle.z / direction.z] : [])
-            guard let d = hits.min(), d < scannerReach else { return 0 }
+            guard let d = hits.min(), d < air.scanner else { return 0 }
             return UInt8(min(max((d + random.normal(0.03)) / 0.05, 1), 255))
         }
         return LinkScan(sequence: cycle, time: time + 0.05, bins: bins)
@@ -141,7 +159,7 @@ public final class SimLinkBoard {
                 keep(p, sector(p), &far)
             }
         }
-        let farthest = (r.scan == nil ? ringReach : scannerReach) * 1.3, ms = UInt32(max(time, 0) * 1000)
+        let farthest = max(r.scan == nil ? 0 : air.scanner, 3.5) * 1.3, ms = UInt32(max(time, 0) * 1000)
         func send(_ p: Vec3, _ ms: UInt32) {
             writer?.send(MAV.ObstacleDistance3d(timeBootMs: ms, x: Float(p.x), y: Float(p.y), z: Float(p.z), minDistance: 0.05, maxDistance: Float(farthest),
                                                 obstacleId: 65535, sensorType: 0, frame: MAV.Frame.bodyFrd), .obstacles)

@@ -46,9 +46,10 @@ For flights, open the app from the home screen, not from Xcode.
 
 **Propellers stay off until step 12.** Tick each step off before you go on to the next one.
 
-- [ ] **1. The two boards.** Flight controller: firmware, and the guard script on its memory card as
+- [ ] **1. The two boards and the stop switch.** Flight controller: firmware, and the guard script on its memory card as
   `APM/scripts/dragon_guard.lua` ([ardupilot/README.md](../ardupilot/README.md), steps 1 and 2). Link board: firmware,
-  airframe, and its six digits on a label ([firmware/link/README.md](../firmware/link/README.md), section 2).
+  airframe, and its six digits on a label ([firmware/link/README.md](../firmware/link/README.md), section 2). Stop switch: set up
+  the handset and bind it to the receiver (ardupilot/README.md, section *Stop switch*).
 - [ ] **2. Tell the app what it flies.** Tab **Settings**: drone, battery, your height. Leave **First flights** on and
   **Obstacles** on *Careful*.
 - [ ] **3. Pair.** Plug in the drone's battery. Hold the link board's pair button for two seconds, until its blue light
@@ -61,29 +62,42 @@ For flights, open the app from the home screen, not from Xcode.
   (ardupilot/README.md, steps 4 and 5). First set QGroundControl's own MAVLink system id to **254**. It normally uses 255,
   which is the phone's number, and would then hide a dead phone from the flight controller.
 - [ ] **6. Motors.** **Drone, Motors.** Each button turns one motor for two seconds. The right motor must turn, in the
-  direction that the button says. A drone with one wrong motor flips over at take-off.
-- [ ] **7. Obstacle sensors.** **Drone, Link board and obstacle sensors.** All ring sensors must work. Press **Set up for
-  Dragon-S** (or L). Hang the drone up with a metre of free space around it, press **Learn what the sensors see of the
-  drone**, then **Store the board's settings**. With the scanning LiDAR: choose where its front points, press *Fitted*, and
-  walk once round the drone. *Nearest obstacle* must follow you: 0° at the nose, 90° on its right.
+  direction that the button says. A drone with one wrong motor flips over at take-off. The same page shows the **stop switch**:
+  *ready* with the handset on, *“land now”* and *“motors off”* while these switches are on, *not heard* five seconds after you
+  have switched the handset off. Somebody watches the app while you walk away with the handset: it has to stay *ready* for 200 m.
+- [ ] **7. Obstacle sensors.** **Drone, Link board and obstacle sensors.** Press **Set up for Dragon-S** (or L): that tells the
+  link board where everything sits, the scanning LiDAR too. Then answer **Does this drone have the ring of small sensors?**
+  It is an option. Until you say *not fitted*, a new board looks for the ring and keeps the drone on the ground. Walk once round the
+  drone, two metres away: *Nearest obstacle* must follow you, 0° at the nose, 90° on its right. If it is off by a quarter turn, choose
+  where the front of the LiDAR points and press *Fitted*. With a ring, all its sensors must work; hang the drone up with a metre of free
+  space around it, press **Learn what the sensors see of the drone**, then **Store the board's settings**. At last measure how far
+  each sensor sees, by day and in dim light ([docs/flight-test-plan.md](../docs/flight-test-plan.md), stage 1), and put the smallest
+  numbers into **Settings, How far the sensors see**. The speed in *Careful* follows from them.
 - [ ] **8. Height and flow sensor** (ardupilot/README.md, step 7). **Drone, Readings** shows the height above the ground;
   compare it with a ruler. Compare the voltage with a multimeter, too.
-- [ ] **9. Cradle.** Phone in the cradle, landscape, either way up. **Drone, Phone cradle:** move the slider. Both angles
-  must agree within three degrees, and the camera must stay level when you tilt the drone. If not: ardupilot/README.md, step 8.
+- [ ] **9. Cradle.** Phone in the cradle, landscape, either way up. **Drone, Phone cradle** sets an angle and shows what the phone
+  measures. Use it to measure the servo as ardupilot/README.md, step 8, says: first -10°, then -34° and 14°. In the end the two
+  angles must agree within two degrees at -70°, 0° and 50°, the servo must not buzz there, and the camera must stay level when you
+  tilt the drone.
 - [ ] **10. Voice, arms, picture.** AirPods in. Say “Dragon, status”; the app answers. Tab **Fly**: stand in front of the
   drone and tap the frame round yourself. One arm up takes a photo. Both arms up makes the app say what is still missing;
   once nothing is missing, the same sign starts the motors.
-- [ ] **11. Outdoors, propellers still off.** Tab **Fly, Checklist:** every line has to be green or a blue note. Then do the
-  failsafe test of ardupilot/README.md, step 9: start, quit the app, and watch the flight controller take over.
+- [ ] **11. Outdoors, propellers still off.** Tab **Fly, Checklist:** every line has to be green or a blue note. It asks you to
+  flip “land now” once and back, and says that it has seen it. Then do the tests of ardupilot/README.md, step 9: the stop switch,
+  and what the flight controller does when you quit the app.
 - [ ] **12. Fly**, as [docs/flight-test-plan.md](../docs/flight-test-plan.md) says from stage 2 on. The first flight is **First
   hop**, on the page *Fly*: 30 seconds after you press Start the drone climbs to about one metre, stays there for 20 seconds,
-  and lands. Nobody stands nearer than 30 m, you neither. Afterwards it tells you its **swing figure** (also under *Drone,
-  Readings*). In a light wind it has to stay below 10. More means that the drone twitches or swings because its tuning does
-  not suit it: do not fly on before somebody who knows ArduPilot has looked at it.
-- [ ] **13. A dead phone, in the air** (stages 2 and 4 of the test plan). Nobody can reach the phone up there, so the app plays it:
+  and lands. Nobody stands nearer than 30 m, you neither, and you have the stop switch in your hand. Afterwards it tells you its
+  **swing figure** (also under *Drone, Readings*). In a light wind it has to stay below 10. More means that the drone twitches or
+  swings because its tuning does not suit it: do not fly on before somebody who knows ArduPilot has looked at it.
+- [ ] **13. The stop switch, in the air** (stage 2 of the test plan). Choose *First hop* once more and flip “land now” while the drone
+  hovers. It has to come down where it is, and the app says that the stop switch was used. Put the switch back after the landing.
+  Never try “motors off” in the air: the drone falls.
+- [ ] **14. A dead phone, in the air** (stages 2 and 4 of the test plan). Nobody can reach the phone up there, so the app plays it:
   switch on **Settings, Test flights**, take off, and say “Dragon, play dead”, then “Dragon, yes”. The app stops talking to
-  the flight controller. Within about three seconds the drone has to fly back by itself, and the app says whether it does.
-- [ ] **14.** Switch **First flights** off only after that, and write the settings again (step 4): they are part of the flight
+  the flight controller, and says whether that notices it within about three seconds. During the *First flights* the drone then
+  has to land where it is; later, with that setting off, it has to fly back the way it came and land where it started.
+- [ ] **15.** Switch **First flights** off only after that, and write the settings again (step 4): they are part of the flight
   controller's settings.
 
 **First flights** means: no faster than 2 m/s, no higher than 8 m, no farther than 23 m from the start.
@@ -92,18 +106,35 @@ For flights, open the app from the home screen, not from Xcode.
 
 1. Follow the list for every flying day at the top of [docs/flight-test-plan.md](../docs/flight-test-plan.md). A Li-ion pack
    comes warm out of an inside pocket. Every flight starts with a **full** pack, because the flight controller counts the
-   used charge from there.
+   used charge from there. Switch the handset of the **stop switch** on before the drone, and keep it in your hand until the
+   motors stand still.
 2. On the iPhone: at least 30 % battery (better 60), 4 GB free, Low Power Mode off, a Focus on that lets no calls through,
    Bluetooth on.
-3. Phone in the cradle, second hold on, drone on level ground under open sky. Plug in the battery and step back.
-4. Tab **Fly**: wait for the checklist, confirm that the Remote ID module is on, tap yourself, choose what to fly first, and
-   press **Start**. You have ten seconds to walk into the picture. The drone tells you if you stand too near or too far.
-   It then climbs to 2.5 m (Dragon-S) or 5 m (Dragon-L), measures its battery pack, and begins.
+3. Phone in the cradle, second hold on, drone on level ground. **Look up:** 4 m above Dragon-S and 7 m above Dragon-L must be
+   free, because nothing on the drone sees what is above it. Plug in the battery and step back.
+4. Tab **Fly**: wait for the checklist, flip “land now” once and back when it asks for that, confirm that the Remote ID module is
+   on, tap yourself, choose what to fly first, and press **Start**. You have ten seconds to walk into the picture. The drone
+   tells you if you stand too near or too far. It then climbs to 2.5 m (Dragon-S) or 5 m (Dragon-L), measures its battery pack,
+   and begins.
 5. In the air the screen is dark. **Do not lock the phone:** the camera would stop, and the drone would fly back by itself. A
    call would take the microphone away; use your arms then.
 6. Films and photos are in the tab **Library**. The drone leans while it flies, and the horizon with it. **Make a copy with a
    level horizon** turns it back; the copy is cropped a little. **Copy to the photo library** puts it among your photos. All
    files, also the flight logs, are in the iPhone's *Files* app under *On My iPhone, Dragon*.
+
+**How far it may go.** A flight stays within 30 m of the start and below 15 m with Dragon-S, within 60 m and below 40 m with
+Dragon-L. From there the flight controller's own way home, which is slow, needs less of the battery, and more is left for filming.
+*Settings, How far it may go* allows more and shows what that costs. A full pack in still air, calculated and not measured yet:
+
+| | Minutes of filming, close and low | ... with the most: 58 m away and 55 m up (Dragon-S), 148 m and 105 m (Dragon-L) |
+|---|---|---|
+| Dragon-S, Li-ion | 8.2 | 7.1 |
+| Dragon-S, LiPo | 4.2 | 3.3 |
+| Dragon-L, Li-ion | 15.6 | 13.3 |
+| Dragon-L, LiPo | 7.3 | 5.3 |
+
+**On a hike** switch on *Settings, I walk on: follow me away from the start*. The drone then goes along as far as you walk. That
+changes what it does when the phone fails; read that in section 5 first.
 
 **Plans** are put together at home, in the tab **Plans**: shots with their times, paths drawn on the map, waiting, coming
 back. The app says what it cannot fly and why.
@@ -139,7 +170,9 @@ sentence with “don't” is never obeyed. The app understands English.
 Only the arms of the person who is being filmed count. Take the arms down before you give the same sign again.
 *Settings, AirPods stem* adds one press for stop and two for come back. That is a trial.
 
-**There is no command that stops the motors in the air:** the drone would fall. “Land” is the fastest way down.
+**There is no command that stops the motors in the air:** the drone would fall. “Land” is the fastest way down. The **stop switch**
+in your hand works also when the app or the phone does not. Its “land now” does the same as the command. Its “motors off” drops the
+drone; that is for the moment in which it would otherwise hurt somebody.
 
 ## 5. What it refuses, and what it does by itself
 
@@ -148,11 +181,12 @@ It does not start:
 | When | Because |
 |---|---|
 | a check of the flight controller fails, its guard script is silent, or a safety setting differs | these bring the drone back when the phone fails |
+| the stop switch is not heard, one of its switches is on, or you have not tried “land now” since the battery was plugged in | when the phone fails, nothing else stops the drone |
 | the position is not good, fewer than 8 satellites | it would drift. *Settings, Fly without satellites* allows it, low and slow |
 | the pack is not full (below about 87 %) | the low-battery return counts from a full pack |
-| the link board says that this is the other drone, or its sensors do not report | the limits would be wrong |
-| *Careful* is chosen on Dragon-L without the scanning LiDAR | the small sensors do not reach far enough for its size |
-| something is above it | it climbs before it looks round. The sensor sees only 2 to 4 m up; look yourself |
+| the link board says that this is the other drone, or a sensor that is fitted does not report | the limits would be wrong |
+| *Careful* or *I walk on* is chosen without the scanning LiDAR | by day the drone could not see to its sides or behind. *Open field* near the start stays possible |
+| a ring sensor sees something above it | it climbs before it looks round. Without the ring, and by day also with it, nothing sees above the drone: that is your job |
 | the phone does not hang in landscape, its camera does not run, or the cradle does not nod | it would be blind |
 | the phone has less than 30 % or 4 GB, or is hot | it is the pilot |
 | Remote ID is not confirmed | the rules in most countries ask for it |
@@ -170,28 +204,40 @@ In the air, by itself and with a spoken reason:
 | the wind is stronger than the pack can stand: mean / gust Dragon-S 7 / 10 m/s Li-ion, 8 / 12 LiPo; Dragon-L 11 / 15 Li-ion, 15 / 20 LiPo | comes back and lands. The drone's own speed against the wind counts |
 | the pack turns out cold or worn right after take-off | lands, or accepts only half the wind |
 | the phone gets hot, drops to 15 %, or shakes too much; the cradle jams; the connection stutters | comes back and lands. At 5 % it lands at once |
-| the camera, the obstacle sensors (in *Careful*) or the flight controller fall silent | lets the flight controller return along the path it came |
-| the app crashes or the phone dies | the flight controller notices within three seconds and returns by itself |
+| the camera or the flight controller falls silent | lets the flight controller return along the path it came |
+| the scanning LiDAR falls silent | stands still at once: the flight controller's own stop before an obstacle is blind then, too. In *Careful* the flight controller flies it back along the path it came. In *Open field* it comes back to you and lands |
+| the app crashes or the phone dies | the flight controller notices within three seconds and acts by itself (more below) |
+| you use the stop switch | lands where it is, or falls. The app gives no more orders, whatever you say, until the motors stand still, and tells you what has happened |
+| the stop switch falls silent | goes on, because that alone does no harm, and says so |
 | the satellites are lost | goes below 4 m (Dragon-S) or 9 m (Dragon-L) and stays there, or lands if it does not know its position |
 | your AirPods are gone and you are farther than 15 m (Dragon-S) or 40 m (Dragon-L; setting) | comes nearer |
 | something else has taken over, and for a minute nobody says anything | flies back |
 
-**Careful** and **open field.** In *Careful* the drone flies no faster than its sensors can see: Dragon-S with its small
-sensors about 1.3 m/s in sunshine and 2 m/s in shade, so it follows a walk and not a jog; with a scanning LiDAR about
-3.3 m/s. Dragon-L 2.8 to 4.9 m/s. It says “I am limited by what I can see” when you walk away from it. No sensor here sees
-wires, thin branches or glass. In *Open field* you promise that nothing is in the way; the drone then does not slow down.
+**What the drone sees,** by day: the scanning LiDAR one level plane all round, at the height of the drone, about 6 m far in
+sunshine and 10 m in shade; the phone's depth camera about 4 m of what the camera looks at; and it remembers what it has seen on
+its way. **Nothing sees what is above it**, a low branch or the edge of a roof for example, and no sensor here sees wires, thin
+branches or glass. The ring sensors, an option, see 0.2 to 0.5 m by day: they help indoors and at dusk.
 
-**When the phone fails** (setting): *Back the way it came* follows its own path to the take-off point. *Towards me* flies
-straight to a place where it has been on this flight, 5 m (Dragon-S) or 9 m (Dragon-L) or more from where it last saw you.
-Neither of them looks for obstacles.
+**Careful** and **open field.** In *Careful* the drone flies no faster than its sensors can see, Dragon-S about 3.3 m/s in
+sunshine and 4 m/s in shade, Dragon-L 2.8 and 4.9 m/s. It goes round what it sees, and stops if it finds no way. It says “I am
+limited by what I can see” when you run away from it. In *Open field* you promise that nothing is in the way; the drone then does
+not slow down.
+
+**When the phone fails,** the flight controller flies alone, slowly and without looking for obstacles. It does the same when the
+battery gets low or the drone gets out of its area and the app has not acted before. What it does follows from two settings:
+
+| *I walk on* | *Obstacles* | The flight controller |
+|---|---|---|
+| off | either | follows its own path back, nose first at 2 m/s, and lands where it started. During the *First flights* it lands where it is |
+| on | *Careful* | **lands where it is**, without climbing first. Do not let it follow you over water, a drop or thick brush |
+| on | *Open field* | climbs to 5 m, flies straight to a place where it has been on this flight, 5 m (Dragon-S) or 9 m (Dragon-L) or more from where it last knew you, and lands there. Only where the sky is free |
 
 **How long a path may get.** The flight controller flies back slowly, because it sees nothing: along its own path it makes about
 1.4 m/s. The app adds up that path all the time, without the loops, which the flight controller leaves out. It turns back while
 the battery still lasts for the whole way home, the landing and 30 seconds more, and says “The way back along my path is getting
 long for this battery”. If you walk over ever new ground, that happens at the earliest after about 150 m with Dragon-S and a
 LiPo pack, 360 m with Li-ion, 280 m with Dragon-L and a LiPo pack (half of that in the strongest wind) and 700 m with Li-ion.
-With *Towards me* only the straight way counts, so for a long walk in open country choose that. The plan editor warns about
-paths that are too long.
+With *I walk on* there is no such limit. The plan editor warns about paths that are too long.
 
 **The wind** on the screen is worked out from how far the drone leans. It is right within about 2 m/s and reads low when
 the wind comes from the side of the phone, because the drone then leans less.
@@ -222,11 +268,15 @@ iPhone has to be in the same Wi-Fi as the Mac and asks once whether the app may 
 Xcode's iPhone simulator, where the address is `127.0.0.1`. `--wind 6` adds wind. `--first-flights` belongs to the setting of
 the same name in the app; leave it out when that is off.
 
+The **stop switch** is the Mac's keyboard, in the window of the Terminal: `l` and Return switches “land now” on, and the same once more
+switches it off. `m` is “motors off”, which works only while “land now” is on, as on the real handset. `r` switches the handset off
+and on. The checklist asks for “land now” before the first start.
+
 ## 7. What has been checked, and what has not
 
 | What | How it was checked |
 |---|---|
-| Everything the app decides: messages to the flight controller and the link board, settings, flight states with every failsafe, speech commands, arm signs, plans, obstacle points, battery and wind estimates | 196 unit tests, on Linux and on Apple's machines with Xcode 26 and 27 |
+| Everything the app decides: messages to the flight controller and the link board, settings, flight states with every failsafe, speech commands, arm signs, plans, obstacle points, battery and wind estimates | 215 unit tests, on Linux and on Apple's machines with Xcode 26 and 27 |
 | The same code flying ArduCopter 4.7.3 with the drones' real settings, both drones | simulated flights on Linux, results below |
 | The part that runs in the app in real time | a simulated flight with each drone in real time, on Linux and on one of Apple's machines, with the commands of section 6: status five times a second, longest gap 0.25 s on Linux and 0.5 s on the busy Mac |
 | The app as a whole | built for the iPhone on Apple's machines, with Xcode 26 and 27. Its five tests pass in Apple's iPhone simulator, which has no camera and no Bluetooth: record a film and level it, the direction of the picture, all screens for both drones, status on the screen, the texts that ask for permissions |
@@ -240,11 +290,13 @@ trust any of it before you have seen it work:
 | The direction the camera looks | *Drone, Phone cradle*: the measured angle, with the phone in both ways up |
 | Arm signs | each one at 5, 10 and 15 m |
 | Voice | from 10, 20 and 30 m, in wind, and with the motors running |
+| The stop switch: handset, receiver, and what the app shows of it | steps 6, 11 and 13 of section 2 |
 | Bluetooth | pairing; ten minutes connected, then *Link board, Longest silence* below 0.3 s; walk 100 m away and come back |
 | Heat and battery of the phone | 20 minutes of filming in the sun |
 | Films, photos, level horizon, copies in the photo library | film while you tilt the phone, then make the level copy |
-| LiDAR distance, the light measurement that chooses “sun” or “shade” | only through the flight log |
-| Shaking of the phone under a flying drone, wind on a real airframe, the real sensors in sunlight | the stages of docs/flight-test-plan.md |
+| The light measurement that chooses “by day” or “dim light” for each sensor | *Drone, Readings, Light* in the sun, in shade and at dusk |
+| The phone's depth camera | only through the flight log |
+| Shaking of the phone under a flying drone, wind on a real airframe, how far the sensors see | the stages of docs/flight-test-plan.md |
 
 **What the simulated camera assumes.** A lens that sees 72° across and 44° up and down. 15 pictures a second, 5 % of them
 without the person although they are there. The result comes 60 to 140 ms after the picture. The edges of the frame are off by
@@ -252,10 +304,13 @@ without the person although they are there. The result comes 60 to 140 ms after 
 angle is off by a constant 0.5° and jitters by 0.15°. One person, never confused with another. If the real camera is worse,
 the real flights will be.
 
+**What the simulated sensors assume.** The scanning LiDAR sees 10 m far, in the session “full sunshine” 6 m. There are no ring
+sensors, except in the session “roof”: 1.5 m far, at dusk. Every obstacle is a post or a round house that reflects well.
+
 **Left out:** automatic tuning without sticks, and free requests in your own words with Apple's language model.
 
 **For a later version:** when its path gets too long, the app could tell the flight controller to fly straight to a point near you
-from then on, as it already does with *Towards me*, instead of ending the flight.
+from then on, as it already does with *I walk on* in an open field, instead of ending the flight.
 
 The swing figure is the speed, in degrees per second, with which the drone tips to and fro in a hover. In the simulator good
 tuning gave 1 to 5 in wind up to 7 m/s, tuning that was much too soft 12 to 27, and much too hard 200 and more. That is where
@@ -312,7 +367,7 @@ swift test                                                     # in the reposito
 swift build -c release --product dragon-sitl
 ~/venvs/sim/bin/python ios/Tools/sitl_sessions.py --save       # whole flights and failures, about half an hour
 ~/venvs/sim/bin/python ios/Tools/sitl_wind_sessions.py --save  # filming in wind
-ios/Tools/sync_generated.sh                                    # after changes in ardupilot/params or the link board's header
+ios/Tools/sync_generated.sh                                    # after changes in ardupilot/ or in the link board's header
 ```
 
 - After a change in `core/include`, delete the folder `.build` first. The Swift package manager does not notice changed C

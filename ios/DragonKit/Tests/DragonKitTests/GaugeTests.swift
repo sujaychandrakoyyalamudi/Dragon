@@ -218,7 +218,7 @@ final class GaugeTests: XCTestCase {
         assertClose(Pack.of(.large, .lipo).weakResistance, 1.25 * 0.030 + 0.005)
         XCTAssertEqual([Pack.of(.large, .liion).wind, Pack.of(.large, .liion).gust, Pack.of(.large, .lipo).wind, Pack.of(.large, .lipo).gust], [11, 15, 15, 20])
         XCTAssertEqual([Pack.of(.small, .liion).wind, Pack.of(.small, .liion).gust, Pack.of(.small, .lipo).wind, Pack.of(.small, .lipo).gust], [7, 10, 8, 12])
-        XCTAssertEqual([(Drone.small, BatteryType.liion), (.small, .lipo), (.large, .liion), (.large, .lipo)].map { Pack.of($0, $1).filmingInWind }, [7.9, 4.4, 13.1, 4.4])
+        XCTAssertEqual([(Drone.small, BatteryType.liion), (.small, .lipo), (.large, .liion), (.large, .lipo)].map { Pack.of($0, $1).threeQuartersInWind }, [7.9, 4.4, 13.1, 4.4])
         // Thin air: at 2000 m from 2 °C on, at 1000 m only on a very hot day.
         assertClose(Pack.thinAirTemperature(altitude: 2000), 2)
         assertClose(Pack.thinAirTemperature(altitude: 1000), 36.3, 0.1)
@@ -235,8 +235,9 @@ final class GaugeTests: XCTestCase {
         t.voltage = 4.18 * 4
         g.update(t, 2)
         assertClose(g.charge, 1)
-        assertClose(g.filmingMinutes?.still, 8)
-        assertClose(g.filmingMinutes?.windy, 7.9)
+        // The sizing reckons with a quarter that is left over; the flight controller turns back with a third.
+        assertClose(g.filmingMinutes?.still, 8 * (2.0 / 3) / 0.75)
+        assertClose(g.filmingMinutes?.windy, 7.9 * (2.0 / 3) / 0.75)
         XCTAssertNil(g.secondsToLow)
         // In flight only the charge counts, not the sagging voltage.
         (t.armed, t.voltage, t.current) = (true, 3.6 * 4, 20)
@@ -245,19 +246,26 @@ final class GaugeTests: XCTestCase {
             g.update(t, 2 + Double(i) * 0.1)
         }
         assertClose(g.charge, 1 - 333.3 / 3000, 0.001)
-        assertClose(g.secondsToLow, (3000 - 333.3 - 750) * 3.6 / 20, 3)
+        assertClose(g.secondsToLow, (3000 - 333.3 - 1000) * 3.6 / 20, 3)
         assertClose(g.secondsToCritical, (3000 - 333.3 - 360) * 3.6 / 20, 3)
         XCTAssertFalse(g.voltageIsLow(62))
-        // Lasting low voltage, and only a dip.
-        t.voltage = 13.1
-        g.update(t, 63)
-        g.update(t, 66)
-        XCTAssertFalse(g.voltageIsLow(66))
-        g.update(t, 67.5)
-        XCTAssertTrue(g.voltageIsLow(67.5))
-        t.voltage = 14
-        g.update(t, 68)
-        XCTAssertFalse(g.voltageIsLow(80))
+        // What counts is the voltage at rest: 20 A through 65 milliohm cost 1.3 V. And a dip does not count.
+        var now = 62.0
+        func fly(_ volts: Double, _ seconds: Int) {
+            t.voltage = volts
+            for _ in 0..<seconds {
+                now += 1
+                g.update(t, now)
+            }
+        }
+        fly(13.3, 60)       // 14.6 V, well above the 14.0 V at which the flight controller turns back
+        XCTAssertFalse(g.voltageIsLow(now))
+        fly(12.6, 4)        // 13.9 V
+        XCTAssertFalse(g.voltageIsLow(now))
+        fly(12.6, 40)
+        XCTAssertTrue(g.voltageIsLow(now))
+        fly(13.3, 20)
+        XCTAssertFalse(g.voltageIsLow(now))
     }
 
     /// Flies a pack from full until `share` of it has been used. `volts`: of a cell at rest, by the share that is left.

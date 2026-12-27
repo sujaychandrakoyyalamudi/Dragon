@@ -8,10 +8,13 @@ public struct Pack: Equatable, Sendable {
     public let mass: Double
     /// Highest airspeed: over about ten seconds, and in a single gust, m/s. Flying against the wind counts as wind.
     public let wind, gust: Double
-    /// Full warm pack, from take-off until the low-battery return, minutes: in still air and in the strongest wind allowed.
-    public let filming, filmingInWind: Double
+    /// Full warm pack, from take-off until a quarter is left, minutes: in still air and in the strongest wind allowed. How much of
+    /// that is there for filming depends on the settings: `BatteryGauge.fullMinutes`.
+    let threeQuarters, threeQuartersInWind: Double
     /// Resistance of a warm, healthy pack, ohm.
     public let resistance: Double
+    /// Current on the flight controller's own way home against the strongest wind allowed, A.
+    let homeward: Double
     /// Lean that holds against an airspeed of 0, 1, 2, ... m/s with the phone's face to the wind, degrees.
     let lean: [Double]
 
@@ -27,17 +30,17 @@ public struct Pack: Equatable, Sendable {
     public static func of(_ drone: Drone, _ type: BatteryType) -> Pack {
         switch (drone, type) {
         case (.small, .liion):
-            return Pack(name: "Li-ion 3000 mAh (longer flights)", mass: 0.742, wind: 7, gust: 10, filming: 8, filmingInWind: 7.9, resistance: 0.065,
-                        lean: LeanTable.sLiion)
+            return Pack(name: "Li-ion 3000 mAh (longer flights)", mass: 0.742, wind: 7, gust: 10, threeQuarters: 8, threeQuartersInWind: 7.9,
+                        resistance: 0.065, homeward: ReserveTable.sLiion, lean: LeanTable.sLiion)
         case (.small, .lipo):
-            return Pack(name: "LiPo 1800 mAh (more wind, cold, altitude)", mass: 0.739, wind: 8, gust: 12, filming: 4.5, filmingInWind: 4.4,
-                        resistance: 0.016, lean: LeanTable.sLipo)
+            return Pack(name: "LiPo 1800 mAh (more wind, cold, altitude)", mass: 0.739, wind: 8, gust: 12, threeQuarters: 4.5, threeQuartersInWind: 4.4,
+                        resistance: 0.016, homeward: ReserveTable.sLipo, lean: LeanTable.sLipo)
         case (.large, .liion):
-            return Pack(name: "Li-ion 4500 mAh (longer flights)", mass: 1.350, wind: 11, gust: 15, filming: 15, filmingInWind: 13.1, resistance: 0.090,
-                        lean: LeanTable.lLiion)
+            return Pack(name: "Li-ion 4500 mAh (longer flights)", mass: 1.350, wind: 11, gust: 15, threeQuarters: 15, threeQuartersInWind: 13.1,
+                        resistance: 0.090, homeward: ReserveTable.lLiion, lean: LeanTable.lLiion)
         case (.large, .lipo):
-            return Pack(name: "LiPo 2200 mAh (more wind, cold, altitude)", mass: 1.266, wind: 15, gust: 20, filming: 8, filmingInWind: 4.4,
-                        resistance: 0.030, lean: LeanTable.lLipo)
+            return Pack(name: "LiPo 2200 mAh (more wind, cold, altitude)", mass: 1.266, wind: 15, gust: 20, threeQuarters: 8, threeQuartersInWind: 4.4,
+                        resistance: 0.030, homeward: ReserveTable.lLipo, lean: LeanTable.lLipo)
         }
     }
 

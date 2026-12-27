@@ -20,23 +20,25 @@ public final class SimCrew: CameraControl, Announcer {
 /// A settings check that says what the test wants.
 public final class SimChecker: SettingsChecker {
     public var result = ParameterGuard.Result.ok
-    /// Whether the settings for a moving return point can be written.
-    public var takesProfiles = true
+    /// Whether the settings for one flight can be written.
+    public var takesValues = true
     public private(set) var checks = 0
-    /// Where the flight controller returns to.
-    public private(set) var profile = ReturnProfile.retrace
+    /// Settings that differ from the files.
+    public private(set) var values: [String: Double] = [:]
+    /// What the flight controller does by itself.
+    public var profile: ReturnProfile { ReturnProfile.allCases.first { $0.parameters["FS_GCS_ENABLE"] == values["FS_GCS_ENABLE"] } ?? .retrace }
 
     public init() {}
 
     public func check(_ wanted: ParameterSet, mayWrite: Bool, _ done: @escaping (ParameterGuard.Result) -> Void) {
         checks += 1
-        if mayWrite { profile = .retrace }
+        if mayWrite { values = [:] }
         done(result)
     }
 
-    public func use(_ p: ReturnProfile, _ done: @escaping (Bool) -> Void) {
-        if takesProfiles { profile = p }
-        done(takesProfiles)
+    public func use(_ new: [String: Double], otherwise files: ParameterSet, _ done: @escaping (Bool) -> Void) {
+        values = takesValues ? new.filter { files[$0.key] != $0.value } : [:]
+        done(takesValues)
     }
 }
 
@@ -62,17 +64,21 @@ public final class SimFlight {
     }
     /// For tests that watch every step.
     public var eachStep: (() -> Void)?
+    /// Before the flight, when the checklist asks for it, the owner flips "land now" and back.
+    public var triesStopSwitch = true
+    private var flipped: Double?
 
     private var nextTick = 0.0
     private let settings: FlightSettings
 
     /// The drone stands at the origin, nose north; the first person is the one to film.
-    public init?(_ settings: FlightSettings, people: [SimPerson]? = nil, model: SimCameraModel = SimCameraModel(), seed: UInt64 = 1, core: Autonomy? = nil) {
+    public init?(_ settings: FlightSettings, people: [SimPerson]? = nil, model: SimCameraModel = SimCameraModel(), ring: Bool = false, scanner: Bool = true,
+                 seed: UInt64 = 1, core: Autonomy? = nil) {
         let away = settings.drone == .small ? 5.0 : 11.0
         drone = SimDrone(settings.drone, settings.battery)
         phone = SimPhone(people ?? [SimPerson(Vec3(away, 0, 0), [SimPerson.Leg(0, speed: 0, heading: 180)])], model, seed: seed)
         board = SimLinkBoard(settings.drone, writer: nil, seed: seed)
-        board.scannerFitted = settings.drone == .large
+        (board.ringFitted, board.scannerFitted) = (ring, scanner)
         self.settings = settings
         guard let d = Self.makeDirector(drone, checker, crew, board, settings, core) else { return nil }
         director = d
@@ -82,7 +88,7 @@ public final class SimFlight {
                                      _ core: Autonomy?) -> Director? {
         let d = Director(autopilot: drone, checker: checker, camera: crew, announcer: crew, settings: settings, core: core, clock: { drone.time })
         d?.sensorLayout(board.mounts, board.scannerMount)
-        d?.sensorHealth(SensorHealth(fitted: 7))
+        d?.sensorHealth(board.health)
         d?.confirmRemoteID(true)
         d?.connected()
         return d
@@ -95,7 +101,18 @@ public final class SimFlight {
         (director, appRuns) = (d, true)
     }
 
+    private func tryStopSwitch() {
+        if let at = flipped {
+            guard time - at > 0.5 else { return }
+            (drone.stopRadio.landNow, flipped) = (false, nil)
+        } else if triesStopSwitch, director.state == .preflight, !director.stopSwitchTried, drone.telemetry.stopSwitch == .ready {
+            (drone.stopRadio.landNow, flipped) = (true, time)
+        }
+    }
+
     public func step() {
+        tryStopSwitch()
+        drone.whenSilent = settings.firstFlights || checker.profile == .land ? .land : checker.profile == .open ? .returnToLaunch : .smartReturn
         let dt = 0.01, news = drone.step(dt)
         time = drone.time
         defer { eachStep?() }

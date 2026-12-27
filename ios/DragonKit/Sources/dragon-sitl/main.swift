@@ -10,10 +10,10 @@ var arguments = CommandLine.arguments.dropFirst()
 while let name = arguments.popFirst() {
     guard name.hasPrefix("--"), let value = arguments.popFirst() else {
         print("""
-        usage: dragon-sitl --session <name> [--connect tcp:127.0.0.1:5762] [--drone S|L] [--battery liion|lipo] [--profile retrace|open]
-                           [--obstacles open|careful] [--scanner on|off] [--light sun|shade] [--first-flights on|off] [--satellites on|off]
-                           [--wind-rating on|off] [--seed <n>] [--log <file>]
-        Dragon-L has the scanning LiDAR, Dragon-S only with --scanner on.
+        usage: dragon-sitl --session <name> [--connect tcp:127.0.0.1:5762] [--drone S|L] [--battery liion|lipo] [--walk on|off]
+                           [--obstacles open|careful] [--scanner on|off] [--ring on|off] [--light sun|shade|dusk] [--first-flights on|off]
+                           [--satellites on|off] [--wind-rating on|off] [--room usual|widest] [--seed <n>] [--log <file>]
+        Without options: both drones with the scanning LiDAR and without the ring of short-range sensors, in the shade.
         sessions: \(sessions.map(\.name).joined(separator: ", "))
         """)
         exit(2)
@@ -37,11 +37,12 @@ guard session != nil || name == "real-time" else {
 }
 var settings = FlightSettings(choice("drone", Drone.small))
 settings.battery = choice("battery", BatteryType.liion)
-settings.profile = choice("profile", ReturnProfile.retrace)
+settings.walksOn = options["walk"] == "on"
 settings.obstacles = choice("obstacles", ObstacleMode.careful)
 settings.firstFlights = options["first-flights"] == "on"
 settings.withoutSatellites = options["satellites"] == "off"
 session?.setUp(&settings)
+if options["room"] == "widest" { settings.useAllRoom() }
 let address = (options["connect"] ?? "tcp:127.0.0.1:5762").split(separator: ":").map(String.init)
 guard address.count == 3, address[0] == "tcp", let port = Int(address[2]) else {
     print("--connect needs tcp:<address>:<port>")
@@ -60,8 +61,10 @@ guard let session else {
     exit(0)
 }
 do {
-    let scanner = options["scanner"].map { $0 == "on" } ?? (settings.drone == .large)
-    let rig = try Rig(settings, scanner: scanner, shade: options["light"] != "sun", host: address[1], port: port, people: [SimPerson(Vec3(settings.drone == .small ? 5 : 11, 0, 0), [.init(0, speed: 0, heading: 180)])],
+    let airs = ["sun": SimLinkBoard.Air.sun, "shade": .shade, "dusk": .dusk]
+    guard let air = airs[options["light"] ?? "shade"] else { throw SessionFailure(description: "--light is sun, shade or dusk") }
+    let rig = try Rig(settings, scanner: options["scanner"] != "off", ring: options["ring"] == "on", air: air, host: address[1], port: port,
+                      people: [SimPerson(Vec3(settings.drone == .small ? 5 : 11, 0, 0), [.init(0, speed: 0, heading: 180)])],
                       model: SimCameraModel(), seed: seed, log: log)
     rig.director.heedsWindRating = options["wind-rating"] != "off"
     try rig.start()

@@ -3,15 +3,18 @@
 
     /home/user/venvs/sim/bin/python ios/Tools/rehearse.py [--drone s|l] [--battery liion|lipo] [--wind 5]
 
-Then open the app, on the iPhone in the same Wi-Fi or in Xcode's iPhone simulator on this Mac: Drone, Rehearse, and enter this
-computer's address and the port that is printed here. The app plays a person who stands in front of the drone and walks round
-a square once the drone flies. Stop with Ctrl-C. --check flies the app's engine against it instead, without an app.
+Then open the app, on the iPhone in the same Wi-Fi or in Xcode's iPhone simulator on this Mac: Drone, Start a rehearsal, and enter
+this computer's address and the port that is printed here. The app plays a person who stands in front of the drone and walks round
+a square once the drone flies. The keyboard here takes the place of the stop switch: type l, m or r and Return. Stop with Ctrl-C.
+--check flies the app's engine against it instead, without an app.
 """
 from __future__ import annotations
 
 import argparse
 import socket
+import sys
 import tempfile
+import threading
 from dataclasses import replace
 from pathlib import Path
 
@@ -26,6 +29,23 @@ def address() -> str:
             return s.getsockname()[0]
         except OSError:
             return "127.0.0.1"
+
+
+def stop_switch(radio) -> None:
+    """The handset at the keyboard. As on the real one, "motors off" works only while "land now" is on."""
+    for line in sys.stdin:
+        key = line.strip().lower()
+        if key == "l":
+            radio.land = not radio.land
+            radio.motors_off = False
+        elif key == "m":
+            radio.motors_off = radio.land and not radio.motors_off
+        elif key == "r":
+            radio.on = not radio.on
+        else:
+            print("l: “land now” on or off.  m: “motors off”, only while “land now” is on.  r: switch the handset off or on.", flush=True)
+            continue
+        print("handset off" if not radio.on else "“motors off”" if radio.motors_off else "“land now”" if radio.land else "handset on, both switches off", flush=True)
 
 
 def main() -> int:
@@ -50,8 +70,11 @@ def main() -> int:
         h.heartbeat = False
         if o.wind:
             h.set_wind(o.wind, 200, 0.18)
-        print(f"Dragon-{o.drone.upper()} is switched on. In the app: Drone, Rehearse, address {address()}, port {5762 + 10 * h.instance}.\n"
-              "In Xcode's iPhone simulator on this Mac the address is 127.0.0.1. Stop with Ctrl-C.", flush=True)
+        print(f"Dragon-{o.drone.upper()} is switched on. In the app: Drone, Start a rehearsal, address {address()}, port {5762 + 10 * h.instance}.\n"
+              "In Xcode's iPhone simulator on this Mac the address is 127.0.0.1.\n"
+              "The stop switch is this keyboard: l and Return flips “land now”, on and off again. m is “motors off”, r switches the handset off and on.\n"
+              "Stop with Ctrl-C.", flush=True)
+        threading.Thread(target=stop_switch, args=(h.radio,), daemon=True).start()
         try:
             while True:
                 h.step()

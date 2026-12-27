@@ -4,7 +4,7 @@ import Foundation
 /// commands on, and looks after everything that can go wrong. Whatever happens in the air ends in one of three things:
 /// holding still, coming back, or the flight controller's own return or landing.
 ///
-/// It has no threads and no clock. Call everything from one queue, and `tick` 20 times a second. The rules P1 to P13 that
+/// It has no threads and no clock. Call everything from one queue, and `tick` 20 times a second. The rules P1 to P15 that
 /// appear in comments are those of ardupilot/README.md, "Rules the app follows".
 ///
 /// This file: connection, checks, start and landing. DirectorFlight.swift: commands and failsafes in the air.
@@ -32,6 +32,8 @@ public final class Director {
     /// When the present state began.
     private(set) var since = -Double.infinity
     public private(set) var gates: [Gate] = []
+    /// What to name first when it cannot start: what somebody has to do, before what only takes time.
+    var missing: Gate? { gates.first { $0.state == .blocked } ?? gates.first(where: \.stopsFlight) }
     private var gatesAt = -Double.infinity
     /// False: let the flight controller notice that nobody is in command any more.
     public internal(set) var sendsHeartbeats = true
@@ -65,6 +67,15 @@ public final class Director {
     private(set) var windShare = 1.0
     private var parameters: ParameterGuard.Result?
     private var checkDue = 0.0, checking = false, askedForChecks = -Double.infinity, originSent = -Double.infinity
+
+    // The stop switch
+    /// It has been used in this flight. From then on the app does nothing that moves the drone until the motors are off (P14).
+    public private(set) var stopped: StopSwitch?
+    /// The owner has tried it since the drone was switched on: once on, and back again.
+    public private(set) var stopSwitchTried = false
+    private var stopSwitchIsOn = false, stopSwitchLost = false
+    /// The last report of its use that has been dealt with.
+    private var stopSwitchSeen: Double?
 
     // The start
     private struct Start {
@@ -125,7 +136,7 @@ public final class Director {
         guard let core = core ?? DragonCore(limits) else { return nil }
         (self.autopilot, self.checker, self.camera, self.announcer) = (autopilot, checker, camera, announcer)
         (self.settings, self.log, self.clock, self.core, self.limits) = (settings, log, clock, core, limits)
-        gauge = BatteryGauge(settings.parameters(), settings.drone, settings.battery)
+        gauge = BatteryGauge(settings.inFlight, settings.drone, settings.battery)
         homeMover = HomeMover(settings.drone)
         wayBack = WayBack(settings.parameters())
         autopilot.speedLimit = settings.speedLimit
@@ -181,12 +192,10 @@ public final class Director {
         autopilot.speedLimit = new.speedLimit
         if new.drone != old.drone { remoteIDConfirmed = false }
         if !new.firstFlights, mission == .hop { mission = .shot(ShotRequest(.follow)) }
-        if (new.drone, new.battery, new.firstFlights) != (old.drone, old.battery, old.firstFlights) {
-            gauge = BatteryGauge(new.parameters(), new.drone, new.battery)
-            recheck()
-        }
-        if new.obstacles == .careful, old.obstacles != .careful, let v = limits.carefulSpeed {
-            say("Careful mode. I fly no faster than I can see: at most \(speed(v)) here.")
+        if new.inFlight != old.inFlight { gauge = BatteryGauge(new.inFlight, new.drone, new.battery) }
+        if (new.drone, new.battery, new.firstFlights) != (old.drone, old.battery, old.firstFlights) { recheck() }
+        if new.obstacles == .careful, old.obstacles != .careful, let v = limits.carefulSpeed() {
+            say("Careful mode. I fly no faster than I can see: at most \(speed(v)) here. I see what is level with me, not what is above or below.")
         }
     }
 
@@ -227,11 +236,12 @@ public final class Director {
     public func disconnected() {
         log.write("link", now, ["on": false])
         if state.isInAir {
-            // The flight controller misses the heartbeats, too, and returns by itself.
-            letGo("I have lost the connection to the flight controller. It comes back by itself.")
+            // The flight controller misses the heartbeats, too, and does what it has to.
+            letGo("I have lost the connection to the flight controller. \(alone)")
         } else if state != .disconnected {
             stopFilming()
             (parameters, start, gates, question, sensors, boardDrone) = (nil, nil, [], nil, nil, nil)
+            (stopSwitchTried, stopSwitchIsOn) = (false, false)
             cancelTimers("start")
             enter(.disconnected)
         }
@@ -256,6 +266,7 @@ public final class Director {
     var recentAlarm: String? { alarm.flatMap { now - $0.at < 10 ? $0.text : nil } }
 
     public func sensorLayout(_ mounts: [SensorMount], _ lidar: LidarMount?) {
+        guard mounts != feed.mounts || lidar != feed.lidar else { return }
         feed.configure(mounts, lidar)
         if !state.isInAir { configureCore() }
     }
@@ -300,9 +311,10 @@ public final class Director {
         phone = p
         if p.mounting != old.mounting { cradle = CradleCheck() }
         if p.hasDepth != old.hasDepth, !state.isInAir { feed.expect(.depth, p.hasDepth) }
-        feed.isDim = p.isDim
-        // In sunshine the laser sensors see less far, also when the sun comes out during the flight.
-        if p.isDim != old.isDim || (p.hasDepth != old.hasDepth && !state.isInAir) { configureCore() }
+        let dim = feed.dim
+        feed.light(p.light)
+        // In daylight the laser sensors see less far, also when the sun comes out during the flight.
+        if feed.dim != dim || (p.hasDepth != old.hasDepth && !state.isInAir) { configureCore() }
     }
 
     public func attitude(_ a: CameraAttitude) {
@@ -375,6 +387,7 @@ public final class Director {
         while let i = timers.firstIndex(where: { $0.at <= now }) { timers.remove(at: i).run() }
         gauge.update(t, now)
         command = core.step(now)
+        heedStopSwitch(t, now)
         advance(t, now)
         // Any of these may change the state.
         if state.isSteering { react(to: command, now) }
@@ -403,12 +416,12 @@ public final class Director {
             case .unreadable, nil: break
             }
         case .preflight:
-            if !gates.contains(where: \.stopsFlight) {
+            if missing == nil {
                 enter(.ready)
                 say("\(settings.drone.name) is ready.")
             }
         case .ready:
-            if let bad = gates.first(where: \.stopsFlight) {
+            if let bad = missing {
                 enter(.preflight)
                 say("Not ready any more. \(bad.text)")
             }
@@ -420,6 +433,53 @@ public final class Director {
         // The check also takes back what a flight with a moving return point has changed.
         case .landed: if now - since > 5, !t.armed { recheck() }
         }
+    }
+
+    /// The stop switch works past the phone: the flight controller lands or stops its motors by itself.
+    private func heedStopSwitch(_ t: Telemetry, _ now: Double) {
+        let reported = t.stopSwitchNow(now), used = t.stopSwitchUsed != nil && t.stopSwitchUsed != stopSwitchSeen
+        let what = t.stopSwitch == .motorsOff ? StopSwitch.motorsOff : .landNow
+        stopSwitchSeen = t.stopSwitchUsed
+        switch state {
+        case .disconnected, .connecting, .fault: return
+        default: break
+        }
+        if state.isInAir || arming.takeOffSent {
+            if used { stop(by: what) }
+            guard stopped == nil else { return }
+            // Without a word from its handset nothing changes for the drone, and only the app can tell.
+            if reported == .notHeard || reported == .notSetUp {
+                stopSwitchLost = true
+                rarely("stopSwitch", "The stop switch is not heard any more. It could not stop me now.", every: 60)
+            } else if reported == .ready, stopSwitchLost {
+                stopSwitchLost = false
+                say("The stop switch is heard again.")
+            }
+        } else if used {
+            if state == .arming { return abortTakeOff("Somebody has used the stop switch. I am not taking off.") }
+            // While the app is ready or counts, the checklist says so.
+            if !stopSwitchIsOn, [.checking, .preflight, .landed].contains(state) { say(Preflight.stops(what)) }
+            stopSwitchIsOn = true
+        } else if stopSwitchIsOn, reported == .ready {
+            (stopSwitchIsOn, stopSwitchTried, gatesAt) = (false, true, -.infinity)
+            say("Good. The stop switch works.")
+        }
+    }
+
+    /// P14: somebody has a reason to take the drone out of the app's hands. No velocity, no mode and no return any more, also when the
+    /// switch has gone back or nobody says anything for a long time.
+    private func stop(by what: StopSwitch) {
+        let first = stopped == nil
+        stopped = what
+        guard first else { return }
+        log.write("stopSwitch", now, ["at": .text("\(what)")])
+        autopilot.forgetRequests()
+        endSilence()
+        cancelTimers("photo")
+        (wishes, panorama, question, returning, stopSwitchIsOn) = ([], nil, nil, nil, true)
+        enter(.flying(.autopilot))
+        say(what == .motorsOff ? "Somebody has switched off the motors with the stop switch."
+            : "Somebody has used the stop switch. I land where I am, and take no more orders until the motors are off.", urgent: true)
     }
 
     private func checkParameters(_ now: Double) {
@@ -444,12 +504,14 @@ public final class Director {
             autopilot.setOrigin(place, altitude: phone.altitude)
         }
         gates = Preflight(settings: settings, telemetry: t, silent: t.age(now) > 3, gauge: gauge, needed: neededCharge, parameters: parameters,
-                          guardAlive: t.guardIsAlive(now), boardDrone: boardDrone,
-                          sensors: sensors, ringAlive: feed.age(.ring, now) <= 0.5,
-                          scannerAlive: feed.expected.contains(.scan) ? feed.age(.scan, now) <= 0.5 : nil, carefulSpeed: limits.carefulSpeed,
+                          guardAlive: t.guardIsAlive(now), stopSwitch: t.stopSwitchNow(now), stopSwitchTried: stopSwitchTried, boardDrone: boardDrone,
+                          sensors: sensors, ringAlive: hears(.ring, now), scannerAlive: hears(.scan, now), carefulSpeed: limits.carefulSpeed(),
                           overhead: overhead, phone: phone, remoteIDConfirmed: remoteIDConfirmed, cradle: cradle.result,
                           person: mission == .hop ? .notNeeded : person).gates()
     }
+
+    /// P13: heard in the last half second; nil = this drone has none.
+    private func hears(_ source: ObstacleSource, _ now: Double) -> Bool? { feed.expected.contains(source) ? feed.age(source, now) <= 0.5 : nil }
 
     /// Height that the flight controller climbs to by itself at the start, m.
     private var climb: Double { mission == .hop ? Rules.hopHeight : settings.drone == .small ? 2.5 : 5 }
@@ -460,7 +522,7 @@ public final class Director {
     private var neededCharge: Double {
         guard case let .plan(p) = mission else { return gauge.leastCharge }
         let reserve = gauge.lowMAh / gauge.capacity
-        let share = p.duration(settings.drone) / 60 / (gauge.pack.filming * FlightPlan.usableShare)
+        let share = p.duration(settings.drone) / 60 / (gauge.fullMinutes.still * FlightPlan.usableShare)
         // A full pack rarely reads as exactly 100 percent.
         return max(gauge.leastCharge, min(reserve + (1 - reserve) * share, 0.92))
     }
@@ -501,7 +563,7 @@ public final class Director {
 
     /// From the "Start" button. By voice, `command(.takeOff)` asks back first.
     public func begin(_ source: CommandSource = .screen) {
-        guard state == .ready else { return say(gates.first(where: \.stopsFlight)?.text ?? "I am not ready.") }
+        guard state == .ready else { return say(missing?.text ?? "I am not ready.") }
         if case let .plan(p) = mission, let problem = problems(p).first(where: \.blocks) {
             return say("I cannot fly this plan. \(problem.text)")
         }
@@ -527,13 +589,12 @@ public final class Director {
     }
 
     func problems(_ p: FlightPlan) -> [PlanProblem] {
-        p.problems(drone: settings.drone, battery: settings.battery, limits: limits, takeOff: (takeOffPlace ?? autopilot.telemetry.home)?.point,
-                   retrace: settings.movesHome ? nil : settings.parameters())
+        p.problems(settings, limits: limits, takeOff: (takeOffPlace ?? autopilot.telemetry.home)?.point)
     }
 
     private func advanceStart(_ now: Double) {
         guard var s = start else { return enter(.preflight) }
-        if let bad = gates.first(where: \.stopsFlight) { return cancelStart("I am not starting. \(bad.text)") }
+        if let bad = missing { return cancelStart("I am not starting. \(bad.text)") }
         guard now >= s.countdownEnds else { return }
         if mission == .hop { return arm() }
         if case .good = person { s.goodSince = s.goodSince ?? now } else { s.goodSince = nil }
@@ -559,7 +620,11 @@ public final class Director {
         enter(.arming)
         say("Taking off.")
         typealias Step = (what: (@escaping (CommandOutcome) -> Void) -> Void, refusal: String)
-        var steps: [Step] = [
+        let steps: [Step] = [
+            // P10, P15: how it returns by itself, its fence and its battery level for this flight.
+            ({ [checker, settings] done in
+                checker.use(settings.flightValues, otherwise: settings.parameters()) { done($0 ? .accepted : .noAnswer) }
+            }, "It does not take the settings for this flight."),
             ({ [autopilot] in autopilot.setMode(.guided, $0) }, "It does not accept commands from the phone."),
             // P9: after an earlier flight its return point may still be somewhere else.
             ({ [weak self] done in
@@ -568,10 +633,6 @@ public final class Director {
             }, "It does not accept this place as its take-off point."),
             ({ [autopilot] in autopilot.arm($0) }, ""),
         ]
-        if settings.movesHome {     // P10
-            steps.insert(({ [checker] done in checker.use(.open) { done($0 ? .accepted : .noAnswer) } },
-                          "It does not take the settings for a moving return point."), at: 0)
-        }
         go(steps[...], since)
     }
 
@@ -613,12 +674,19 @@ public final class Director {
     }
 
     func abortTakeOff(_ text: String) {
+        autopilot.forgetRequests()      // or an unanswered one for the motors would be repeated
         autopilot.disarm { _ in }
         autopilot.setDatum(nil)
         arming = Arming()
         enter(.preflight)
         say(text, urgent: true)
-        if settings.movesHome { recheck() }     // takes the changed settings back
+        putSettingsBack()
+    }
+
+    /// Between the flights the flight controller holds what its files say. If that fails, the next check does it.
+    private func putSettingsBack() {
+        let files = settings.parameters(), names = settings.flightValues.keys
+        checker.use(Dictionary(uniqueKeysWithValues: names.compactMap { n in files[n].map { (n, $0) } }), otherwise: files) { _ in }
     }
 
     private func advanceTakeOff(_ t: Telemetry, _ now: Double) {
@@ -666,7 +734,7 @@ public final class Director {
         airborneAt = now
         if mission == .hop { return }
         homeMover = HomeMover(settings.drone)
-        (returning, interrupted, panorama, overruled, saidAt, gaps) = (nil, nil, nil, [:], [:], [])
+        (returning, interrupted, panorama, overruled, saidAt, gaps, stopSwitchLost) = (nil, nil, nil, [:], [:], [], false)
         inCommand()
         if settings.filmsAtOnce { startFilming() }
         switch mission {
@@ -724,7 +792,13 @@ public final class Director {
         returnByItself()
     }
 
-    func returnByItself() { request(settings.movesHome ? [.returnToLaunch, .land] : [.smartReturn, .returnToLaunch, .land]) }
+    func returnByItself() {
+        switch settings.profile {
+        case .retrace: request([.smartReturn, .returnToLaunch, .land])
+        case .open: request([.returnToLaunch, .land])
+        case .land: request([.land])
+        }
+    }
 
     /// Stop steering without asking for anything.
     func letGo(_ text: String) {
@@ -737,10 +811,11 @@ public final class Director {
 
     /// Asks for flight modes until one is accepted. If none is, silence makes the flight controller return by itself.
     private func request(_ modes: [FlightMode]) {
+        guard stopped == nil else { return }
         wishes = modes
         guard let mode = modes.first else {
             sendsHeartbeats = false
-            return say("The flight controller does not obey. I am going silent, so that it returns by itself.", urgent: true)
+            return say("The flight controller does not obey. I am going silent now. \(alone)", urgent: true)
         }
         autopilot.setMode(mode) { [weak self] r in
             guard let self, self.wishes == modes, self.state.isInAir else { return }
@@ -750,6 +825,7 @@ public final class Director {
 
     /// Stops a flight controller that flies by itself, without taking the command from it.
     func brake() {
+        guard stopped == nil else { return }
         wishes = []
         autopilot.setMode(.brake) { [weak self] r in
             guard let self, self.state == .flying(.autopilot) else { return }
@@ -760,6 +836,7 @@ public final class Director {
 
     /// Take the command back from the flight controller. P2: only when the owner has said so.
     func takeBack(_ then: @escaping () -> Void) {
+        guard stopped == nil else { return }
         wishes = []
         sendsHeartbeats = true
         autopilot.setMode(.guided) { [weak self] r in
@@ -799,11 +876,11 @@ public final class Director {
         stopFilming()
         let seconds = airborneAt.map { now - $0 } ?? 0
         (plan, planStep, panorama, returning, airborneAt, interrupted, moveEnds) = (nil, nil, nil, nil, nil, nil, nil)
-        (wishes, windShare, arming) = ([], 1, Arming())
+        (wishes, windShare, arming, stopped) = ([], 1, Arming(), nil)
         endSilence()
         settings.testFlights = false
         (pathIsFull, lowCeiling, weakSatellitesAt) = (false, nil, -.infinity)
-        if settings.movesHome { checker.use(.retrace) { _ in } }
+        putSettingsBack()
         timers.removeAll()
         autopilot.setDatum(nil)
         configureCore()
@@ -815,16 +892,29 @@ public final class Director {
 
     private func advanceFlight(_ t: Telemetry, _ now: Double) {
         if !t.armed {
-            // It has landed by itself, or something bad has happened.
-            let high = t.state?.height ?? 0 > 2 && !t.isOnGround, alarm = recentAlarm
-            landed(high ? "The motors have stopped in the air." : nil)
-            if high { enter(.fault("The motors stopped in the air. \(alarm ?? "")")) }
+            // It has landed by itself, or something bad has happened. With its motors off the flight controller always says that it is
+            // on the ground: only the height tells, that of the start if the sensor that looks down is silent.
+            let free = t.state.map { s in s.heightAboveGround.map { $0 - (autopilot.standingHeight ?? 0.1) } ?? s.height - 1.5 } ?? 0
+            let high = free > 0.5, alarm = recentAlarm
+            if let s = stopped {
+                // "Motors off" comes after "land now", and its report may still be on its way.
+                let who = "The stop switch has stopped the motors"
+                landed(high ? "\(who) in the air." : s == .motorsOff ? "\(who)." : "The stop switch has brought me down.")
+                if high { enter(.fault("\(who) in the air. Look at every part of the drone before it flies again.")) }
+            } else {
+                landed(high ? "The motors have stopped in the air." : nil)
+                if high { enter(.fault("The motors stopped in the air. \(alarm ?? "")")) }
+            }
             return
         }
         guard state.isSteering else {
             judgeSilence(t, now)
             stopMotorsOnGround(t, now)
             guard wishes.isEmpty, sendsHeartbeats, now - since > 2, t.age(now) < 1, let mode = t.mode else { return }
+            guard stopped == nil else {
+                if !mode.goesDown { rarely("stopped", "The stop switch was used, but I am not landing. Use it again.", every: 10) }
+                return
+            }
             if mode == .guided {
                 // It has never stopped obeying us, but nobody steers: hold.
                 inCommand()
@@ -885,6 +975,8 @@ public final class Director {
             "limits": .number(Double(c.limits.rawValue)), "track": .number(Double(p.status.rawValue)),
             "person": .list([p.position.x, p.position.y, p.position.z]), "wind": .list([wind.wind.mean, wind.wind.gust, wind.air.mean, wind.air.gust]),
             "battery": .list([gauge.charge ?? .nan, t.voltage ?? .nan, t.current ?? .nan]),
+            // Light on the scene, lux, and how far the scanner, the depth camera and the ring count, m.
+            "sight": .list([phone.light, limits.scanRange, limits.depthRange, limits.senseRange]),
         ])
     }
 }

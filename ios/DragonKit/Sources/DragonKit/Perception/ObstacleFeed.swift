@@ -9,6 +9,13 @@ public enum ObstacleMode: String, Codable, CaseIterable, Sendable {
     case open
 }
 
+/// Distance up to which a sensor sees reliably, m. Daylight blinds laser sensors, also under clouds.
+public struct Reach: Equatable, Sendable {
+    public var day, dim: Double
+
+    public init(day: Double, dim: Double) { (self.day, self.dim) = (day, dim) }
+}
+
 /// Turns what the sensors measured into points for the core, and knows which sensors are alive.
 ///
 /// One entry per sensor type in `sources`: its frame, its reach and how long it may be silent. A new sensor needs a line
@@ -23,29 +30,38 @@ public struct ObstacleFeed: Sendable {
 
     struct Source: Sendable {
         var frame: ObstacleFrame
-        /// Distance up to which the sensor sees reliably in sunshine, and in dim light (overcast, shade, dusk), m.
-        var reach, dimReach: Double
+        /// What the app reckons with until the owner has measured it, and the most that it takes from him, m.
+        var reach: Reach, most: Double
+        /// Less light than this counts as dim for the sensor, lux.
+        var dusk: Double
         /// Silence after which it counts as dead, s.
         var patience: Double
     }
 
     static let sources: [ObstacleSource: Source] = [
-        .ring: Source(frame: .body, reach: 2.5, dimReach: 3.5, patience: 1),    // VL53L7CX
-        .depth: Source(frame: .camera, reach: 4, dimReach: 4, patience: 1),     // the phone's LiDAR
-        .scan: Source(frame: .body, reach: 6, dimReach: 10, patience: 1),       // scanning rangefinder on the link board
+        // VL53L7CX. Its maker (DS13865, page 22) says 0.2 to 0.5 m at 5000 lux, a dull day, and 0.8 to 2 m in the dark. Reckoned:
+        // the reach falls with the fourth root of the light, so the second number holds from about 100 lux of daylight down.
+        .ring: Source(frame: .body, reach: Reach(day: 0.3, dim: 0.8), most: 3.5, dusk: 100, patience: 1),
+        // The phone's LiDAR.
+        .depth: Source(frame: .camera, reach: Reach(day: 4, dim: 4), most: 5, dusk: 100, patience: 1),
+        // The scanning LiDAR on the link board: shade is dim enough.
+        .scan: Source(frame: .body, reach: Reach(day: 6, dim: 10), most: 12, dusk: 10_000, patience: 1),
     ]
 
-    /// The scene is dim enough for the longer reach.
-    public var isDim = false
-    /// Sensors that are fitted and have to report. A flight in careful mode needs the ring.
+    public static func assumed(_ source: ObstacleSource) -> Reach { sources[source]?.reach ?? Reach(day: 0, dim: 0) }
+    public static func most(_ source: ObstacleSource) -> Double { sources[source]?.most ?? 0 }
+
+    /// Sensors for which the scene is dim.
+    public private(set) var dim: Set<ObstacleSource> = []
+    /// Sensors that are fitted and have to report.
     public private(set) var expected: Set<ObstacleSource> = []
     private var last: [ObstacleSource: Double] = [:]
     /// When each sensor of the ring was last heard.
     private var heard: [Int: Double] = [:]
     /// Nearest thing above the drone, and how many directions of the upward sensor could not be measured.
     private var above: (nearest: Double?, blind: Int, time: Double)?
-    private var mounts: [SensorMount] = []
-    private var lidar: LidarMount?
+    private(set) var mounts: [SensorMount] = []
+    private(set) var lidar: LidarMount?
     private var board = BoardClock()
 
     public init() {}
@@ -69,10 +85,18 @@ public struct ObstacleFeed: Sendable {
         }
     }
 
-    /// Reach to tell the core, m; 0 = this drone has no such sensor.
-    public func reach(_ source: ObstacleSource) -> Double {
-        guard expected.contains(source), let s = Self.sources[source] else { return 0 }
-        let reach = isDim ? s.dimReach : s.reach
+    /// The light on the scene, lux. A sensor's reach changes back only when there is twice as much light as at its limit, so that
+    /// a cloud's edge does not make it flicker.
+    public mutating func light(_ lux: Double) {
+        for (source, s) in Self.sources {
+            if lux < s.dusk { dim.insert(source) } else if lux > 2 * s.dusk { dim.remove(source) }
+        }
+    }
+
+    /// Reach to tell the core, m; 0 = this drone has no such sensor. `measured`: what its owner has found out.
+    public func reach(_ source: ObstacleSource, _ measured: Reach? = nil) -> Double {
+        guard expected.contains(source) else { return 0 }
+        let r = measured ?? Self.assumed(source), reach = dim.contains(source) ? r.dim : r.day
         guard source == .scan, let limit = lidar?.reach, limit > 0 else { return reach }
         return min(reach, limit)
     }
@@ -81,6 +105,9 @@ public struct ObstacleFeed: Sendable {
         guard let s = Self.sources[source] else { return false }
         return age(source, now) <= s.patience
     }
+
+    /// Fitted, but not heard for a while.
+    func isSilent(_ source: ObstacleSource, _ now: Double) -> Bool { expected.contains(source) && !isAlive(source, now) }
 
     /// Seconds since the source was heard. The ring is as old as its most silent sensor: one blind side is enough to hit
     /// something.
@@ -91,7 +118,9 @@ public struct ObstacleFeed: Sendable {
     }
 
     public enum Overhead: Equatable, Sendable {
-        /// No sensor looks up, or it is silent.
+        /// No sensor looks up.
+        case unwatched
+        /// The one that does is silent.
         case unknown
         /// The sensor cannot measure in most directions, for example because of the sun.
         case blinded
@@ -104,6 +133,7 @@ public struct ObstacleFeed: Sendable {
 
     /// What the upward sensor sees within `height` metres above the drone.
     public func overhead(_ height: Double, _ now: Double) -> Overhead {
+        guard mounts.contains(where: { $0.enabled && $0.looksUp }) else { return .unwatched }
         guard let above, now - above.time <= 0.5 else { return .unknown }
         if let d = above.nearest, d < height { return .blocked(d) }
         return above.blind > Int(DL_ZONE_COUNT) / 2 ? .blinded : .clear
@@ -156,7 +186,7 @@ public struct ObstacleFeed: Sendable {
     public mutating func depth(_ depth: [Float], columns: Int, rows: Int, _ geometry: CameraGeometry, _ mounting: Mounting, time: Double,
                                _ now: Double) -> Report? {
         guard columns > 0, rows > 0, depth.count >= columns * rows else { return nil }
-        let across = 16, down = 12, limit = Float(Self.sources[.depth]?.reach ?? 4)
+        let across = 16, down = 12, limit = Float(Self.most(.depth))
         var points: [ObstaclePoint] = []
         for ty in 0..<down {
             for tx in 0..<across {

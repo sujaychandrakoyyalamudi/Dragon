@@ -22,12 +22,20 @@ public final class SimDrone: Autopilot {
     public var satellites = 17
     /// The guard script inside the flight controller works.
     public var guardRuns = true
+    /// The stop switch in the owner's pocket: its radio reaches the drone, its two switches, whether they have been set up in it,
+    /// and whether the flight controller expects one at all.
+    public struct StopRadio: Equatable {
+        public var isOn = true, landNow = false, motorsOff = false, isSetUp = true, isFitted = true
+
+        public init() {}
+    }
+    public var stopRadio = StopRadio()
     /// False = as in wind: it stands on the ground and does not notice it.
     public var noticesLanding = true
     /// More wind than it can stand: it carries the drone along while the flight controller tries to stay, m/s.
     public var carriedAway = Vec3.zero
-    /// Its failsafe for a silent phone works.
-    public var noticesSilence = true
+    /// Its failsafe for a silent phone works, and what it does then.
+    public var noticesSilence = true, whenSilent = FlightMode.smartReturn
     /// Error of the flight controller's velocity: without satellites it believes that it moves sideways while it stands.
     public var creep = Vec3.zero
     /// False = it has no idea where on the map it is, until somebody tells it.
@@ -54,6 +62,9 @@ public final class SimDrone: Autopilot {
 
     private let drone: Drone, pack: Pack, type: BatteryType, range: CradleRange
     private var answers: [(at: Double, run: () -> Void)] = []
+    /// Counts how often the app has lost interest in what it had asked for.
+    private var forgotten = 0
+    private var stopHeard = 0.0
     private var climbTo: Double?
     private var home = Vec3.zero
     private var heartbeatHeard = 0.0, elevation = 0.0, used = 0.0, groundTime = 0.0
@@ -72,8 +83,10 @@ public final class SimDrone: Autopilot {
 
     // ------------------------------------------------------------------------------------------- commands
 
-    private func ask(_ what: String, _ done: @escaping (CommandOutcome) -> Void, _ apply: @escaping () -> Bool) {
+    private func ask(_ what: String, _ answered: @escaping (CommandOutcome) -> Void, _ apply: @escaping () -> Bool) {
         requests.append((time, what))
+        let asked = forgotten
+        func done(_ r: CommandOutcome) { if asked == forgotten { answered(r) } }
         if isDeaf { return answers.append((time + 3.5, { done(.noAnswer) })) }
         answers.append((time + 0.04, { [self] in
             let ok = !refuses.contains(what) && apply()
@@ -83,9 +96,11 @@ public final class SimDrone: Autopilot {
         }))
     }
 
+    public func forgetRequests() { forgotten += 1 }
+
     public func arm(_ done: @escaping (CommandOutcome) -> Void) {
         ask("arm", done) { [self] in
-            guard telemetry.prearmOK, mode == .guided else { return false }
+            guard telemetry.prearmOK, mode == .guided, !guardRuns || [.ready, .notFitted].contains(stopSwitch) else { return false }
             armed = true
             return true
         }
@@ -161,15 +176,37 @@ public final class SimDrone: Autopilot {
         telemetry.armingProblems = text.map { [$0] } ?? []
     }
 
+    // ---------------------------------------------------------------------------------------- stop switch
+
+    /// What the guard script makes of it.
+    private var stopSwitch: StopSwitch {
+        guard stopRadio.isFitted else { return .notFitted }
+        guard time - stopHeard <= 5 else { return .notHeard }
+        guard stopRadio.isSetUp else { return .notSetUp }
+        return stopRadio.motorsOff ? .motorsOff : stopRadio.landNow ? .landNow : .ready
+    }
+
+    private func obeyStopSwitch() {
+        if stopRadio.isOn { stopHeard = time }
+        guard stopRadio.isOn, stopRadio.isFitted, stopRadio.isSetUp else { return }
+        if stopRadio.landNow, armed, mode != .land { (mode, climbTo) = (.land, nil) }
+        if stopRadio.motorsOff { armed = false }
+    }
+
     // -------------------------------------------------------------------------------------------- physics
 
     private var onGround: Bool { motion.position.z >= -0.02 }
+    /// On its way down. A return ends in a landing without a change of the mode, as in ArduCopter.
+    private var isLanding: Bool {
+        mode == .land || [.smartReturn, .returnToLaunch].contains(mode) && (home - motion.position).horizontal <= 0.5
+    }
 
     /// Advances the drone; returns true when there is a new vehicle state.
     public func step(_ dt: Double) -> Bool {
         time += dt
         while let i = answers.firstIndex(where: { $0.at <= time }) { answers.remove(at: i).run() }
-        if noticesSilence, armed, mode == .guided || climbTo != nil, time - heartbeatHeard > 3 { mode = .smartReturn }
+        obeyStopSwitch()
+        if noticesSilence, armed, mode == .guided || climbTo != nil, time - heartbeatHeard > 3 { mode = whenSilent }
         let was = motion.velocity
         fly(dt)
         lean((motion.velocity - was) * (1 / dt))
@@ -197,10 +234,10 @@ public final class SimDrone: Autopilot {
             } else if let v = lastVelocity, time - v.time < 1, !onGround {
                 (target, yawRate) = (v.velocity, v.yawRate)
             }
+        case _ where isLanding: target = Vec3(0, 0, 0.6)
         case .smartReturn, .returnToLaunch:
             let way = home - p
-            if way.horizontal > 0.5 { target = Vec3(way.x, way.y, 0) * (min(way.horizontal, 2.5) / way.horizontal) } else { mode = .land }
-        case .land: target = Vec3(0, 0, 0.6)
+            target = Vec3(way.x, way.y, 0) * (min(way.horizontal, 2.5) / way.horizontal)
         default: break
         }
         let limit = drone == .small ? 3.5 : 4.0, change = target - motion.velocity
@@ -212,7 +249,7 @@ public final class SimDrone: Autopilot {
         if motion.position.z >= 0 {
             (motion.position.z, motion.velocity) = (0, .zero)
             groundTime += dt
-            if armed, mode == .land, groundTime > 1, noticesLanding { (armed, landedAt) = (false, motion.position) }
+            if armed, isLanding, groundTime > 1, noticesLanding { (armed, landedAt) = (false, motion.position) }
             if armed, case .guided = mode, climbTo != nil { groundTime = 0 }
         } else {
             groundTime = 0
@@ -250,14 +287,14 @@ public final class SimDrone: Autopilot {
             case .opticalFlow: telemetry.estimatorFlags = moving
             case .none: telemetry.estimatorFlags = f.attitude
             }
-            if guardRuns { (telemetry.guardVersion, telemetry.guardHeard) = (2, time) }
+            if guardRuns { (telemetry.guardVersion, telemetry.guardHeard) = (3, time) }
             telemetry.gpsFix = satellites > 3 ? 4 : 1
             (telemetry.current, telemetry.usedMAh, telemetry.satellites) = (current, used, satellites)
             telemetry.voltage = cells * BatteryGauge.cellVoltage(type, charge: charge) - current * (resistance + 0.005)
             telemetry.place = LocalFrame(origin: Self.place).geo(north: motion.position.x, east: motion.position.y)
             telemetry.altitude = 100 - motion.position.z
-            telemetry.landed = onGround && noticesLanding ? MAV.LandedState.onGround : climbTo != nil ? MAV.LandedState.takeoff
-                : mode == .land ? MAV.LandedState.landing : MAV.LandedState.inAir
+            telemetry.landed = onGround && noticesLanding || !armed ? MAV.LandedState.onGround : climbTo != nil ? MAV.LandedState.takeoff
+                : isLanding ? MAV.LandedState.landing : MAV.LandedState.inAir
             if !hasHome {
                 telemetry.home = nil
             } else if telemetry.home?.local != home - origin || due("home", 1) {
@@ -265,6 +302,8 @@ public final class SimDrone: Autopilot {
                                               local: home - origin, time: time)
             }
         }
+        // At every change, and once a second.
+        if guardRuns, stopSwitch != telemetry.stopSwitch || due("stopSwitch", 1) { telemetry.reported(stopSwitch, time) }
         telemetry.lastHeard = time
         guard due("state", 25) else { return false }
         telemetry.local = motion.position - origin

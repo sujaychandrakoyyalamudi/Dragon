@@ -16,9 +16,12 @@ final class RealTime {
         e.onStatus = { [weak self] s in
             guard let self else { return }
             self.lock.lock()
+            let before = self.latest.state
             self.latest = s
             self.ticks.append(FlightEngine.uptime)
             self.lock.unlock()
+            // Whoever watches from outside plays the owner with the stop switch.
+            if s.state != before { emit("world", ["state": s.state.name]) }
         }
     }
 
