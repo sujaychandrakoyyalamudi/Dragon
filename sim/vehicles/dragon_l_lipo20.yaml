@@ -6,7 +6,7 @@
 name: dragon_l_lipo20
 title: Dragon-L, LiPo pack with 20 % left
 
-mass_kg: 1.308                # [sizing] all-up with the 211 g phone and the 6S Li-ion 4500 mAh pack
+mass_kg: 1.308                # [sizing] all-up with the 211 g phone and the 6S LiPo 2200 mAh pack
 
 geometry:
   diagonal_m: 0.300           # [cad] motor shaft to motor shaft: the motors are 106 mm ahead, behind and aside of the centre
