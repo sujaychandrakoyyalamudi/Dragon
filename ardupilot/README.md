@@ -140,7 +140,7 @@ flight-controller side has been flown in the simulator with the receiver's own d
 The flight controller counts the charge used since power-up and assumes the pack was full. So:
 
 - **Arm voltage** is 4.05 V per cell for Li-ion and 4.08 V for LiPo. A part-used pack is refused.
-- **Low** (return) in the files is 50 % left by the counter on Dragon-S, 39 % on Dragon-L's Li-ion pack and 73 % on
+- **Low** (return) in the files is 56 % left by the counter on Dragon-S, 39 % on Dragon-L's Li-ion pack and 73 % on
   its LiPo pack, or a resting voltage of 3.50 V (Li-ion) or 3.73 V (LiPo) per cell. The return is slow and may be
   against the wind, so it has to start early (table below). That level is for the far corner of the whole fence. A
   flight that stays close and low gets a lower one from the app, together with a smaller fence ("The level follows
@@ -171,7 +171,7 @@ times as long and is flown at 1.5 m/s.
 
 | Pack | Rated wind | Current against it at 2 m/s | Way home from the far corner | `BATT_LOW_MAH` | Left at home |
 |---|---|---|---|---|---|
-| S LiPo 1800 | 7 m/s | 19.5 A | 585 mAh | 900 | 17 % |
+| S LiPo 1800 | 7 m/s | 24.0 A | 720 mAh | 1000 | 16 % |
 | L Li-ion 4500 | 10 m/s | 19.5 A | 1170 mAh | 1750 | 13 % |
 | L LiPo 2200 | 13 m/s | 21.0 A | 1260 mAh | 1600 | 15 % |
 
@@ -181,9 +181,10 @@ pack can make, and the app starts every flight with the closer one below. With t
 (1125 and 550 mAh) and the slow return, Dragon-L came down 11 m (Li-ion) and 57 m (LiPo) from home in the simulator.
 
 **Dragon-S has one pack.** A 4S Li-ion pack of 3000 mAh was planned for longer flights and was dropped. The drone
-came out about 100 g heavier than planned (0.84 kg); near its end that pack would hold 1.4 times the drone's weight
-(the LiPo pack: 2.4), and its XT30 plug is rated for 15 A where the hover takes 19 A (model). The hover current of
-the first flights still matters: the model says 16.9 A on a half-used pack, and 19 A or more means the drone takes
+came out about 170 g heavier than planned (0.91 kg with its wires: the scanner, and the guards above the propellers
+and the other changes after the safety review); near its end that pack would hold 1.2 times the drone's weight
+(the LiPo pack: 2.1), and its XT30 plug is rated for 15 A where the hover takes 23 A (model). The hover current of
+the first flights still matters: the model says 20.3 A on a half-used pack, and 23 A or more means the drone takes
 over 12 % more power than planned (`docs/flight-test-plan.md`, stage 2).
 
 **The level follows the fence.** Most flights stay far inside the fence, and the level for its far corner would cost
@@ -195,7 +196,7 @@ seconds home = metres from the start x 1.0        (a winding path is 1.5 times a
              + (height - LAND_ALT_LOW_M) / WP_SPD_DN + LAND_ALT_LOW_M / 0.5
              + 8                                   (turning round, the wait above home, the motor stop)
 BATT_LOW_MAH = BATT_CRT_MAH + amps x seconds / 3.6, rounded up to 50, and at least 22 % of the pack
-amps         = the current against the pack's rated wind, from the table above: 19.5 (S), 19.5 (L Li-ion),
+amps         = the current against the pack's rated wind, from the table above: 24.0 (S), 19.5 (L Li-ion),
                21.0 (L LiPo)
 ```
 
@@ -205,9 +206,9 @@ amps         = the current against the pack's rated wind, from the table above: 
 
 | Pack | Whole fence | Level | Minutes in the air | The flight the app starts with | Level | Minutes in the air |
 |---|---|---|---|---|---|---|
-| S LiPo 1800 | 58 m out, 55 m up | 900 | 3.2 | 30 m out, 15 m up | 600 | 4.3 |
-| L Li-ion 4500 | 148 m out, 105 m up | 1750 | 12.9 | 60 m out, 40 m up | 1100 | 16.0 |
-| L LiPo 2200 | the same | 1600 | 3.1 | the same | 900 | 6.8 |
+| S LiPo 1800 | 58 m out, 55 m up | 1000 | 2.4 | 30 m out, 15 m up | 650 | 3.5 |
+| L Li-ion 4500 | 148 m out, 105 m up | 1750 | 12.9 | 60 m out, 40 m up | 1100 | 15.9 |
+| L LiPo 2200 | the same | 1600 | 3.1 | the same | 900 | 6.7 |
 
 "Minutes in the air" is a hover in still air from a full pack until the level is reached and the drone turns back
 (`tools/reserve.py` prints it).
@@ -215,16 +216,16 @@ amps         = the current against the pack's rated wind, from the table above: 
 Below 22 % the Li-ion voltage level acts anyway, so the Li-ion levels stop there. The check suite flies the smaller
 flight with each drone's standard pack: the level is reached at its far corner after a way out that bent every few
 metres, with 7 m/s (Dragon-S) and 11 m/s (Dragon-L) against the way home. Both landed at home and never reached
-"critical". Dragon-S took 45 to 48 s and Dragon-L 80 to 85 s in three runs, less than the formula's 53 and 96 s. With
-the model's current that is at most 260 of the 330 mAh that the level leaves above "critical" on Dragon-S, and
+"critical". Dragon-S took 45 to 48 s and Dragon-L 80 to 85 s in five runs, less than the formula's 53 and 96 s. With
+the model's current that is at most 320 of the 380 mAh that the level leaves above "critical" on Dragon-S, and
 460 of 560 mAh on Dragon-L. Dragon-L's LiPo level comes from the formula and was not flown.
 
 **Near the end of the pack.** The suite also flies each drone with the thrust that its standard pack can still hold
 when 20 % is left (`sim/vehicles/*20.yaml`), in the rough wind the pack is rated for. In 7 m/s Dragon-S moved 0.4 m
 at most in 45 s, kept its height, and came home from 30 m out with the phone dead, leaning 34 degrees at most
-(limit 35). In 10 m/s Dragon-L moved 1.0 m at most, sank 0.2 m, and came home from 60 m out in all 22 flights of
-this check, never more than 0.5 m below the height it had to hold. In 19 of them it leaned 38 to 44 degrees at most
-(limit 55). In 3 it leaned 52 to 59 degrees for half a second: the return starts with a turn of the nose through
+(limit 35). In 10 m/s Dragon-L moved 1.0 m at most, sank 0.2 m, and came home from 60 m out in all 24 flights of
+this check, never more than 0.5 m below the height it had to hold. In 20 of them it leaned 38 to 44 degrees at most
+(limit 55). In 4 it leaned 52 to 59 degrees for half a second: the return starts with a turn of the nose through
 180 degrees while the drone speeds up against the wind, and the motors are at their limit then. At 59 degrees that
 pack's thrust is just enough to hold the height, so this is the edge: above its rated wind, expect Dragon-L to lose
 height at the start of a return near the end of its Li-ion pack. The simulator takes the thrust limit from the model in `sizing/`, so this

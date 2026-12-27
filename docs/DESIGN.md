@@ -15,7 +15,7 @@ Evidence level is marked throughout: **[sim]** flown in a simulator here,
 | Requirement (owner's words, condensed) | Design answer |
 |---|---|
 | iPhone is the camera and the brain; no case, no extra phone weight | Phone rides in a clamp-by-the-ends cradle; all vision and planning run on it; the flight controller only flies |
-| Small drone for tight spaces and near people, small battery | **Dragon-S**: 90 mm props inside ring guards, 221 x 253 mm, low speed, 4S pack |
+| Small drone for tight spaces and near people, small battery | **Dragon-S**: 90 mm props inside ring guards with a guard of thin bars above each, 255 x 274 mm, low speed, 4S pack |
 | Big drone for high wind and height | **Dragon-L**: open 7-inch props, 6S. Rated for 13 m/s wind with gusts to 17 on its LiPo pack, 10 and 14 on its Li-ion pack [sim] |
 | Follows and films me from many angles | Subject tracker + shot planner (`core/`), tilt cradle, electronic horizon levelling |
 | No remote; AI tracking only; gestures and voice via AirPods | Sections 7 and 8. With the owner's agreement a pocket stop switch was added: it cannot steer, it lands the drone or stops its motors when the phone has failed |
@@ -32,15 +32,15 @@ Dragon-S has one battery, a LiPo pack. Dragon-L has two; its values are for the 
 | | Dragon-S | Dragon-L |
 |---|---|---|
 | Role | close, low, slow: trails, courtyards, indoor-size spaces | wind, height, wide scenery |
-| Props / motors | 4 x 90 mm 3-blade in ring guards / EMAX ECO II 2004 3000KV | 4 x 7-inch 2-blade open / EMAX ECO II 2807 1300KV |
-| Size | 221 wide x 253 long x 228 mm high, propellers inside [CAD] | 331 wide x 352 long x 229 mm high with propellers and scanner [CAD] |
+| Props / motors | 4 x 90 mm 3-blade in ring guards, with a guard of thin bars above each / EMAX ECO II 2004 3000KV | 4 x 7-inch 2-blade open / EMAX ECO II 2807 1300KV |
+| Size | 255 wide x 274 long x 233 mm high, propellers inside, with the foam strip round it [CAD] | 330 wide x 351 long x 229 mm high with propellers and scanner [CAD] |
 | Battery | 4S LiPo 1800 mAh | 6S Li-ion 4500 mAh (standard) / 6S LiPo 2200 mAh (for wind and cold) |
-| Take-off mass with a 211 g phone | 841 g [CAD, with 17 g for wires] | 1,393 g / 1,308 g [CAD, with 17 g for wires] |
-| Hover power | 246 W (likely range 205–285) [model] | 276 W / 254 W (±15 %) [model] |
-| Hover time, full pack down to 20 % left | 5.2 min [model] | 16.9 / 9.2 min [model] |
-| Time in the air before it turns back, still air: the flight the app starts with (the whole fence) | 4.3 min (3.2) [model] | 16.0 min (12.9) / 6.8 min (3.1) [model] |
-| Thrust-to-weight, burst | 2.6 [model] | 2.5 / 3.7 [model] |
-| Thrust-to-weight the pack can hold with 20 % left | 2.4 [model] | 1.95 / 3.1 [model] |
+| Take-off mass with a 211 g phone | 912 g [CAD, with 17 g for wires] | 1,400 g / 1,322 g [CAD, with 17 g for wires] |
+| Hover power | 295 W (likely range 245–355) [model] | 277 W / 258 W (±15 %) [model] |
+| Hover time, full pack down to 20 % left | 4.3 min [model] | 16.8 / 9.1 min [model] |
+| Time in the air before it turns back, still air: the flight the app starts with (the whole fence) | 3.5 min (2.4) [model] | 15.9 min (12.9) / 6.7 min (3.1) [model] |
+| Thrust-to-weight, burst | 2.3 [model] | 2.5 / 3.7 [model] |
+| Thrust-to-weight the pack can hold with 20 % left | 2.1 [model] | 1.94 / 3.1 [model] |
 | Rated wind: mean, gusts | 7, 10 m/s [sim] | 10, 14 m/s / 13, 17 m/s [sim] |
 | Lean limit | 35 degrees | 55 degrees |
 | Highest place | 4,000 m [model] | 4,300 m with either pack [model] |
@@ -50,23 +50,27 @@ Dragon-S has one battery, a LiPo pack. Dragon-L has two; its values are for the 
 - Both are over 250 g, so both need FAA registration and Remote ID. A phone-carrying drone under 250 g is not
   possible: the phone alone is 187–211 g.
 - Dragon-S is small in size, not in mass. The phone is a quarter of its weight, and four 90 mm propellers
-  have to carry it: that is why it hovers at about 250 W, and why a pack lasts minutes, not a quarter of an hour.
+  have to carry it: that is why it hovers at about 300 W, and why a pack lasts minutes, not a quarter of an hour.
 - **The drone turns back by itself** when the pack is down to the charge that the way home needs: along its
   own path, slowly, against the rated wind. A flight that stays close and low needs less of it, so the app sets
   the fence and that level together. The times in the table are a hover from a full pack until that moment
   (`ardupilot/README.md`, "The level follows the fence").
-- **Dragon-S came out about 100 g heavier than planned** (the scanner 47 g, a stronger guard and plate 27 g,
-  the cradle 25 g). On its LiPo pack that costs flying time and nothing else: it still holds 2.4 times the
-  drone's weight. A 4S Li-ion pack of 3000 mAh was planned for longer flights and was **dropped by the owner on
-  27 December 2026**: near its end it would hold only 1.4 times the drone's weight, and its XT30 plug is rated
-  for 15 A where the hover takes 19 A [model]. More flying time comes from more packs.
+- **Dragon-S's model came out 156 g heavier than planned**: the scanner 47 g, the frame 47 g, the guards above
+  the propellers 37 g, the cradle 30 g and small parts (`hardware/cad/README.md`, section 2a). 72 g of that came
+  with the changes after the safety review. The guards above the propellers also hold back some of the air: the
+  model takes 5 % of the thrust for them, an estimate that nobody has measured. Together that took the hover
+  from 246 to 295 W, a minute off every flight, and the thrust it can hold from 2.4 to 2.1 times its weight;
+  the rated wind stayed the same in the simulator. A 4S Li-ion pack of 3000 mAh was planned for longer flights
+  and was **dropped by the owner on 27 December 2026**: near its end it would hold only 1.2 times the drone's
+  weight, and its XT30 plug is rated for 15 A where the hover takes 23 A [model]. More flying time comes from
+  more packs.
 - **On Dragon-L the Li-ion pack gives the long flights and the LiPo pack the strength.** A Li-ion pack cannot
   deliver high current, so the flight controller holds the motors back before the pack sags too far, and the
   rated wind is lower. Below about 10 °C fly the LiPo pack: at 0 °C the Li-ion pack holds only 1.2 times the
   drone's weight near the end of its charge [model].
 - Rated wind is what the app allows. It is 1 m/s under the highest mean wind held in simulated turbulence and
   gusts with 20 % of the pack left. Details: `sizing/README.md`, `sim/README.md`.
-- Dragon-L came out 43 g over its plan and with half as much drag area again. That costs about half a minute
+- Dragon-L's model came out 32 g over its plan and with half as much drag area again. That costs about half a minute
   and 1 m/s of rated wind. Its LiPo pack is held to 60 A, its plug's rating, which costs another 1 m/s.
 
 ## 3. Layout
@@ -96,12 +100,13 @@ Geometry, clearances, mass table and drawings: `hardware/cad/`.
 
 Chosen from thrust-stand data in `research/propulsion-parts.md`; calculated in `sizing/`.
 
-- Dragon-S hovers at 211 g per motor; Dragon-L at 348 g per motor.
+- Dragon-S hovers at 228 g per motor; Dragon-L at 350 g per motor (330 g on its LiPo pack).
 - All packs are under 100 Wh (airline carry-on limit).
 - `MOT_BAT_VOLT_MIN` and `MOT_BAT_CURR_MAX` make the flight controller reduce thrust before a pack is
   over-drawn. The wind figures include this limit.
 - The flight controller refuses to take off on a part-used pack, because it counts charge from "full".
-- The largest unknown is Dragon-S's hover power (ring guards, small props): the model says 205 to 285 W.
+- The largest unknown is Dragon-S's hover power (ring guards, guards above the propellers, small props): the
+  model says 245 to 355 W.
   **Test one motor of each type on a scale before buying the rest.**
 
 ## 5. Electronics
@@ -286,7 +291,11 @@ three gaps that no setting closes, and they are now closed by a short script ins
   at 5 m or higher. On a walk among obstacles a failed phone means a landing on the spot, whatever is
   underneath.
 - The stop switch cannot steer. Where it is used, the drone lands or falls.
-- Dragon-L has open 7-inch props.
+- Dragon-S's propellers can be reached from below, where the gaps are up to 34 mm and stay open on purpose,
+  and a fingertip pressed into a gap of a guard above them can still reach the blades.
+- Dragon-L has open 7-inch props, and they cut deeply.
+- Either drone can fall on a person. A battery that is pierced, crushed or shorted can burn. Nothing sees what
+  is above the drone unless the upward short-range sensor is built in (`hardware/cad/README.md`, section 7).
 - For the first flights, have someone beside you who builds and flies ArduPilot multirotors.
 
 ## 9. Flying legally in the US (summary)

@@ -14,7 +14,7 @@ builds and flies ArduPilot multirotors, and for the boards someone who designs e
 | | Dragon-S | Dragon-L |
 |---|---|---|
 | For | close, low and slow: trails, courtyards, small places | wind, height, wide scenery |
-| Propellers | four of 90 mm, inside ring guards | four of 7 inches, open |
+| Propellers | four of 90 mm, inside ring guards, with a guard of thin bars above each; open from below | four of 7 inches, open |
 | Battery | 4 cells | 6 cells |
 | Built | first | later; designed to the same level |
 

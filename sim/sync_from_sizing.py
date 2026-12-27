@@ -3,9 +3,9 @@
 
     /home/user/venvs/sizing/bin/python sync_from_sizing.py      (the sizing model needs scipy)
 
-1. vehicles/dragon_s.yaml and dragon_l.yaml: mass, hover power and drag follow sizing/. These
-   describe the drone with all the thrust its motors can give on a full pack. They are what the
-   tuning is computed from.
+1. vehicles/dragon_s.yaml and dragon_l.yaml: mass, hover power, drag and the static thrust on a
+   full pack (with what guards take of it) follow sizing/. These describe the drone with all the
+   thrust its motors can give on a full pack. They are what the tuning is computed from.
 2. vehicles/<drone>_<pack>20.yaml are written from scratch: the same drone with thrust cut to
    what the battery and the autopilot's limiter let it HOLD with 20 % of the charge left, in the
    design wind. SITL charges a fixed number of amperes per newton, so it cannot find this limit
@@ -43,7 +43,7 @@ BASE_WIND = {"dragon_s": (8, 12, 18), "dragon_l": (15, 20, 28)}     # target, gu
 
 def battery_from(d: dict) -> Battery:
     return Battery(name=d["name"], chemistry=d["chemistry"], cells=d["cells"], capacity_ah=d["capacity_mah"] / 1000,
-                   mass_kg=d["mass_g"] / 1000, resistance_ohm=d["resistance_mohm"] / 1000,
+                   mass_kg=(d["mass_g"] + d.get("airframe_extra_g", 0)) / 1000, resistance_ohm=d["resistance_mohm"] / 1000,
                    max_continuous_a=d["max_continuous_a"], usable_fraction=d["usable_fraction"],
                    nominal_cell_v=d.get("nominal_cell_v", 3.7), autopilot_current_a=d.get("autopilot_current_a"),
                    limiter_cell_v=d.get("limiter_cell_v"))
@@ -98,7 +98,9 @@ def main() -> None:
         base = replace(base, mass=sz.mass_kg, mdrag=sz.k_momentum)
         cda, err = fit_cda(base, sz, winds)
         h = hover(sz)
+        static_full = sz.rotor_count * sz.unit.max_thrust(voltage=base.max_thrust_v)      # guards' share taken off
         for k, val in (("mass_kg", f"{sz.mass_kg:.3f}"), ("hover_power_w", f"{h.power_w:.0f}"),
+                       ("max_thrust_kgf", f"{static_full / G:.2f}"),
                        ("momentum_drag_coef", f"{sz.k_momentum:.2f}"), ("cda_m2", f"{cda:.4f}"),
                        *battery_lines(sz.battery),
                        ("target_ms", str(target)), ("gust_ms", str(gust)), ("sweep_max_ms", str(top))):

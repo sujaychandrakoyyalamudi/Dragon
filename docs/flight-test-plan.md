@@ -87,8 +87,11 @@ to keep that plane, and the motor, away from you.
 
 | | Thrust per motor in a hover | Expected power at that thrust |
 |---|---|---|
-| Dragon-S (2004, 90 mm prop, without the guard) | 186 g | 44 to 60 W |
-| Dragon-L (2807, 7-inch prop) | 338 g | 55 to 74 W |
+| Dragon-S (2004, 90 mm prop, bare: no ring round it and no guard above it) | 228 g | 53 to 74 W |
+| Dragon-L (2807, 7-inch prop) | 350 g | 52 to 70 W |
+
+In the finished Dragon-S the ring round each propeller and the guard above it take more: the model adds 13 %
+(`sizing/README.md`). That part is an estimate which this rig cannot check; the first hover's current shows it.
 
 - **Pass:** power at hover thrust inside the range.
 - **If the power is above the range:** put your numbers into `sizing/bench/` and run `sizing/run_sizing.py`
@@ -98,8 +101,8 @@ to keep that plane, and the motor, away from you.
 ## Stage 1: bench, props off
 
 1. Steps 1 to 9 of "Setting up a new flight controller" in `ardupilot/README.md`.
-2. Weigh the finished drone with phone and each pack. The models expect Dragon-S at 841 g and Dragon-L at
-   1,393 g with its Li-ion pack and 1,308 g with its LiPo pack. More than 3 % over on Dragon-S, or 5 % on
+2. Weigh the finished drone with phone and each pack. The models expect Dragon-S at 912 g and Dragon-L at
+   1,400 g with its Li-ion pack and 1,322 g with its LiPo pack. More than 3 % over on Dragon-S, or 5 % on
    Dragon-L: run the sizing again with the real mass before stage 7.
 3. Balance: hang or support the drone at the centre between the four motors with each pack fitted. It must sit
    level within a few degrees. Move the pack until it does and mark the position.
@@ -163,10 +166,10 @@ Load `30_first_flights.parm`. Wind under 4 m/s. Nobody within 30 m.
    seconds. The app then says the "swing figure" of that hover (stage 3).
    This is the only flight that starts without the app seeing you. Every other flight, the rest of the first
    flights included, starts as "Hands and propellers" above says.
-2. Read the log (QGroundControl or the app): hover throttle near the model's (Dragon-S 0.28, Dragon-L 0.15),
-   hover current near Dragon-S 17 A on a half-used pack / Dragon-L 13 A, vibration under 30 m/s², no
-   oscillation in roll or pitch.
-   **Write the hover current down.** At 19 A or more on Dragon-S (15 A on Dragon-L's Li-ion pack, 13 A on
+2. Read the log (QGroundControl or the app): hover throttle near the model's (Dragon-S 0.32, Dragon-L 0.16),
+   hover current near Dragon-S 20 A on a half-used pack / Dragon-L 14 A (12 A on its LiPo pack), vibration
+   under 30 m/s², no oscillation in roll or pitch.
+   **Write the hover current down.** At 23 A or more on Dragon-S (15 A on Dragon-L's Li-ion pack, 13 A on
    its LiPo pack) the drone takes over 12 % more power than the model says: expect shorter flights and less
    wind than the documents state, and run the sizing again with the measured power before stage 7.
 3. **Hold:** 3 m up for 2 minutes. The drone should stay within about a metre without wandering or twitching.
@@ -178,15 +181,23 @@ Load `30_first_flights.parm`. Wind under 4 m/s. Nobody within 30 m.
    flight controller, as a crashed phone would, but still hears "land". The drone must start to land within
    about 3 s. Stand well beside it: this landing does not look for anybody.
 6. **Battery:** hover one full pack until the app starts the return. Compare the minutes with the model:
-   Dragon-S about 4 min, Dragon-L about 15 on its Li-ion pack. The app starts the return with about a third
-   of a LiPo pack or a quarter of a Li-ion pack left in these small flights. Compare the
+   Dragon-S about 3 and a half minutes, Dragon-L about 15 on its Li-ion pack. The app starts the return with
+   a good third of a LiPo pack or a quarter of a Li-ion pack left in these small flights. Compare the
    charger's mAh with the app's count and correct `BATT_AMP_PERVLT`.
 7. **Pack temperature:** hold the pack right after each of these landings. Warm is normal. If you cannot
    keep your hand on it (about 55 C or more), let it cool in the open, away from anything that burns, and
-   charge it only when it is cold. The model expects Dragon-L's Li-ion pack to turn about 16 W into heat in
-   a hover and the LiPo packs 4 to 5 W. A pack that ends its flights that hot is being asked for too much:
+   charge it only when it is cold. The model expects Dragon-L's Li-ion pack to turn about 17 W into heat in
+   a hover and the LiPo packs 4 to 7 W. A pack that ends its flights that hot is being asked for too much:
    use it on cooler days only, or not at all. An infrared thermometer gives the number; most such cells are
    specified for use up to 60 C.
+8. **Motor temperature (Dragon-S above all):** right after the 2-minute hold, and again after the battery
+   hover, unplug the pack and read each motor with an infrared thermometer (about $15). Do not touch them:
+   they can be hot enough to burn. Dragon-S's small motors work hard under their guards; the model's estimate
+   is 50 to 75 C above the air in a hover, and nobody has measured it. Four motors within 10 C of each other
+   are what to expect; one that is much hotter has a fault. If a motor reads above 80 C, let the drone cool
+   for ten minutes between flights and do not go on to the wind stage; above 100 C stop flying and ask for
+   help. Magnets and windings of small motors are usually made for 80 to 120 C, and neither motor's maker
+   states a figure.
 
 - **Stop and ask for help** if the drone tips on take-off (motor order or direction), oscillates, drifts away, or
   the motors do not stop after landing.
@@ -224,7 +235,7 @@ Each of these has been flown in the simulator; here you check that the real dron
    way or at the landing.
 4. **Fence:** command a move past the distance limit. The drone must turn back by itself.
 5. **Low battery away from home:** let the return start by itself and time it. The level depends on the
-   flight and the pack: for the flight the app starts with, about a third of the pack is left on Dragon-S,
+   flight and the pack: for the flight the app starts with, a good third of the pack is left on Dragon-S,
    a quarter on Dragon-L's Li-ion pack and four tenths on its LiPo pack, and the app turns back up to a
    minute before that.
 6. **GPS:** take off beside a building where the app shows weak GPS and check that it limits the height.

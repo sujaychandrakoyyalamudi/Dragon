@@ -1,4 +1,4 @@
-# Dragon-S: small quad with ring guards, for tight or crowded places in light wind.
+# Dragon-S: small quad with ring guards and a guard of thin bars above each propeller, for tight places in light wind.
 #
 # This file is the only place where the simulated vehicle's physics is defined. The frame
 # model, the ArduCopter tuning parameters and the test limits are all derived from it by
@@ -11,7 +11,7 @@
 name: dragon_s
 title: Dragon-S
 
-mass_kg: 0.841                # [sizing] all-up with the 211 g phone and the 4S LiPo 1800 mAh pack
+mass_kg: 0.912                # [sizing] all-up with the 211 g phone and the 4S LiPo 1800 mAh pack
 
 geometry:
   diagonal_m: 0.180           # [cad] motor shaft to motor shaft
@@ -23,11 +23,11 @@ geometry:
 # [cad] standard build (scanner, no sensor ring), LiPo pack, 211 g phone, camera level. The sensor
 # ring adds 2 to 5 %. The product Ixz is below 0.0002 at every tilt of the camera, so roll and yaw
 # do not disturb each other.
-inertia_kgm2: [0.00386, 0.00371, 0.00309]
+inertia_kgm2: [0.00430, 0.00417, 0.00383]
 
 power:
-  hover_power_w: 246          # [sizing] electrical, whole vehicle, still air, sea level
-  max_thrust_kgf: 3.01        # [sizing] total static thrust from the bench curve...
+  hover_power_w: 295          # [sizing] electrical, whole vehicle, still air, sea level
+  max_thrust_kgf: 2.86        # [sizing] total static thrust from the bench curve, less the 5 % that the guards above the propellers take [est]...
   max_thrust_voltage_v: 16.8  # [sizing] ...with this voltage at the ESCs (full pack, no sag)
 
 battery:
@@ -42,8 +42,8 @@ battery:
 
 aero:
   # Fitted so that this rig's drag formula gives the same lean as the sizing model
-  # (body 0.0142 m2 + phone flat plate 0.0126 m2 + rotor drag), within 0.1 deg from 4 to 11 m/s.
-  cda_m2: 0.0242              # [sizing]
+  # (body 0.0175 m2 + phone flat plate 0.0126 m2 + rotor drag), within 0.1 deg from 4 to 11 m/s.
+  cda_m2: 0.0280              # [sizing]
   momentum_drag_coef: 0.55    # [sizing] ring guards; 0.1 = open prop, 1.0 = ideal duct. Estimate: check in flight
   momentum_drag_height_m: 0.03 # [cad] propeller plane 23 mm above the centre of mass, plus the guard's lip [est]
 

@@ -21,9 +21,9 @@
   "variant": "lean limit 60 deg",
   "steady_ms": 17,
   "turbulent_ms": 14,
-  "gusts_ms": 14,
+  "gusts_ms": 13,
   "steady_fails_next": "thrust reserve",
-  "turbulent_fails_next": "thrust reserve",
+  "turbulent_fails_next": "thrust reserve + motor saturation",
   "gusts_fails_next": "thrust reserve"
  },
  {
@@ -94,7 +94,7 @@
   "steady_ms": 11,
   "turbulent_ms": 9,
   "gusts_ms": 8,
-  "steady_fails_next": "lean angle limit",
+  "steady_fails_next": "lean angle limit + thrust reserve",
   "turbulent_fails_next": "lean angle limit",
   "gusts_fails_next": "lean angle limit"
  },

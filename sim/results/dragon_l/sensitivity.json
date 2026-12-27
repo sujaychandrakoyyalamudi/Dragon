@@ -38,10 +38,10 @@
  {
   "variant": "airframe: max thrust -20%",
   "steady_ms": 21,
-  "turbulent_ms": 16,
+  "turbulent_ms": 17,
   "gusts_ms": 18,
   "steady_fails_next": "thrust reserve",
-  "turbulent_fails_next": "thrust reserve",
+  "turbulent_fails_next": "lean angle limit + thrust reserve",
   "gusts_fails_next": "lean angle limit + thrust reserve"
  },
  {
@@ -76,7 +76,7 @@
   "steady_ms": 23,
   "turbulent_ms": 18,
   "gusts_ms": 19,
-  "steady_fails_next": "thrust reserve",
+  "steady_fails_next": "position error",
   "turbulent_fails_next": "thrust reserve",
   "gusts_fails_next": "lean angle limit + thrust reserve"
  },
@@ -96,15 +96,15 @@
   "gusts_ms": 18,
   "steady_fails_next": "thrust reserve",
   "turbulent_fails_next": "lean angle limit + thrust reserve + motor saturation",
-  "gusts_fails_next": "lean angle limit + thrust reserve"
+  "gusts_fails_next": "lean angle limit + thrust reserve + motor saturation"
  },
  {
   "variant": "field at 3000 m elevation",
   "steady_ms": 25,
-  "turbulent_ms": 19,
+  "turbulent_ms": 20,
   "gusts_ms": 21,
   "steady_fails_next": "thrust reserve",
-  "turbulent_fails_next": "thrust reserve",
+  "turbulent_fails_next": "lean angle limit + thrust reserve",
   "gusts_fails_next": "lean angle limit + thrust reserve + motor saturation"
  },
  {
@@ -138,10 +138,10 @@
   "variant": "rate gains doubled",
   "steady_ms": 21,
   "turbulent_ms": 16,
-  "gusts_ms": 18,
+  "gusts_ms": 19,
   "steady_fails_next": "position error",
   "turbulent_fails_next": "lean angle limit",
-  "gusts_fails_next": "lean angle limit"
+  "gusts_fails_next": "lean angle limit + thrust reserve"
  },
  {
   "variant": "model: SITL's instant motors",

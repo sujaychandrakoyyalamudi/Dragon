@@ -42,7 +42,7 @@ WINDS = {"dragon_s": (0, 3, 5, 8, 10, 12), "dragon_l": (0, 5, 8, 12, 15, 20)}
 def battery_from(d: dict) -> Battery:
     return Battery(
         name=d["name"], chemistry=d["chemistry"], cells=d["cells"], capacity_ah=d["capacity_mah"] / 1000,
-        mass_kg=d["mass_g"] / 1000, resistance_ohm=d["resistance_mohm"] / 1000,
+        mass_kg=(d["mass_g"] + d.get("airframe_extra_g", 0)) / 1000, resistance_ohm=d["resistance_mohm"] / 1000,
         max_continuous_a=d["max_continuous_a"], usable_fraction=d["usable_fraction"],
         nominal_cell_v=d.get("nominal_cell_v", 3.7), autopilot_current_a=d.get("autopilot_current_a"),
         limiter_cell_v=d.get("limiter_cell_v"),

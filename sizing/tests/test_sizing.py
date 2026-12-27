@@ -135,18 +135,21 @@ def test_packs_of_dragon_s():
     lipo = with_pack(base, options["dragon_s"][0])
     assert lipo.battery == base.battery and lipo.tilt_limit_deg == 35      # the vehicle file names the same pack
     # LiPo: it leans to its limit before it runs out of thrust, at any height, to the end of its charge.
-    for alt in (0, 2000, 4000):
+    # With the guards over its propellers it holds 2.1 times its weight at sea level, 1.95 at 2000 m and
+    # 1.8 at 4000 m. Its lean limit with a quarter of the thrust kept for control needs 1.63.
+    assert 1 / math.cos(math.radians(lipo.tilt_limit_deg)) / lipo.thrust_margin < 1.65
+    for alt, least in ((0, 2.0), (2000, 1.9), (4000, 1.75)):
         for v in (lipo, end_of_pack(lipo)):
             m = max_wind(v, air_density(alt))
             assert m["hold"] > 11.0 and m["limited_by"] == "tilt", (alt, m)
-            assert hover(v, air_density(alt)).thrust_to_weight_continuous > 2.0
-    assert 3.5 < hover(lipo).filming_min < 4.5
-    # Why the Li-ion pack was dropped: the drone came out 100 g heavier than planned, and near its end
+            assert hover(v, air_density(alt)).thrust_to_weight_continuous > least
+    assert 2.8 < hover(lipo).filming_min < 3.5
+    # Why the Li-ion pack was dropped: the drone came out far heavier than planned, and near its end
     # that pack holds less than 1.5 times the weight. At 2000 m it has no thrust to spare there at all.
     dropped = with_pack(base, next(o for o in options["dragon_s"] if o["chemistry"] == "liion"))
-    assert 1.3 < hover(end_of_pack(dropped)).thrust_to_weight_continuous < 1.5
+    assert 1.1 < hover(end_of_pack(dropped)).thrust_to_weight_continuous < 1.5
     assert max_wind(end_of_pack(dropped), air_density(2000))["hold"] < 1.0
-    assert hover(dropped).filming_min > 6.5                                 # what it would have given: time
+    assert hover(dropped).filming_min > 5.0                                 # what it would have given: time
 
 
 @pytest.mark.parametrize("name,target", [("dragon_s", 8.0), ("dragon_l", 15.0)])

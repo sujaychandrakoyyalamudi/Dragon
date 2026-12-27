@@ -38,6 +38,7 @@ You said you can solder, so you may own most of this. Prices are rough.
 | Braided sleeve, 6 and 8 mm wide | over every wire that crosses a carbon edge: carbon cuts through insulation and conducts | $6 |
 | Wet sandpaper, 240 grit, and a dust mask | the cut edges of the carbon plates are sharp; sand them wet | $5 |
 | Kitchen scale, 1 g steps | weigh the finished drone; the settings and the wind limits depend on the mass | $10 |
+| Infrared thermometer | motors and battery after the first flights: Dragon-S's small motors work hard under their guards ([flight-test-plan.md](flight-test-plan.md), stage 2) | $15 |
 | USB-C data cable | flight controller and Dragon Link to the Mac | |
 
 ## 3. The order of work
