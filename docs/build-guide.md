@@ -32,9 +32,11 @@ You said you can solder, so you may own most of this. Prices are rough.
 | Smoke stopper with XT60 plugs | rule 2 | $10 |
 | Hex drivers 1.5, 2.0, 2.5 mm; 5.5 and 8 mm nut drivers | frame screws, propeller nuts | $15 |
 | Flush cutters, tweezers, wire stripper | | $15 |
-| Blue thread-locker | motor screws and every screw into metal | $6 |
+| Blue thread-locker | only where a metal screw goes into metal and touches no plastic. The motor screws, and Dragon-S's propeller screws, are bought with a dry nylon patch on their thread instead ([hardware/cad/README.md](../hardware/cad/README.md), section 5). Liquid thread-locker can crack the propellers and attacks other plastics | $6 |
 | Heat-shrink tube, polyimide tape, small cable ties, double-sided foam tape | insulation and tidy cables | $12 |
-| Silicone wire: 12 AWG (Dragon-L battery lead), 16 AWG (Dragon-S battery lead), 22 AWG, 28 AWG | see section 5 | $15 |
+| Silicone wire: 12 AWG (Dragon-L battery lead), 14 AWG (Dragon-S battery lead), 22 AWG, 28 AWG | see section 5 | $15 |
+| Braided sleeve, 6 and 8 mm wide | over every wire that crosses a carbon edge: carbon cuts through insulation and conducts | $6 |
+| Wet sandpaper, 240 grit, and a dust mask | the cut edges of the carbon plates are sharp; sand them wet | $5 |
 | Kitchen scale, 1 g steps | weigh the finished drone; the settings and the wind limits depend on the mass | $10 |
 | USB-C data cable | flight controller and Dragon Link to the Mac | |
 
@@ -47,7 +49,7 @@ You said you can solder, so you may own most of this. Prices are rough.
 | 3 | Order the remaining parts and the frame parts | [BOM.md](BOM.md), [hardware/cad/README.md](../hardware/cad/README.md) |
 | 4 | Flight controller on the desk, by USB only: firmware, guard script, settings. Then the stop switch: bind the receiver to the handset and set the handset up | [ardupilot/README.md](../ardupilot/README.md), steps 1 to 3 and "Stop switch" |
 | 5 | Dragon Link on the desk: solder its four hand-fitted parts, first power, firmware, one sensor | hardware/pcb/README.md, steps 9 to 19; [firmware/link/README.md](../firmware/link/README.md) |
-| 6 | Build the airframe | hardware/cad/README.md |
+| 6 | Build the airframe | hardware/cad/README.md, section 7, and the `Build it` tab of each 3D design. The propellers, and on Dragon-S the guards above them, go on last |
 | 7 | Wire it | section 4 to 6 below |
 | 8 | Checks before the first battery, then first power | sections 7 and 8 below |
 | 9 | Calibrate and check on the bench | ardupilot/README.md, steps 4 to 9 |
@@ -162,7 +164,8 @@ Do these with the multimeter, in this order. Any "no" means stop.
    circle.
 9. Weigh the drone with battery and phone. Write the number down; section 9 uses it.
 10. The battery lead and the small balance plug are tied down where the airframe guide shows. Pull on each:
-    neither can reach a propeller.
+    neither can reach a propeller. On Dragon-S the cap is on the lead's solder joints, and the liners are in
+    the plate's windows where wires pass.
 
 ## 8. First power, without propellers
 

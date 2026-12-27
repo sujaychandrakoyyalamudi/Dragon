@@ -14,10 +14,11 @@ and a bucket of sand where you charge.
 - Daylight only, between sunrise and sunset, and no rain or fog. The drones carry no lights, and the cameras and
   sensors need light.
 - Try every motor screw and propeller nut with the tool. Replace a prop that has a nick or a white stress mark.
-- Legs, arms, guard and cradle: no cracks, nothing loose.
+- Legs, arms, guard and cradle: no cracks, nothing loose. On Dragon-S the four guards above the propellers are
+  screwed down, and none of their thin bars is broken.
 - Battery strapped down, the strap's loose end tucked in, the battery lead and the small balance plug tied
   inside the frame where no propeller can reach them.
-- Phone in the cradle with the thumbscrew tight and the second hold on.
+- Phone in the cradle: the thumbscrew's knob stands on its tube, and the strap round the phone is closed.
 - Stop switch: handset charged, switched on before the drone, and in your hand for the whole flight.
 - **Hands and propellers.** "Land now" is **on** before the battery goes in, and stays on while you put the
   phone in and set the flight up: the flight controller refuses to start the motors while it is on, and the app

@@ -1263,8 +1263,8 @@
    ]
   },
   {
-   "title": "Start it from 5 m away",
-   "note": "Step back at least 5 m, and keep everybody else as far away. Then switch “Land now” off, and start by voice or by raising both arms.\nNever press Start with a hand at the drone.\nAfter a landing, switch “Land now” on before you walk up to it, and unplug the battery before you touch anything else.\nDon't fly over people. Nothing on the drone sees what's above it unless you built in the upward sensor, so keep clear of branches and wires.",
+   "title": "Start it from 9 m away",
+   "note": "Step back 9 m or more, and keep everybody else as far away. The app starts only when it sees all of you at that distance. Then switch “Land now” off, and start by voice or by raising both arms.\nNever press Start with a hand at the drone.\nAfter a landing, switch “Land now” on before you walk up to it, and unplug the battery before you touch anything else.\nDon't fly over people. Nothing on the drone sees what's above it unless you built in the upward sensor, so keep clear of branches and wires.",
    "show": [
     "battery"
    ]

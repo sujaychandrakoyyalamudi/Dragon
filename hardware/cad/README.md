@@ -597,7 +597,7 @@ The `Build it` tab shows each step moving, with notes. The propellers go on in t
 34. Check the screws
 35. Last, the propellers and their guards
 36. Before each flight
-37. Start it from 3 m away
+37. Start it from 4 m away
 
 ### Dragon-L
 
@@ -639,7 +639,7 @@ The `Build it` tab shows each step moving, with notes. The propellers go on in t
 36. Check the screws
 37. Last, the propellers
 38. Before each flight
-39. Start it from 5 m away
+39. Start it from 9 m away
 
 ### Moving the cradle from Dragon-S to Dragon-L
 
@@ -657,7 +657,7 @@ It goes onto Dragon-L in the reverse order, without spacers. The same rear screw
 ### Checks before flying
 
 - **Before each flight, with the battery unplugged:** the battery's wires and the balance plug lie under their tie, and on S the lead cap is on. Both battery straps are tight, with their loose ends held. The strap round the phone is closed, and the thumbscrew's knob stands on its tube. On S the four top guards are screwed down. No propeller is cracked, and the scanner's window is clean.
-- **Then in this order:** switch "Land now" on at the pocket switch. The flight controller is meant to refuse to start the motors while it is on. Put the phone in and set up the flight. Plug in the battery. Step back 3 m (S) or 5 m (L) and keep everybody else as far away. Switch "Land now" off, and start by voice or by raising both arms. Never press Start with a hand at the drone. After a landing, switch "Land now" on before anybody walks up to it.
+- **Then in this order:** switch "Land now" on at the pocket switch. The flight controller is meant to refuse to start the motors while it is on. Put the phone in and set up the flight. Plug in the battery. Step back 4 m (S) or 9 m (L) and keep everybody else as far away: the app starts only when it sees all of you at that distance. Switch "Land now" off, and start by voice or by raising both arms. Never press Start with a hand at the drone. After a landing, switch "Land now" on before anybody walks up to it.
 - **Before the first flight of each day, unplugged:** try every motor screw with the key, and every propeller screw (S) or propeller nut (L). None of them may turn.
 - **Now and then:** the cradle's four M3 screws, and the two of Dragon-L's mast, press on printed nylon without washers. They sit in locknuts, so tighten them only until they are snug, about 0.3 N m.
 
