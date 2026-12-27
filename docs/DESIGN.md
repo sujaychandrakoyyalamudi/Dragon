@@ -27,24 +27,23 @@ Evidence level is marked throughout: **[sim]** flown in a simulator here,
 
 ## 2. The two aircraft
 
-Where two values are given they are for the Li-ion pack / the LiPo pack.
+Dragon-S has one battery, a LiPo pack. Dragon-L has two; its values are for the Li-ion pack / the LiPo pack.
 
 | | Dragon-S | Dragon-L |
 |---|---|---|
 | Role | close, low, slow: trails, courtyards, indoor-size spaces | wind, height, wide scenery |
 | Props / motors | 4 x 90 mm 3-blade in ring guards / EMAX ECO II 2004 3000KV | 4 x 7-inch 2-blade open / EMAX ECO II 2807 1300KV |
 | Size | 221 wide x 253 long x 228 mm high, propellers inside [CAD] | 331 wide x 352 long x 229 mm high with propellers and scanner [CAD] |
-| Battery | 4S Li-ion 3000 mAh / 4S LiPo 1800 mAh | 6S Li-ion 4500 mAh / 6S LiPo 2200 mAh |
-| Standard pack | **LiPo.** The Li-ion pack is for calm, mild days in low places | Li-ion. The LiPo pack is for wind and cold |
-| Take-off mass with a 211 g phone | 844 g / 841 g [CAD, with 17 g for wires] | 1,393 g / 1,308 g [CAD, with 17 g for wires] |
-| Hover power | 247 W (likely range 205–285) [model] | 276 W / 254 W (±15 %) [model] |
-| Hover time, full pack down to 20 % left | 8.4 / 5.2 min [model] | 16.9 / 9.2 min [model] |
-| Filming time (to 25 % left, less a minute for take-off and the way back) | 6.9 / 3.9 min [model] | 14.9 / 7.6 min [model] |
-| Thrust-to-weight, burst | 1.9 / 2.6 [model] | 2.5 / 3.7 [model] |
-| Thrust-to-weight the pack can hold with 20 % left | 1.4 / 2.4 [model] | 1.95 / 3.1 [model] |
-| Rated wind: mean, gusts | 5, 7 m/s / 7, 10 m/s [sim] | 10, 14 m/s / 13, 17 m/s [sim] |
-| Lean limit | 25 / 35 degrees | 55 degrees |
-| Highest place | about 1,000 m / 4,000 m [model] | 4,300 m with either pack [model] |
+| Battery | 4S LiPo 1800 mAh | 6S Li-ion 4500 mAh (standard) / 6S LiPo 2200 mAh (for wind and cold) |
+| Take-off mass with a 211 g phone | 841 g [CAD, with 17 g for wires] | 1,393 g / 1,308 g [CAD, with 17 g for wires] |
+| Hover power | 246 W (likely range 205–285) [model] | 276 W / 254 W (±15 %) [model] |
+| Hover time, full pack down to 20 % left | 5.2 min [model] | 16.9 / 9.2 min [model] |
+| Time in the air before it turns back, still air: the flight the app starts with (the whole fence) | 4.3 min (3.2) [model] | 16.0 min (12.9) / 6.8 min (3.1) [model] |
+| Thrust-to-weight, burst | 2.6 [model] | 2.5 / 3.7 [model] |
+| Thrust-to-weight the pack can hold with 20 % left | 2.4 [model] | 1.95 / 3.1 [model] |
+| Rated wind: mean, gusts | 7, 10 m/s [sim] | 10, 14 m/s / 13, 17 m/s [sim] |
+| Lean limit | 35 degrees | 55 degrees |
+| Highest place | 4,000 m [model] | 4,300 m with either pack [model] |
 | Working distance from the person | 3.5–10 m | 8–50 m |
 | Limits kept by the flight controller | 60 m high, 60 m from the start | 110 m high, 150 m from the start |
 
@@ -52,17 +51,19 @@ Where two values are given they are for the Li-ion pack / the LiPo pack.
   possible: the phone alone is 187–211 g.
 - Dragon-S is small in size, not in mass. The phone is a quarter of its weight, and four 90 mm propellers
   have to carry it: that is why it hovers at about 250 W, and why a pack lasts minutes, not a quarter of an hour.
+- **The drone turns back by itself** when the pack is down to the charge that the way home needs: along its
+  own path, slowly, against the rated wind. A flight that stays close and low needs less of it, so the app sets
+  the fence and that level together. The times in the table are a hover from a full pack until that moment
+  (`ardupilot/README.md`, "The level follows the fence").
 - **Dragon-S came out about 100 g heavier than planned** (the scanner 47 g, a stronger guard and plate 27 g,
-  the cradle 25 g). On the LiPo pack that costs flying time and nothing else: it still holds 2.4 times the
-  drone's weight. On the Li-ion pack it costs the reserve. That pack's cells may give 35 A, which holds 1.5
-  times the weight mid pack and 1.4 near the end. So the LiPo pack became the standard pack, and the Li-ion
-  pack has limits of its own: a lean limit of 25 degrees, wind to 5 m/s, places below about 1,000 m, pack at
-  15 °C or warmer. Whether it is worth having is decided by the hover current of the first flights
-  (`flight-test-plan.md`, stage 2) [model].
-- **The Li-ion packs give the long flights; the LiPo packs give the strength.** A Li-ion pack cannot deliver
-  high current, so the flight controller holds the motors back before the pack sags too far, and the rated wind
-  is lower. Below about 10 °C fly the LiPo packs: a cold Li-ion pack cannot hold Dragon-S in a hover at the end of
-  its charge [model].
+  the cradle 25 g). On its LiPo pack that costs flying time and nothing else: it still holds 2.4 times the
+  drone's weight. A 4S Li-ion pack of 3000 mAh was planned for longer flights and was **dropped by the owner on
+  27 December 2026**: near its end it would hold only 1.4 times the drone's weight, and its XT30 plug is rated
+  for 15 A where the hover takes 19 A [model]. More flying time comes from more packs.
+- **On Dragon-L the Li-ion pack gives the long flights and the LiPo pack the strength.** A Li-ion pack cannot
+  deliver high current, so the flight controller holds the motors back before the pack sags too far, and the
+  rated wind is lower. Below about 10 °C fly the LiPo pack: at 0 °C the Li-ion pack holds only 1.2 times the
+  drone's weight near the end of its charge [model].
 - Rated wind is what the app allows. It is 1 m/s under the highest mean wind held in simulated turbulence and
   gusts with 20 % of the pack left. Details: `sizing/README.md`, `sim/README.md`.
 - Dragon-L came out 43 g over its plan and with half as much drag area again. That costs about half a minute

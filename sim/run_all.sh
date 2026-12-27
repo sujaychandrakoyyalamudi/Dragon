@@ -6,7 +6,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 SIM_PY="${SIM_PY:-/home/user/venvs/sim/bin/python}"
 SIZING_PY="${SIZING_PY:-/home/user/venvs/sizing/bin/python}"
 JOBS="${JOBS:-4}"
-PACKS="dragon_s_liion20 dragon_s_lipo20 dragon_l_liion20 dragon_l_lipo20"
+PACKS="$(cd vehicles && ls dragon_*20.yaml | sed 's/\.yaml$//' | tr '\n' ' ')"   # one file per battery, written by sync_from_sizing.py
 
 "$SIZING_PY" sync_from_sizing.py                           # masses, hover power, drag and pack limits from sizing/
 "$SIM_PY" verify_vehicle.py                                # does the simulated drone match its spec?

@@ -105,9 +105,9 @@ with the same names.
 | Scanning LiDAR | Dragon Link J6 | JST-ZH 4-wire, pin 1 to pin 1 | **Test the cable first with the power off**, hardware/pcb/README.md section 4. A reversed cable can destroy the LiDAR |
 | microSD card | flight controller slot | | Needed: the drone refuses to arm without the guard script on it |
 
-Battery plugs: the drone's lead gets an **XT60** on both drones. Dragon-S's Li-ion pack comes with the smaller
-XT30, so it flies with a short XT30-socket-to-XT60-plug adapter; its current limit of 35 A is within what that
-plug carries. The LiPo pack, which may deliver 60 A, then has no small plug in its way.
+Battery plugs: the drone's lead gets an **XT60** on both drones, and every pack in the parts list comes with
+one. Buy no pack with a smaller plug and use no adapter: an XT30 is rated for 15 A, which is less than
+Dragon-S takes in a hover. The settings hold both drones' LiPo packs to 60 A, the XT60's rating.
 
 Motor positions and spin, seen from above with the camera end forward. This is the order the settings expect:
 

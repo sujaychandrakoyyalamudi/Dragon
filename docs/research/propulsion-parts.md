@@ -13,6 +13,15 @@ As of 2026-12-26. Prices are US dollars before tax and shipping. AUW is all-up w
 | [C] | Calculated here from the cited data (method in §6) |
 | [E] | **Estimate. No source found** |
 
+**What changed after this research** (the design documents are what counts; this file stays as the record of
+the search):
+
+- Dragon-S flies on the 4S LiPo 1800 mAh pack only. The 4S Li-ion pack that section 1 picks was dropped by the
+  owner on 27 December 2026: the finished design is about 100 g heavier than the estimate here, and that pack
+  then holds too little thrust near its end (`docs/DESIGN.md`, section 2).
+- Masses, flying times and wind figures in this file are the estimates made before the CAD models existed. The
+  current ones are in `sizing/README.md`.
+
 ## 1. Bottom line
 
 | | Dragon-S | Dragon-L |

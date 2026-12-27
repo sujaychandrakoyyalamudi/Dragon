@@ -21,10 +21,10 @@
   "variant": "lean limit 60 deg",
   "steady_ms": 17,
   "turbulent_ms": 14,
-  "gusts_ms": 13,
+  "gusts_ms": 14,
   "steady_fails_next": "thrust reserve",
-  "turbulent_fails_next": "thrust reserve + motor saturation",
-  "gusts_fails_next": "thrust reserve + motor saturation"
+  "turbulent_fails_next": "thrust reserve",
+  "gusts_fails_next": "thrust reserve"
  },
  {
   "variant": "airframe: drag +50%",

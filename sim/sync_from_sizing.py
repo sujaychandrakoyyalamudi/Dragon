@@ -37,8 +37,7 @@ G = 9.80665
 # design wind per drone and pack: mean, gust [m/s]. The pack-limited thrust is matched to the sizing model at this
 # mean wind, and the sweeps report results at it. The wind the app allows ("rated", sizing/README.md) is set
 # 1 m/s under what these sweeps hold, so it can be lower than the design wind.
-RATED = {("dragon_s", "liion"): (6, 9), ("dragon_s", "lipo"): (8, 12),
-         ("dragon_l", "liion"): (11, 16), ("dragon_l", "lipo"): (15, 20)}
+RATED = {("dragon_s", "lipo"): (8, 12), ("dragon_l", "liion"): (11, 16), ("dragon_l", "lipo"): (15, 20)}
 BASE_WIND = {"dragon_s": (8, 12, 18), "dragon_l": (15, 20, 28)}     # target, gust, top of the sweep
 
 
@@ -48,6 +47,14 @@ def battery_from(d: dict) -> Battery:
                    max_continuous_a=d["max_continuous_a"], usable_fraction=d["usable_fraction"],
                    nominal_cell_v=d.get("nominal_cell_v", 3.7), autopilot_current_a=d.get("autopilot_current_a"),
                    limiter_cell_v=d.get("limiter_cell_v"))
+
+
+def battery_lines(b: Battery) -> tuple[tuple[str, str], ...]:
+    """The battery block of a vehicle file, from the sizing model's pack."""
+    return (("chemistry", "LiPo" if b.chemistry == "lipo" else "LiIon"), ("cells", str(b.cells)),
+            ("capacity_mah", str(round(b.capacity_ah * 1000))), ("resistance_ohm", f"{b.resistance_ohm:.3f}"),
+            ("cell_nominal_v", f"{b.nominal_cell_v}"), ("cell_empty_v", f"{b.floor_v / b.cells:.1f}"),
+            ("usable_fraction", f"{b.usable_fraction:.2f}"))
 
 
 def sub(text: str, key: str, value: str) -> str:
@@ -93,32 +100,40 @@ def main() -> None:
         h = hover(sz)
         for k, val in (("mass_kg", f"{sz.mass_kg:.3f}"), ("hover_power_w", f"{h.power_w:.0f}"),
                        ("momentum_drag_coef", f"{sz.k_momentum:.2f}"), ("cda_m2", f"{cda:.4f}"),
-                       ("cell_empty_v", "2.7"), ("target_ms", str(target)), ("gust_ms", str(gust)), ("sweep_max_ms", str(top))):
+                       *battery_lines(sz.battery),
+                       ("target_ms", str(target)), ("gust_ms", str(gust)), ("sweep_max_ms", str(top))):
             text = sub(text, k, val)
         path.write_text(text)
         print(f"{key}: {sz.mass_kg:.3f} kg, hover {h.power_w:.0f} W, drag area {cda} m2 (lean within {err:.1f} deg of the sizing model, "
               f"{winds[0]}-{winds[-1]} m/s)")
 
-        for pack, opt in (("liion", options[key][0]), ("lipo", options[key][1])):
+        for opt in options[key]:
+            if "pack" not in opt:               # compared in the sizing model, but not a pack the drone is flown with
+                continue
+            pack = opt["pack"]
             szp = replace(sz, battery=battery_from(opt), tilt_limit_deg=opt.get("tilt_deg", sz.tilt_limit_deg))
             end = replace(szp, battery=szp.battery.end_of_pack())
             mean, peak = RATED[key, pack]
             t = wind_trim(end, mean)
             tilt = math.radians(t.tilt_deg)
             held = available_thrust(end, mean * math.cos(tilt), mean * math.sin(tilt))
-            v = replace(vm.load_vehicle(key), mass=szp.mass_kg)
+            # The simulated drone must carry this pack, not the vehicle file's: its resistance and its hover
+            # power decide how far the voltage sags, and with that how much static thrust gives `held`.
+            b = szp.battery
+            as_written = dict(battery_lines(b))
+            v = replace(vm.load_vehicle(key), mass=szp.mass_kg, hover_power=float(f"{hover(szp).power_w:.0f}"),
+                        chemistry=as_written["chemistry"], cells=b.cells, capacity_ah=float(as_written["capacity_mah"]) / 1000,
+                        resistance=float(as_written["resistance_ohm"]), cell_nominal=float(as_written["cell_nominal_v"]),
+                        cell_empty=float(as_written["cell_empty_v"]), usable_fraction=float(as_written["usable_fraction"]))
             cda_p, _ = fit_cda(v, szp, winds)
             v = replace(v, cda=cda_p)
             static = held_static_thrust(v, mean, held)
-            b = szp.battery
             vt = text
             lipo = b.chemistry == "lipo"
             for k, val in (("name", f"{key}_{pack}20"),
                            ("title", f"{sz.name}, {'LiPo' if lipo else 'Li-ion'} pack with 20 % left"),
                            ("mass_kg", f"{szp.mass_kg:.3f}"), ("hover_power_w", f"{hover(szp).power_w:.0f}"),
-                           ("max_thrust_kgf", f"{static / G:.2f}"), ("chemistry", "LiPo" if lipo else "LiIon"),
-                           ("capacity_mah", str(round(b.capacity_ah * 1000))), ("resistance_ohm", f"{b.resistance_ohm:.3f}"),
-                           ("cell_nominal_v", f"{b.nominal_cell_v}"), ("cell_empty_v", f"{b.floor_v / b.cells:.1f}"),
+                           ("max_thrust_kgf", f"{static / G:.2f}"), *battery_lines(b),
                            ("cda_m2", f"{cda_p:.4f}"), ("target_ms", str(mean)), ("gust_ms", str(peak))):
                 vt = sub(vt, k, val)
             # A pack that cannot hold the drone's lean limit to the end of its charge has one of its own

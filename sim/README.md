@@ -11,7 +11,7 @@ cd sim && . /home/user/venvs/sim/bin/activate
 python vehicle_model.py                        # spec files -> frame models and autopilot parameters, vehicles/generated/
 python verify_vehicle.py                       # does the simulated drone match its spec?       2 min
 python run_wind_hold.py dragon_s dragon_l      # the wind sweeps with full motor thrust, with plots
-python run_wind_hold.py dragon_s_liion20 dragon_s_lipo20 dragon_l_liion20 dragon_l_lipo20   # ... with what each pack can hold
+python run_wind_hold.py dragon_s_lipo20 dragon_l_liion20 dragon_l_lipo20   # ... with what each pack can hold
 python run_sensitivity.py dragon_s dragon_l    # what the wind limits depend on                15 min
 python make_report.py                          # result tables of this file, from results/*.json
 python export_tune.py                          # model-derived tuning -> ardupilot/params/15_*_tune.parm
@@ -37,22 +37,22 @@ python export_tune.py                          # model-derived tuning -> ardupil
 
 |  | Dragon-S spec | Dragon-S sim | Dragon-L spec | Dragon-L sim |
 |---|---|---|---|---|
-| hover thrust, share of maximum | 0.28 | 0.281 | 0.159 | 0.159 |
-| hover power [W] | 247 | 247 | 276 | 276 |
-| hover current [A] | 15.9 | 15.9 | 11.5 | 11.5 |
-| static thrust, full pack without sag [kgf] | 3.01 | 3.01 | 8.76 | 8.83 |
-| static thrust at the sagging pack voltage [kgf] | 2.08 | 2.08 | 6 | 6.05 |
-| roll acceleration per unit of control [rad/s²] | 214 | 201 | 658 | 635 |
+| hover thrust, share of maximum | 0.279 | 0.28 | 0.159 | 0.159 |
+| hover power [W] | 246 | 246 | 276 | 276 |
+| hover current [A] | 15.1 | 15.1 | 11.5 | 11.5 |
+| static thrust, full pack without sag [kgf] | 3.01 | 3 | 8.76 | 8.83 |
+| static thrust at the sagging pack voltage [kgf] | 2.68 | 2.67 | 6 | 6.05 |
+| roll acceleration per unit of control [rad/s²] | 206 | 201 | 658 | 635 |
 | motor time constant [ms] | 30 | 31 | 50 | 51 |
 
 Lean needed to stand still in a steady wind:
 
 | Dragon-S wind [m/s] | Dragon-S lean, sizing model [deg] | Dragon-S lean, simulated [deg] | Dragon-L wind [m/s] | Dragon-L lean, sizing model [deg] | Dragon-L lean, simulated [deg] |
 |---|---|---|---|---|---|
-| 2.6 | 5.6 | 5.8 | 4 | 6.5 | 7.1 |
+| 2.6 | 5.7 | 5.8 | 4 | 6.5 | 7.1 |
 | 5.1 | 12.6 | 13.1 | 8 | 14.9 | 17.1 |
-| 7.7 | 20.6 | 21.3 | 12 | 25 | 28.1 |
-| 10.3 | 29.3 | 29.7 | 16 | 35.7 | 38.6 |
+| 7.7 | 20.6 | 21.4 | 12 | 25 | 28.1 |
+| 10.3 | 29.4 | 29.8 | 16 | 35.7 | 38.6 |
 |  |  |  | 20 | 46 | 47.5 |
 
 ### In how much wind does it hold?
@@ -69,17 +69,15 @@ two from the side.
 
 | Strongest mean wind held [m/s] | static thrust / weight | design wind [m/s] | steady | turbulent | gusts | what gives way first |
 |---|---|---|---|---|---|---|
-| Dragon-S, Li-ion | 1.6 | 6, gusts 9 | **9** | **6** | **7** | lean angle limit + thrust reserve, lean angle limit + thrust reserve + motor saturation, lean angle limit + thrust reserve / blown away |
-| Dragon-S, LiPo | 2.6 | 8, gusts 12 | **11** | **9** | **8** | lean angle limit |
+| Dragon-S, LiPo | 2.4 | 8, gusts 12 | **11** | **9** | **8** | lean angle limit |
 | Dragon-L, Li-ion | 2.1 | 11, gusts 16 | **15** | **11** | **11** | thrust reserve, thrust reserve + motor saturation, thrust reserve / blown away |
-| Dragon-L, LiPo | 3.2 | 15, gusts 20 | **19** | **14** | **15** | thrust reserve, thrust reserve + motor saturation, thrust reserve / blown away |
+| Dragon-L, LiPo | 3.0 | 15, gusts 20 | **18** | **14** | **15** | thrust reserve, thrust reserve + motor saturation, thrust reserve / blown away |
 
 The rated wind is 1 m/s under the lower of *turbulent* and *gusts*. It is also in `results/ratings.json`, which the
 battery reserve (`ardupilot/tools/reserve.py`) and the app read:
 
 | Rated wind: what the app allows | mean | gusts to |
 |---|---|---|
-| Dragon-S, Li-ion | **5 m/s** | 7 m/s |
 | Dragon-S, LiPo | **7 m/s** | 10 m/s |
 | Dragon-L, Li-ion | **10 m/s** | 14 m/s |
 | Dragon-L, LiPo | **13 m/s** | 17 m/s |
@@ -88,18 +86,15 @@ At the design wind (turbulent: worst of three):
 
 |  | held | error RMS [m] | error peak [m] | lean mean / peak [deg] | heading error peak [deg] | highest motor command |
 |---|---|---|---|---|---|---|
-| Dragon-S, Li-ion, 6 m/s steady | yes | 0.07 | 0.12 | 15 / 16 | 0.8 | 91% |
-| Dragon-S, Li-ion, 6 m/s turbulent | yes | 0.17 | 0.45 | 17 / 25 | 2 | 99% |
-| Dragon-S, Li-ion, 6 m/s gusts | yes | 0.2 | 0.75 | 16 / 25 | 2.3 | 96% |
-| Dragon-S, LiPo, 8 m/s steady | yes | 0.05 | 0.07 | 22 / 23 | 0.6 | 63% |
-| Dragon-S, LiPo, 8 m/s turbulent | yes | 0.23 | 0.57 | 25 / 35 | 2.9 | 73% |
-| Dragon-S, LiPo, 8 m/s gusts | yes | 0.31 | 1.2 | 24 / 35 | 3.6 | 69% |
+| Dragon-S, LiPo, 8 m/s steady | yes | 0.05 | 0.08 | 22 / 23 | 0.8 | 68% |
+| Dragon-S, LiPo, 8 m/s turbulent | yes | 0.23 | 0.56 | 25 / 35 | 3 | 78% |
+| Dragon-S, LiPo, 8 m/s gusts | yes | 0.31 | 1.2 | 24 / 35 | 3.5 | 75% |
 | Dragon-L, Li-ion, 11 m/s steady | yes | 0.06 | 0.09 | 25 / 26 | 1.9 | 80% |
 | Dragon-L, Li-ion, 11 m/s turbulent | yes | 0.41 | 1.58 | 28 / 46 | 5 | 100% |
 | Dragon-L, Li-ion, 11 m/s gusts | yes | 0.39 | 1.54 | 27 / 40 | 4.4 | 100% |
-| Dragon-L, LiPo, 15 m/s steady | yes | 0.06 | 0.12 | 37 / 37 | 1.6 | 71% |
-| Dragon-L, LiPo, 15 m/s turbulent | **no** | 1.1 | 4.39 | 40 / 57 | 12.7 | 100% |
-| Dragon-L, LiPo, 15 m/s gusts | yes | 0.37 | 1.18 | 38 / 50 | 7.5 | 99% |
+| Dragon-L, LiPo, 15 m/s steady | yes | 0.06 | 0.12 | 37 / 37 | 1.9 | 75% |
+| Dragon-L, LiPo, 15 m/s turbulent | **no** | 2.65 | 7.74 | 40 / 57 | 12.8 | 100% |
+| Dragon-L, LiPo, 15 m/s gusts | yes | 0.47 | 2.04 | 38 / 50 | 7.9 | 100% |
 
 **With everything the motors can give on a full pack** (`vehicles/dragon_s.yaml`, `dragon_l.yaml`). Only the lean limit
 (35° on S, 55° on L) stops these; no real battery sustains it on Dragon-L:
@@ -109,7 +104,7 @@ At the design wind (turbulent: worst of three):
 | Dragon-S | 3.6 | 8, gusts 12 | **11** | **9** | **8** | lean angle limit |
 | Dragon-L | 6.3 | 15, gusts 20 | **21** | **17** | **18** | lean angle limit, position error |
 
-![Dragon-S](results/dragon_s_liion20/wind_hold.png)
+![Dragon-S](results/dragon_s_lipo20/wind_hold.png)
 ![Dragon-L](results/dragon_l_liion20/wind_hold.png)
 
 `gust_response.png` in the same folders shows the gust flight at the design wind over time.
@@ -123,7 +118,7 @@ drone but not the autopilot's parameters, as when a spec value turns out wrong.
 |---|---|---|---|---|---|---|
 | baseline | 11 | 9 | 8 | 21 | 17 | 18 |
 | lean limit 30° (ArduCopter default) | 10 | 8 | 7 | 12 | 9 | 10 |
-| lean limit 60° | 17 | 14 | 13 | 21 | 18 | 19 |
+| lean limit 60° | 17 | 14 | 14 | 21 | 18 | 19 |
 | airframe: drag +50% | 8 | 6 | 6 | 16 | 12 | 14 |
 | airframe: max thrust -20% | 11 | 9 | 8 | 21 | 16 | 18 |
 | airframe: mass +15% | 12 | 9 | 9 | 23 | 18 | 19 |
@@ -142,7 +137,7 @@ drone but not the autopilot's parameters, as when a spec value turns out wrong.
 
 ### Fence and lost phone (rig defaults)
 
-- Dragon-S: stopped at 118 m height and 148 m distance with the rig's own fence (120 m / 150 m); without phone heartbeats it turned back after 4.2 s and landed 0.1 m from the take-off point.
+- Dragon-S: stopped at 118 m height and 148 m distance with the rig's own fence (120 m / 150 m); without phone heartbeats it turned back after 4.7 s and landed 0.1 m from the take-off point.
 - Dragon-L: stopped at 118 m height and 148 m distance with the rig's own fence (120 m / 150 m); without phone heartbeats it turned back after 5.2 s and landed 0.1 m from the take-off point.
 
 The real no-remote configuration is flown separately: `ardupilot/tests/test_config_sitl.py`.
@@ -157,21 +152,23 @@ What follows from this:
   thrust or drag. What the simulator adds is ArduCopter's own behaviour: how much of the available thrust and lean it uses
   up in turbulence and gusts, and that it stays stable when the motors reach their limit.
 - **Rated wind** (what the app allows) is 1 m/s under the worse of *turbulent* and *gusts* in the first table: Dragon-S
-  5 m/s (gusts to 7) on Li-ion and 7 (10) on LiPo; Dragon-L 10 (14) on Li-ion and 13 (17) on LiPo. In the strongest
-  rough wind that the Li-ion packs held, 6 and 11 m/s, the motors were at 99 to 100% in the peaks. That is no margin,
-  hence the 1 m/s. `make_report.py` works the ratings out and writes them to `results/ratings.json`.
-- **The battery decides, not the motors.** With full motor thrust only the lean limit stops both drones (second table). On
-  a Li-ion pack with 20% left, thrust gives way first: 1 to 3 m/s earlier on Dragon-S and 6 to 7 m/s earlier on Dragon-L.
-  Dragon-L's LiPo pack is held to 60 A, the rating of its plug, and gives way 2 to 3 m/s before the motors would.
-  Dragon-S came out about 100 g heavier than planned. Its Li-ion pack then holds 1.4 times the drone's weight near its
-  end, and one flight in three was blown away in 7 m/s of rough air.
+  7 m/s (gusts to 10); Dragon-L 10 (14) on Li-ion and 13 (17) on LiPo. In the strongest rough wind that Dragon-L's packs
+  held, 11 and 14 m/s, the motors were at 97 to 100% in the peaks. That is no margin, hence the 1 m/s. Dragon-S's
+  motors stayed under 85%; its lean limit is what ends the hold. At its design wind of
+  15 m/s Dragon-L's LiPo pack did not hold the place in rough air (third table). `make_report.py` works the ratings out
+  and writes them to `results/ratings.json`.
+- **On Dragon-L the battery decides, not the motors.** With full motor thrust only the lean limit stops both drones
+  (last table). With 20% of the pack left, thrust gives way first on Dragon-L: 6 to 7 m/s earlier on its Li-ion pack,
+  and 3 m/s earlier on its LiPo pack, which is held to 60 A, the rating of its plug. Dragon-S's LiPo pack holds 2.4
+  times the drone's weight to its end, so that drone is stopped by its lean limit with or without a full pack.
+  A Li-ion pack that was planned for Dragon-S was dropped: the drone came out about 100 g heavier than planned, that
+  pack then held 1.4 times its weight near its end, and one flight in three was blown away in 7 m/s of rough air.
 - **ArduCopter's default lean limit of 30° is too low for Dragon-L** (9 to 10 m/s in rough air). Hence 55°. Dragon-S
-  has 35°, which holds 8 to 9 m/s in rough air against 7 to 8 with 30°. More would help only on its LiPo pack, and the
-  drone flies close to people. Both are set in `ardupilot/params/15_*_tune.parm`, which `export_tune.py` writes from the
-  vehicle files here. **Dragon-S's Li-ion pack has a limit of its own, 25°**: near its end that pack cannot hold the
-  drone's height at a steeper lean. It is `tilt_deg` in `sizing/options.yaml` and `ATC_ANGLE_MAX` in the pack's file.
-- **The camera has to cope with the lean.** At the design wind the drones lean 15 to 25° (S) and 25 to 40° (L) on average and
-  25 to 35° (S) and 40 to 57° (L) at the peaks. The cradle tilts up against it (its up-travel is the limit) and the app levels
+  has 35°, which holds 8 to 9 m/s in rough air against 7 to 8 with 30°. More would hold more wind, but this drone
+  flies close to people. Both are set in `ardupilot/params/15_*_tune.parm`, which `export_tune.py` writes from the
+  vehicle files here.
+- **The camera has to cope with the lean.** At the design wind the drones lean 22 to 25° (S) and 25 to 40° (L) on average and
+  up to 35° (S) and 57° (L) at the peaks. The cradle tilts up against it (its up-travel is the limit) and the app levels
   the horizon in the recording.
 - **Drag is the number to get right.** With 50% more of it Dragon-S holds only 6 m/s in rough air even with full thrust, and
   Dragon-L 12 to 14. The first outdoor flights can check it: compare the lean angle in a known wind with the lean table
@@ -245,8 +242,8 @@ Everything not listed is ArduCopter's default, in particular all position, veloc
 
 | What | Default | Dragon-S / Dragon-L | Why |
 |---|---|---|---|
-| Lean limit `ATC_ANGLE_MAX` | 30° | 35° (S), 55° (L); 25° on the Li-ion pack of S | the default caps the wind too early on L; S: see "What follows from this" |
-| Rate gains `ATC_RAT_*` | roll P 0.135, D 0.0036 | roll P 0.162, pitch P 0.121, D 0.0029 and 0.0022 / P 0.028, D 0.0008 | with the defaults Dragon-L's roll-rate loop resonates: measured peak 9.1 at 11 Hz, against 1.0 with these. Dragon-S's motors sit 72 mm ahead and behind but 54 mm aside, so roll and pitch get gains of their own; the defaults would be a little low in roll for its inertia (peak 1.0 either way) |
+| Lean limit `ATC_ANGLE_MAX` | 30° | 35° (S), 55° (L) | the default caps the wind too early on L; S: see "What follows from this" |
+| Rate gains `ATC_RAT_*` | roll P 0.135, D 0.0036 | roll P 0.168, pitch P 0.121, D 0.0030 and 0.0022 / roll P 0.036, pitch P 0.064, D 0.0011 and 0.0019 | with the defaults Dragon-L's roll-rate loop resonates: measured peak 9.1 at 11 Hz on an earlier model of the drone, against 1.0 with these. Dragon-S's motors sit 72 mm ahead and behind but 54 mm aside, so roll and pitch get gains of their own; the defaults would be a little low in roll for its inertia (peak 1.0 either way) |
 | Thrust curve, filters, acceleration limits, battery thresholds | e.g. expo 0.65, gyro filter 20 Hz | formulas of Mission Planner's initial-parameter page | ArduPilot's recommended starting point for the prop size |
 | Hover throttle, `PSC_D_ACC_P/I` | 0.35, 0.05, 0.1 | from thrust-to-weight | ArduPilot's rule: 0.1 and 0.2 times the hover throttle |
 

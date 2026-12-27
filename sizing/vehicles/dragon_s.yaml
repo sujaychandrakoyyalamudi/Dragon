@@ -13,16 +13,15 @@ rotors:
   # thrust at 45 degrees down). Peak thrust unchanged (T-Motor duct test, <3 %).
   overrides: {guard_power_factor: 1.05, guard_max_thrust_factor: 1.0}
 battery:
-  name: 4S1P 18650 Li-ion 3000 mAh 45 A (Auline V45)
-  chemistry: liion
+  name: 4S LiPo 1800 mAh 100C      # the only pack of Dragon-S (sizing/options.yaml has the ones that were compared)
+  chemistry: lipo
   cells: 4
-  capacity_mah: 3000
-  mass_g: 208
-  resistance_mohm: 65
-  max_continuous_a: 45             # label of the cells; not confirmed by an independent test
-  autopilot_current_a: 35          # MOT_BAT_CURR_MAX: inside the rating of any good high-drain 18650
+  capacity_mah: 1800
+  mass_g: 205
+  resistance_mohm: 16
+  max_continuous_a: 65
+  autopilot_current_a: 60          # MOT_BAT_CURR_MAX: the XT60 plug's rating
   usable_fraction: 0.80
-  nominal_cell_v: 3.6
 masses_g:
   frame_ring_guards: 137.4         # base plate, four-ring guard, rail, brackets, standoffs
   landing_legs: 13.1               # three corner legs and one on the right side

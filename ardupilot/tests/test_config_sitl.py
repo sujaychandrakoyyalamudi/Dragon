@@ -40,8 +40,7 @@ NOT_IN_SIM = ("FRAME_", "MOT_PWM_TYPE", "SERVO_BLH_", "SERVO_DSHOT_ESC", "BRD_",
 STAND_INS = {"FLOW_TYPE": 10, "SIM_FLOW_ENABLE": 1, "RNGFND1_TYPE": 100, "SIM_RC_FAIL": 1}
 
 
-# The pack each drone is flown with here: its standard one. Dragon-S's Li-ion pack has a lean limit of its own and less
-# thrust, and failsafe_checks.liion_pack flies it.
+# The pack each drone is flown with here: its standard one. Dragon-S has no other.
 STANDARD_PACK = {"s": "lipo", "l": "liion"}
 
 

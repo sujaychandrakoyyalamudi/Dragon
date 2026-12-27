@@ -81,16 +81,14 @@ likely to cost more after 9 February 2027, when the 25 % duty on drone parts sta
 | Scanning LiDAR, LDROBOT STL-27L | 1 | $160 | [est]. By day it is the only sensor that sees to the sides and behind |
 | Stop-switch receiver, RadioMaster RP1 V2 (ExpressLRS 2.4 GHz) | 1 | $18.99 | RadioMaster |
 | microSD card for the flight log | 1 | $8 | [est] |
-| Battery: 4S 1800 mAh LiPo, 100C, about 205 g, XT60 plug | 2 | $54 | [est] $27 each. The standard pack: about 4 minutes of filming each, with thrust to spare |
+| Battery: 4S 1800 mAh LiPo, 100C, about 205 g, XT60 plug | 2 | $54 | [est] $27 each. About 4 minutes in the air each, with thrust to spare |
 | Battery lead with plug, capacitor 470 uF 35 V, two straps, four damper balls, bearing | 1 set | $15 | [est] |
 | **Dragon-S without frame parts** | | **$509** | |
 
-**The long pack is an option, and it waits for the first flights.** The Auline 4S1P 3000 mAh Li-ion pack
-(18650 cells, XT30 plug, $54.99 at GetFPV) gives about 7 minutes of filming instead of 4. But the drone came out
-about 100 g heavier than planned, and this pack then holds only 1.4 to 1.5 times the drone's weight in thrust. By
-the model that is enough for calm, mild days in places below about 1,000 m: wind to 5 m/s, pack at 15 C or
-warmer. The first flights show the hover current. If a calm hover on a half-used LiPo pack takes less than 19 A
-(model: 16.9 A), the long pack is worth buying. `ardupilot/README.md`, "Which pack for Dragon-S", has the comparison.
+**Dragon-S has one kind of battery.** A 4S Li-ion pack of 3000 mAh was planned for longer flights and is
+dropped (owner's decision, 27 December 2026). The drone came out about 100 g heavier than planned; that pack
+would hold only 1.4 times the drone's weight near its end, and its XT30 plug is rated for 15 A where the hover
+takes 19 A. More flying time comes from more LiPo packs, at about $27 and 4 minutes each.
 
 ## 4. Dragon-L
 
@@ -121,7 +119,7 @@ warmer. The first flights show the hover current. If a calm hover on a half-used
 | Stop-switch handset, RadioMaster Pocket (ExpressLRS 2.4 GHz) with two 18650 cells | $98 | Handset $60 to $82. Any ExpressLRS 2.4 GHz handset with two switches does the job |
 | Charger ISDT 608PD | $40 | $36.99 to $42.99 |
 | 100 W USB-C adapter and 5 A cable | $45 | [est]. Not needed if your Mac's charger gives 60 W or more |
-| Fire-resistant battery bag, XT60 to XT30 adapter | $15 | [est] |
+| Fire-resistant battery bag | $15 | [est] |
 | **Shared** | **$622** | |
 
 **The ring of close-range sensors is an option, and I would leave it out of the first order.** Its sensor
@@ -162,7 +160,7 @@ each sum; you need only one if you move it between the drones. These figures are
 | HGLRC satellite receiver on Dragon-L too | $20 | I found no test that shows the Matek to be better |
 | LD19 LiDAR instead of the STL-27L | about $85 for each drone | A quarter of the points and less reach in sunlight: thin things are found late or not at all. Since the scanner is the sensor that everything rests on by day, I would not |
 | No LiDAR | $160 for each drone | By day the drone then sees only where the camera looks. Only for flying in the open, well away from anything |
-| No second battery | $27 and $28 | Dragon-S: a lower wind rating and no flying below about 10 °C. Dragon-L: rated wind 10 m/s instead of 13 |
+| No second battery | $27 and $28 | Dragon-S: one flight of about 4 minutes per outing. Dragon-L: rated wind 10 m/s instead of 13, and no flying below about 10 °C |
 
 I would not save on: the stop switch, the scanner, Remote ID, the battery bag, or the motors.
 

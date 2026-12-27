@@ -11,7 +11,7 @@
 name: dragon_s
 title: Dragon-S
 
-mass_kg: 0.844                # [sizing] all-up with the 211 g phone and the 4S Li-ion 3000 mAh pack
+mass_kg: 0.841                # [sizing] all-up with the 211 g phone and the 4S LiPo 1800 mAh pack
 
 geometry:
   diagonal_m: 0.180           # [cad] motor shaft to motor shaft
@@ -20,24 +20,24 @@ geometry:
   prop_diameter_in: 3.54      # [sizing] 90 mm
 
 # Inertia about the centre of mass: roll (x), pitch (y), yaw (z).
-# [cad] standard build (scanner, no sensor ring), Li-ion pack, 211 g phone, camera level. The LiPo
-# pack gives 0.00386, 0.00371, 0.00309; the sensor ring adds 2 to 5 %. The product Ixz is below
-# 0.0002 at every tilt of the camera, so roll and yaw do not disturb each other.
-inertia_kgm2: [0.00372, 0.00370, 0.00311]
+# [cad] standard build (scanner, no sensor ring), LiPo pack, 211 g phone, camera level. The sensor
+# ring adds 2 to 5 %. The product Ixz is below 0.0002 at every tilt of the camera, so roll and yaw
+# do not disturb each other.
+inertia_kgm2: [0.00386, 0.00371, 0.00309]
 
 power:
-  hover_power_w: 247          # [sizing] electrical, whole vehicle, still air, sea level
+  hover_power_w: 246          # [sizing] electrical, whole vehicle, still air, sea level
   max_thrust_kgf: 3.01        # [sizing] total static thrust from the bench curve...
   max_thrust_voltage_v: 16.8  # [sizing] ...with this voltage at the ESCs (full pack, no sag)
 
 battery:
-  chemistry: LiIon
+  chemistry: LiPo
   cells: 4                    # [sizing]
-  capacity_mah: 3000          # [sizing]
-  resistance_ohm: 0.065       # [sizing] whole pack
+  capacity_mah: 1800          # [sizing]
+  resistance_ohm: 0.016       # [sizing] whole pack
   cell_full_v: 4.2
-  cell_nominal_v: 3.6
-  cell_empty_v: 2.7           # Mission Planner's Li-ion minimum
+  cell_nominal_v: 3.7
+  cell_empty_v: 3.3           # [sizing] where the autopilot's limiter holds the pack under load
   usable_fraction: 0.80       # [sizing] share of the capacity used before landing
 
 aero:

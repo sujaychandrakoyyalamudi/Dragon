@@ -16,7 +16,7 @@ the sizing model (sizing/results/lean_vs_airspeed.json) at the rated wind (sim/r
 of the return, rounded up to half an ampere. The flight simulator cannot give this number: it does not charge for
 flying against wind. Below 22 % the voltage level acts anyway.
 
-    python3 reserve.py            prints the table
+    python3 reserve.py            prints the table; "min in the air" is a hover in still air until the drone turns back
     python3 reserve.py --check    fails if a parameter file holds less than the formula asks for the whole fence
 """
 from __future__ import annotations
@@ -37,8 +37,8 @@ LAND_SPEED = 0.5            # m/s below LAND_ALT_LOW_M: ArduCopter's default, no
 FIXED_S = 8.0
 FLOOR = 0.22
 CEILING_BELOW_FENCE = 5.0   # the app stays this far under FENCE_ALT_MAX
-PACKS = {("s", "liion"): "20_batt_s_liion_3000.parm", ("s", "lipo"): "20_batt_s_lipo_1800.parm",
-         ("l", "liion"): "20_batt_l_liion_4500.parm", ("l", "lipo"): "20_batt_l_lipo_2200.parm"}
+# One file per pack that a drone is flown with: 20_batt_<drone>_<chemistry>_<mAh>.parm
+PACKS = {tuple(p.stem.split("_")[2:4]): p.name for p in sorted(PARAMS.glob("20_batt_*.parm"), key=lambda p: (p.stem[8] != "s", p.stem))}
 # The flight the app starts with: metres from the start, metres above it. The owner may widen it up to the fence.
 SMALL = {"s": (30.0, 15.0), "l": (60.0, 40.0)}
 
@@ -99,9 +99,15 @@ def reserve_mah(drone: str, pack: str, radius: float, height: float) -> float:
     return 50.0 * math.ceil(max(need, FLOOR * p["BATT_CAPACITY"]) / 50.0 - 1e-9)
 
 
+def minutes_before_return(drone: str, pack: str, level: float) -> float:
+    """Minutes in the air, hovering in still air, from a full pack until the level is reached and the drone turns back."""
+    to_20_percent = json.loads(CURRENTS.read_text())[f"dragon_{drone}_{pack}"]["hover_min"]
+    return (1.0 - level / read(PACKS[drone, pack])["BATT_CAPACITY"]) * to_20_percent / 0.8
+
+
 def main() -> int:
     bad = 0
-    print(f"{'pack':<12}{'flight':<22}{'amps':>6}{'s home':>8}{'way home':>10}{'BATT_LOW_MAH':>14}{'in the file':>13}")
+    print(f"{'pack':<12}{'flight':<22}{'amps':>6}{'s home':>8}{'way home':>10}{'BATT_LOW_MAH':>14}{'in the file':>13}{'min in the air':>16}")
     for (drone, pack), name in PACKS.items():
         held = read(name)["BATT_LOW_MAH"]
         for label, (radius, height) in (("whole fence", whole(drone)), ("close and low", SMALL[drone])):
@@ -109,7 +115,7 @@ def main() -> int:
             is_whole = label == "whole fence"
             print(f"{drone.upper() + ' ' + pack:<12}{f'{radius:.0f} m out, {height:.0f} m up':<22}{amps(drone, pack):>6.1f}"
                   f"{seconds_home(drone, radius, height):>8.0f}{way_home_mah(drone, pack, radius, height):>10.0f}"
-                  f"{level:>14.0f}{held if is_whole else '':>13}")
+                  f"{level:>14.0f}{held if is_whole else '':>13}{minutes_before_return(drone, pack, level):>16.1f}")
             if is_whole and not level <= held <= level + 150:
                 bad += 1
                 print(f"  {name}: BATT_LOW_MAH {held:.0f} does not fit the formula's {level:.0f}")

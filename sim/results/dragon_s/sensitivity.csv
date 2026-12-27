@@ -1,7 +1,7 @@
 variant,steady_ms,turbulent_ms,gusts_ms,steady_fails_next,turbulent_fails_next,gusts_fails_next
 baseline,11,9,8,lean angle limit,lean angle limit,lean angle limit
 lean limit 30 deg (ArduCopter default),10,8,7,lean angle limit / blown away,lean angle limit,lean angle limit
-lean limit 60 deg,17,14,13,thrust reserve,thrust reserve + motor saturation,thrust reserve + motor saturation
+lean limit 60 deg,17,14,14,thrust reserve,thrust reserve,thrust reserve
 airframe: drag +50%,8,6,6,lean angle limit,lean angle limit,lean angle limit
 airframe: max thrust -20%,11,9,8,lean angle limit,lean angle limit,lean angle limit
 airframe: mass +15%,12,9,9,lean angle limit,lean angle limit,lean angle limit

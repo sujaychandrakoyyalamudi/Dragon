@@ -151,11 +151,15 @@ def lean_tables() -> dict:
     ardupilot/tools/reserve.py sizes the battery reserve with it.
     """
     out = {"note": "tilt_deg needed to hold position at airspeed_ms, sea level, phone face-on to the wind; "
-                   "amps_end_of_pack is the battery current there with 20 % of the charge left"}
+                   "amps_end_of_pack is the battery current there with 20 % of the charge left; "
+                   "hover_min is a hover in still air from a full pack down to 20 % left"}
     for key in ("dragon_s", "dragon_l"):
         base = load_vehicle(key)
         options = yaml.safe_load((HERE / "options.yaml").read_text())[key]
-        for pack, opt in (("liion", options[0]), ("lipo", options[1])):
+        for opt in options:
+            if "pack" not in opt:                   # compared here, but not a pack the drones are flown with
+                continue
+            pack = opt["pack"]
             v = with_pack(base, opt)
             rows, amps, low = [], [], end_of_pack(v)
             for w in range(0, 31):
@@ -167,6 +171,7 @@ def lean_tables() -> dict:
                 if math.isfinite(a):            # beyond that the pack cannot hold the drone in this wind
                     amps.append([w, round(a, 1)])
             out[f"{key}_{pack}"] = {"mass_g": round(v.mass_kg * 1000), "tilt_limit_deg": v.tilt_limit_deg,
+                                    "hover_min": round(hover(v).endurance_min, 2),
                                     "airspeed_ms__tilt_deg": rows, "airspeed_ms__amps_end_of_pack": amps}
     return out
 

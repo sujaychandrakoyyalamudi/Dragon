@@ -36,7 +36,7 @@ works against the flight controller.
 | Stop switch: "motors off" | Motors stop, also in the air: the drone falls | 0.3 to 0.5 s |
 | Stop switch radio silent in flight | Nothing | 12 s of silence and its return: no change |
 | Phone comes back | Nothing: it finishes the return unless the app asks for control again | |
-| Battery low (33 % left with Li-ion, 44 % Dragon-S LiPo, 50 % Dragon-L LiPo, or low voltage) | Same return | |
+| Battery low (the charge that the way home needs, or low voltage: "Battery settings" below) | Same return | |
 | Battery critical (12 to 15 % left) | Lands at once | |
 | Fence crossed (height, or distance from the start) | Same return | |
 | Obstacle data stops in flight | **Nothing**: the obstacle stop is simply gone. On the ground: no arming ("PRX1: No Data") | The phone must stop by itself (P5) |
@@ -140,10 +140,11 @@ flight-controller side has been flown in the simulator with the receiver's own d
 The flight controller counts the charge used since power-up and assumes the pack was full. So:
 
 - **Arm voltage** is 4.05 V per cell for Li-ion and 4.08 V for LiPo. A part-used pack is refused.
-- **Low** (return) in the files is 33 % left by the counter (Li-ion), 44 % (LiPo, Dragon-S) or 50 % (LiPo, Dragon-L), or a
-  resting voltage of 3.50 V (Li-ion) or 3.73 V (LiPo) per cell. The return is slow, so it has to start early (table
-  below). That level is for the far corner of the whole fence. A flight that stays close and low gets a lower one
-  from the app, together with a smaller fence ("The level follows the fence" below).
+- **Low** (return) in the files is 50 % left by the counter on Dragon-S, 39 % on Dragon-L's Li-ion pack and 73 % on
+  its LiPo pack, or a resting voltage of 3.50 V (Li-ion) or 3.73 V (LiPo) per cell. The return is slow and may be
+  against the wind, so it has to start early (table below). That level is for the far corner of the whole fence. A
+  flight that stays close and low gets a lower one from the app, together with a smaller fence ("The level follows
+  the fence" below).
 - **Critical** (land now) is 12 % (Li-ion) or 15 % (LiPo) by the counter, or 3.35 V / 3.66 V per cell at rest.
 - "At rest" means the flight controller adds back the voltage lost in the pack's resistance, which it estimates in flight.
 - `MOT_BAT_VOLT_MIN` and `MOT_BAT_CURR_MAX` hold the motors back before the pack sags too far. The wind figures in
@@ -162,7 +163,7 @@ home, the low level is reached right there, and the way out bent every few metre
 times as long and is flown at 1.5 m/s.
 
 - **The time** comes from simulator flights of exactly that, in 7 m/s (Dragon-S) and 11 m/s (Dragon-L): 108 s and
-  216 s. All eight (straight and winding path, four packs) landed within 0.3 m of home. The LiPo packs were flown
+  216 s. All of them (straight and winding path, each pack) landed within 0.3 m of home. The LiPo packs were flown
   without the voltage levels, because the simulator's battery curve does not fit a LiPo.
 - **The charge** comes from the performance model, because the simulator does not charge for flying against wind:
   the battery current at the rated wind plus the 2 m/s of the return, with 20 % of the pack left. In the simulator
@@ -170,7 +171,6 @@ times as long and is flown at 1.5 m/s.
 
 | Pack | Rated wind | Current against it at 2 m/s | Way home from the far corner | `BATT_LOW_MAH` | Left at home |
 |---|---|---|---|---|---|
-| S Li-ion 3000 | 5 m/s | 21.5 A | 645 mAh | 1050 | 13 % |
 | S LiPo 1800 | 7 m/s | 19.5 A | 585 mAh | 900 | 17 % |
 | L Li-ion 4500 | 10 m/s | 19.5 A | 1170 mAh | 1750 | 13 % |
 | L LiPo 2200 | 13 m/s | 21.0 A | 1260 mAh | 1600 | 15 % |
@@ -180,25 +180,14 @@ three quarters of Dragon-L's LiPo pack: a flight to the far corner of the fence 
 pack can make, and the app starts every flight with the closer one below. With the levels of the first design
 (1125 and 550 mAh) and the slow return, Dragon-L came down 11 m (Li-ion) and 57 m (LiPo) from home in the simulator.
 
-**Which pack for Dragon-S.** The drone came out about 100 g heavier than planned (0.84 kg), and that changes what
-its Li-ion pack is good for. Model and simulator, nothing measured:
-
-| | LiPo 1800 mAh: the standard pack | Li-ion 3000 mAh: the long pack |
-|---|---|---|
-| Thrust it holds, in weights of the drone: mid pack / 20 % left | 2.4 / 2.4 | 1.5 / 1.4 |
-| Lean limit (`ATC_ANGLE_MAX`) | 35 degrees | 25 degrees, set in the pack's file |
-| Wind the app allows: mean / gusts | 7 / 10 m/s | 5 / 7 m/s |
-| Highest place | 4,000 m | 1,000 m: above it the pack cannot hold a wind near its end |
-| Pack temperature at take-off | 0 C or more: it still holds 1.9 times the weight near its end | 15 C or more: at 0 C it cannot hold a hover near its end |
-| Filming time on a full pack, still air | about 4 min | about 7 min |
-
-First flights, wind, cold, heat and high places are for the LiPo pack. The Li-ion pack is for calm, mild days in low
-places. Before you buy or rely on it, compare the hover current of the first flights with the model: 16.9 A on a
-half-used LiPo pack, 18.7 A on the Li-ion pack. At 19 A or more on LiPo (21 A on Li-ion) the Li-ion pack is too weak
-for the drone as built (`docs/flight-test-plan.md`, stage 2).
+**Dragon-S has one pack.** A 4S Li-ion pack of 3000 mAh was planned for longer flights and was dropped. The drone
+came out about 100 g heavier than planned (0.84 kg); near its end that pack would hold 1.4 times the drone's weight
+(the LiPo pack: 2.4), and its XT30 plug is rated for 15 A where the hover takes 19 A (model). The hover current of
+the first flights still matters: the model says 16.9 A on a half-used pack, and 19 A or more means the drone takes
+over 12 % more power than planned (`docs/flight-test-plan.md`, stage 2).
 
 **The level follows the fence.** Most flights stay far inside the fence, and the level for its far corner would cost
-each of them 1 to 3.5 minutes. So the app sets the fence and the level together for the flight at hand (rule P15), and
+each of them 1 to almost 4 minutes. So the app sets the fence and the level together for the flight at hand (rule P15), and
 `tools/reserve.py` is the one place that says how:
 
 ```
@@ -206,30 +195,40 @@ seconds home = metres from the start x 1.0        (a winding path is 1.5 times a
              + (height - LAND_ALT_LOW_M) / WP_SPD_DN + LAND_ALT_LOW_M / 0.5
              + 8                                   (turning round, the wait above home, the motor stop)
 BATT_LOW_MAH = BATT_CRT_MAH + amps x seconds / 3.6, rounded up to 50, and at least 22 % of the pack
-amps         = the current against the pack's rated wind, from the table above: 21.5 (S Li-ion), 19.5 (S LiPo),
-               19.5 (L Li-ion), 21.0 (L LiPo)
+amps         = the current against the pack's rated wind, from the table above: 19.5 (S), 19.5 (L Li-ion),
+               21.0 (L LiPo)
 ```
 
 `tools/reserve.py` reads the rated winds from `sim/results/ratings.json` and the currents from
 `sizing/results/lean_vs_airspeed.json`, so the levels follow when a drone's weight or rating changes, and
 `check_params.py` fails when a battery file no longer fits.
 
-| Pack | Whole fence | Level | The flight the app starts with | Level | Minutes won |
-|---|---|---|---|---|---|
-| S Li-ion 3000 | 58 m out, 55 m up | 1050 | 30 m out, 15 m up | 700 | about 1 |
-| S LiPo 1800 | the same | 900 | the same | 600 | about 1 |
-| L Li-ion 4500 | 148 m out, 105 m up | 1750 | 60 m out, 40 m up | 1100 | about 3 |
-| L LiPo 2200 | the same | 1600 | the same | 900 | about 3.5 |
+| Pack | Whole fence | Level | Minutes in the air | The flight the app starts with | Level | Minutes in the air |
+|---|---|---|---|---|---|---|
+| S LiPo 1800 | 58 m out, 55 m up | 900 | 3.2 | 30 m out, 15 m up | 600 | 4.3 |
+| L Li-ion 4500 | 148 m out, 105 m up | 1750 | 12.9 | 60 m out, 40 m up | 1100 | 16.0 |
+| L LiPo 2200 | the same | 1600 | 3.1 | the same | 900 | 6.8 |
+
+"Minutes in the air" is a hover in still air from a full pack until the level is reached and the drone turns back
+(`tools/reserve.py` prints it).
 
 Below 22 % the Li-ion voltage level acts anyway, so the Li-ion levels stop there. The check suite flies the smaller
 flight with each drone's standard pack: the level is reached at its far corner after a way out that bent every few
 metres, with 7 m/s (Dragon-S) and 11 m/s (Dragon-L) against the way home. Both landed at home and never reached
-"critical". Dragon-S took 45 to 47 s and Dragon-L 80 to 85 s in two runs, less than the formula's 53 and 96 s. With
-the model's current that is at most 255 of the 330 mAh that the level leaves above "critical" on Dragon-S, and
-460 of 560 mAh on Dragon-L. Dragon-S's Li-ion pack was flown once by hand in the same way, but in 7 m/s, which is
-2 m/s over its rating: 56 s, and "critical" came above the landing point. With the model's current for that wind
-the way takes about 360 mAh of the 340 that its level leaves: above its rated wind that pack lands a little short
-of home. Dragon-L's LiPo level comes from the formula and was not flown.
+"critical". Dragon-S took 45 to 48 s and Dragon-L 80 to 85 s in three runs, less than the formula's 53 and 96 s. With
+the model's current that is at most 260 of the 330 mAh that the level leaves above "critical" on Dragon-S, and
+460 of 560 mAh on Dragon-L. Dragon-L's LiPo level comes from the formula and was not flown.
+
+**Near the end of the pack.** The suite also flies each drone with the thrust that its standard pack can still hold
+when 20 % is left (`sim/vehicles/*20.yaml`), in the rough wind the pack is rated for. In 7 m/s Dragon-S moved 0.4 m
+at most in 45 s, kept its height, and came home from 30 m out with the phone dead, leaning 34 degrees at most
+(limit 35). In 10 m/s Dragon-L moved 1.0 m at most, sank 0.2 m, and came home from 60 m out in all 22 flights of
+this check, never more than 0.5 m below the height it had to hold. In 19 of them it leaned 38 to 44 degrees at most
+(limit 55). In 3 it leaned 52 to 59 degrees for half a second: the return starts with a turn of the nose through
+180 degrees while the drone speeds up against the wind, and the motors are at their limit then. At 59 degrees that
+pack's thrust is just enough to hold the height, so this is the edge: above its rated wind, expect Dragon-L to lose
+height at the start of a return near the end of its Li-ion pack. The simulator takes the thrust limit from the model in `sizing/`, so this
+shows what ArduCopter does at that limit, not that the limit is right.
 
 ## Setting up a new flight controller
 
@@ -242,7 +241,7 @@ Props off for every step until the last one. You need the Mac, a USB-C cable and
 3. **Settings.** `pip install pymavlink pyserial`, then
 
    ```
-   python3 tools/load_params.py --connect /dev/tty.usbmodemXXXX --drone s --battery liion --extra 30_first_flights.parm
+   python3 tools/load_params.py --connect /dev/tty.usbmodemXXXX --drone s --battery lipo --extra 30_first_flights.parm
    ```
 
    (`--drone l` for Dragon-L.) The tool writes, restarts the board, writes again and reads everything back.
@@ -321,26 +320,11 @@ looks nervous or sounds rough, land and ask someone who tunes ArduPilot multirot
 - **Landing in strong wind can tip the drone over.** The simulator keeps it upright; a real one may not stay so.
 - **A landing after a GPS loss can be fast sideways.** From 10 m Dragon-S touched down at 0.1 to 2.8 m/s
   sideways in the simulator, and the spread is not explained. Expect a tip-over in that case.
-- **Dragon-S has little thrust to spare on its Li-ion pack.** At 0.84 kg that pack holds 1.5 times the drone's weight
-  mid pack and 1.4 near its end (model). The flight controller reduces the lean only when the current limit acts, not
-  when the voltage is the limit. In the simulator, 22 % left, flying upwind in 10 m/s, it sank 3.7 m with a lean limit
-  of 40 degrees and 1.0 m with 35. So this pack's file sets `ATC_ANGLE_MAX` 25, which the pack can hold to its end at
-  sea level, and the pack has limits of its own ("Which pack for Dragon-S" above). Nothing measures the thrust that
-  is left in flight: the app goes by the wind it estimates, by the charge and by the voltage. A tired or cold pack,
-  thin air or a hot day show up as a low voltage under load, which starts the return early, but only then.
-- **The flight controller's own path planner is off** (`OA_TYPE` 0). It was tried in the simulator with the scanner
-  seeing 6 m and readings 0.25 s old, at 2 m/s. It went round posts, trees, an 8 m wall and a dead end on both drones
-  (closest 0.3 m on Dragon-S, 0.4 m on Dragon-L, measured from the drone's centre). But:
-  - On a retraced path it stops at every point: 0.7 m/s instead of 1.5 or more, which the battery levels do not allow for.
-  - It left the retraced path in front of a gap that the drone had just flown through, and touched the edge in 2 of 8
-    such flights on Dragon-S and 3 of 8 on Dragon-L. The plain retraced return passes the same gaps cleanly.
-  - It flew through a wall 60 m long, never came home from outside the fence, and circled without landing when somebody
-    stood 0.7 to 2.3 m from the landing point. The critical battery level would end that with a landing on the spot.
-
-  The guard script therefore limits it to straight returns inside the fence and away from home. Limited like that it is
-  an improvement on Dragon-S (13 of 13 flights without contact) and not on Dragon-L (contact in 3 of 10 gaps). To try it on
-  Dragon-S: `OA_TYPE` 1, restart, `OA_BR_LOOKAHEAD` 6, `OA_MARGIN_MAX` 1.5. With a ring that sees 2.5 m it hit the
-  obstacle in 25 of 26 returns: it plans once a second, and at 2 m/s that is too late.
+- **Nothing measures the thrust that is left in flight.** The flight controller reduces the lean only when the
+  current limit acts, not when the voltage is the limit. The app goes by the wind it estimates, by the charge and by
+  the voltage. A tired or cold pack, thin air or a hot day show up as a low voltage under load, which starts the
+  return early, but only then. This matters most on Dragon-L's Li-ion pack, which holds 1.95 times the drone's
+  weight near its end and 1.2 times at 0 C (model).
 
 ## Not yet checked on hardware
 

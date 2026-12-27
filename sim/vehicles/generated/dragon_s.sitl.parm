@@ -62,7 +62,7 @@ SIM_GYR1_RND 10
 SIM_GYR2_RND 10
 
 # The frame model runs on ideal induced power; this restores the true current reading
-BATT_AMP_PERVLT 45.4091
+BATT_AMP_PERVLT 44.0457
 
 # SITL motors respond instantly. A first-order error filter with the motor's 30 ms time constant puts the same lag into each inner loop
 ATC_RAT_RLL_FLTE 5.305

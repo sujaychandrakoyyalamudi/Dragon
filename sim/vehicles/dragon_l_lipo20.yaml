@@ -21,7 +21,7 @@ inertia_kgm2: [0.00692, 0.01234, 0.01463]
 
 power:
   hover_power_w: 254          # [sizing] electrical, whole vehicle, still air, sea level
-  max_thrust_kgf: 4.24        # [sizing] total static thrust from the bench curve...
+  max_thrust_kgf: 3.95        # [sizing] total static thrust from the bench curve...
   max_thrust_voltage_v: 25.2  # [sizing] ...with this voltage at the ESCs (full pack, no sag)
 
 battery:

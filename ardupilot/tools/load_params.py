@@ -2,12 +2,12 @@
 """Load the Dragon parameter files into a flight controller and verify them.
 
     pip install pymavlink pyserial
-    python3 load_params.py --connect /dev/tty.usbmodem1101 --drone s --battery liion
+    python3 load_params.py --connect /dev/tty.usbmodem1101 --drone s --battery lipo
     python3 load_params.py --connect /dev/tty.usbmodem1101 --drone l --battery lipo --check
 
 --connect   serial device of the flight controller's USB port, or tcp:host:port
 --drone     s or l
---battery   liion or lipo (the pack that will be flown first; the app switches later)
+--battery   liion or lipo (the pack that will be flown first; the app switches later). Dragon-S has only lipo
 --check     only compare, change nothing
 
 Some groups of settings only appear after their "type" setting is stored and
@@ -29,7 +29,6 @@ from pymavlink import mavutil  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARAMS = os.path.join(HERE, "..", "params")
 FILES = {
-    ("s", "liion"): ["00_common.parm", "10_dragon_s.parm", "15_dragon_s_tune.parm", "20_batt_s_liion_3000.parm"],
     ("s", "lipo"): ["00_common.parm", "10_dragon_s.parm", "15_dragon_s_tune.parm", "20_batt_s_lipo_1800.parm"],
     ("l", "liion"): ["00_common.parm", "10_dragon_l.parm", "15_dragon_l_tune.parm", "20_batt_l_liion_4500.parm"],
     ("l", "lipo"): ["00_common.parm", "10_dragon_l.parm", "15_dragon_l_tune.parm", "20_batt_l_lipo_2200.parm"],
@@ -163,6 +162,8 @@ def main() -> int:
                     help="do not fail on settings this firmware does not have (simulator)")
     args = ap.parse_args()
 
+    if (args.drone, args.battery) not in FILES:
+        ap.error(f"Dragon-{args.drone.upper()} has no {args.battery} pack")
     values = wanted(args.drone, args.battery, args.extra)
     c = Controller(args.connect, args.baud)
     print(f"connected: ArduPilot {c.version()}, system {c.m.target_system}; {len(values)} settings")
