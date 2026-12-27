@@ -2,9 +2,9 @@
 BATT_CAPACITY,4500
 BATT_LOW_MAH,1125        # 25 % left -> return
 BATT_CRT_MAH,540         # 12 % left -> land now
-BATT_LOW_VOLT,19.8       # 3.3 V per cell, sag-compensated
-BATT_CRT_VOLT,18.6       # 3.1 V per cell
-BATT_ARM_VOLT,22.8
+BATT_LOW_VOLT,20.7       # 3.45 V per cell at rest (sag-compensated): about 17 % left
+BATT_CRT_VOLT,20.1       # 3.35 V per cell at rest: about 10 % left
+BATT_ARM_VOLT,24.3       # 4.05 V per cell: only a freshly charged pack takes off
 MOT_BAT_VOLT_MAX,25.2
 MOT_BAT_VOLT_MIN,16.2     # 2.7 V per cell under load: the autopilot holds thrust back so the pack never sags below this
 MOT_BAT_CURR_MAX,45      # the cells' continuous rating

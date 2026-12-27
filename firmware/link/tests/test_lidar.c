@@ -699,6 +699,38 @@ static void test_noise(void)
     }
 }
 
+/* A thin thing right behind the drone is measured just before and just after a turn
+ * ends. Its few points belong together and to the turn they began in: no halves
+ * that are too small to count, and nothing old in the next picture. (A group of 16
+ * points or more is certain anyway, so it does not matter where it is cut.) */
+static void test_across_the_tail(void)
+{
+    for (int k = 0; k < 4; k++) {
+        const double radius = k & 1 ? 0.2 : 0.05; /* 9 or 11 points at 3 m */
+        const sim_thing_t before = {-3, 0, 0, 0, radius, 230};
+        const sim_thing_t after = {-5, 0, 0, 0, radius, 230};
+        const sim_lidar_t sim = k & 1 ? sim_ld19() : sim_stl27l();
+        dl_lidar_setup_t s = defaults(k & 1 ? DL_LIDAR_LD19 : DL_LIDAR_STL27L);
+        s.flags = k & 2 ? DL_LIDAR_INVERTED : 0;
+        start(&sim, &s);
+        for (int i = 0; i < 4; i++) {
+            turn(&before, 1);
+            CHECK(L.turn.used >= 8 && L.turn.used <= 13 && L.turn.noise == 0);
+        }
+        /* while the beam looks ahead, it jumps from 3 m to 5 m */
+        uint8_t p[47];
+        for (const double half = S.time_ms + 50; S.time_ms < half;) {
+            sim_packet(&S, &before, 1, p);
+            CHECK(!dl_lidar_feed(&L, p, sizeof(p), 5000u + (uint32_t)S.time_ms));
+        }
+        turn(&after, 1);
+        CHECK(filled() >= 2 && L.turn.used >= 5);
+        for (unsigned i = 0; i < DL_LIDAR_CELLS; i++) {
+            CHECK(L.turn.mm[i] == 0 || L.turn.mm[i] > 4700);
+        }
+    }
+}
+
 int main(void)
 {
     test_manual_example();
@@ -715,5 +747,6 @@ int main(void)
     test_nothing_there();
     test_clock_wrap();
     test_noise();
+    test_across_the_tail();
     return test_result("test_lidar");
 }

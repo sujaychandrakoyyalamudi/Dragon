@@ -1,0 +1,15 @@
+ST VL53L7CX Ultra Lite Driver 2.0.0, unmodified.
+
+Source   https://github.com/STMicroelectronics/x-cube-tof1
+Commit   c12709c3ac802d91dd2a215178f53cb94c024709
+Folder   Drivers/BSP/Components/vl53l7cx (modules/ and LICENSE.md)
+Licence  BSD-3-Clause, Copyright 2022 STMicroelectronics, see LICENSE.md
+
+SHA-256
+f7b124820d5ab1cca853a11ca543d958c6a3f2f3aa8536e5ca1302f302bdd0a6  vl53l7cx_api.c
+49a312fa184b833ea1a11a1ecc9358b935315b1c23c44a6fc69a1b4c77e62af3  vl53l7cx_api.h
+b29771b12c40ac6a15c6cb8b1f87d882af8bde32f01b3e92580e58a7fd8b438e  vl53l7cx_buffers.h
+7707229c030f124b07fd08594488db57e38e3d86888a0f574f404dae63b2845e  LICENSE.md
+
+Do not edit these files. The adaption to this board is in ../platform.h,
+../platform.c and ../dl_sensor.c.

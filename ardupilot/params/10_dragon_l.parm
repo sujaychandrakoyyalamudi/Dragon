@@ -4,7 +4,7 @@ BATT_MONITOR,4           # check BATT_AMP_PERVLT against a charger's mAh count a
 SERIAL7_PROTOCOL,16      # ESC telemetry wire
 SERVO_BLH_TRATE,10
 
-WP_SPD,12.0              # also caps phone velocity commands in GUIDED
+WP_SPD,5.0               # speed of the flight controller's own moves (SmartRTL, position targets), which do not look at obstacles. It does NOT cap the phone's velocity commands: the app does
 WP_SPD_UP,3.0
 WP_SPD_DN,2.0
 WP_ACC,4.0               # the most the flight controller will use (fence, obstacle stop, returns); the phone asks for less
@@ -13,6 +13,8 @@ RTL_SPEED_MS,5.0
 ATC_RATE_Y_MAX,120
 AVOID_MARGIN,2.0         # stop this far (from the drone's centre) from anything the ring sees; the phone keeps 2.3 m
 FENCE_RADIUS,150
+FENCE_ALT_MAX,110        # metres above home (400 ft is 122 m; margin for barometer drift)
+LAND_ALT_LOW_M,5         # final slow descent starts here (default 10)
 
 # optical flow + height sensor: MicoAir MTF-01P (12 m)
 RNGFND1_MAX,10.0

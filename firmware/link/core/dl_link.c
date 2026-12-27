@@ -68,6 +68,7 @@ void dl_link_init(dl_link_t *l, const dl_config_t *config, const dl_identity_t *
     l->config = *config;
     dl_ranging_init(&l->ranging, config->mount, config->min_mm, config->max_mm);
     lidar_reset(l, config->lidar.type);
+    dl_lidar_supply_init(&l->supply, identity->lidar_always_on, now_ms);
     l->sensors_since_ms = now_ms;
     l->status_sent_ms = now_ms;
     l->heartbeat_ms = now_ms - DL_HEARTBEAT_MS; /* first one at once */
@@ -163,14 +164,93 @@ void dl_link_from_phone(dl_link_t *l, const uint8_t *data, size_t len, uint32_t 
     give(l, DL_LOCK_UP);
 }
 
+static uint32_t frame_u32(const dl_frame_t *f, uint8_t offset)
+{
+    return (uint32_t)dl_frame_byte(f, offset) | (uint32_t)dl_frame_byte(f, offset + 1) << 8 |
+           (uint32_t)dl_frame_byte(f, offset + 2) << 16 | (uint32_t)dl_frame_byte(f, offset + 3) << 24;
+}
+
+static float frame_float(const dl_frame_t *f, uint8_t offset)
+{
+    const uint32_t bits = frame_u32(f, offset);
+    float value;
+    memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+
+/* The two flight modes with which a laptop may end a flight. */
+static bool calm_mode(uint32_t mode)
+{
+    return mode == 9 /* LAND */ || mode == 17 /* BRAKE */;
+}
+
+static bool monitor_may_send(const dl_frame_t *f, bool phone_seen)
+{
+    switch (f->msgid) {
+    case 0:  /* HEARTBEAT */
+    case 20: /* PARAM_REQUEST_READ */
+    case 21: /* PARAM_REQUEST_LIST */
+        return true;
+    case 66: /* REQUEST_DATA_STREAM */
+        return !phone_seen;
+    case 11: /* SET_MODE: custom_mode, target_system, base_mode */
+        return (dl_frame_byte(f, 5) & 1u) != 0 && calm_mode(frame_u32(f, 0));
+    case 75:   /* COMMAND_INT and ... */
+    case 76: { /* ... COMMAND_LONG: param1, param2, ... with the command at byte 28 */
+        const uint32_t command = frame_u32(f, 28) & 0xFFFFu;
+        const float base = frame_float(f, 0);
+        const float mode = frame_float(f, 4);
+        if (command == 511) { /* SET_MESSAGE_INTERVAL */
+            return !phone_seen;
+        }
+        return command == 176 /* DO_SET_MODE */ && base >= 0.0f && base < 256.0f &&
+               ((uint32_t)base & 1u) != 0 && mode >= 0.0f && mode < 256.0f &&
+               mode == (float)(uint32_t)mode && calm_mode((uint32_t)mode);
+    }
+    default:
+        return false;
+    }
+}
+
+static bool monitor_in_time(dl_link_t *l, uint32_t now_ms)
+{
+    if ((uint32_t)(now_ms - l->monitor_window_ms) >= DL_LAPTOP_WINDOW_MS) {
+        l->monitor_window_ms = now_ms;
+        l->monitor_in_window = 0;
+    }
+    if (l->monitor_in_window >= DL_LAPTOP_BURST) {
+        return false;
+    }
+    l->monitor_in_window++;
+    return true;
+}
+
+/* DL_LOCK_UP is held. */
 static void on_monitor_frame(void *ctx, const dl_frame_t *f)
 {
     dl_link_t *l = ((rx_ctx_t *)ctx)->l;
+    const uint32_t now_ms = ((rx_ctx_t *)ctx)->now_ms;
     if (f->sysid == DL_SYSID_PHONE) {
-        l->monitor_refused++;
+        l->monitor_as_phone = true;
+        l->monitor_as_phone_ms = now_ms;
+    } else if (f->len <= DL_LAPTOP_FRAME_MAX && monitor_may_send(f, l->phone_seen) &&
+               monitor_in_time(l, now_ms) &&
+               dl_fifo_push(&l->own_fifo, f->data, f->len)) {
+        l->monitor_passed++;
         return;
     }
-    (void)dl_fifo_push(&l->own_fifo, f->data, f->len);
+    l->monitor_dropped++;
+}
+
+dl_monitor_t dl_link_monitor(dl_link_t *l, uint32_t now_ms)
+{
+    take(l, DL_LOCK_UP);
+    if ((uint32_t)(now_ms - l->monitor_as_phone_ms) >= DL_LAPTOP_ID_MS) {
+        l->monitor_as_phone = false;
+    }
+    const dl_monitor_t m = {l->monitor_passed, l->monitor_dropped, l->monitor_as_phone};
+    give(l, DL_LOCK_UP);
+    return m;
 }
 
 void dl_link_from_monitor(dl_link_t *l, const uint8_t *data, size_t len, uint32_t now_ms)
@@ -264,19 +344,13 @@ void dl_link_from_lidar(dl_link_t *l, const uint8_t *data, size_t len, uint32_t 
     give(l, DL_LOCK_RANGING);
 }
 
-void dl_link_lidar_restart(dl_link_t *l, uint8_t type)
+dl_lidar_port_t dl_link_lidar_port(dl_link_t *l)
 {
     take(l, DL_LOCK_RANGING);
-    lidar_reset(l, type);
+    const dl_lidar_port_t port = {
+        l->supply.on, l->supply.listen == DL_LIDAR_LD19 ? DL_LIDAR_BAUD_SLOW : DL_LIDAR_BAUD_FAST};
     give(l, DL_LOCK_RANGING);
-}
-
-uint32_t dl_link_lidar_packets(dl_link_t *l)
-{
-    take(l, DL_LOCK_RANGING);
-    const uint32_t packets = l->lidar.packets;
-    give(l, DL_LOCK_RANGING);
-    return packets;
+    return port;
 }
 
 void dl_link_get_scene(dl_link_t *l, dl_scene_t *out)
@@ -426,6 +500,7 @@ void dl_link_poll(dl_link_t *l, uint32_t now_ms)
 
     take(l, DL_LOCK_DOWN);
     dl_parser_poll(&l->fc_parser, now_ms, DL_UART_GAP_MS, on_fc_frame, &ctx);
+    const bool servo_fault = l->servo.fault;
     give(l, DL_LOCK_DOWN);
 
     take(l, DL_LOCK_UP);
@@ -450,6 +525,10 @@ void dl_link_poll(dl_link_t *l, uint32_t now_ms)
     }
     if (l->ranging.learn.state != DL_LEARN_RUNNING) {
         l->save_after_learn = false;
+    }
+    if (dl_lidar_supply(&l->supply, on ? l->config.lidar.type : (uint8_t)DL_LIDAR_NONE,
+                        l->lidar.packets, servo_fault, now_ms)) {
+        lidar_reset(l, l->supply.listen);
     }
     give(l, DL_LOCK_RANGING);
 
@@ -597,7 +676,7 @@ uint8_t dl_link_config_write(dl_link_t *l, const uint8_t *data, size_t len, uint
         }
         if (act.restart_lidar) {
             lidar_reset(l, l->config.lidar.type);
-            l->todo.restart_lidar = true;
+            dl_lidar_supply_again(&l->supply, now_ms);
             l->sensors_since_ms = now_ms;
         } else if (l->config.airframe != before.airframe ||
                    memcmp(&before.lidar, &l->config.lidar, sizeof(before.lidar)) != 0) {
@@ -628,27 +707,21 @@ uint8_t dl_link_config_write(dl_link_t *l, const uint8_t *data, size_t len, uint
 }
 
 /* What the red LED should show. */
-static uint8_t fault_code(const dl_board_state_t *b, bool ranging_on, bool starting,
-                          uint8_t fitted, uint8_t alive, bool lidar_failed)
+static uint8_t fault_code(bool servo_fault, bool sensor_rail_fault, uint8_t sensors_failed,
+                          bool lidar_failed)
 {
-    if (b->servo_rail_fault) {
+    if (servo_fault) {
         return 8;
     }
-    if (b->sensor_rail_fault) {
+    if (sensor_rail_fault) {
         return 9;
     }
-    if (ranging_on && !starting) {
-        const uint8_t failed = (uint8_t)(fitted & (uint8_t)~alive);
-        for (uint8_t s = 0; s < DL_SENSOR_COUNT; s++) {
-            if (failed & (1u << s)) {
-                return s == 7 ? 10 : (uint8_t)(s + 1);
-            }
-        }
-        if (lidar_failed) {
-            return 11;
+    for (uint8_t s = 0; s < DL_SENSOR_COUNT; s++) {
+        if (sensors_failed & (1u << s)) {
+            return s == 7 ? 10 : (uint8_t)(s + 1);
         }
     }
-    return 0;
+    return lidar_failed ? 11 : 0;
 }
 
 void dl_link_get_status(dl_link_t *l, dl_status_t *out, uint32_t now_ms)
@@ -659,6 +732,8 @@ void dl_link_get_status(dl_link_t *l, dl_status_t *out, uint32_t now_ms)
 
     take(l, DL_LOCK_DOWN);
     const dl_board_state_t board = l->board;
+    const bool servo_fault = l->servo.fault;
+    out->servo_faults = l->servo.count;
     if (l->fc_seen && (uint32_t)(now_ms - l->fc_last_ms) < DL_FC_SILENT_MS) {
         out->flags |= DL_FLAG_FC_HEARD;
     }
@@ -684,6 +759,9 @@ void dl_link_get_status(dl_link_t *l, dl_status_t *out, uint32_t now_ms)
     out->obstacle_frames = l->obstacle_frames;
     out->phone_rx_errors = l->phone_parser.errors;
     give(l, DL_LOCK_UP);
+    if (dl_link_monitor(l, now_ms).as_phone) {
+        out->flags |= DL_FLAG_LAPTOP_ID;
+    }
 
     take(l, DL_LOCK_RANGING);
     const bool on = l->config.ranging_on != 0;
@@ -720,16 +798,20 @@ void dl_link_get_status(dl_link_t *l, dl_status_t *out, uint32_t now_ms)
         out->lidar_points = l->lidar.turn.used;
         out->lidar_noise = l->lidar.turn.noise;
     }
+    if (l->supply.on) {
+        out->flags |= DL_FLAG_LIDAR_POWER;
+    }
+    const bool lidar_failed = on && lidar && !lidar_alive && (l->supply.failed || !starting);
     give(l, DL_LOCK_RANGING);
 
-    out->fault_code = fault_code(&board, on, starting, out->sensors_fitted, out->sensors_ok,
-                                 lidar && !lidar_alive);
+    const uint8_t failed = (uint8_t)(out->sensors_fitted & (uint8_t)~out->sensors_ok);
+    out->fault_code = fault_code(servo_fault, board.sensor_rail_fault,
+                                 on && !starting ? failed : 0, lidar_failed);
     out->flags |= (uint16_t)((board.pairing_open ? DL_FLAG_PAIRING_OPEN : 0) |
                              (board.sensor_power ? DL_FLAG_SENSOR_POWER : 0) |
                              (board.sensor_rail_fault ? DL_FLAG_SENSOR_FAULT : 0) |
-                             (board.servo_rail_fault ? DL_FLAG_SERVO_FAULT : 0) |
-                             (board.wifi_on ? DL_FLAG_WIFI_ON : 0) |
-                             (board.lidar_power ? DL_FLAG_LIDAR_POWER : 0));
+                             (servo_fault ? DL_FLAG_SERVO_FAULT : 0) |
+                             (board.wifi_on ? DL_FLAG_WIFI_ON : 0));
     out->ble_payload = board.ble_payload;
     out->ble_interval = board.ble_interval;
     out->ble_phy = board.ble_phy;
@@ -763,10 +845,13 @@ void dl_link_get_info(dl_link_t *l, dl_info_t *out)
 
 /* ---- hardware side --------------------------------------------------------------- */
 
-void dl_link_set_board(dl_link_t *l, const dl_board_state_t *state)
+void dl_link_set_board(dl_link_t *l, const dl_board_state_t *state, uint32_t now_ms)
 {
     take(l, DL_LOCK_DOWN);
     l->board = *state;
+    if (dl_servo_watch(&l->servo, state->servo_rail_fault, now_ms)) {
+        l->status_sent_ms = now_ms - DL_STATUS_MS; /* tell the phone at once */
+    }
     give(l, DL_LOCK_DOWN);
 }
 
@@ -786,10 +871,11 @@ void dl_link_get_config(dl_link_t *l, dl_config_t *out)
     give(l, DL_LOCK_RANGING);
 }
 
-void dl_link_config_saved(dl_link_t *l)
+void dl_link_config_saved(dl_link_t *l, const dl_config_t *saved)
 {
     take(l, DL_LOCK_RANGING);
-    l->config_unsaved = false;
+    /* they may have been changed again while they were written */
+    l->config_unsaved = memcmp(saved, &l->config, sizeof(*saved)) != 0;
     give(l, DL_LOCK_RANGING);
 }
 

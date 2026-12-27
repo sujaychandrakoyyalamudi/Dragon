@@ -6,11 +6,13 @@ the two passes through the bridge, exactly as on the drone:
 
     ArduCopter SITL --TCP--> bridge (libdragon_link) --notifications--> phone (harness)
     ArduCopter SITL <--TCP-- bridge <--Bluetooth writes, cut at random places-- phone
-                             ^ 8x8 grids of 7 simulated sensors looking at world.World
+                             ^ 8x8 grids of 7 simulated sensors looking at world.World,
+                               and the packets of a simulated scanning LiDAR if one is fitted
 
-Time is simulated time, taken from the flight controller's time stamps, so the results do not
-depend on how fast the computer is. Frames towards the flight controller leave no faster than
-a 460800 baud serial line would carry them.
+Time is simulated time, taken from the flight controller's time stamps. Frames towards the
+flight controller leave no faster than a 460800 baud serial line would carry them. The simulator
+does not wait for this program, so on a busy computer our answers can arrive late; `lag` records
+by how much (simulated milliseconds, measured with MAVLink TIMESYNC ten times a second).
 """
 import math
 import os
@@ -55,16 +57,24 @@ def flight_params(drone):
 
 
 class Rig(Harness):
-    def __init__(self, drone, world=None, *, tof=None, overrides=None, seed=1, bridge_config=None, speedup=6,
-                 name="run", **kw):
+    def __init__(self, drone, world=None, *, tof=None, lidar=None, lidar_configured=True, overrides=None, seed=1,
+                 bridge_config=None, speedup=6, name="run", **kw):
         self.drone = drone
         self.world = world or World()
         self.tof = tof or Tof()
         self.rng = np.random.default_rng(seed)
         self.cuts = random.Random(seed)
-        self.link = dl.DragonLink(drone.upper(), config=bridge_config)
-        self.link.phone(dl.NUS_TX | dl.STATUS)
         self.now = self.t0 = 700_000            # the bridge's own clock differs from the flight controller's
+        config = bridge_config or dl.DragonLink(drone.upper()).config()
+        self.lidar = lidar                      # world.Lidar or None = none fitted
+        self.lidar_on = True                    # False: the LiDAR is dead
+        self._lidar_since = None                # when the bridge switched it on
+        if lidar and lidar_configured:
+            config.lidar.type = lidar.type
+        self.link = dl.DragonLink(drone.upper(), self.now, config=config)
+        self.lidar_setup = self.link.info().lidar
+        self.reach_m = max([self.tof.reach_m] + ([lidar.reach_m] if lidar and lidar_configured else []))
+        self.link.phone(dl.NUS_TX | dl.STATUS)
         self.fc_ms = None
         self.uart_credit = 0.0
         self.uart_log = []                      # (ms, frame) while recording
@@ -75,7 +85,8 @@ class Rig(Harness):
         self.obstacles_on = True                # False: drop only the bridge's obstacle messages
         self.fake_gcs = False                   # True: break the heartbeat rule on purpose
         self.laptop = False                     # True: a monitor laptop (254) also sends heartbeats
-        self._extra_ms = 0
+        self._extra_ms = self._ping_ms = 0
+        self.lag = []                           # age of our data when it reaches the flight controller, ms
         mounts = self.link.config().mount
         self.fitted = [i for i in range(8) if mounts[i].flags & dl.MOUNT_ENABLED]
         self._rays = {i: self.tof.rays(mounts[i]) for i in self.fitted}
@@ -92,8 +103,12 @@ class Rig(Harness):
         self._truth.robust_parsing = True
         self._monitor = ml.MAVLink(None, srcSystem=254, srcComponent=190)
         self._impostor = ml.MAVLink(None, srcSystem=255, srcComponent=196)
+        params = {**flight_params(drone), **(overrides or {})}
         super().__init__(f"dragon_{drone}", run_dir=SCRATCH / name, instance=INSTANCE, speedup=speedup,
-                         step_hz=20, telemetry_hz=50, overrides={**flight_params(drone), **(overrides or {})}, **kw)
+                         step_hz=20, telemetry_hz=50, overrides=params, **kw)
+        for k, v in params.items():
+            if float(f"{v:g}") != v:            # the start-up files carry six digits only (script checksums need more)
+                self.set_param(k, v)
         self.command(ml.MAV_CMD_SET_MESSAGE_INTERVAL, ml.MAVLINK_MSG_ID_DISTANCE_SENSOR, 1e5)
         self.command(ml.MAV_CMD_SET_MESSAGE_INTERVAL, ml.MAVLINK_MSG_ID_SYS_STATUS, 2e5)
 
@@ -126,6 +141,9 @@ class Rig(Harness):
             out += frames[0]
         if out and self.bridge_on:
             self._sock.sendall(out)
+        if self.fc_ms is not None and self.now - self._ping_ms >= 100:
+            self._ping_ms = self.now
+            self._sock.sendall(self._monitor.timesync_encode(0, (self.now - self._offset) * 1_000_000).pack(self._monitor))
 
     # ---- flight controller -> bridge -> phone
     def _pump(self):
@@ -145,12 +163,15 @@ class Rig(Harness):
                 self.fc_ms = m.time_boot_ms
             elif kind == "SIM_STATE":
                 self._on_truth(m)
+            elif kind == "TIMESYNC" and m.tc1:
+                self.lag.append((m.tc1 - m.ts1) / 1e6)
         self.link.from_fc(data, self.now)
         target = self.now + 10 if self.fc_ms is None else self.fc_ms + self._offset
         self._uart(0)
         while self.now < target:
-            self.now = min(self.now + 10, target)
-            self._tick()
+            ms = min(10, target - self.now)
+            self.now += ms
+            self._tick(ms)
         for kind, note in self.link.to_phone(self.now, 182):
             if kind == dl.NUS_TX:           # also with the bridge "dead", so that the test can watch
                 for m in self._mav.parse_buffer(note) or ():
@@ -158,9 +179,11 @@ class Rig(Harness):
                     if handler:
                         handler(m)
 
-    def _tick(self):
-        """10 ms of the bridge's life."""
+    def _tick(self, ms):
+        """Up to 10 ms of the bridge's life."""
         if self.pose is not None:
+            if self.lidar:
+                self._lidar(ms)
             for i in self.fitted:
                 if self.now >= self._next[i]:
                     self._next[i] += self.tof.period_ms
@@ -177,7 +200,22 @@ class Rig(Harness):
                 self.link.from_monitor(self._monitor.heartbeat_encode(6, 8, 0, 0, 0).pack(self._monitor), self.now)
             if self.fake_gcs:
                 self._sock.sendall(self._impostor.heartbeat_encode(18, 8, 0, 0, 0).pack(self._impostor))
-        self._uart(10)
+        self._uart(ms)
+
+    def _lidar(self, ms):
+        """The LiDAR talks when it has power and has spun up; the bridge hears it at the right data rate.
+        One that is not configured has its own power here and talks all the time."""
+        port = self.link.lidar_port()
+        if self.lidar_setup.type != dl.LIDAR_NONE:
+            if not port.power:
+                self._lidar_since = None
+                return
+            self._lidar_since = self._lidar_since or self.now
+            if self.now - self._lidar_since < self.lidar.spin_up_ms or port.baud != self.lidar.baud:
+                return
+        data = self.lidar.run(self.world, *self.pose, self.lidar_setup, ms, self.rng)
+        if self.lidar_on:
+            self.link.from_lidar(data, self.now)
 
     def _on_truth(self, m):
         lat0, lon0, alt0, _ = self.home
@@ -185,7 +223,7 @@ class Rig(Harness):
                       (m.lon_int * 1e-7 - lon0) * harness.M_PER_DEG * math.cos(math.radians(lat0)), alt0 - m.alt])
         self.pose = (p, rot(m.roll, m.pitch, m.yaw))
         self.true_yaw = m.yaw
-        self.clear = self.world.clearance(p)
+        self.clear = float(self.world.clearance(p))
         self.min_clear = min(self.min_clear, self.clear)
         if self.fc_ms is not None:
             self.track.append((self.fc_ms / 1000, *p, m.vn, m.ve, m.vd, self.clear))

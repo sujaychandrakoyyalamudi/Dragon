@@ -16,13 +16,16 @@ endif()
 set(DL_SANITIZE "" CACHE STRING "Value for -fsanitize=, empty for none")
 
 set(DL_CORE_SOURCES
+  core/dl_cli.c
   core/dl_config.c
   core/dl_lidar.c
   core/dl_link.c
   core/dl_mavlink.c
   core/dl_msg_table.c
+  core/dl_power.c
   core/dl_queue.c
-  core/dl_ranging.c)
+  core/dl_ranging.c
+  core/dl_tof.c)
 
 add_library(dl_options INTERFACE)
 target_compile_options(dl_options INTERFACE
@@ -46,7 +49,7 @@ set_target_properties(dragon_link_shared PROPERTIES OUTPUT_NAME dragon_link)
 
 enable_testing()
 find_package(Threads REQUIRED)
-foreach(test protocol mavlink queue ranging lidar config link threads)
+foreach(test protocol mavlink queue ranging lidar power tof config link cli threads)
   add_executable(test_${test} tests/test_${test}.c)
   target_compile_options(test_${test} PRIVATE -Wall -Wextra)
   target_compile_definitions(test_${test} PRIVATE
@@ -59,6 +62,26 @@ foreach(test protocol mavlink queue ranging lidar config link threads)
   add_test(NAME ${test} COMMAND test_${test})
   set_tests_properties(${test} PROPERTIES TIMEOUT 300)
 endforeach()
+
+# ST's sensor driver with our platform layer, against a simulated sensor. ST's own
+# file is compiled without our warnings; it reads numbers at odd addresses, which
+# the processors in question allow.
+set(DL_SENSOR esp/components/vl53l7cx)
+add_executable(test_sensor tests/test_sensor.c ${DL_SENSOR}/dl_sensor.c ${DL_SENSOR}/platform.c
+  ${DL_SENSOR}/st/vl53l7cx_api.c)
+target_include_directories(test_sensor PRIVATE ${DL_SENSOR})
+target_include_directories(test_sensor SYSTEM PRIVATE ${DL_SENSOR}/st)
+target_link_libraries(test_sensor PRIVATE dragon_link)
+set_source_files_properties(tests/test_sensor.c ${DL_SENSOR}/dl_sensor.c ${DL_SENSOR}/platform.c
+  PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wshadow;-Wconversion")
+if(DL_SANITIZE)
+  target_compile_options(test_sensor PRIVATE -fsanitize=${DL_SANITIZE} -fno-sanitize-recover=all)
+  target_link_options(test_sensor PRIVATE -fsanitize=${DL_SANITIZE})
+  set_source_files_properties(${DL_SENSOR}/st/vl53l7cx_api.c
+    PROPERTIES COMPILE_OPTIONS "-fno-sanitize=alignment")
+endif()
+add_test(NAME sensor COMMAND test_sensor)
+set_tests_properties(sensor PROPERTIES TIMEOUT 300)
 
 # Tests that need Python. They are left out if pymavlink is not installed; the
 # firmware and the C tests do not depend on it.

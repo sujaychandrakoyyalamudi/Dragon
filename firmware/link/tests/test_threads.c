@@ -153,12 +153,11 @@ static void *lidar(void *arg)
     sim_lidar_t s = sim_ld19();
     const sim_thing_t wall = {4, -4, 4, 4, 0, 230};
     uint8_t p[47];
-    dl_link_lidar_restart(&L, DL_LIDAR_LD19);
     while (!atomic_load(&stop)) {
         sim_packet(&s, &wall, 1, p);
         dl_link_from_lidar(&L, p, 20, now_ms());
         dl_link_from_lidar(&L, p + 20, 27, now_ms());
-        (void)dl_link_lidar_packets(&L);
+        (void)dl_link_lidar_port(&L);
         pause_us(200);
     }
     return NULL;
@@ -171,10 +170,12 @@ static void *housekeeping(void *arg)
     dl_info_t info;
     dl_config_t cfg;
     dl_scene_t scene;
-    const dl_board_state_t b = {.sensor_power = true, .ble_phy = 2, .ble_payload = 182, .ble_interval = 12};
+    dl_board_state_t b = {.sensor_power = true, .ble_phy = 2, .ble_payload = 182, .ble_interval = 12};
     while (!atomic_load(&stop)) {
+        b.servo_rail_fault = !b.servo_rail_fault;
         dl_link_poll(&L, now_ms());
-        dl_link_set_board(&L, &b);
+        dl_link_set_board(&L, &b, now_ms());
+        (void)dl_link_lidar_port(&L);
         dl_link_get_status(&L, &s, now_ms());
         dl_link_get_info(&L, &info);
         dl_link_get_config(&L, &cfg);
@@ -187,13 +188,13 @@ static void *housekeeping(void *arg)
 int main(void)
 {
     dl_config_t cfg;
-    const dl_identity_t identity = {DL_BOARD_HOST, false, {0, 0}, "threads"};
+    const dl_identity_t identity = {DL_BOARD_HOST, false, false, {0, 0}, "threads"};
     const dl_lock_t hooks = {lock_take, lock_give, NULL};
     for (int i = 0; i < DL_LOCK_COUNT; i++) {
         pthread_mutex_init(&mutex[i], NULL);
     }
     dl_config_defaults(&cfg, DL_AIRFRAME_S);
-    cfg.lidar.type = DL_LIDAR_AUTO;
+    cfg.lidar.type = DL_LIDAR_LD19;
     dl_link_init(&L, &cfg, &identity, &hooks, now_ms());
     dl_link_phone(&L, DL_CHR_NUS_TX | DL_CHR_STATUS | DL_CHR_RANGES | DL_CHR_SCAN);
 

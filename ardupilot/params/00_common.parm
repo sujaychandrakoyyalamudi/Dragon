@@ -21,7 +21,7 @@ FS_THR_ENABLE,0          # there is no receiver, so no receiver failsafe
 RC_OPTIONS,33            # ignore any RC receiver input (bit 0) + default bit 5
 FLTMODE_CH,0             # no mode switch
 ARMING_RUDDER,0          # no stick arming
-RC_OVERRIDE_TIME,0       # MAVLink stick overrides are not used
+RC_OVERRIDE_TIME,3       # stick messages from the app (used only by its tuning helper) expire after 3 s. 0 is a trap: one such message would count as "sticks fully down" for ever
 
 # ---- Phone link (UART1 -> Dragon Link board) --------------------------------
 SERIAL1_PROTOCOL,2       # MAVLink 2
@@ -32,24 +32,27 @@ TERRAIN_ENABLE,0         # the app does not serve terrain tiles
 
 # ---- What the flight controller does on its own when the phone goes quiet ---
 GUID_TIMEOUT,1.0         # no velocity command for 1 s -> stop and hold
-FS_GCS_ENABLE,4          # no phone heartbeat -> retrace own path (SmartRTL), else land. The app changes this to 1 (return to the moving home point) for open-country follow sessions.
+FS_GCS_ENABLE,4          # no phone heartbeat -> retrace own path (SmartRTL), else land
+# Open-country follow sessions move the home point along with the user. For those the app changes three settings
+# together, and back afterwards: FS_GCS_ENABLE 1, FENCE_ACTION 1, BATT_FS_LOW_ACT 2 (all: fly to the home point).
+# Retracing a long path on a low battery, or through a fence that has moved, does not work (simulated: 3x the charge).
 FS_GCS_TIMEOUT,3         # seconds without a heartbeat (minimum allowed is 2)
 FS_OPTIONS,8             # keep landing if a failsafe fires during a landing
 FS_EKF_ACTION,1          # position estimate bad -> land
 FS_EKF_THRESH,0.8
 FS_VIBE_ENABLE,1
+FS_DR_ENABLE,0           # no "dead reckoning" return: it needs wind-drag fusion, which is off
 FS_CRASH_CHECK,1         # disarm on crash
 BATT_FS_VOLTSRC,1        # use sag-compensated voltage for battery failsafes
-BATT_FS_LOW_ACT,4        # low battery -> retrace (SmartRTL), else land. The app normally returns earlier than this.
+BATT_FS_LOW_ACT,4        # low battery -> retrace (SmartRTL), else land. The app normally returns earlier than this. 2 with a moving home point.
 BATT_FS_CRT_ACT,1        # critical battery -> land now
-SRTL_POINTS,300
+SRTL_POINTS,500          # remembers about 2.3 km of wandering (300 points ran out after 1.3 km). The app ends the shot at "SmartRTL Low on space"
 SRTL_ACCURACY,1.0        # metres between remembered path points
 
 # ---- Height and distance limits enforced by the flight controller -----------
 FENCE_ENABLE,1
 FENCE_TYPE,3             # maximum height + circle around the home point
-FENCE_ALT_MAX,110        # metres above home (400 ft is 122 m; margin for barometer drift)
-FENCE_ACTION,5           # breach -> retrace (SmartRTL), else land. The app changes this to 1 with a moving home point.
+FENCE_ACTION,5           # breach -> retrace (SmartRTL), else land. 1 with a moving home point.
 FENCE_MARGIN,2
 
 # ---- Return and landing -------------------------------------------------------
@@ -70,6 +73,9 @@ AVOID_ACCEL_MAX,5        # brake hard for an obstacle (SITL: with 3 the drone st
 AVOID_BACKUP_SPD,0.5     # back away slowly if something comes closer than the margin
 AVOID_BACKZ_SPD,0.5
 OA_TYPE,0                # flight-controller path planning off (see docs: return-to-user tests)
+# The obstacle stop acts ONLY on the phone's velocity commands. Returns (RTL, SmartRTL), landings, take-off and
+# position targets do not look at the ring. That is why returns retrace the path already flown, why the app flies
+# with velocity commands only, and why it looks up before take-off.
 PSC_NE_JERK,15           # m/s^3: how fast braking builds up. With the default 5 the stop for an obstacle starts 0.4 s late
 
 # ---- Camera cradle (tilt servo on output 5) ------------------------------------
@@ -103,6 +109,8 @@ RNGFND1_MIN,0.02
 SERIAL5_PROTOCOL,-1
 SERIAL6_PROTOCOL,-1      # kept free: an ELRS receiver can be added here later (protocol 23)
 SERIAL8_PROTOCOL,-1      # on-board Bluetooth module off: it has no pairing protection
+COMPASS_USE2,0           # use only the first compass, which must be the one in the GPS module (README: check COMPASS_PRIO1_ID).
+COMPASS_USE3,0           # The 30.5 mm board has a second compass next to the power wiring.
 
 # ---- Position sources: set 1 = GPS (outdoors), set 2 = optical flow (no GPS) --------
 EK3_SRC1_POSXY,3
@@ -124,6 +132,12 @@ INS_HNTCH_REF,1
 INS_HNTCH_ATT,40
 INS_HNTCH_HMNCS,3        # first and second harmonic
 INS_HNTCH_OPTS,2         # one notch per motor
+
+# ---- Guard script inside the flight controller (scripts/dragon_guard.lua on the microSD card) ----
+# Stops the motors after a landing in wind, changes to optical flow when GPS is lost, levels the cradle.
+SCR_ENABLE,1
+SCR_LD_CHECKSUM,6725741  # filled in by tools/script_checksum.py: the drone will not arm with a missing or changed script
+SCR_RUN_CHECKSUM,6725741 # ... or with a script that has stopped
 
 # ---- Logging ---------------------------------------------------------------------------
 LOG_FILE_DSRMROT,1

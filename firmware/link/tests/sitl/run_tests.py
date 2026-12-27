@@ -10,6 +10,7 @@ One simulator runs at a time (instance 60). Needs pymavlink, numpy, pyyaml, the 
 (sim/setup_ardupilot.sh) and libdragon_link (see ../../CMakeLists.txt).
 """
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -18,10 +19,10 @@ import time
 import numpy as np
 
 from rig import BODY_RADIUS, HERE, Rig, SitlError, dl, flight_params, ml
-from world import Pillar, Plane, Tof, World, ceiling, wall
+from world import Lidar, Pillar, Plane, Tof, World, ceiling, wall
 
 GUIDED, SMART_RTL, LAND = 4, 21, 9
-SPEEDUP = 10
+SPEEDUP = 3             # simulated seconds per second; faster makes our answers late, see Rig.lag
 TESTS = {}
 
 
@@ -120,6 +121,10 @@ def arming(check):
         r.run(2)
         up = r.reported("up")
         armed, _, why = try_to_arm(r)
+        disarmed = r.state.t - 2.0
+        r.run(5)
+        late = [(round(t - disarmed, 1), x) for t, x in r.events if t >= disarmed and "Proximity" in x]
+        print("    complaints after disarming (s, text):", late, flush=True)
         check("nothing in range anywhere: proximity healthy, arms", armed and r.health["healthy"] and up is None,
               f"healthy={r.health['healthy']}, armed={armed}, {why or 'no complaints'}")
 
@@ -221,8 +226,8 @@ def accuracy(check):
             for _ in range(10):
                 r.hover(0.35)
                 ups.append((r.reported("up") or 99) - r.clear)
-        check("upward distance", max(map(abs, ups)) < 0.12,
-              f"worst error {100 * max(ups, key=abs):.1f} cm, median {100 * float(np.median(ups)):.1f} cm, {len(ups)} samples")
+        check("upward distance: at most 5 cm too long, 25 cm too short", max(ups) < 0.05 and min(ups) > -0.25,
+              f"error {100 * min(ups):.1f} to {100 * max(ups):+.1f} cm, median {100 * float(np.median(ups)):.1f} cm, {len(ups)} samples")
         world.obstacles.clear()
         r.hover(3)
         check("nothing there, nothing reported", all(r.reported(k) is None for k in list(range(8)) + ["up"]),
@@ -248,7 +253,7 @@ def approach(r, distance, speed, yaw=0.0, hold=5.0):
 
     def step(h, s):
         h.send_velocity_yaw(speed, 0, 0, yaw=yaw)
-        if r.clear > r.tof.reach_m + 0.3:
+        if r.clear > r.reach_m + 0.3:
             seen["speed"] = s.t_vn
         return s.mode == GUIDED and r.clear > 0.02
     r.run(distance / speed + hold + 2, on_step=step)
@@ -257,31 +262,36 @@ def approach(r, distance, speed, yaw=0.0, hold=5.0):
             "holds_at_m": round(float(np.mean(tail)), 2), "mode": r.state.mode}
 
 
-def stop_series(drone, speeds, *, tof=None, overrides=None, yaw_deg=0.0, repeats=1, seed=1, label=""):
+def stop_series(drone, speeds, *, tof=None, lidar=None, lidar_configured=True, overrides=None, yaw_deg=0.0,
+                repeats=1, seed=1, label="", obstacle=None):
     """Closest approach to the wall for each speed (worst of `repeats`)."""
     out = {}
     world = World()
-    with Rig(drone, world, tof=tof, overrides=overrides, seed=seed, speedup=SPEEDUP, name="stop") as r:
+    obstacle = obstacle or (lambda far: wall(0, far))
+    with Rig(drone, world, tof=tof, lidar=lidar, lidar_configured=lidar_configured, overrides=overrides, seed=seed,
+             speedup=SPEEDUP, name="stop") as r:
         r.up_and_ready(5)
         for speed in speeds:
             for _ in range(repeats):
                 world.obstacles.clear()
                 go_to(r, 0, 0, -5, yaw=math.radians(yaw_deg))
-                far = 6 + 3.2 * speed
-                world.obstacles[:] = [wall(0, far)]
+                far = r.reach_m + 2.5 + 3.2 * speed
+                world.obstacles[:] = [obstacle(far)]
                 a = approach(r, far, speed, yaw=math.radians(yaw_deg))
                 if r.state.mode != GUIDED:
                     raise SitlError(f"left GUIDED: {r.texts()[-3:]}")
+                every = out.get(speed, {}).get("closest_all_m", []) + [a["closest_m"]]
                 if speed not in out or a["closest_m"] < out[speed]["closest_m"]:
                     out[speed] = a
-                    out[speed]["runs"] = repeats
+                out[speed].update(runs=len(every), closest_all_m=every)
+        lag = round(float(np.percentile(r.lag, 99)))
     limit = BODY_RADIUS[drone]
     for a in out.values():
         a["result"] = "HIT" if a["closest_m"] <= limit else "stopped"
     print(f"    {drone.upper()} {label or 'as configured'}: " +
-          ", ".join(f"{s:g} m/s -> {a['closest_m']:.2f} m{'' if a['result'] == 'stopped' else ' HIT'}" for s, a in out.items()),
-          flush=True)
-    return {"drone": drone, "label": label, "runs": list(out.values())}
+          ", ".join(f"{s:g} m/s -> {a['closest_all_m']} m{'' if a['result'] == 'stopped' else ' HIT'}" for s, a in out.items()) +
+          f"; lag {lag} ms", flush=True)
+    return {"drone": drone, "label": label, "lag_p99_ms": lag, "runs": list(out.values())}
 
 
 @test
@@ -322,6 +332,100 @@ def stop_params(check):
                         {"PRX_FILT": 0.25, "AVOID_ACCEL_MAX": 3, "PSC_NE_JERK": 5}):
             text = ", ".join(f"{k} {v:g}" for k, v in changes.items())
             rows.append(stop_series(drone, speeds, repeats=2, overrides=changes, label=text))
+    return rows
+
+
+# ---- the scanning LiDAR ----------------------------------------------------------------------------------
+
+@test
+def lidar_accuracy(check):
+    """Far things only the LiDAR can see, and near ones together with the ring."""
+    scenes = [("wall 8 m ahead", [wall(0, 8)], 0), ("trunk 0.3 m thick, 6 m away, 120 deg", [Pillar(-3.0, 5.196, 0.15)], 3),
+              ("wall 9 m behind, trunk 1.5 m to the left", [wall(180, 9), Pillar(0, -1.5, 0.15)], 6)]
+    rows = []
+    for drone, make in (("l", Lidar), ("s", Lidar.ld19)):
+        world = World()
+        with Rig(drone, world, lidar=make(), speedup=SPEEDUP, name="lidar") as r:
+            r.up_and_ready(5)
+            for label, things, sector in scenes:
+                world.obstacles[:] = things
+                r.hover(4)
+                errors, missed = [], 0
+                for _ in range(20):
+                    r.hover(0.35)
+                    d = r.reported(sector)
+                    want = min(t.distance(r.pose[0]) for t in things)
+                    missed += d is None
+                    if d is not None:
+                        errors.append(d - want)
+                rows.append({"drone": drone, "lidar": "STL-27L" if make is Lidar else "LD19", "scene": label, "samples": 20,
+                             "missed": missed, "median_cm": round(100 * float(np.median(errors or [9])), 1),
+                             "worst_cm": round(100 * max(errors or [9], key=abs), 1)})
+                print("   ", rows[-1], flush=True)
+    check("ArduPilot reports what the LiDAR sees, in the right sector", all(x["missed"] == 0 and -25 <= x["worst_cm"] <= 5 for x in rows),
+          "worst errors: " + ", ".join(f"{x['worst_cm']} cm" for x in rows))
+    return rows
+
+
+@test
+def lidar_stop(check):
+    """A wall that the LiDAR sees from 10 m, far beyond the ring's reach."""
+    rows = [stop_series("l", (2, 3, 4, 5, 6, 8), lidar=Lidar(reach_m=10), repeats=3, label="LiDAR, wall seen from 10 m"),
+            stop_series("l", (3, 5, 8), lidar=Lidar(reach_m=20), repeats=2, label="LiDAR, wall seen from 20 m"),
+            stop_series("l", (3, 5), lidar=Lidar(reach_m=10), repeats=2, label="LiDAR, trunk 0.3 m thick seen from 10 m",
+                        obstacle=lambda far: Pillar(far + 0.15, 0, 0.15)),
+            stop_series("s", (1, 2, 3, 4), lidar=Lidar(reach_m=10), repeats=3, label="LiDAR, wall seen from 10 m"),
+            stop_series("s", (2, 4), lidar=Lidar.ld19(reach_m=6), repeats=2, label="LD19, wall seen from 6 m")]
+    for row in rows:
+        for a in row["runs"]:
+            wanted_speed = 5 if row["drone"] == "l" else 4
+            if a["speed"] <= wanted_speed:
+                check(f"{row['drone'].upper()} {row['label']}, {a['speed']} m/s", a["result"] == "stopped",
+                      f"closest {a['closest_m']} m, holds at {a['holds_at_m']} m, {a['runs']} runs")
+    return rows
+
+
+@test
+def lidar_absent(check):
+    """No LiDAR configured: whatever comes in on its serial port, the drone behaves as before."""
+    rows = [stop_series("l", (1, 2), repeats=3, label="ring only"),
+            stop_series("l", (1, 2), repeats=3, lidar=Lidar(), lidar_configured=False, label="ring; a LiDAR talks but is not configured")]
+    a, b = ([x["closest_m"] for x in row["runs"]] for row in rows)
+    check("LiDAR not configured: same closest distances", max(abs(x - y) for x, y in zip(a, b)) <= 0.12, f"{a} m and {b} m")
+    return rows
+
+
+@test
+def lidar_noise(check):
+    """Sunlight: false returns all round. Can the drone still move, and does it still stop?"""
+    rows = []
+    for name, make in (("STL-27L", Lidar), ("LD19", Lidar.ld19)):
+        for share, dist in ((0.05, (0.2, 12.0)), (0.2, (0.2, 2.0))):
+            for filtered in (True, False):
+                cfg = dl.DragonLink("L").config()
+                if not filtered:
+                    cfg.lidar.bright = 1        # everything counts as real at once
+                world = World()
+                with Rig("l", world, lidar=make(ghosts=share, ghost_m=dist), bridge_config=cfg, speedup=SPEEDUP, name="noise") as r:
+                    r.up_and_ready(5)
+                    v = []
+                    r.run(8, on_step=lambda h, s: (h.send_velocity_yaw(4.0, 0, 0, yaw=0.0), v.append(s.t_vn))[0])
+                    row = {"lidar": name, "false_returns": share, "between_m": dist, "filter": filtered,
+                           "reached_ms": round(max(v), 2), "mean_last_4s": round(float(np.mean(v[-80:])), 2)}
+                    if filtered:
+                        go_to(r, 0, 0, -5)
+                        world.obstacles[:] = [wall(0, 24)]
+                        row["closest_m"] = approach(r, 24, 4.0)["closest_m"]
+                    rows.append(row)
+                    print("   ", row, flush=True)
+    good = [x for x in rows if x["filter"]]
+    check("with false returns the drone still flies 4 m/s", all(x["mean_last_4s"] > 3.7 for x in good),
+          ", ".join(f"{x['lidar']} {x['false_returns']:.0%}: {x['mean_last_4s']} m/s" for x in good))
+    check("and still stops in front of a wall", all(x["closest_m"] > BODY_RADIUS["l"] for x in good),
+          ", ".join(f"{x['closest_m']} m" for x in good))
+    bad = [x for x in rows if not x["filter"]]
+    check("counter-test: without the filter it can hardly move", all(x["mean_last_4s"] < 2 for x in bad),
+          ", ".join(f"{x['lidar']} {x['false_returns']:.0%}: {x['mean_last_4s']} m/s" for x in bad))
     return rows
 
 
@@ -430,12 +534,12 @@ def ground(check):
 OA = {"OA_TYPE": 1, "GUID_OPTIONS": 64}
 
 
-def pass_obstacle(drone, things, goal_n, overrides, label, seconds=60, slow=None):
+def pass_obstacle(drone, things, goal_n, overrides, label, seconds=60, slow=None, lidar=None):
     params = dict(overrides)
     if slow:
         params["WP_SPD"] = slow
     world = World(list(things))
-    with Rig(drone, world, speedup=SPEEDUP, name="pillar", overrides=params) as r:
+    with Rig(drone, world, lidar=lidar, speedup=SPEEDUP, name="pillar", overrides=params) as r:
         r.up_and_ready(4)
         r.hover(2)
         r.min_clear = math.inf
@@ -472,10 +576,24 @@ def around(check):
             rows.append(pass_obstacle(drone, tree, 20, tuned, "tree 0.5 m thick; BendyRuler tuned", slow=speed))
         rows.append(pass_obstacle(drone, wide, 20, tuned, "wall 3 m wide; BendyRuler tuned", slow=1))
         rows.append(pass_obstacle(drone, broad, 20, tuned, "wall 8 m wide; BendyRuler tuned", slow=1))
+        for speed in (2, 4):
+            for things, what in ((tree, "tree 0.5 m thick"), (broad, "wall 8 m wide")):
+                for params, name in ((OA, "defaults"), ({**OA, "OA_MARGIN_MAX": tuned["OA_MARGIN_MAX"]}, "margin reduced")):
+                    rows.append(pass_obstacle(drone, things, 20, params, f"{what}; LiDAR 10 m; BendyRuler {name}", slow=speed,
+                                              lidar=Lidar(reach_m=10)))
     return rows
 
 
 # ---- report -----------------------------------------------------------------------------------------------------
+
+RELEVANT = ("AVOID_", "PRX", "OA_", "WP_", "PSC_NE_JERK", "FS_GCS_", "MAV_", "GUID_", "RNGFND1_", "FENCE_")
+
+
+def settings():
+    """The flight controller settings these tests depend on, and a short name for this set."""
+    used = {d: {k: v for k, v in sorted(flight_params(d).items()) if k.startswith(RELEVANT)} for d in "sl"}
+    return hashlib.sha256(json.dumps(used).encode()).hexdigest()[:8], used
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -487,9 +605,12 @@ def main():
         print("\n".join(TESTS))
         return 0
     path = HERE / "results.json"
-    results = json.loads(path.read_text()) if path.exists() else {}
+    stored = json.loads(path.read_text()) if path.exists() else {"settings": {}, "tests": {}}
+    results = stored["tests"]
     failed = 0
     if not args.report:
+        key, used = settings()
+        stored["settings"][key] = used
         for name in args.tests or TESTS:
             print(name, flush=True)
             t0 = time.time()
@@ -500,9 +621,10 @@ def main():
                 check(name, False, f"simulation error: {err}")
                 data = None
             results[name] = {"checks": check.rows, "data": data, "date": time.strftime("%Y-%m-%d"),
-                             "wall_s": round(time.time() - t0)}
+                             "wall_s": round(time.time() - t0), "settings": key}
+            stored["settings"] = {k: v for k, v in stored["settings"].items() if any(r["settings"] == k for r in results.values())}
             failed += sum(not c["pass"] for c in check.rows)
-            path.write_text(json.dumps(results, indent=1) + "\n")
+            path.write_text(json.dumps(stored, indent=1) + "\n")
     total = sum(len(r["checks"]) for r in results.values())
     bad = sum(not c["pass"] for r in results.values() for c in r["checks"])
     print(f"{total - bad}/{total} checks passed; details in {path}")

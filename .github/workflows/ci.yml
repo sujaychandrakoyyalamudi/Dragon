@@ -32,6 +32,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 ardupilot/tools/check_params.py
+      - name: Guard script checksum matches the settings
+        run: python3 ardupilot/tools/script_checksum.py
 
   core:
     name: Tracking core (${{ matrix.name }})

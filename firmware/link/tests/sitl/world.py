@@ -1,10 +1,12 @@
-"""A world of a few simple obstacles, and what the drone's 8x8 distance sensors see in it.
+"""A world of a few simple obstacles, and what the drone's distance sensors see in it: the ring of
+8x8 sensors and, if fitted, the scanning LiDAR.
 
 Coordinates are north/east/down in metres. The geometry here is written independently of the
 firmware (double precision, own rotation code), so that a mistake there shows up as a wrong
 distance or bearing in the simulator instead of cancelling out.
 """
 import math
+import struct
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -141,3 +143,76 @@ class Tof:
         bad = rng.random(64) < self.dropout
         status = np.where(seen & bad, 4, status)    # 4 = "target consistency failed"
         return mm, status, seen.astype(int)
+
+
+def _crc_table():
+    table = []
+    for byte in range(256):
+        for _ in range(8):
+            byte = (byte << 1 ^ (0x4D if byte & 0x80 else 0)) & 0xFF
+        table.append(byte)
+    return table
+
+
+CRC = _crc_table()
+
+
+@dataclass
+class Lidar:
+    """An LDROBOT LiDAR: points per second and noise from the maker's datasheets, packets as described
+    in the development manuals. How bright returns are is an assumption: dim enough that small things
+    have to be seen twice before the bridge believes them."""
+    type: int = 2               # 2 = STL-27L, 3 = LD19 (DL_LIDAR_)
+    points_per_ms: float = 21.6
+    turns_per_s: float = 10.0
+    reach_m: float = 25.0
+    noise_m: float = 0.015      # standard deviation, 2 to 8 m
+    light: int = 20
+    ghosts: float = 0.0         # share of rays with a return that is not there ...
+    ghost_m: tuple = (0.2, 12.0)    # ... at any distance in this range ...
+    ghost_light: int = 29       # ... with intensities from 1 to this
+    baud: int = 921600
+    spin_up_ms: int = 3000      # silent for this long after power-on
+    angle: float = 0.0
+    time_ms: float = 0.0
+    points: float = 0.0
+
+    @classmethod
+    def ld19(cls, **kw):
+        return cls(**{**dict(type=3, baud=230400, points_per_ms=4.5, reach_m=12.0, noise_m=0.010, light=100,
+                             ghost_light=150), **kw})
+
+    def run(self, world, position, attitude, mount, ms, rng):
+        """The bytes sent during `ms` milliseconds. attitude: body-to-NED matrix; mount: the bridge's
+        LiDAR settings."""
+        self.points += ms * self.points_per_ms
+        packets = int(self.points // 12)
+        self.points -= 12 * packets
+        if packets == 0:
+            return b""
+        step = 0.36 * self.turns_per_s / self.points_per_ms
+        angles = self.angle + step * np.arange(12 * packets)
+        self.angle = (self.angle + step * 12 * packets) % 360
+        bearing = np.radians(angles + mount.yaw_cdeg / 100)     # clockwise, seen from above
+        rays = np.stack([np.cos(bearing), np.sin(bearing), np.zeros_like(bearing)], -1) @ attitude.T
+        origin = position + attitude @ (np.array([mount.x_mm, mount.y_mm, mount.z_mm]) / 1000)
+        d = world.cast(origin, rays)
+        d = np.where(d <= self.reach_m, d + self.noise_m * rng.standard_normal(len(d)), 0.0)
+        light = np.where(d > 0, self.light, 0)
+        if self.ghosts:
+            false = rng.uniform(*self.ghost_m, len(d))
+            hit = (rng.random(len(d)) < self.ghosts) & ((d == 0) | (false < d))
+            d = np.where(hit, false, d)
+            light = np.where(hit, rng.integers(1, self.ghost_light + 1, len(d)), light)
+        mm = np.clip(np.rint(d * 1000), 0, 65535).astype(int)
+        out = bytearray()
+        for i in range(0, len(mm), 12):
+            self.time_ms += 12 / self.points_per_ms
+            body = struct.pack("<BBHH", 0x54, 0x2C, round(360 * self.turns_per_s), round(angles[i] * 100) % 36000)
+            body += b"".join(struct.pack("<HB", mm[k], light[k]) for k in range(i, i + 12))
+            body += struct.pack("<HH", round(angles[i + 11] * 100) % 36000, int(self.time_ms) % 30000)
+            crc = 0
+            for byte in body:
+                crc = CRC[crc ^ byte]
+            out += body + bytes([crc])
+        return bytes(out)

@@ -5,7 +5,7 @@
 #include "lidar_sim.h"
 
 static dl_link_t L;
-static const dl_identity_t identity = {DL_BOARD_HOST, true, {0xAB, 0xCD}, "test"};
+static const dl_identity_t identity = {DL_BOARD_HOST, true, false, {0xAB, 0xCD}, "test"};
 
 static int16_t mm[64];
 static uint8_t st[64];
@@ -571,7 +571,14 @@ static void test_config(void)
     CHECK(!dl_link_take_todo(&L).save_config);
     CHECK(config(DL_OP_SAVE, 0, NULL, 0, 0) == DL_RESULT_OK);
     CHECK(dl_link_take_todo(&L).save_config && !dl_link_take_todo(&L).save_config);
-    dl_link_config_saved(&L);
+    dl_config_t saved;
+    dl_link_get_config(&L, &saved);
+    saved.rate_hz++; /* settings that were changed again while they were written */
+    dl_link_config_saved(&L, &saved);
+    dl_link_get_status(&L, &s, 0);
+    CHECK(s.flags & DL_FLAG_CONFIG_UNSAVED);
+    saved.rate_hz--;
+    dl_link_config_saved(&L, &saved);
     dl_link_get_status(&L, &s, 0);
     CHECK(!(s.flags & DL_FLAG_CONFIG_UNSAVED));
 
@@ -661,6 +668,19 @@ static uint32_t run_lidar(uint32_t now, uint32_t ms, int16_t ring, const sim_thi
     return now;
 }
 
+/* Lets time pass from 0 until the board has switched the LiDAR on. */
+static uint32_t wait_lidar(void)
+{
+    uint32_t now = 0;
+    for (; now <= DL_LIDAR_BOOT_MS + 90; now += 10) {
+        CHECK(dl_link_lidar_port(&L).power == (now > DL_LIDAR_BOOT_MS));
+        dl_link_poll(&L, now);
+    }
+    drain_uart();
+    tx_len = 0;
+    return now;
+}
+
 /* A board without a LiDAR must behave as if this feature did not exist, even if
  * something talks on the serial port. */
 static void test_without_lidar(void)
@@ -712,7 +732,7 @@ static void test_without_lidar(void)
         CHECK(!(s.flags & (DL_FLAG_LIDAR_OK | DL_FLAG_LIDAR_POWER | DL_FLAG_PRX_HELD)));
         dl_link_get_status(&L, &s, DL_SENSOR_START_MS + 1); /* the ring is silent, code 1 */
         CHECK(s.fault_code == 1);
-        CHECK(!dl_link_take_todo(&L).restart_lidar && dl_link_lidar_packets(&L) == 0);
+        CHECK(!dl_link_lidar_port(&L).power && L.lidar.packets == 0);
         dl_info_t info;
         dl_link_get_info(&L, &info);
         CHECK(info.lidar.type == DL_LIDAR_NONE);
@@ -733,11 +753,10 @@ static void test_lidar_frames(void)
     CHECK(set_lidar(DL_LIDAR_STL27L, -70, 0) == DL_RESULT_ARMED);
     fc_heartbeat(1, false, 0);
     CHECK(set_lidar(DL_LIDAR_STL27L, -70, 0) == DL_RESULT_OK);
-    CHECK(dl_link_take_todo(&L).restart_lidar && !dl_link_take_todo(&L).restart_lidar);
     fc_heartbeat(1, true, 0);
     dev = sim_stl27l();
     dev.sigma_m = 0;
-    uint32_t now = run_lidar(0, 1000, 0, &wall, 1);
+    uint32_t now = run_lidar(wait_lidar(), 1000, 0, &wall, 1);
 
     for (int ring = 0; ring < 2; ring++) {
         now = run_lidar(now, 200, ring ? 1500 : 0, &wall, 1);
@@ -834,7 +853,7 @@ static void test_full_cycles(void)
         dev = sim_ld19();
         const sim_thing_t room[] = {{4, -4, 4, 4, 0, 230}, {4, 4, -4, 4, 0, 230},
                                     {-4, 4, -4, -4, 0, 230}, {-4, -4, 4, -4, 0, 230}, post};
-        uint32_t now = run_lidar(0, 400, 0, room, 4);
+        uint32_t now = run_lidar(wait_lidar(), 400, 0, room, 4);
         now += 100 - now % 100;
         for (uint8_t i = 0; i < 8; i++) {
             for (int z = 0; z < 64; z++) {
@@ -866,28 +885,45 @@ static void test_hold_for_lidar(void)
     setup(0);
     fc_heartbeat(1, false, 0);
     CHECK(set_lidar(DL_LIDAR_AUTO, -70, 0) == DL_RESULT_OK);
+
+    /* its cable is unplugged: four starts, then the board leaves it off */
     uint32_t now = 0;
-    for (; now < 1000; now += 100) {
-        all_grids(1500, now);
+    unsigned starts = 0;
+    bool was = false;
+    tx_len = 0;
+    for (; now < 45000; now += 10) {
+        if (now % 100 == 0) {
+            all_grids(1500, now);
+        }
+        dl_link_poll(&L, now);
+        drain_uart();
+        const bool power = dl_link_lidar_port(&L).power;
+        starts += power && !was;
+        was = power;
+        dl_link_get_status(&L, &s, now);
+        CHECK(((s.flags & DL_FLAG_LIDAR_POWER) != 0) == power && (power || now < 2000 || starts > 0));
+        CHECK((s.flags & DL_FLAG_PRX_HELD) && !(s.flags & DL_FLAG_LIDAR_OK));
+        CHECK(s.fault_code == (now < DL_SENSOR_START_MS ? 0 : 11));
+        CHECK(s.lidar_type == DL_LIDAR_AUTO && s.sensors_ok == 0x7F);
+    }
+    CHECK(starts == 4 && !was);
+    CHECK(count(DL_MSGID_OBSTACLE_DISTANCE_3D) == 0 && count(DL_MSGID_DISTANCE_SENSOR) == 0);
+
+    /* plugged in, settings written again: the board finds the data rate and says
+     * which LiDAR that is */
+    CHECK(set_lidar(DL_LIDAR_AUTO, -70, now) == DL_RESULT_OK);
+    dl_link_get_status(&L, &s, now);
+    CHECK(s.fault_code == 0);
+    dl_link_poll(&L, now);
+    CHECK(dl_link_lidar_port(&L).power && dl_link_lidar_port(&L).baud == 921600);
+    for (int i = 0; i < 60 && dl_link_lidar_port(&L).baud != 230400; i++) {
+        now = run_lidar(now, 0, 1500, NULL, 0) + 10;
         dl_link_poll(&L, now);
     }
-    tx_len = 0;
-    drain_uart();
-    CHECK(count(DL_MSGID_OBSTACLE_DISTANCE_3D) == 0 && count(DL_MSGID_DISTANCE_SENSOR) == 0);
-    dl_link_get_status(&L, &s, now);
-    CHECK((s.flags & DL_FLAG_PRX_HELD) && !(s.flags & DL_FLAG_LIDAR_OK) && s.fault_code == 0);
-    CHECK(s.lidar_type == DL_LIDAR_AUTO && s.sensors_ok == 0x7F);
-    all_grids(1500, DL_SENSOR_START_MS + 100);
-    dl_link_get_status(&L, &s, DL_SENSOR_START_MS + 100);
-    CHECK(s.fault_code == 11);
-
-    /* the board finds the data rate and says which LiDAR that is */
-    now = DL_SENSOR_START_MS + 200;
-    CHECK(dl_link_lidar_packets(&L) == 0);
-    dl_link_lidar_restart(&L, DL_LIDAR_LD19);
+    CHECK(dl_link_lidar_port(&L).baud == 230400 && L.lidar.packets == 0);
     dev = sim_ld19();
     now = run_lidar(now, 1000, 1500, NULL, 0);
-    CHECK(dl_link_lidar_packets(&L) > 300);
+    CHECK(L.lidar.packets > 300 && dl_link_lidar_port(&L).baud == 230400);
     tx_len = 0;
     drain_uart();
     CHECK(count(DL_MSGID_OBSTACLE_DISTANCE_3D) > 8 && count(DL_MSGID_DISTANCE_SENSOR) == 1);
@@ -923,7 +959,7 @@ static void test_lidar_below_the_centre(void)
             CHECK(set_lidar(DL_LIDAR_LD19, below ? 60 : -60, 0) == DL_RESULT_OK);
             fc_heartbeat(1, armed != 0, 0);
             dev = sim_ld19();
-            (void)run_lidar(0, 510, 0, &grass, 1);
+            (void)run_lidar(wait_lidar(), 510, 0, &grass, 1);
             dl_scene_t scene;
             dl_link_get_scene(&L, &scene);
             CHECK((scene.lidar_m[0] > 0) == (armed || !below));
@@ -943,7 +979,7 @@ static void test_scan(void)
     setup(0);
     CHECK(set_lidar(DL_LIDAR_LD19, -70, 0) == DL_RESULT_OK);
     dev = sim_ld19();
-    uint32_t now = run_lidar(0, 400, 1000, &wall, 1);
+    uint32_t now = run_lidar(wait_lidar(), 400, 1000, &wall, 1);
     CHECK(dl_link_to_phone(&L, now, out, 244, &n) == DL_CHR_NONE); /* nobody listens */
     dl_link_phone(&L, DL_CHR_NUS_TX | DL_CHR_RANGES | DL_CHR_SCAN);
     now = run_lidar(now, 500, 1000, &wall, 1);
@@ -977,6 +1013,7 @@ static void test_scan(void)
     }
     now = run_lidar(now, 300, 1000, &wall, 1);
     CHECK(dl_link_to_phone(&L, now, out, 244, &n) == DL_CHR_NONE);
+    CHECK(!dl_link_lidar_port(&L).power); /* and the LiDAR rests */
 }
 
 /* New filter values work at once, damaged packets are counted. */
@@ -988,14 +1025,14 @@ static void test_lidar_settings(void)
     fc_heartbeat(1, false, 0);
     CHECK(set_lidar(DL_LIDAR_LD19, -70, 0) == DL_RESULT_OK);
     dev = sim_ld19();
-    uint32_t now = run_lidar(0, 600, 0, &post, 1);
+    uint32_t now = run_lidar(wait_lidar(), 600, 0, &post, 1);
     dl_link_get_status(&L, &s, now);
     CHECK(s.lidar_points > 0 && s.lidar_noise == 0);
-    (void)dl_link_take_todo(&L);
     const dl_op_lidar_filter_t strict = {0, 0, 0, 0, 5, 0};
     CHECK(config(DL_OP_LIDAR_FILTER, 0, &strict, sizeof(strict), now) == DL_RESULT_OK);
-    CHECK(!dl_link_take_todo(&L).restart_lidar);
+    CHECK(dl_link_lidar_port(&L).power); /* no need to restart it for that */
     now = run_lidar(now, 600, 0, &post, 1);
+    CHECK(dl_link_lidar_port(&L).power);
     dl_link_get_status(&L, &s, now);
     CHECK(s.lidar_points == 0 && s.lidar_noise > 0 && (s.flags & DL_FLAG_CONFIG_UNSAVED));
 
@@ -1009,9 +1046,77 @@ static void test_lidar_settings(void)
     }
     dl_link_get_status(&L, &s, now);
     CHECK(s.lidar_errors == 5);
-    dl_link_lidar_restart(&L, DL_LIDAR_LD19);
+    CHECK(set_lidar(DL_LIDAR_LD19, -70, now) == DL_RESULT_OK);
     dl_link_get_status(&L, &s, now);
-    CHECK(s.lidar_errors == 5 && dl_link_lidar_packets(&L) == 0);
+    CHECK(s.lidar_errors == 5 && L.lidar.packets == 0 && !dl_link_lidar_port(&L).power);
+}
+
+/* ---- the servo's supply ---- */
+
+/* The phone hears of every overload within one tick of the clock, however short it
+ * was, and sees it in every STATUS until two seconds after its end. */
+static void test_servo_fault(void)
+{
+    uint8_t out[256];
+    size_t n;
+    dl_status_t s;
+    dl_board_state_t b = {.sensor_power = true};
+    uint32_t begin = 0; /* of the next overload */
+    uint32_t end = 0;
+    uint32_t last_low = 0;
+    uint32_t last_status = 0;
+    unsigned faults = 0;
+    unsigned at_once = 0;
+    bool latched = false;
+    setup(0);
+    fc_heartbeat(1, true, 0);
+    dl_link_phone(&L, DL_CHR_STATUS);
+    rnd_seed(11);
+    for (uint32_t now = 0; now < 900000; now += 10) {
+        if (now == end) {
+            begin = now + 10 * (1 + rnd_below(rnd_below(2) ? 30 : 900));
+            end = begin + 10 * (1 + rnd_below(rnd_below(3) ? 3 : 700));
+        }
+        const bool low = now >= begin;
+        const bool began = low && !b.servo_rail_fault;
+        b.servo_rail_fault = low;
+        faults += began;
+        last_low = low ? now : last_low;
+        latched = latched && now - last_low < 2000;
+        if (now % 100 == 0) {
+            all_grids(1000, now);
+        }
+        dl_link_set_board(&L, &b, now);
+        dl_link_poll(&L, now);
+        bool sent = false;
+        while (dl_link_to_phone(&L, now, out, 244, &n) == DL_CHR_STATUS) {
+            memcpy(&s, out, n);
+            const bool expect = latched || low;
+            CHECK(((s.flags & DL_FLAG_SERVO_FAULT) != 0) == expect);
+            CHECK(s.fault_code == (expect ? 8 : 0) && s.servo_faults == faults);
+            sent = true;
+        }
+        if (began && !latched) {
+            CHECK(sent);
+            at_once++;
+        }
+        last_status = sent ? now : last_status;
+        CHECK(now - last_status < DL_STATUS_MS);
+        latched = latched || low;
+    }
+    CHECK(faults > 100 && at_once > 50 && at_once < faults);
+    printf("servo: %u overloads, %u reported outside the usual rhythm\n", faults, at_once);
+
+    /* a stalled servo keeps the LiDAR from starting */
+    setup(0);
+    CHECK(set_lidar(DL_LIDAR_STL27L, -70, 0) == DL_RESULT_OK);
+    b.servo_rail_fault = true;
+    for (uint32_t now = 0; now <= 12000; now += 10) {
+        b.servo_rail_fault = now < 10000;
+        dl_link_set_board(&L, &b, now);
+        dl_link_poll(&L, now);
+        CHECK(dl_link_lidar_port(&L).power == (now >= 9990 + DL_SERVO_LATCH_MS));
+    }
 }
 
 /* ---- laptop on Wi-Fi ---- */
@@ -1031,16 +1136,208 @@ static void test_monitor(void)
     size_t n = heartbeat(d, 254, 190, 8, false);
     n += heartbeat(d + n, 255, 190, 8, false); /* a laptop with the wrong id */
     n += heartbeat(d + n, 254, 190, 8, false);
-    dl_link_from_monitor(&L, d, n, 0);
+    dl_link_from_monitor(&L, d, n, 1000);
     tx_len = 0;
     drain_uart();
-    CHECK(tx_len == 2 && tx[0].sysid == 254 && tx[1].sysid == 254 && L.monitor_refused == 1);
+    CHECK(tx_len == 2 && tx[0].sysid == 254 && tx[1].sysid == 254);
+    for (uint32_t now = 1000; now < 9000; now += 100) {
+        dl_status_t s;
+        const bool told = now < 1000 + DL_LAPTOP_ID_MS;
+        dl_link_get_status(&L, &s, now);
+        CHECK(((s.flags & DL_FLAG_LAPTOP_ID) != 0) == told);
+        const dl_monitor_t m = dl_link_monitor(&L, now);
+        CHECK(m.passed == 2 && m.dropped == 1 && m.as_phone == told);
+    }
     dl_link_set_tap(&L, tap, &tapped);
     fc_heartbeat(1, false, 0);
     CHECK(tapped == 1);
     dl_link_set_tap(&L, NULL, NULL);
     fc_heartbeat(1, false, 0);
     CHECK(tapped == 1);
+}
+
+/* Does one frame from a laptop reach the flight controller? */
+static bool passes(uint32_t msgid, const uint8_t *payload, uint8_t len, uint8_t sysid, bool v1)
+{
+    static uint32_t now = 100000;
+    uint8_t f[300];
+    size_t n = fc_frame(f, sysid, 190, msgid, payload, len);
+    if (v1) {
+        const uint8_t head[6] = {0xFE, len, f[4], sysid, 190, (uint8_t)msgid};
+        memmove(f + 6, f + 10, len);
+        memcpy(f, head, 6);
+        uint16_t crc = dl_crc_update(DL_CRC_INIT, f + 1, len + 5u);
+        crc = dl_crc_update(crc, &dl_msg_find(msgid)->crc_extra, 1);
+        f[6 + len] = (uint8_t)crc;
+        f[7 + len] = (uint8_t)(crc >> 8);
+        n = len + 8u;
+    }
+    now += DL_LAPTOP_WINDOW_MS;
+    const dl_monitor_t before = dl_link_monitor(&L, now);
+    dl_link_from_monitor(&L, f, n, now);
+    const dl_monitor_t after = dl_link_monitor(&L, now);
+    tx_len = 0;
+    drain_uart();
+    CHECK(tx_len <= 1 && after.passed == before.passed + tx_len);
+    CHECK(after.dropped == before.dropped + 1 - tx_len);
+    if (tx_len == 1) {
+        CHECK(tx[0].msgid == msgid && tx[0].sysid == sysid);
+        CHECK(memcmp(tx[0].payload, payload, tx[0].len) == 0);
+    }
+    return tx_len == 1;
+}
+
+static bool command_passes(uint32_t msgid, float base, float mode, uint16_t command, bool v1)
+{
+    uint8_t p[35] = {0};
+    memcpy(p, &base, 4);
+    memcpy(p + 4, &mode, 4);
+    p[28] = (uint8_t)command;
+    p[29] = (uint8_t)(command >> 8);
+    p[30] = p[31] = 1; /* addressed to the flight controller */
+    return passes(msgid, p, msgid == 75 ? 35 : 33, 254, v1);
+}
+
+static bool set_mode_passes(uint8_t base, uint32_t mode, bool v1)
+{
+    const uint8_t p[6] = {(uint8_t)mode, (uint8_t)(mode >> 8), (uint8_t)(mode >> 16),
+                          (uint8_t)(mode >> 24), 1, base};
+    return passes(11, p, 6, 254, v1);
+}
+
+/* What a laptop may send to a flying drone: ArduPilot would obey anything. */
+static void test_monitor_filter(void)
+{
+    enum { HEART = 0, SET_MODE = 11, PARAM_READ = 20, PARAM_LIST = 21, STREAM = 66,
+           CMD_INT = 75, CMD_LONG = 76, ARM_DISARM = 400, DO_SET_MODE = 176, INTERVAL = 511 };
+    uint8_t p[255];
+    for (int phone = 0; phone < 2; phone++) {
+        setup(0);
+        if (phone) {
+            uint8_t f[32];
+            dl_link_from_phone(&L, f, heartbeat(f, 255, 190, 8, false), 0);
+            drain_uart();
+        }
+        /* every message there is, with random contents and every kind of sender */
+        unsigned passed = 0;
+        for (uint16_t i = 0; i < dl_msg_table_len; i++) {
+            const uint32_t id = dl_msg_table[i].id;
+            for (int k = 0; k < 4; k++) {
+                for (size_t b = 0; b < sizeof(p); b++) {
+                    p[b] = (uint8_t)rnd_below(256);
+                }
+                const uint8_t len = id == HEART        ? 9
+                                    : id == PARAM_READ ? 20
+                                    : id == PARAM_LIST ? 2
+                                    : id == STREAM || id == SET_MODE ? 6
+                                    : id == CMD_INT    ? 35
+                                    : id == CMD_LONG   ? 33
+                                                       : (uint8_t)(1 + rnd_below(255));
+                if (id == CMD_INT || id == CMD_LONG) {
+                    p[28] = (uint8_t)ARM_DISARM;
+                    p[29] = ARM_DISARM >> 8;
+                }
+                if (id == SET_MODE) {
+                    p[0] = 4; /* GUIDED */
+                    p[1] = p[2] = p[3] = 0;
+                }
+                const bool good = id == HEART || id == PARAM_READ || id == PARAM_LIST ||
+                                  (id == STREAM && !phone);
+                CHECK(passes(id, p, len, 254, false) == good);
+                CHECK(passes(id, p, len, 77, false) == good);
+                CHECK(!passes(id, p, len, 255, false));
+                CHECK(!passes(id, p, 200, 254, false)); /* far longer than it can be */
+                passed += good;
+            }
+        }
+        CHECK(passed == (phone ? 12 : 16));
+        for (int v1 = 0; v1 < 2; v1++) {
+            /* modes: only LAND and BRAKE, and only as ArduPilot's own mode numbers */
+            for (uint32_t mode = 0; mode < 600; mode++) {
+                const bool calm = mode == 9 || mode == 17;
+                CHECK(set_mode_passes(1, mode, v1) == calm);
+                CHECK(set_mode_passes(0x81, mode, v1) == calm);
+                CHECK(!set_mode_passes(0x80, mode, v1)); /* 128 with mode 1 stops the motors */
+                CHECK(command_passes(CMD_LONG, 1, (float)mode, DO_SET_MODE, v1) == calm);
+                CHECK(command_passes(CMD_INT, 1, (float)mode, DO_SET_MODE, v1) == calm);
+                CHECK(!command_passes(CMD_LONG, 128, (float)mode, DO_SET_MODE, v1));
+            }
+            CHECK(!set_mode_passes(1, 9u << 8, v1) && !set_mode_passes(1, 9u | 1u << 31, v1));
+            const float odd[] = {NAN, INFINITY, -INFINITY, -9.0f, 9.5f, 8.99f, 265.0f, 1e30f, -0.5f};
+            for (size_t i = 0; i < sizeof(odd) / sizeof(odd[0]); i++) {
+                CHECK(!command_passes(CMD_LONG, 1, odd[i], DO_SET_MODE, v1));
+                CHECK(odd[i] == 9.5f || odd[i] == 8.99f || odd[i] == 265.0f || /* these are odd */
+                      !command_passes(CMD_LONG, odd[i], 9, DO_SET_MODE, v1));
+            }
+            /* no other command at all; 21196 is the number that forces a disarm */
+            unsigned commands = 0;
+            for (uint32_t c = 0; c < 65536; c += c < 700 ? 1 : 61) {
+                commands += command_passes(c & 1 ? CMD_LONG : CMD_INT, 1, 9, (uint16_t)c, v1);
+            }
+            CHECK(commands == (phone ? 1u : 2u));
+            CHECK(!command_passes(CMD_LONG, 0, 21196, ARM_DISARM, v1));
+            CHECK(command_passes(CMD_LONG, 30, 40000, INTERVAL, v1) == !phone);
+            CHECK(command_passes(CMD_INT, 30, 40000, INTERVAL, v1) == !phone);
+        }
+    }
+    /* a message this version does not know */
+    setup(0);
+    uint8_t f[32];
+    size_t n = heartbeat(f, 254, 190, 8, false);
+    f[8] = 0xEE;
+    f[9] = 0xEE;
+    dl_link_from_monitor(&L, f, n, 0);
+    tx_len = 0;
+    drain_uart();
+    CHECK(tx_len == 0 && dl_link_monitor(&L, 0).passed == 0);
+}
+
+/* A laptop that sends as fast as Wi-Fi allows must not delay anything else. */
+static void test_monitor_flood(void)
+{
+    setup(0);
+    uint8_t burst[1400];
+    size_t n = 0;
+    unsigned in_burst = 0;
+    while (n + 21 <= sizeof(burst)) {
+        n += heartbeat(burst + n, 254, 190, 8, false);
+        in_burst++;
+    }
+    unsigned cycles = 0;
+    tx_len = 0;
+    uint32_t sent = 0;
+    for (uint32_t now = 0; now < 5000; now++) {
+        dl_link_from_monitor(&L, burst, n, now);
+        sent += in_burst;
+        if (now % 10 == 0) {
+            if (now % 100 == 0) {
+                all_grids(1500, now);
+                cycles++;
+            }
+            dl_link_poll(&L, now);
+        }
+        uint8_t out[DL_MAV_MAX_FRAME];
+        const size_t len = dl_link_to_fc(&L, out, sizeof(out)); /* one frame per ms = 1000/s */
+        if (len > 0) {
+            dl_parser_t ps;
+            dl_parser_init(&ps);
+            dl_parser_feed(&ps, out, len, 0, on_tx, NULL);
+        }
+    }
+    unsigned laptop = 0;
+    unsigned obstacle = 0;
+    unsigned bridge = 0;
+    for (unsigned i = 0; i < tx_len; i++) {
+        laptop += tx[i].sysid == 254;
+        bridge += tx[i].msgid == 0 && tx[i].sysid != 254;
+        obstacle += tx[i].msgid == DL_MSGID_OBSTACLE_DISTANCE_3D;
+    }
+    CHECK(laptop <= 5000 / DL_LAPTOP_WINDOW_MS * DL_LAPTOP_BURST && laptop > 200);
+    CHECK(bridge == 5 && L.obstacle_unsent == 0 && obstacle >= cycles * 6);
+    const dl_monitor_t m = dl_link_monitor(&L, 5000);
+    CHECK(m.passed + m.dropped == sent);
+    printf("flood: %u of %u laptop frames passed in 5 s, %u obstacle frames, none late\n", laptop,
+           (unsigned)sent, obstacle);
 }
 
 /* ---- LED ---- */
@@ -1106,8 +1403,8 @@ static void test_fault_codes(void)
                                     .sensor_rail_fault = cases[i].rail3,
                                     .servo_rail_fault = cases[i].rail5, .wifi_on = true,
                                     .ble_phy = 2, .ble_payload = 182, .ble_interval = 12};
-        dl_link_set_board(&L, &b);
         const uint32_t now = DL_SENSOR_START_MS + 100;
+        dl_link_set_board(&L, &b, now);
         for (uint8_t k = 0; k < 8; k++) {
             if (k != cases[i].dead) {
                 grid(k, 1000, now);
@@ -1140,7 +1437,10 @@ int main(void)
     test_lidar_below_the_centre();
     test_scan();
     test_lidar_settings();
+    test_servo_fault();
     test_monitor();
+    test_monitor_filter();
+    test_monitor_flood();
     test_led();
     test_fault_codes();
     return test_result("test_link");

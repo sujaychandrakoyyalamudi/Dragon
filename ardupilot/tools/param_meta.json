@@ -360,6 +360,20 @@
 1.0
 ]
 },
+"COMPASS_USE2": {
+"title": "Compass2 used for yaw",
+"values": [
+0.0,
+1.0
+]
+},
+"COMPASS_USE3": {
+"title": "Compass3 used for yaw",
+"values": [
+0.0,
+1.0
+]
+},
 "EK3_SRC1_POSXY": {
 "title": "Position Horizontal Source (Primary)",
 "values": [
@@ -602,6 +616,17 @@
 1.0
 ]
 },
+"FS_DR_ENABLE": {
+"title": "DeadReckon Failsafe Action",
+"values": [
+0.0,
+1.0,
+2.0,
+3.0,
+4.0,
+6.0
+]
+},
 "FS_EKF_ACTION": {
 "title": "EKF Failsafe Action",
 "values": [
@@ -785,6 +810,14 @@
 1.0
 ],
 "title": "Harmonic Notch Filter reference value"
+},
+"LAND_ALT_LOW_M": {
+"range": [
+1.0,
+100.0
+],
+"title": "Land alt low",
+"units": "m"
 },
 "LAND_SPD_MS": {
 "range": [
@@ -1256,6 +1289,19 @@
 ],
 "title": "RTL speed",
 "units": "m/s"
+},
+"SCR_ENABLE": {
+"title": "Enable Scripting",
+"values": [
+0.0,
+1.0
+]
+},
+"SCR_LD_CHECKSUM": {
+"title": "Loaded script checksum"
+},
+"SCR_RUN_CHECKSUM": {
+"title": "Running script checksum"
 },
 "SERIAL1_BAUD": {
 "range": [

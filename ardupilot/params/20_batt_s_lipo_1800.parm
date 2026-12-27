@@ -2,9 +2,9 @@
 BATT_CAPACITY,1800
 BATT_LOW_MAH,450
 BATT_CRT_MAH,270
-BATT_LOW_VOLT,14.0       # 3.5 V per cell
-BATT_CRT_VOLT,13.6       # 3.4 V per cell
-BATT_ARM_VOLT,15.6
+BATT_LOW_VOLT,14.9       # 3.73 V per cell at rest (sag-compensated): about 20 % left
+BATT_CRT_VOLT,14.6       # 3.65 V per cell at rest: about 8 % left
+BATT_ARM_VOLT,16.3       # 4.08 V per cell: only a freshly charged pack takes off
 MOT_BAT_VOLT_MAX,16.8
 MOT_BAT_VOLT_MIN,13.2
 MOT_BAT_CURR_MAX,60

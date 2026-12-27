@@ -1,184 +1,4 @@
 {
- "heartbeat": {
-  "checks": [
-   {
-    "check": "phone goes silent, bridge keeps talking",
-    "pass": true,
-    "detail": "\"GCS Failsafe\" 3.22 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21"
-   },
-   {
-    "check": "app still sends velocity commands but no heartbeats",
-    "pass": true,
-    "detail": "\"GCS Failsafe\" 3.08 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21"
-   },
-   {
-    "check": "phone silent, monitor laptop (254) sends heartbeats",
-    "pass": true,
-    "detail": "\"GCS Failsafe\" 3.22 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21"
-   },
-   {
-    "check": "the whole bridge dies",
-    "pass": true,
-    "detail": "\"GCS Failsafe\" 3.08 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21"
-   },
-   {
-    "check": "the bridge was talking all the while",
-    "pass": true,
-    "detail": "5 heartbeats and 45 obstacle frames, ids on the wire [(1, 196), (255, 190)]"
-   },
-   {
-    "check": "counter-test: with the rule broken the failsafe stays silent",
-    "pass": true,
-    "detail": "15 s without phone, mode still 4"
-   },
-   {
-    "check": "phone goes silent, FS_GCS_TIMEOUT 2",
-    "pass": true,
-    "detail": "2.02 s"
-   },
-   {
-    "check": "phone goes silent, FS_GCS_TIMEOUT 5",
-    "pass": true,
-    "detail": "5.12 s"
-   }
-  ],
-  "data": [
-   {
-    "case": "phone goes silent, bridge keeps talking",
-    "after_s": 3.22,
-    "text": "GCS Failsafe",
-    "mode": 21,
-    "bridge_heartbeats": 5,
-    "bridge_obstacle_frames": 45,
-    "ids": [
-     [
-      1,
-      196
-     ],
-     [
-      255,
-      190
-     ]
-    ],
-    "landed_m_from_home": 0.07
-   },
-   {
-    "case": "app still sends velocity commands but no heartbeats",
-    "after_s": 3.08,
-    "text": "GCS Failsafe",
-    "mode": 21,
-    "bridge_heartbeats": 4,
-    "bridge_obstacle_frames": 42,
-    "ids": [
-     [
-      1,
-      196
-     ],
-     [
-      255,
-      190
-     ]
-    ]
-   },
-   {
-    "case": "phone silent, monitor laptop (254) sends heartbeats",
-    "after_s": 3.22,
-    "text": "GCS Failsafe",
-    "mode": 21,
-    "bridge_heartbeats": 5,
-    "bridge_obstacle_frames": 45,
-    "ids": [
-     [
-      1,
-      196
-     ],
-     [
-      254,
-      190
-     ],
-     [
-      255,
-      190
-     ]
-    ],
-    "landed_m_from_home": 0.07
-   },
-   {
-    "case": "the whole bridge dies",
-    "after_s": 3.08,
-    "text": "GCS Failsafe",
-    "mode": 21,
-    "bridge_heartbeats": 4,
-    "bridge_obstacle_frames": 43,
-    "ids": [
-     [
-      1,
-      196
-     ],
-     [
-      255,
-      190
-     ]
-    ]
-   },
-   {
-    "case": "RULE BROKEN ON PURPOSE: a heartbeat with id 255 from the bridge",
-    "after_s": null,
-    "text": "",
-    "mode": 4,
-    "bridge_heartbeats": 17,
-    "bridge_obstacle_frames": 165,
-    "ids": [
-     [
-      1,
-      196
-     ],
-     [
-      255,
-      190
-     ]
-    ]
-   },
-   {
-    "case": "phone goes silent, FS_GCS_TIMEOUT 2",
-    "after_s": 2.02,
-    "text": "GCS Failsafe",
-    "mode": 21,
-    "bridge_heartbeats": 3,
-    "bridge_obstacle_frames": 32,
-    "ids": [
-     [
-      1,
-      196
-     ],
-     [
-      255,
-      190
-     ]
-    ]
-   },
-   {
-    "case": "phone goes silent, FS_GCS_TIMEOUT 5",
-    "after_s": 5.12,
-    "text": "GCS Failsafe",
-    "mode": 21,
-    "bridge_heartbeats": 6,
-    "bridge_obstacle_frames": 65,
-    "ids": [
-     [
-      1,
-      196
-     ],
-     [
-      255,
-      190
-     ]
-    ]
-   }
-  ],
-  "date": "2026-12-26",
-  "wall_s": 47
- },
  "arming": {
   "checks": [
    {
@@ -189,7 +9,7 @@
    {
     "check": "one of seven sensors dies on the ground (bridge holds back): refuses to arm",
     "pass": true,
-    "detail": "unhealthy after 1.0 s, arm command result 4, reason ['PRX1: No Data']"
+    "detail": "unhealthy after 1.1 s, arm command result 4, reason ['PRX1: No Data']"
    },
    {
     "check": "  back again: arms",
@@ -219,19 +39,199 @@
    {
     "check": "something 0.45 m in front: refuses to arm",
     "pass": true,
-    "detail": "['Proximity 2 deg, 0.40m (want > 0.6m)']"
+    "detail": "['Proximity 8 deg, 0.41m (want > 0.6m)']"
    }
   ],
   "data": null,
   "date": "2026-12-26",
-  "wall_s": 8
+  "wall_s": 28
+ },
+ "heartbeat": {
+  "checks": [
+   {
+    "check": "phone goes silent, bridge keeps talking",
+    "pass": true,
+    "detail": "\"GCS Failsafe\" 3.2 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21"
+   },
+   {
+    "check": "app still sends velocity commands but no heartbeats",
+    "pass": true,
+    "detail": "\"GCS Failsafe\" 3.34 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21"
+   },
+   {
+    "check": "phone silent, monitor laptop (254) sends heartbeats",
+    "pass": true,
+    "detail": "\"GCS Failsafe\" 3.14 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21"
+   },
+   {
+    "check": "the whole bridge dies",
+    "pass": true,
+    "detail": "\"GCS Failsafe\" 3.06 s after the last phone heartbeat (FS_GCS_TIMEOUT 3), mode 21"
+   },
+   {
+    "check": "the bridge was talking all the while",
+    "pass": true,
+    "detail": "4 heartbeats and 42 obstacle frames, ids on the wire [(1, 196), (255, 190)]"
+   },
+   {
+    "check": "counter-test: with the rule broken the failsafe stays silent",
+    "pass": true,
+    "detail": "15 s without phone, mode still 4"
+   },
+   {
+    "check": "phone goes silent, FS_GCS_TIMEOUT 2",
+    "pass": true,
+    "detail": "2.14 s"
+   },
+   {
+    "check": "phone goes silent, FS_GCS_TIMEOUT 5",
+    "pass": true,
+    "detail": "5.12 s"
+   }
+  ],
+  "data": [
+   {
+    "case": "phone goes silent, bridge keeps talking",
+    "after_s": 3.2,
+    "text": "GCS Failsafe",
+    "mode": 21,
+    "bridge_heartbeats": 4,
+    "bridge_obstacle_frames": 42,
+    "ids": [
+     [
+      1,
+      196
+     ],
+     [
+      255,
+      190
+     ]
+    ],
+    "landed_m_from_home": 0.07
+   },
+   {
+    "case": "app still sends velocity commands but no heartbeats",
+    "after_s": 3.34,
+    "text": "GCS Failsafe",
+    "mode": 21,
+    "bridge_heartbeats": 4,
+    "bridge_obstacle_frames": 41,
+    "ids": [
+     [
+      1,
+      196
+     ],
+     [
+      255,
+      190
+     ]
+    ]
+   },
+   {
+    "case": "phone silent, monitor laptop (254) sends heartbeats",
+    "after_s": 3.14,
+    "text": "GCS Failsafe",
+    "mode": 21,
+    "bridge_heartbeats": 4,
+    "bridge_obstacle_frames": 37,
+    "ids": [
+     [
+      1,
+      196
+     ],
+     [
+      254,
+      190
+     ],
+     [
+      255,
+      190
+     ]
+    ],
+    "landed_m_from_home": 0.07
+   },
+   {
+    "case": "the whole bridge dies",
+    "after_s": 3.06,
+    "text": "GCS Failsafe",
+    "mode": 21,
+    "bridge_heartbeats": 4,
+    "bridge_obstacle_frames": 37,
+    "ids": [
+     [
+      1,
+      196
+     ],
+     [
+      255,
+      190
+     ]
+    ]
+   },
+   {
+    "case": "RULE BROKEN ON PURPOSE: a heartbeat with id 255 from the bridge",
+    "after_s": null,
+    "text": "",
+    "mode": 4,
+    "bridge_heartbeats": 16,
+    "bridge_obstacle_frames": 165,
+    "ids": [
+     [
+      1,
+      196
+     ],
+     [
+      255,
+      190
+     ]
+    ]
+   },
+   {
+    "case": "phone goes silent, FS_GCS_TIMEOUT 2",
+    "after_s": 2.14,
+    "text": "GCS Failsafe",
+    "mode": 21,
+    "bridge_heartbeats": 3,
+    "bridge_obstacle_frames": 28,
+    "ids": [
+     [
+      1,
+      196
+     ],
+     [
+      255,
+      190
+     ]
+    ]
+   },
+   {
+    "case": "phone goes silent, FS_GCS_TIMEOUT 5",
+    "after_s": 5.12,
+    "text": "GCS Failsafe",
+    "mode": 21,
+    "bridge_heartbeats": 6,
+    "bridge_obstacle_frames": 61,
+    "ids": [
+     [
+      1,
+      196
+     ],
+     [
+      255,
+      190
+     ]
+    ]
+   }
+  ],
+  "date": "2026-12-26",
+  "wall_s": 155
  },
  "accuracy": {
   "checks": [
    {
     "check": "nearest distance reported by ArduPilot",
     "pass": true,
-    "detail": "worst error -18.4 cm, median -7.3 cm, 384 samples"
+    "detail": "worst error -17.9 cm, median -7.4 cm, 384 samples"
    },
    {
     "check": "in the right direction",
@@ -239,9 +239,9 @@
     "detail": "0 samples in a wrong 45 degree sector"
    },
    {
-    "check": "upward distance",
-    "pass": false,
-    "detail": "worst error -17.0 cm, median -9.0 cm, 30 samples"
+    "check": "upward distance: at most 5 cm too long, 25 cm too short",
+    "pass": true,
+    "detail": "error -14.0 to -5.0 cm, median -8.0 cm, 30 samples"
    },
    {
     "check": "nothing there, nothing reported",
@@ -255,9 +255,9 @@
     "samples": 96,
     "missed": 0,
     "wrong_sector": 0,
-    "nearest_median_cm": -5.2,
-    "nearest_worst_cm": -14.0,
-    "sector_rms_cm": 4.3,
+    "nearest_median_cm": -5.1,
+    "nearest_worst_cm": -12.0,
+    "sector_rms_cm": 4.4,
     "bearing_worst_deg": -16.7
    },
    {
@@ -265,43 +265,55 @@
     "samples": 96,
     "missed": 0,
     "wrong_sector": 0,
-    "nearest_median_cm": -7.3,
-    "nearest_worst_cm": -18.4,
-    "sector_rms_cm": 8.4,
-    "bearing_worst_deg": -15.7
+    "nearest_median_cm": -7.4,
+    "nearest_worst_cm": -17.9,
+    "sector_rms_cm": 7.8,
+    "bearing_worst_deg": -15.6
    },
    {
     "scene": "corner: 1.6 m and 2.2 m",
     "samples": 96,
     "missed": 0,
     "wrong_sector": 0,
-    "nearest_median_cm": -5.2,
-    "nearest_worst_cm": -11.3,
-    "sector_rms_cm": 4.9,
-    "bearing_worst_deg": -15.7
+    "nearest_median_cm": -4.5,
+    "nearest_worst_cm": -12.2,
+    "sector_rms_cm": 4.8,
+    "bearing_worst_deg": 16.4
    },
    {
     "scene": "tree trunk 0.3 m thick, 2 m away",
     "samples": 96,
     "missed": 0,
     "wrong_sector": 0,
-    "nearest_median_cm": -3.5,
-    "nearest_worst_cm": -10.1,
-    "sector_rms_cm": 4.3,
-    "bearing_worst_deg": -5.7
+    "nearest_median_cm": -2.9,
+    "nearest_worst_cm": -12.3,
+    "sector_rms_cm": 4.5,
+    "bearing_worst_deg": -6.0
    },
    {
     "scene": "post 0.1 m thick, 2 m away",
     "samples": 96,
-    "missed": 24,
+    "missed": 23,
     "wrong_sector": 0,
-    "nearest_median_cm": -2.1,
-    "nearest_worst_cm": -8.6,
-    "sector_rms_cm": 3.4,
-    "bearing_worst_deg": -3.7
+    "nearest_median_cm": -2.5,
+    "nearest_worst_cm": -11.8,
+    "sector_rms_cm": 4.2,
+    "bearing_worst_deg": 31.1
    }
   ],
   "date": "2026-12-26",
-  "wall_s": 42
+  "wall_s": 141
+ },
+ "stop": {
+  "checks": [
+   {
+    "check": "stop",
+    "pass": false,
+    "detail": "simulation error: not ready to arm after 90 s: EKF flags 0x33f, ['PreArm: Fence enabled, need position estimate', 'PreArm: Scripting: loaded CRC incorrect want: 0x0']"
+   }
+  ],
+  "data": null,
+  "date": "2026-12-26",
+  "wall_s": 134
  }
 }

@@ -12,8 +12,9 @@
  *     and "packed" and "unpacked" are the same layout. The size checks after
  *     each struct fail the build if that ever stops being true.
  *   - Within one protocol version, new fields may only be appended to
- *     dl_status_t and dl_info_t. A reader must accept a longer value and ignore
- *     the tail. Anything else needs a new DL_PROTOCOL_VERSION.
+ *     dl_status_t and dl_info_t, and unused bits of their flags may get a
+ *     meaning. A reader must accept a longer value and ignore the tail and
+ *     flags it does not know. Anything else needs a new DL_PROTOCOL_VERSION.
  *   - The type names are dl_..._t, but the struct tags are dragon_link_...: tags
  *     starting with dl_ belong to the system. Apple's <dlfcn.h> already has a
  *     "struct dl_info", and with the same tag here the header could not be
@@ -256,13 +257,18 @@ enum {
     DL_FLAG_RANGING_ON = 0x0010,
     DL_FLAG_SENSOR_POWER = 0x0020,  /* 3.3 V sensor switch is on */
     DL_FLAG_SENSOR_FAULT = 0x0040,  /* 3.3 V sensor switch reports a short/overload */
-    DL_FLAG_SERVO_FAULT = 0x0080,   /* 5 V servo switch reports a short/overload */
+    DL_FLAG_SERVO_FAULT = 0x0080,   /* the servo's 5 V switch reports an overload (stalled servo,
+                                       short circuit), or did in the last 2 s. STATUS is sent at
+                                       once when this begins; servo_faults counts */
     DL_FLAG_WIFI_ON = 0x0100,
     DL_FLAG_CONFIG_UNSAVED = 0x0200, /* settings differ from what is stored in flash */
     DL_FLAG_PRX_HELD = 0x0400,      /* disarmed and a fitted sensor or the LiDAR is not working:
                                        obstacle messages are held back so that arming is refused */
     DL_FLAG_LIDAR_OK = 0x0800,      /* the LiDAR finished a turn in the last 500 ms */
-    DL_FLAG_LIDAR_POWER = 0x1000    /* the LiDAR's 5 V is switched on */
+    DL_FLAG_LIDAR_POWER = 0x1000,   /* the LiDAR's 5 V is switched on */
+    DL_FLAG_LAPTOP_ID = 0x2000      /* a laptop on the Wi-Fi link uses the phone's MAVLink system id
+                                       (255, QGroundControl's default). All it sends is dropped
+                                       until its id is set to DL_SYSID_MONITOR (254) */
 };
 
 /* Mask learning, see DL_OP_LEARN_MASKS. */
@@ -279,7 +285,9 @@ typedef struct dragon_link_status {
     uint8_t version;        /* DL_PROTOCOL_VERSION */
     uint8_t fault_code;     /* what the red LED blinks: 0 = nothing, 1..7 = sensor on mux
                                channel 0..6, 8 = 5 V servo rail, 9 = 3.3 V sensor rail,
-                               10 = sensor on spare channel 7, 11 = LiDAR */
+                               10 = sensor on spare channel 7, 11 = LiDAR silent. The board
+                               restarts it up to 3 times; after that its power stays off
+                               until DL_OP_LIDAR is written or the board restarts */
     uint16_t flags;         /* DL_FLAG_ */
     uint32_t uptime_ms;
     uint8_t sensors_fitted; /* bit n = sensor n is enabled in the layout */
@@ -309,7 +317,7 @@ typedef struct dragon_link_status {
     uint8_t last_cmd_result;    /* ... and its DL_RESULT_ */
     uint8_t learn_state;        /* DL_LEARN_ */
     uint8_t learn_percent;
-    uint16_t reserved;
+    uint16_t servo_faults;      /* overloads of the servo's 5 V since power-up, 65535 = more */
     /* since version 2: the scanning LiDAR, all zero when none is configured */
     uint8_t lidar_type;     /* DL_LIDAR_ in use; DL_LIDAR_AUTO = no LiDAR heard yet */
     uint8_t lidar_reserved;

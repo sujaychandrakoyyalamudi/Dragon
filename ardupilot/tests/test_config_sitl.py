@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Fly the Dragon parameter files in ArduCopter SITL and check what they promise.
 
-    cd ardupilot/tests && /home/user/venvs/sim/bin/python test_config_sitl.py [dragon_s] [dragon_l]
+    cd ardupilot/tests && /home/user/venvs/sim/bin/python test_config_sitl.py [dragon_s] [dragon_l] [--only TEXT] [--jobs N]
 
 Uses the wind-test rig's harness (sim/harness.py) with the real parameter
-files from ardupilot/params applied on top of the vehicle model. There is NO
-remote control in these flights: the simulated receiver is switched off.
+files from ardupilot/params applied on top of the vehicle model, and the real
+guard script. There is NO remote control in these flights: the simulated
+receiver is switched off. The normal functions are checked here, the failsafes
+in failsafe_checks.py. Every function flies in its own process, several at once.
 
 Hardware-only settings cannot be exercised in the simulator; they are listed
 in the report as "not exercised" and replaced by the simulator's stand-ins
@@ -13,16 +15,19 @@ in the report as "not exercised" and replaced by the simulator's stand-ins
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "sim"))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
 
+import harness  # noqa: E402
 from harness import GUIDED, Harness, SitlError, ml  # noqa: E402
 from load_params import wanted  # noqa: E402
 
@@ -32,8 +37,8 @@ NOT_IN_SIM = ("FRAME_", "MOT_PWM_TYPE", "SERVO_BLH_", "SERVO_DSHOT_ESC", "BRD_",
 STAND_INS = {"FLOW_TYPE": 10, "SIM_FLOW_ENABLE": 1, "RNGFND1_TYPE": 100, "SIM_RC_FAIL": 1}
 
 
-def param_set(drone: str) -> tuple[dict, list]:
-    values = wanted(drone, "liion")
+def param_set(drone: str, extra: list[str] | None = None) -> tuple[dict, list]:
+    values = wanted(drone, "liion", extra)
     skipped = sorted(k for k in values if k.startswith(NOT_IN_SIM))
     # the rig uses the rate controllers' error filter to emulate motor lag, which SITL lacks: leave it alone
     flown = {k: v for k, v in values.items() if k not in skipped and not k.endswith("_FLTE")}
@@ -44,13 +49,13 @@ def param_set(drone: str) -> tuple[dict, list]:
 class Flight(Harness):
     """Harness plus what the Dragon Link board and the phone would add."""
 
-    def __init__(self, *a, **k):
+    def __init__(self, drone: str, *, name: str = "flight", **k):
         self.servo5 = 0
         self.obstacle = None            # body-frame (x, y, z) of one obstacle point, or None for "nothing in range"
         self._last_prx = -math.inf
         self._prx = None                # MAVLink encoder with the Dragon Link board's identity
         self.modes: list[tuple[float, int]] = []
-        super().__init__(*a, **k)
+        super().__init__(drone, harness.RUNS_DIR / f"config-{drone}-{name}", **k)
 
     def _on_SERVO_OUTPUT_RAW(self, m) -> None:
         super()._on_SERVO_OUTPUT_RAW(m)
@@ -88,12 +93,12 @@ class Report:
 
     def add(self, name: str, ok: bool, detail: str) -> None:
         self.rows.append({"check": name, "pass": bool(ok), "detail": detail})
-        print(f"  [{'PASS' if ok else 'FAIL'}] {name}: {detail}", flush=True)
 
 
-def fly_basic(drone: str, params: dict, rep: Report, spd: float) -> None:
+def fly_basic(drone: str, params: dict, rep: Report) -> None:
     """No-remote arming, velocity control, stalled app, dead phone link."""
-    with Flight(drone, overrides=params, speedup=10) as h:
+    spd = min(params["WP_SPD"], 4.0)
+    with Flight(drone, name="basic", overrides=params, speedup=10) as h:
         h.wait_ready()
         rc_fail = h.get_param("SIM_RC_FAIL")
         h.arm()
@@ -145,8 +150,9 @@ def fly_basic(drone: str, params: dict, rep: Report, spd: float) -> None:
                 f"disarmed {h.dist_home():.2f} m from the take-off point, {h.state.t - t0:.0f} s after link loss")
 
 
-def fly_battery_and_land(drone: str, params: dict, rep: Report, spd: float) -> None:
-    with Flight(drone, overrides=params, speedup=10) as h:
+def fly_battery_and_land(drone: str, params: dict, rep: Report) -> None:
+    spd = min(params["WP_SPD"], 4.0)
+    with Flight(drone, name="battery", overrides=params, speedup=10) as h:
         h.wait_ready()
         h.arm()
         h.takeoff(5)
@@ -165,8 +171,9 @@ def fly_battery_and_land(drone: str, params: dict, rep: Report, spd: float) -> N
         rep.add("lands and disarms without a pilot", landed, f"armed={h.state.armed}, height {-h.state.t_d:.2f} m")
 
 
-def fly_fence(drone: str, params: dict, rep: Report, spd: float, radius: float, up: float) -> None:
-    with Flight(drone, overrides=params, speedup=20) as h:
+def fly_fence(drone: str, params: dict, rep: Report) -> None:
+    spd, up, radius, ceiling = (params[n] for n in ("WP_SPD", "WP_SPD_UP", "FENCE_RADIUS", "FENCE_ALT_MAX"))
+    with Flight(drone, name="fence", overrides=params, speedup=15) as h:
         h.wait_ready()
         h.arm()
         h.takeoff(5)
@@ -185,65 +192,60 @@ def fly_fence(drone: str, params: dict, rep: Report, spd: float, radius: float, 
             hh.send_velocity_yaw(0, 0, -up, yaw=0.0)
             top[0] = max(top[0], -s.t_d)
             return s.mode == GUIDED
-        h.run(110.0 / up + 20.0, on_step=climb)
-        rep.add("stops below the height fence", top[0] < 110.0 and h.state.mode == GUIDED,
-                f"highest {top[0]:.1f} m, fence 110 m, mode {h.state.mode}")
+        h.run(ceiling / up + 20.0, on_step=climb)
+        rep.add("stops below the height fence", ceiling - 10 < top[0] < ceiling and h.state.mode == GUIDED,
+                f"highest {top[0]:.1f} m, fence {ceiling:g} m, mode {h.state.mode}")
         h.set_mode(LAND)
         landed = h.run(240.0, until=lambda s: not s.armed)
         rep.add("LAND command lands and disarms", landed, f"armed={h.state.armed}")
 
 
-def fly_proximity(drone: str, params: dict, rep: Report, margin: float) -> None:
-    """One obstacle point straight ahead, first seen at 3.5 m, as the ring would report it.
+BASIC = (fly_basic, fly_battery_and_land, fly_fence)
 
-    This is the flight controller's own last-resort stop: the phone keeps flying into the obstacle at a constant speed.
-    """
-    for speed, least in ((2.0, margin - 0.3), (3.0, 0.5)):
-        with Flight(drone, overrides=params, speedup=10) as h:
-            h.wait_ready()
-            h.arm()
-            h.takeoff(4)
-            wall_n = h.state.t_n + 6.0 + 4.0 * speed
-            closest = [99.0]
 
-            def step(hh, s):
-                d = wall_n - s.t_n
-                closest[0] = min(closest[0], d)
-                if d <= 0.0:
-                    return False                                         # contact
-                hh.obstacle = (d, 0.0, 0.0) if 0.05 < d < 3.5 else None
-                hh.send_velocity_yaw(speed, 0, 0, yaw=0.0)
-                return s.mode == GUIDED
-            h.run(20.0 + 5 * speed, on_step=step)
-            rep.add(f"flight controller stops for an obstacle ahead, phone still commanding {speed:g} m/s",
-                    closest[0] >= least and h.state.mode == GUIDED,
-                    f"closest {closest[0]:.2f} m (need {least:.2f}; AVOID_MARGIN {margin:g} m)")
+def fly(drone: str, function: str) -> tuple[list, float]:
+    """One group of checks in its own process. A flight that never got going is tried once more."""
+    import failsafe_checks
+    fn = next(f for f in (*BASIC, *failsafe_checks.flights(drone)) if f.__name__ == function)
+    params, _ = param_set(drone[-1])
+    start = time.time()
+    for attempt in (1, 2):
+        rep = Report(drone)
+        try:
+            fn(drone, params, rep)
+            break
+        except SitlError as err:
+            rep.add(function, False, f"simulation error in try {attempt}: {err}")
+    return rep.rows, time.time() - start
 
 
 def main() -> int:
-    drones = sys.argv[1:] or ["dragon_s", "dragon_l"]
-    results = {}
-    for drone in drones:
-        short = drone[-1]
-        params, skipped = param_set(short)
-        rep = Report(drone)
-        print(f"{drone}: {len(params)} settings flown, {len(skipped)} hardware-only settings not exercised", flush=True)
-        spd = params["WP_SPD"]
-        for fn, args in ((fly_basic, (min(spd, 4.0),)),
-                         (fly_battery_and_land, (min(spd, 4.0),)),
-                         (fly_fence, (spd, params["FENCE_RADIUS"], params["WP_SPD_UP"])),
-                         (fly_proximity, (params["AVOID_MARGIN"],))):
-            try:
-                fn(drone, params, rep, *args)
-            except SitlError as err:
-                rep.add(fn.__name__, False, f"simulation error: {err}")
-        results[drone] = {"checks": rep.rows, "not_exercised": skipped}
-    out = os.path.join(HERE, "results.json")
-    json.dump({"when": time.strftime("%Y-%m-%d"), "results": results}, open(out, "w"), indent=1)
+    import failsafe_checks
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("drones", nargs="*", default=["dragon_s", "dragon_l"])
+    ap.add_argument("--only", default="", help="fly only the functions whose name contains this text")
+    ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) * 3 // 4), help="simulators at the same time")
+    args = ap.parse_args()
+    drones, begin = args.drones or ["dragon_s", "dragon_l"], time.time()
+    results = {d: {"checks": [], "not_exercised": param_set(d[-1])[1]} for d in drones}
+    with ProcessPoolExecutor(args.jobs) as pool:
+        waiting = [(d, f.__name__, pool.submit(fly, d, f.__name__)) for d in drones
+                   for f in (*BASIC, *failsafe_checks.flights(d)) if args.only in f.__name__]
+        for drone, name, job in waiting:
+            rows, seconds = job.result()
+            results[drone]["checks"] += rows
+            print(f"{drone} {name} ({seconds:.0f} s)", flush=True)
+            for r in rows:
+                print(f"  [{'PASS' if r['pass'] else 'FAIL'}] {r['check']}: {r['detail']}", flush=True)
     failed = sum(not r["pass"] for d in results.values() for r in d["checks"])
     total = sum(len(d["checks"]) for d in results.values())
-    print(f"{total - failed}/{total} checks passed; details in {out}")
-    return 1 if failed else 0
+    if not args.only:
+        out = os.path.join(HERE, "results.json")
+        with open(out, "w") as f:
+            json.dump({"when": time.strftime("%Y-%m-%d"), "results": results}, f, indent=1)
+        print(f"details in {out}")
+    print(f"{total - failed}/{total} checks passed in {(time.time() - begin) / 60:.0f} min")
+    return 1 if failed or not total else 0
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ FLAGS = {
     0x0001: "FC_HEARD", 0x0002: "FC_ARMED", 0x0004: "PHONE_READY", 0x0008: "PAIRING_OPEN",
     0x0010: "RANGING_ON", 0x0020: "SENSOR_POWER", 0x0040: "SENSOR_FAULT", 0x0080: "SERVO_FAULT",
     0x0100: "WIFI_ON", 0x0200: "CONFIG_UNSAVED", 0x0400: "PRX_HELD", 0x0800: "LIDAR_OK",
-    0x1000: "LIDAR_POWER",
+    0x1000: "LIDAR_POWER", 0x2000: "LAPTOP_ID",
 }
 
 
@@ -80,7 +80,7 @@ class Status(_Struct):
         ("ble_payload", C.c_uint16), ("ble_interval", C.c_uint16)] + [
         (n, C.c_uint8) for n in ("ble_phy", "queue_percent", "last_cmd_seq", "last_cmd_result",
                                  "learn_state", "learn_percent")] + [
-        ("reserved", C.c_uint16), ("lidar_type", C.c_uint8), ("lidar_reserved", C.c_uint8),
+        ("servo_faults", C.c_uint16), ("lidar_type", C.c_uint8), ("lidar_reserved", C.c_uint8),
         ("lidar_turns", C.c_uint16), ("lidar_points", C.c_uint16), ("lidar_noise", C.c_uint16),
         ("lidar_errors", C.c_uint32)]
 
@@ -126,13 +126,21 @@ class Scene(_Struct):
 
 
 class _Identity(_Struct):
-    _fields_ = [("board", C.c_uint8), ("wifi_supported", C.c_bool), ("device_id", C.c_uint8 * 2),
-                ("build", C.c_char * 16)]
+    _fields_ = [("board", C.c_uint8), ("wifi_supported", C.c_bool), ("lidar_always_on", C.c_bool),
+                ("device_id", C.c_uint8 * 2), ("build", C.c_char * 16)]
 
 
 class _Todo(_Struct):
     _fields_ = [("save_config", C.c_bool), ("wifi_change", C.c_bool), ("wifi_on", C.c_bool),
-                ("restart_sensors", C.c_uint8), ("restart_lidar", C.c_bool)]
+                ("restart_sensors", C.c_uint8)]
+
+
+class LidarPort(_Struct):
+    _fields_ = [("power", C.c_bool), ("baud", C.c_uint32)]
+
+
+class Monitor(_Struct):
+    _fields_ = [("passed", C.c_uint32), ("dropped", C.c_uint32), ("as_phone", C.c_bool)]
 
 
 for _cls, _size in ((Mount, 22), (LidarSetup, 18), (Config, 202), (Status, 80), (Ranges, 136),
@@ -170,6 +178,7 @@ def load_library(path=None):
         ("dl_link_from_phone", None, [link, C.c_char_p, size, ms]),
         ("dl_link_to_phone", C.c_int, [link, ms, C.c_char_p, size, C.POINTER(size)]),
         ("dl_link_from_monitor", None, [link, C.c_char_p, size, ms]),
+        ("dl_link_monitor", Monitor, [link, ms]),
         ("dl_link_config_write", C.c_uint8, [link, C.c_char_p, size, ms]),
         ("dl_link_get_status", None, [link, C.POINTER(Status), ms]),
         ("dl_link_get_info", None, [link, C.POINTER(Info)]),
@@ -178,8 +187,7 @@ def load_library(path=None):
         ("dl_link_take_todo", _Todo, [link]),
         ("dl_link_sensor_lost", None, [link, C.c_uint8]),
         ("dl_link_from_lidar", None, [link, C.c_char_p, size, ms]),
-        ("dl_link_lidar_restart", None, [link, C.c_uint8]),
-        ("dl_link_lidar_packets", C.c_uint32, [link]),
+        ("dl_link_lidar_port", LidarPort, [link]),
         ("dl_link_grid", None, [link, C.c_uint8, C.c_int16 * 64, C.c_uint8 * 64, C.c_uint8 * 64, ms]),
     ):
         fn = getattr(lib, name)
@@ -198,7 +206,7 @@ class DragonLink:
             self.lib.dl_config_defaults(C.byref(config), ord(airframe))
         if not self.lib.dl_config_valid(C.byref(config)):
             raise ValueError("impossible settings")
-        identity = _Identity(255, True, (C.c_uint8 * 2)(0, 1), b"python")
+        identity = _Identity(255, True, False, (C.c_uint8 * 2)(0, 1), b"python")
         self._mem = C.create_string_buffer(self.lib.dl_link_size() + 16)
         self._l = C.c_void_p((C.addressof(self._mem) + 15) & ~15)
         self._out = C.create_string_buffer(600)
@@ -244,7 +252,11 @@ class DragonLink:
         return out
 
     def from_monitor(self, data, now_ms):
+        """One datagram from a laptop on the Wi-Fi link."""
         self.lib.dl_link_from_monitor(self._l, bytes(data), len(data), self._t(now_ms))
+
+    def monitor(self, now_ms):
+        return self.lib.dl_link_monitor(self._l, self._t(now_ms))
 
     def log_to_fc(self, text, severity=6):
         self.lib.dl_link_log_to_fc(self._l, severity, text.encode())
@@ -264,12 +276,10 @@ class DragonLink:
     def from_lidar(self, data, now_ms):
         self.lib.dl_link_from_lidar(self._l, bytes(data), len(data), self._t(now_ms))
 
-    def lidar_restart(self, lidar_type):
-        """The LiDAR was switched on, or is listened to at the data rate of this type."""
-        self.lib.dl_link_lidar_restart(self._l, lidar_type)
-
-    def lidar_packets(self):
-        return self.lib.dl_link_lidar_packets(self._l)
+    def lidar_port(self):
+        """What the board does with the LiDAR: .power = its 5 V are on, .baud = it listens at this
+        data rate. Changes only in poll()."""
+        return self.lib.dl_link_lidar_port(self._l)
 
     def config_write(self, opcode, payload=b"", now_ms=0, seq=0, save=False):
         """Returns 0 or the DL_RESULT_ error code."""
@@ -399,8 +409,11 @@ def _self_test(library):
     link = DragonLink("L", library=library)
     link.phone(SCAN)
     check(link.config_write(OP_LIDAR, struct.pack("<BB4h", LIDAR_AUTO, 0, 0, 0, -60, 0)) == 0)
-    check(link.take_todo().restart_lidar)
-    link.lidar_restart(LIDAR_LD19)
+    boot = 0
+    while not (link.lidar_port().power and link.lidar_port().baud == 230400):
+        link.poll(boot)
+        boot += 10
+    check(2000 <= boot <= 2520)     # on after two seconds, then half a second at 921600 baud
     for packet in range(38 * 6):
         start = packet * 9.6
         body = struct.pack("<BBHH", 0x54, 0x2C, 3600, round(start * 100) % 36000)
@@ -414,17 +427,18 @@ def _self_test(library):
             crc ^= byte
             for _ in range(8):
                 crc = (crc << 1 ^ (0x4D if crc & 0x80 else 0)) & 0xFF
-        link.from_lidar(body + bytes([crc]), packet * 8 // 3)
-    now = packet * 8 // 3
+        link.from_lidar(body + bytes([crc]), boot + packet * 8 // 3)
+    now = boot + packet * 8 // 3
     for s in range(7):
         link.grid(s, [0] * 64, now)
     link.poll(now)
     notes = link.to_phone(now, 244)
     check([k for k, _ in notes] == [SCAN] and len(notes[0][1]) == 192)
+    check(link.lidar_port().power and "LIDAR_POWER" in link.status(now).flag_names)
     scan = Scan.parse(notes[0][1])
     check(scan.bin_deg == 2 and scan.count == 180 and 79 <= scan.bin[0] <= 80)
     check(sum(b != 0 for b in scan.bin) in (30, 31, 32) and scan.bin[14] and scan.bin[166])
-    check(link.lidar_packets() == 38 * 6 and link.status(now).lidar_turns == 1000)
+    check(link.status(now).lidar_type == LIDAR_LD19 and link.status(now).lidar_turns == 1000)
     check(link.info().lidar.max_mm == 12000 and link.info().lidar.z_mm == -60)
     lidar_points = [round(m, 2) for m in link.scene().lidar_m]
     check(lidar_points[0] == 4.0 and lidar_points[2:7] == [0] * 5)

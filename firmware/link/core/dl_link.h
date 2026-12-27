@@ -22,6 +22,7 @@
 #include "dl_config.h"
 #include "dl_lidar.h"
 #include "dl_mavlink.h"
+#include "dl_power.h"
 #include "dl_queue.h"
 #include "dl_ranging.h"
 #include "dragon_link_protocol.h"
@@ -39,6 +40,10 @@
 #define DL_GRID_MAX_AGE_MS 250u  /* older grids are not used for obstacles */
 #define DL_SENSOR_DEAD_MS 500u   /* a sensor silent for longer counts as failed */
 #define DL_SENSOR_START_MS 30000u /* time sensors get to start before the red LED complains */
+#define DL_LAPTOP_ID_MS 5000u    /* STATUS mentions a laptop with the wrong id for so long */
+#define DL_LAPTOP_WINDOW_MS 250u /* in this time a laptop may send ... */
+#define DL_LAPTOP_BURST 16u      /* ... so many frames ... */
+#define DL_LAPTOP_FRAME_MAX 60u  /* ... no longer than a signed COMMAND_INT: 8 % of the line */
 #define DL_UART_GAP_MS 30u       /* pause that ends an unfinished frame from the UART ... */
 #define DL_BLE_GAP_MS 500u       /* ... and from Bluetooth, where a retry can take long */
 
@@ -57,6 +62,7 @@ typedef struct dl_lock {
 typedef struct dl_identity {
     uint8_t board; /* DL_BOARD_ */
     bool wifi_supported;
+    bool lidar_always_on; /* no switch for the LiDAR's 5 V */
     uint8_t device_id[2];
     char build[16];
 } dl_identity_t;
@@ -65,9 +71,8 @@ typedef struct dl_board_state {
     bool pairing_open;
     bool sensor_power;
     bool sensor_rail_fault;
-    bool servo_rail_fault;
+    bool servo_rail_fault; /* now, or at any time since the last call */
     bool wifi_on;
-    bool lidar_power;
     uint8_t ble_phy;
     uint16_t ble_payload;
     uint16_t ble_interval;
@@ -80,8 +85,13 @@ typedef struct dl_todo {
     bool wifi_change;        /* switch Wi-Fi to wifi_on */
     bool wifi_on;
     uint8_t restart_sensors; /* bit set: run the start-up procedure again */
-    bool restart_lidar;      /* the LiDAR's settings changed: power, data rate */
 } dl_todo_t;
+
+/* What the LiDAR's 5 V switch and serial port should do. */
+typedef struct dl_lidar_port {
+    bool power;
+    uint32_t baud; /* after a change, forget what was received before */
+} dl_lidar_port_t;
 
 /* Characteristics that can notify. */
 typedef enum dl_chr {
@@ -117,6 +127,7 @@ typedef struct dl_link {
     uint8_t ranges_turn;   /* sensor to look at first for the next RANGES */
     uint32_t status_sent_ms;
     dl_board_state_t board;
+    dl_servo_watch_t servo;
 
     /* --- DL_LOCK_UP: phone and bridge to flight controller --- */
     dl_parser_t phone_parser;
@@ -134,7 +145,12 @@ typedef struct dl_link {
     uint32_t to_fc_lost;
     uint32_t obstacle_frames;
     uint32_t obstacle_unsent; /* obstacle frames overtaken by the next cycle */
-    uint32_t monitor_refused; /* laptop frames that claimed to be the phone */
+    uint32_t monitor_window_ms;
+    uint8_t monitor_in_window;
+    uint32_t monitor_passed;
+    uint32_t monitor_dropped;    /* laptop frames not passed on, for whatever reason */
+    bool monitor_as_phone;       /* a laptop used the phone's system id ... */
+    uint32_t monitor_as_phone_ms; /* ... last at this time */
 
     /* --- DL_LOCK_RANGING: sensors and settings --- */
     dl_config_t config;
@@ -151,6 +167,7 @@ typedef struct dl_link {
     uint32_t ranges_sent_ms[DL_SENSOR_COUNT]; /* time stamp of the last grid sent */
     bool ranges_new[DL_SENSOR_COUNT];
     dl_lidar_t lidar;
+    dl_lidar_supply_t supply;
     uint8_t lidar_type; /* the type its data rate belongs to */
     bool scan_new;      /* the last turn has not been sent to the phone */
     uint8_t last_cmd_seq;
@@ -210,31 +227,44 @@ void dl_link_grid(dl_link_t *l, uint8_t sensor, const int16_t mm[DL_ZONE_COUNT],
 void dl_link_sensor_lost(dl_link_t *l, uint8_t sensor);
 /* Bytes from the LiDAR's serial port. Ignored unless a LiDAR is configured. */
 void dl_link_from_lidar(dl_link_t *l, const uint8_t *data, size_t len, uint32_t now_ms);
-/* The LiDAR was switched on or is now listened to at another data rate: forget
- * what was half received. `type` is the LiDAR that uses this rate; it selects
- * the built-in filter values. */
-void dl_link_lidar_restart(dl_link_t *l, uint8_t type);
-/* Good packets since the last restart: shows whether the data rate is right. */
-uint32_t dl_link_lidar_packets(dl_link_t *l);
+/* Look at this after every dl_link_poll(): the bridge decides when the LiDAR is
+ * switched on or off and at which data rate to listen (dl_power.h). */
+dl_lidar_port_t dl_link_lidar_port(dl_link_t *l);
 void dl_link_get_scene(dl_link_t *l, dl_scene_t *out);
 /* The latest filtered grid of a sensor; false if there is none. */
 bool dl_link_get_ranges(dl_link_t *l, uint8_t sensor, dl_ranges_t *out);
 
 /* ---- hardware side ----------------------------------------------------------- */
 
-void dl_link_set_board(dl_link_t *l, const dl_board_state_t *state);
+/* At least every DL_POLL_MS. */
+void dl_link_set_board(dl_link_t *l, const dl_board_state_t *state, uint32_t now_ms);
 /* Hands over and clears what the bridge wants done. */
 dl_todo_t dl_link_take_todo(dl_link_t *l);
 void dl_link_get_config(dl_link_t *l, dl_config_t *out);
-void dl_link_config_saved(dl_link_t *l);
+/* After todo.save_config: these settings are in flash now. */
+void dl_link_config_saved(dl_link_t *l, const dl_config_t *saved);
 bool dl_link_fc_armed(dl_link_t *l);
 
 /* ---- optional laptop monitor (Wi-Fi) ------------------------------------------ */
 
 void dl_link_set_tap(dl_link_t *l, dl_tap_fn tap, void *ctx);
-/* One datagram from the laptop. Frames that carry the phone's system id are
- * refused, so a laptop can never hide a dead phone from the flight controller. */
+/* One datagram from the laptop. ArduPilot obeys every system id, so the bridge
+ * passes on only this and drops the rest:
+ *   - heartbeats and requests to read parameters;
+ *   - the flight modes LAND and BRAKE;
+ *   - requests for telemetry, but only until a phone has connected: both share
+ *     one serial port, so the laptop would change the phone's message rates.
+ * Nothing at all passes with the phone's system id, or a laptop could hide a
+ * dead phone from the flight controller's failsafe. DL_LAPTOP_BURST bounds the
+ * rate, so that a laptop cannot crowd out the obstacle frames either. */
 void dl_link_from_monitor(dl_link_t *l, const uint8_t *data, size_t len, uint32_t now_ms);
+
+typedef struct dl_monitor {
+    uint32_t passed;
+    uint32_t dropped;
+    bool as_phone; /* a laptop uses the phone's system id: it must be set to 254 */
+} dl_monitor_t;
+dl_monitor_t dl_link_monitor(dl_link_t *l, uint32_t now_ms);
 
 /* ---- status LED ----------------------------------------------------------------- */
 
