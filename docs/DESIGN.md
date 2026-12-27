@@ -243,7 +243,8 @@ three gaps that no setting closes, and they are now closed by a short script ins
 - Voice and gestures can fail at distance or in noise. An app crash cannot be repaired in flight because the
   phone is on the drone; the flight controller then brings the drone back by itself.
 - GPS loss above the height sensor's range (4 m on Dragon-S, 9 m on Dragon-L) is a drift with the wind until
-  the ground comes into range: 70 m from 10 m up in a 5 m/s wind [sim].
+  the ground comes into range: 30 to 55 m from 10 m up in a 5 m/s wind, and it can touch down moving
+  sideways at up to 3 m/s [sim].
 - Automatic returns do not look at obstacles.
 - Dragon-L has open 7-inch props.
 - The receiver port and settings are left in place, so a pocket radio (about $85) can be added for the first

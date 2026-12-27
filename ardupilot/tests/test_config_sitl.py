@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fly the Dragon parameter files in ArduCopter SITL and check what they promise.
 
-    cd ardupilot/tests && /home/user/venvs/sim/bin/python test_config_sitl.py [dragon_s] [dragon_l] [--only TEXT] [--jobs N]
+    cd ardupilot/tests && /home/user/venvs/sim/bin/python test_config_sitl.py [dragon_s] [dragon_l] [--only TEXT] [--by-hand] [--jobs N]
 
 Uses the wind-test rig's harness (sim/harness.py) with the real parameter
 files from ardupilot/params applied on top of the vehicle model, and the real
@@ -206,7 +206,7 @@ BASIC = (fly_basic, fly_battery_and_land, fly_fence)
 def fly(drone: str, function: str) -> tuple[list, float]:
     """One group of checks in its own process. A flight that never got going is tried once more."""
     import failsafe_checks
-    fn = next(f for f in (*BASIC, *failsafe_checks.flights(drone)) if f.__name__ == function)
+    fn = next(f for f in (*BASIC, *failsafe_checks.flights(drone), *failsafe_checks.BY_HAND) if f.__name__ == function)
     params, _ = param_set(drone[-1])
     start = time.time()
     for attempt in (1, 2):
@@ -224,13 +224,15 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("drones", nargs="*", default=["dragon_s", "dragon_l"])
     ap.add_argument("--only", default="", help="fly only the functions whose name contains this text")
+    ap.add_argument("--by-hand", action="store_true", help="fly only the timing-sensitive checks (needs a quiet machine)")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) * 3 // 4), help="simulators at the same time")
     args = ap.parse_args()
     drones, begin = args.drones or ["dragon_s", "dragon_l"], time.time()
     results = {d: {"checks": [], "not_exercised": param_set(d[-1])[1]} for d in drones}
     with ProcessPoolExecutor(args.jobs) as pool:
         waiting = [(d, f.__name__, pool.submit(fly, d, f.__name__)) for d in drones
-                   for f in (*BASIC, *failsafe_checks.flights(d)) if args.only in f.__name__]
+                   for f in (failsafe_checks.BY_HAND if args.by_hand else (*BASIC, *failsafe_checks.flights(d)))
+                   if args.only in f.__name__]
         for drone, name, job in waiting:
             rows, seconds = job.result()
             results[drone]["checks"] += rows
@@ -239,7 +241,7 @@ def main() -> int:
                 print(f"  [{'PASS' if r['pass'] else 'FAIL'}] {r['check']}: {r['detail']}", flush=True)
     failed = sum(not r["pass"] for d in results.values() for r in d["checks"])
     total = sum(len(d["checks"]) for d in results.values())
-    if not args.only:
+    if not args.only and not args.by_hand:
         out = os.path.join(HERE, "results.json")
         with open(out, "w") as f:
             json.dump({"when": time.strftime("%Y-%m-%d"), "results": results}, f, indent=1)

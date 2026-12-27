@@ -124,6 +124,9 @@ EK3_SRC2_POSZ,1
 EK3_SRC2_VELZ,0
 EK3_SRC2_YAW,1
 EK3_SRC_OPTIONS,0
+EK3_FLOW_I_GATE,1000     # accept the flow sensor although it disagrees strongly with the estimate. After a GPS loss high up the drone
+                         # comes into the sensor's range drifting at wind speed; with the default (300) the estimate threw the flow
+                         # readings away and the drone touched down at wind speed (simulated: caught 1 of 6 landings, with 1000 6 of 6)
 
 # ---- Gyro noise filtering from motor RPM ----------------------------------------------
 INS_HNTCH_ENABLE,1

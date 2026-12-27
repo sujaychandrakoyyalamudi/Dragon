@@ -374,6 +374,13 @@
 1.0
 ]
 },
+"EK3_FLOW_I_GATE": {
+"range": [
+100.0,
+1000.0
+],
+"title": "Optical Flow measurement gate size"
+},
 "EK3_SRC1_POSXY": {
 "title": "Position Horizontal Source (Primary)",
 "values": [

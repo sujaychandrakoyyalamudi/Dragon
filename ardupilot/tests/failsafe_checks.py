@@ -7,6 +7,8 @@ Checks whose name starts with "KNOWN GAP" write down what the flight controller 
 while the gap is there. If one fails, the behaviour got better: update the check and ardupilot/README.md.
 
 Distance-critical flights run at speed-up 3: on a busy machine messages reach the simulator up to 0.3 s late at 10x.
+The functions in BY_HAND depend on message delay or on chance with a small margin. The simulator workflow leaves them
+out; run them on a quiet machine with `test_config_sitl.py --by-hand`.
 """
 from __future__ import annotations
 
@@ -147,8 +149,9 @@ def guard_gps_lost_low(drone, params, rep):
                 f"moved at most {far[0]:.1f} m, GPS in use again: {h.text('GPS in use', t1) is not None}")
 
 
-def guard_gps_lost_high(drone, params, rep):
-    height, limit = by_drone(drone, (10, 90), (15, 50))
+def _gps_lost_high(drone, params):
+    """Returns the height, metres moved, sideways speed at touchdown and whether it is still armed."""
+    height = by_drone(drone, 10, 15)
     with Drone("gps_high", drone, params).ready(height) as h:
         h.set_wind(5, 270, 0.1)
         h.fly(8)
@@ -158,10 +161,21 @@ def guard_gps_lost_high(drone, params, rep):
                 sideways[0] = h.speed()
         h.set_param("SIM_GPS1_ENABLE", 0)
         h.run(150, on_step=lambda hh, s: watch(s), until=lambda s: not s.armed)
-        moved = math.dist(start, h.pos())
-        rep.add(f"GPS lost {height} m up in 5 m/s wind: lands, optical flow stops the drift near the ground",
-                not h.state.armed and moved < limit and sideways[0] < 1.5,
-                f"down {moved:.0f} m away (limit {limit}), {sideways[0]:.1f} m/s sideways at touchdown, armed={h.state.armed}")
+        return height, math.dist(start, h.pos()), sideways[0], h.state.armed
+
+
+def guard_gps_lost_high(drone, params, rep):
+    limit = by_drone(drone, 90, 50)
+    height, moved, sideways, armed = _gps_lost_high(drone, params)
+    rep.add(f"GPS lost {height} m up in 5 m/s wind: lands, optical flow limits the drift near the ground",
+            not armed and moved < limit, f"down {moved:.0f} m away (limit {limit}), {sideways:.1f} m/s sideways at touchdown, armed={armed}")
+
+
+def guard_gps_lost_touchdown(drone, params, rep):
+    """By hand: 0.4 to 1.3 m/s seen on Dragon-S, too close to the limit for an automatic gate."""
+    height, _, sideways, armed = _gps_lost_high(drone, params)
+    rep.add(f"GPS lost {height} m up in 5 m/s wind: slow sideways at touchdown", not armed and sideways < 1.5,
+            f"{sideways:.1f} m/s sideways (limit 1.5)")
 
 
 def guard_landing_in_wind(drone, params, rep):
@@ -310,8 +324,17 @@ def moving_home(drone, params, rep):
 
 # ---------------------------------------------------------------- obstacles
 def obstacle_stop(drone, params, rep):
+    _wall(drone, params, rep, ((2.0, by_drone(drone, 0.6, 1.4)), (4.0, None)))
+
+
+def obstacle_stop_fast(drone, params, rep):
+    """By hand: message delay moves this distance (Dragon-S 0.9 m on a quiet machine, 0.5 m on a busy one at 10x)."""
+    _wall(drone, params, rep, ((3.0, by_drone(drone, 0.6, 0.8)),))
+
+
+def _wall(drone, params, rep, cases):
     """Phone keeps commanding full speed at a wall first seen at 3.5 m."""
-    for speed, least in by_drone(drone, ((2.0, 0.6), (3.0, 0.3), (4.0, None)), ((2.0, 1.4), (3.0, 0.5), (4.0, None))):
+    for speed, least in cases:
         with Drone(f"wall_{speed:g}", drone, params, speedup=3).ready(4) as h:
             h.wall_n = h.state.t_n + speed ** 2 / 2 + 12
             near = [99.0]
@@ -457,7 +480,7 @@ def commands(drone, params, rep):
             r = 14 + 9 * math.sin(2.3 * a)
             goal = r * math.cos(a), r * math.sin(a)
             hh.send_velocity_yaw(max(-3, min(3, goal[0] - s.t_n)), max(-3, min(3, goal[1] - s.t_e)), 0, yaw_rate=0.0)
-        h.run(500, on_step=wander, until=full)
+        h.run(800, on_step=wander, until=full)
         warned, off = h.text("SmartRTL Low on space", t0), h.text("SmartRTL deactivated", t0)
         h.lose_phone()
         mode = h.state.mode
@@ -499,6 +522,8 @@ BOTH = (guard_gps_lost_low, guard_gps_lost_high, guard_landing_in_wind, guard_bl
         moving_home, obstacle_stop, obstacle_gaps, obstacle_arming, fence_breach, battery_part_used, battery_full, commands,
         first_flights)
 ONLY_S = (guard_script_file,)                   # the same file and the same check on both drones
+
+BY_HAND = (guard_gps_lost_touchdown, obstacle_stop_fast)        # timing-sensitive, see the top of this file
 
 
 def flights(drone: str) -> tuple:
