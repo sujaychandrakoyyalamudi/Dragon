@@ -6,6 +6,8 @@ enum Rules {
     static let batteryReserve = 45.0
     /// And when the flight controller, left alone, would reach home only this long before the battery makes it land on its way.
     static let aloneReserve = 30.0
+    /// It has to look like that for so long, because the current goes up and down.
+    static let aloneSure = 3.0
     static let phoneReturns = 0.15, phoneLands = 0.05
     /// Nothing from the flight controller although we send.
     static let silence = 5.0
@@ -593,7 +595,7 @@ extension Director {
         }
         if lasts(.battery, low) > 3 { need(.battery, "The battery is low. I am coming back to land.") }
         // The phone may die at any moment, and then the flight controller needs time for its own way back.
-        if lasts(.wayBack, secondsToSpare ?? 1 < 0) > 3 {
+        if lasts(.wayBack, secondsToSpare ?? 1 < 0) > Rules.aloneSure {
             need(.path, "The way back\(settings.movesHome ? "" : " along my path") is getting long for this battery. I am coming back to land.")
         }
         if pathIsFull, !settings.movesHome { need(.path, "I cannot remember a longer way back. I am coming back to land.") }     // P11
@@ -619,11 +621,16 @@ extension Director {
         checkProgress(now)
     }
 
-    /// If the phone died now, the flight controller would come home alone, and so many seconds beyond the reserve would be left
-    /// until the battery made it land on its way; nil = unknown.
-    var secondsToSpare: Double? {
-        guard let left = gauge.secondsToCritical, let p = autopilot.telemetry.state?.position else { return nil }
-        return left - Rules.aloneReserve - (settings.movesHome ? wayBack.straight(from: p, to: homeMover.home) : wayBack.alongPath(from: p))
+    /// Seconds that the flight controller would need from here until it stands at its return point, if the phone died now.
+    public var secondsBackAlone: Double? {
+        guard let p = autopilot.telemetry.state?.position else { return nil }
+        return settings.movesHome ? wayBack.straight(from: p, to: homeMover.home) : wayBack.alongPath(from: p)
+    }
+
+    /// So many seconds beyond the reserve would then be left until the battery made it land on its way; nil = unknown.
+    public var secondsToSpare: Double? {
+        guard let left = gauge.secondsToCritical, let back = secondsBackAlone else { return nil }
+        return left - Rules.aloneReserve - back
     }
 
     /// Seconds that are left for filming; nil = unknown.

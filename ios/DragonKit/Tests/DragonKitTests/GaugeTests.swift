@@ -172,7 +172,7 @@ final class GaugeTests: XCTestCase {
         for drone in Drone.allCases {
             let set = ParameterSet(drone: drone, battery: .lipo)
             func setting(_ name: String) throws -> Double { try XCTUnwrap(set[name]) }
-            let v = try setting("WP_SPD"), touchdown = try setting("LAND_SPD_MS")
+            let v = 0.7 * min(try setting("WP_SPD"), 2), touchdown = try setting("LAND_SPD_MS")
             /// Time for a level way of this length, with the climb at its beginning and the landing.
             func time(_ metres: Double, height: Double = 3) throws -> Double { try metres / v + height / setting("WP_SPD_DN") + 2 / touchdown + 3 }
             func fly(_ w: inout WayBack, _ points: [Vec3]) -> Double {
@@ -191,7 +191,7 @@ final class GaugeTests: XCTestCase {
             var turns: [Vec3] = [.zero, at(0, 0)]
             for i in 0..<10 { turns += [at(Double(i) * 5, i % 2 == 0 ? 0 : 40), at(Double(i) * 5, i % 2 == 0 ? 40 : 0)] }
             w = WayBack(set)
-            assertClose(fly(&w, turns), try time(10 * 40 + 9 * 5), 2)
+            assertClose(fly(&w, turns), try time(10 * 40 + 9 * 5), 10 / v)       // a point per metre cuts the corners a little
             // Round and round: only the part of the last round counts. Measured at the corners, so at most three sides.
             w = WayBack(set)
             var longest = fly(&w, [.zero, at(0, 0)])
@@ -204,7 +204,7 @@ final class GaugeTests: XCTestCase {
             w = WayBack(set)
             assertClose(fly(&w, [.zero, at(0, 0), at(50, 0), at(50, 0, 8), at(0, 0, 8)]), try time(100) + 5 / setting("WP_SPD_DN"), 1)
             // With a return point near the person nothing of that matters.
-            let slow = try setting("LAND_ALT_LOW_M"), straight = try setting("RTL_SPEED_MS"), down = try setting("WP_SPD_DN")
+            let slow = try setting("LAND_ALT_LOW_M"), straight = 0.7 * min(try setting("RTL_SPEED_MS"), 2), down = try setting("WP_SPD_DN")
             assertClose(w.straight(from: at(60, 0, 8), to: Vec3(30, 40, 0)), 50 / straight + 2 + (8 - slow) / down + slow / touchdown + 3, 0.1)
             // From low down it first climbs.
             assertClose(w.straight(from: at(0, 0, 2), to: .zero), try (setting("RTL_ALT_M") - 2) / setting("WP_SPD_UP") + 2
@@ -258,5 +258,51 @@ final class GaugeTests: XCTestCase {
         t.voltage = 14
         g.update(t, 68)
         XCTAssertFalse(g.voltageIsLow(80))
+    }
+
+    /// Flies a pack from full until `share` of it has been used. `volts`: of a cell at rest, by the share that is left.
+    private func fly(_ drone: Drone, _ type: BatteryType, until share: Double, volts: (Double) -> Double) -> BatteryGauge {
+        var g = gauge(drone, type), t = Telemetry(), now = 0.0, dice = Dice(7)
+        let cells = drone == .small ? 4.0 : 6, amps = drone == .small ? 16.0 : 13
+        (t.voltage, t.current, t.usedMAh) = (volts(1) * cells, 0.4, 0)
+        g.update(t, now)
+        t.armed = true
+        while let used = t.usedMAh, used < share * g.capacity {
+            now += 0.5
+            let i = amps + 2 * dice.normal()
+            (t.current, t.usedMAh) = (i, used + i * 0.5 / 3.6)
+            t.voltage = volts(1 - used / g.capacity) * cells - i * g.pack.resistance
+            g.update(t, now)
+        }
+        return g
+    }
+
+    /// A pack whose voltage falls as it should is limited by its charge, a weaker one by its voltage.
+    func testVoltageMayComeFirst() throws {
+        for drone in Drone.allCases {
+            for type in BatteryType.allCases {
+                for share in [0.3, 0.5, 0.7] {
+                    let good = fly(drone, type, until: share) { BatteryGauge.cellVoltage(type, charge: $0) }
+                    let byCharge = ((1 - share) * good.capacity - good.criticalMAh) * 3.6 / (drone == .small ? 16 : 13)
+                    // Never later than the charge allows, and in the first half of a LiPo somewhat too early.
+                    let ratio = try XCTUnwrap(good.secondsToCritical) / byCharge
+                    XCTAssertLessThan(ratio, 1.08, "\(drone) \(type) \(share)")
+                    XCTAssertGreaterThan(ratio, type == .lipo && share < 0.6 ? 0.65 : 0.92, "\(drone) \(type) \(share)")
+                }
+            }
+        }
+        // The cells of ArduPilot's simulator lose their voltage much earlier than a LiPo does.
+        let cell: [(Double, Double)] = [(0.23, 3.462), (0.31, 3.543), (0.385, 3.636), (0.46, 3.715), (0.54, 3.783), (0.65, 3.854), (0.77, 3.943), (0.85, 4.039), (0.92, 4.085), (1, 4.173)]
+        func volts(_ left: Double) -> Double {
+            for (a, b) in zip(cell, cell.dropFirst()) where left <= b.0 { return a.1 + (b.1 - a.1) * (left - a.0) / (b.0 - a.0) }
+            return 4.173
+        }
+        for share in [0.35, 0.45, 0.55] {
+            let weak = fly(.small, .lipo, until: share, volts: volts)
+            // 3.65 V, the critical level, stands for 40 % of this cell.
+            let left = try XCTUnwrap(weak.secondsToCritical) * 16 / 3.6 / weak.capacity
+            XCTAssertLessThan(share + left, 0.7, "\(share)")
+            XCTAssertGreaterThan(share + left, 0.52, "\(share)")
+        }
     }
 }

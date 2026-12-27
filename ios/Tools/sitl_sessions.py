@@ -18,7 +18,7 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from sitl_rig import BRAKE, GUIDED, LAND, RTL, SMART_RTL, Session, fly, ml, save, show, table
+from sitl_rig import BRAKE, GUIDED, LAND, PACKS, RTL, SMART_RTL, Session, fly, ml, save, show, table
 
 
 def by_drone(s: Session, small, large):
@@ -58,7 +58,7 @@ def alone(s: Session) -> tuple[int, float, bool]:
     t0 = s.state.t
     s.advance_for(15, until=lambda st: st.mode != GUIDED)
     mode, after = s.state.mode, s.state.t - t0
-    down = s.advance_for(300, until=lambda st: not st.armed)
+    down = s.advance_for(600, until=lambda st: not st.armed)
     return mode, after, down
 
 
@@ -67,6 +67,19 @@ def retraces(s: Session, out: dict) -> None:
     mode, after, down = alone(s)
     s.check("flies back the way it came", mode == SMART_RTL and after < 6, f"SmartRTL {after:.1f} s after the phone went silent, {far:.0f} m away" if mode == SMART_RTL else f"mode {mode}")
     s.check("lands where it started", down and away_from(s, (0, 0)) < 2, f"{away_from(s, (0, 0)):.2f} m from the take-off point")
+
+
+def retraces_in_time(s: Session, out: dict) -> None:
+    """After the longest path that the app allows: home before the battery makes the flight controller land wherever it is."""
+    told, t0 = s.app.message("phase"), s.state.t
+    if not told:
+        return      # it has ended before that; its own checks say why
+    retraces(s, out)
+    needed, modes = s.state.t - t0, s.mode_names(t0)
+    left = PACKS[s.drone, s.battery]["capacity_mah"] - s.get_param("BATT_CRT_MAH") - s.state.used_mah
+    out["numbers"].update({k: told[k] for k in ("path_m", "away_m", "back_s")}, back_flown_s=round(needed), left_until_critical_mah=round(left))
+    s.check("before the battery makes it land", modes == ["SMART_RTL"] and left > 0,
+            f"{told['path_m']:.0f} m of path took {needed:.0f} s, the app had reckoned with {told['back_s']:.0f} s; {left:.0f} mAh were left until “critical”")
 
 
 def comes_to_the_person(s: Session, out: dict) -> None:
@@ -120,6 +133,7 @@ SESSIONS: dict[str, tuple[str, dict]] = {
     "P1 app hangs": ("freeze", {}),
     "P1 velocity commands get lost": ("stall", {}),
     "P1 phone dies": ("lost phone", dict(phases={"kill": kill}, finish=retraces)),
+    "P1 phone dies after a long way": ("last moment", dict(limit=1500, before=wind(4, 7), phases={"kill": kill}, finish=retraces_in_time)),
     "P1 app starts again in the air": ("lost phone", dict(phases={"kill": starts_again})),
     "P2 laptop brakes, then lands": ("laptop", dict(phases={"laptop: brake": set_mode(BRAKE), "laptop: land": set_mode(LAND)})),
     "P2 nobody gives orders": ("no orders", dict(phases={"laptop: brake": set_mode(BRAKE)})),

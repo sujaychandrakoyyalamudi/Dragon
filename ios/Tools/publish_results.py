@@ -29,7 +29,9 @@ def sessions(data: dict) -> str:
     text = (f"**Whole flights and failures: {len(results) - len(failed)} of {len(results)} passed**, Li-ion packs, {len(names)} sessions with each drone: "
             f"{'; '.join(names)}. (P1 to P13 are the rules in [ardupilot/README.md](../ardupilot/README.md).) Every check: "
             f"[sitl_sessions.md](TestResults/sitl_sessions.md). {flown(data)}\n")
-    return text + ("\nFailed:\n\n" + "\n".join(failed) + "\n" if failed else "")
+    longest = [f"- {r['drone']}, phone dead a second before the app would have turned back because of its long path: {c['detail']}."
+               for r in results for c in r["checks"] if c["name"] == "before the battery makes it land"]
+    return text + ("\n" + "\n".join(longest) + "\n" if longest else "") + ("\nFailed:\n\n" + "\n".join(failed) + "\n" if failed else "")
 
 
 def filming(data: dict) -> str:

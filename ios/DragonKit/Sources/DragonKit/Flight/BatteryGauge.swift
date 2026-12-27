@@ -7,7 +7,7 @@ import Foundation
 public struct BatteryGauge: Sendable {
     public let pack: Pack
     /// mAh, V.
-    public let capacity, lowMAh, criticalMAh, lowVoltage, armVoltage: Double
+    public let capacity, lowMAh, criticalMAh, lowVoltage, criticalVoltage, armVoltage: Double
     private let cells: Double, type: BatteryType
 
     /// Share of the capacity, 0...1; nil = unknown.
@@ -23,6 +23,9 @@ public struct BatteryGauge: Sendable {
     private var low: Double?
     private var load: (since: Double, volts: Double, amps: Double, count: Double)?
     private var seen: (voltage: Double, current: Double)?
+    /// Voltage without the loss in the pack's resistance, and how it has fallen while the last fifth of the capacity was used.
+    private var atRest: Double?
+    private var fall: [(used: Double, volts: Double)] = []
 
     /// Below this current the drone stands with its motors off, A.
     static let restCurrent = 2.0
@@ -37,6 +40,7 @@ public struct BatteryGauge: Sendable {
         lowMAh = set["BATT_LOW_MAH"] ?? capacity * 0.25
         criticalMAh = set["BATT_CRT_MAH"] ?? capacity * 0.15
         lowVoltage = set["BATT_LOW_VOLT"] ?? 3.4 * cells
+        criticalVoltage = set["BATT_CRT_VOLT"] ?? 3.3 * cells
         armVoltage = set["BATT_ARM_VOLT"] ?? 3.8 * cells
     }
 
@@ -69,8 +73,20 @@ public struct BatteryGauge: Sendable {
         } else if rest == nil, let p = t.batteryPercent {     // app started in mid-air: only the flight controller knows
             charge = Double(p) / 100
         }
+        watchVoltage(t, dt)
         // The voltage dips with every manoeuvre; only a lasting low counts.
         if t.armed, let v = t.voltage, v < lowVoltage + 0.02 * cells { low = low ?? now } else { low = nil }
+    }
+
+    private mutating func watchVoltage(_ t: Telemetry, _ dt: Double) {
+        guard t.armed, let v = t.voltage, let i = t.current, i > Self.restCurrent, let used = t.usedMAh else {
+            if !t.armed { (atRest, fall) = (nil, []) }
+            return
+        }
+        let now = v + i * (resistance ?? pack.resistance), smooth = atRest.map { $0 + (now - $0) * min(dt / 10, 1) } ?? now
+        atRest = smooth
+        if used - (fall.last?.used ?? -.infinity) >= 0.02 * capacity { fall.append((used, smooth)) }
+        while fall.count > 1, used - fall[1].used >= 0.2 * capacity { fall.removeFirst() }
     }
 
     /// Call while the drone hovers for the first time; `resistance` has the answer a few seconds later.
@@ -95,8 +111,18 @@ public struct BatteryGauge: Sendable {
     /// Seconds until the flight controller returns by itself because of the battery; nil = unknown. From the current that
     /// flows now, so wind is in it.
     public var secondsToLow: Double? { seconds(to: lowMAh) }
-    /// Seconds until it lands wherever it is.
-    public var secondsToCritical: Double? { seconds(to: criticalMAh) }
+    /// Seconds until it lands wherever it is: because of the charge or, with an old or cold pack, earlier because of the voltage.
+    public var secondsToCritical: Double? {
+        guard let s = seconds(to: criticalMAh), let current else { return nil }
+        return min(s, (mAhToCriticalVoltage ?? .infinity) * 3.6 / current)
+    }
+
+    /// What can still be used until the voltage at rest is at its critical level, if it goes on falling as it did lately;
+    /// nil = too early to tell. That is a little too careful with a LiPo, whose voltage falls faster in the first half.
+    private var mAhToCriticalVoltage: Double? {
+        guard let atRest, let first = fall.first, let last = fall.last, last.used - first.used >= 0.1 * capacity, first.volts > last.volts else { return nil }
+        return max(atRest - criticalVoltage, 0) * (last.used - first.used) / (first.volts - last.volts)
+    }
 
     private func seconds(to mAh: Double) -> Double? {
         guard let charge, let current, current > Self.restCurrent else { return nil }

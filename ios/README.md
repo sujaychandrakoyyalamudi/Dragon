@@ -166,13 +166,14 @@ In the air, by itself and with a spoken reason:
 |---|---|
 | it loses you | looks for you where you should be, then comes to where it last saw you. When it finds you, it goes on filming. If not, the flight controller brings it back |
 | the battery runs low | comes back and lands, before the flight controller has to do it |
+| its own path has become so long that the flight controller could not fly it back alone before the battery is empty | comes back and lands (more below) |
 | the wind is stronger than the pack can stand: mean / gust Dragon-S 7 / 10 m/s Li-ion, 8 / 12 LiPo; Dragon-L 11 / 15 Li-ion, 15 / 20 LiPo | comes back and lands. The drone's own speed against the wind counts |
 | the pack turns out cold or worn right after take-off | lands, or accepts only half the wind |
 | the phone gets hot, drops to 15 %, or shakes too much; the cradle jams; the connection stutters | comes back and lands. At 5 % it lands at once |
 | the camera, the obstacle sensors (in *Careful*) or the flight controller fall silent | lets the flight controller return along the path it came |
 | the app crashes or the phone dies | the flight controller notices within three seconds and returns by itself |
 | the satellites are lost | goes below 4 m (Dragon-S) or 9 m (Dragon-L) and stays there, or lands if it does not know its position |
-| your AirPods are gone and you are farther than 25 m (setting) | comes nearer |
+| your AirPods are gone and you are farther than 15 m (Dragon-S) or 40 m (Dragon-L; setting) | comes nearer |
 | something else has taken over, and for a minute nobody says anything | flies back |
 
 **Careful** and **open field.** In *Careful* the drone flies no faster than its sensors can see: Dragon-S with its small
@@ -183,6 +184,14 @@ wires, thin branches or glass. In *Open field* you promise that nothing is in th
 **When the phone fails** (setting): *Back the way it came* follows its own path to the take-off point. *Towards me* flies
 straight to a place where it has been on this flight, 5 m (Dragon-S) or 9 m (Dragon-L) or more from where it last saw you.
 Neither of them looks for obstacles.
+
+**How long a path may get.** The flight controller flies back slowly, because it sees nothing: along its own path it makes about
+1.4 m/s. The app adds up that path all the time, without the loops, which the flight controller leaves out. It turns back while
+the battery still lasts for the whole way home, the landing and 30 seconds more, and says “The way back along my path is getting
+long for this battery”. If you walk over ever new ground, that happens at the earliest after about 150 m with Dragon-S and a
+LiPo pack, 360 m with Li-ion, 280 m with Dragon-L and a LiPo pack (half of that in the strongest wind) and 700 m with Li-ion.
+With *Towards me* only the straight way counts, so for a long walk in open country choose that. The plan editor warns about
+paths that are too long.
 
 **The wind** on the screen is worked out from how far the drone leans. It is right within about 2 m/s and reads low when
 the wind comes from the side of the phone, because the drone then leans less.
@@ -217,7 +226,7 @@ the same name in the app; leave it out when that is off.
 
 | What | How it was checked |
 |---|---|
-| Everything the app decides: messages to the flight controller and the link board, settings, flight states with every failsafe, speech commands, arm signs, plans, obstacle points, battery and wind estimates | 194 unit tests, on Linux and on Apple's machines with Xcode 26 and 27 |
+| Everything the app decides: messages to the flight controller and the link board, settings, flight states with every failsafe, speech commands, arm signs, plans, obstacle points, battery and wind estimates | 195 unit tests, on Linux and on Apple's machines with Xcode 26 and 27 |
 | The same code flying ArduCopter 4.7.3 with the drones' real settings, both drones | simulated flights on Linux, results below |
 | The part that runs in the app in real time | a simulated flight with each drone in real time: status five times a second, longest gap 0.25 s |
 | The app as a whole | built for the iPhone on Apple's machines, with Xcode 26 and 27. Its five tests pass in Apple's iPhone simulator, which has no camera and no Bluetooth: record a film and level it, the direction of the picture, all screens for both drones, status on the screen, the texts that ask for permissions |
@@ -244,6 +253,9 @@ angle is off by a constant 0.5° and jitters by 0.15°. One person, never confus
 the real flights will be.
 
 **Left out:** automatic tuning without sticks, and free requests in your own words with Apple's language model.
+
+**For a later version:** when its path gets too long, the app could tell the flight controller to fly straight to a point near you
+from then on, as it already does with *Towards me*, instead of ending the flight.
 
 The swing figure is the speed, in degrees per second, with which the drone tips to and fro in a hover. In the simulator good
 tuning gave 1 to 5 in wind up to 7 m/s, tuning that was much too soft 12 to 27, and much too hard 200 and more. That is where

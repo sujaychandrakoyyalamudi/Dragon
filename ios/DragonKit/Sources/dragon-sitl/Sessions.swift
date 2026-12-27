@@ -34,7 +34,9 @@ final class Flight {
     }
 
     /// Tells the program that runs the simulator where we are.
-    func phase(_ name: String) { emit("phase", ["name": name, "t": rounded(rig.world.boot, 3)]) }
+    func phase(_ name: String, _ more: [String: Any] = [:]) {
+        emit("phase", more.merging(["name": name, "t": rounded(rig.world.boot, 3)]) { $1 })
+    }
 
     func said(_ part: String) -> Bool { rig.crew.said.contains { $0.contains(part) } }
     func short(_ x: Double) -> String { String(format: "%.2f", x) }
@@ -323,6 +325,23 @@ private let failures: [Session] = [
         f.rig.stand()
         try f.rig.run(6)
         f.phase("kill")
+        try f.rig.run(60)
+    },
+    // The worst moment for the phone to die: after a long walk over new ground, a second before the app would turn back for the
+    // sake of the flight controller's way home. The driver kills this program and measures what is left in the battery.
+    Session(name: "last moment") { f in
+        try f.takeOff()
+        f.rig.walkSpiral(Flight.walking, step: f.small ? 8 : 20)
+        let began = f.rig.now
+        var since: Double?, path = 0.0, last = f.place
+        let there = try f.rig.run(until: 1500) {
+            (path, last) = (path + (f.place - last).length, f.place)
+            since = f.director.secondsToSpare ?? 1 < 0 ? since ?? f.rig.now : nil
+            return since.map { f.rig.now - $0 >= 2 } ?? false || f.director.state != .flying(.shot) || f.director.returning != nil
+        }
+        f.check("films until a second before the way back gets too long", there && f.director.state == .flying(.shot) && f.director.returning == nil,
+                "\(f.director.state.name) after \(Int(f.rig.now - began)) s and \(Int(path)) m, now \(f.short(f.away)) m away: \(f.rig.crew.said.last ?? "")")
+        f.phase("kill", ["path_m": rounded(path, 0), "back_s": rounded(f.director.secondsBackAlone ?? .nan, 0), "away_m": rounded(f.away, 0)])
         try f.rig.run(60)
     },
     // P2: somebody at a laptop presses "Brake", later "Land".

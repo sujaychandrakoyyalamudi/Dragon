@@ -13,7 +13,10 @@ struct FlyScreen: View {
                 let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 8))
                 layout {
                     picture.frame(maxWidth: wide ? g.size.width * 0.55 : .infinity)
-                    ScrollView { controls.padding(.horizontal) }
+                    VStack(spacing: 0) {
+                        ScrollView { controls.padding(.horizontal) }
+                        start
+                    }
                 }
             }
             .navigationTitle(model.settings.drone.name)
@@ -29,7 +32,8 @@ struct FlyScreen: View {
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay(alignment: .topTrailing) {
                     Picker("Lens", selection: $model.lens) { ForEach(Camera.Lens.allCases) { Text($0.title).tag($0) } }
-                        .pickerStyle(.segmented).frame(width: 130).padding(8)
+                        .pickerStyle(.segmented).frame(width: 130).background(.black.opacity(0.6), in: Capsule())
+                        .environment(\.colorScheme, .dark).padding(8)      // it lies on the picture, which is never white all over
                 }
                 .overlay { if let p = model.camera.problem { Text(p).padding().background(.black).foregroundStyle(.white) } }
         }
@@ -43,15 +47,20 @@ struct FlyScreen: View {
             NavigationLink { ChecklistView() } label: { ChecklistSummary() }.buttonStyle(.plain)
             Text("What to fly first").font(.headline)
             MissionPicker()
-            Button { model.begin() } label: {
-                Text("Start").font(.title.bold()).frame(maxWidth: .infinity).padding(.vertical, 10)
-            }
-            .buttonStyle(.borderedProminent).disabled(model.status.state != .ready)
-            Text(model.status.mission == .hop ? "30 seconds after you press Start the drone climbs to about one metre, stays there for 20 seconds and lands. Nobody may be nearer than 30 metres."
-                : "After \(Int(model.settings.startDelay)) seconds the drone looks for you, then it takes off. Keep everybody else away.")
-                .font(.footnote).foregroundStyle(.secondary)
         }
         .padding(.vertical, 8)
+    }
+
+    /// Always in sight, however long the list above it is.
+    private var start: some View {
+        VStack(spacing: 6) {
+            Button { model.begin() } label: { Text("Start").font(.title.bold()).frame(maxWidth: .infinity).padding(.vertical, 6) }
+                .buttonStyle(.borderedProminent).disabled(model.status.state != .ready)
+            Text(model.status.mission == .hop ? "30 seconds after you press Start the drone climbs to about one metre, stays there for 20 seconds and lands. Nobody may be nearer than 30 metres."
+                : "After \(Int(model.settings.startDelay)) seconds the drone looks for you, then it takes off. Keep everybody else away.")
+                .font(.footnote).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal).padding(.vertical, 8)
     }
 }
 
@@ -63,7 +72,7 @@ struct ConnectionLine: View {
         switch model.status.connection {
         case .off: Label("Not connected", systemImage: "antenna.radiowaves.left.and.right.slash")
         case let .searching(text): Label(text, systemImage: "antenna.radiowaves.left.and.right").fixedSize(horizontal: false, vertical: true)
-        case .on: Label(model.isRehearsing ? "Connected to the simulator" : "Connected", systemImage: "checkmark.circle").foregroundStyle(.green)
+        case .on: Label { Text(model.isRehearsing ? "Connected to the simulator" : "Connected") } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
         }
     }
 }
@@ -90,7 +99,7 @@ struct GateRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Image(systemName: symbol.0).foregroundStyle(symbol.1).accessibilityLabel(symbol.2)
+            Image(systemName: symbol.0).foregroundStyle(symbol.1).frame(width: 24).accessibilityLabel(symbol.2)
             VStack(alignment: .leading) {
                 Text(gate.id.title).font(.subheadline.bold())
                 Text(gate.text).font(.subheadline).fixedSize(horizontal: false, vertical: true)

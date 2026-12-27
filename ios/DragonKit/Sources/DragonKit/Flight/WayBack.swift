@@ -12,11 +12,14 @@ struct WayBack: Sendable {
     /// SmartRTL lands from this height above the take-off point, m; the other return waits before it goes down, s; and it takes
     /// the flight controller a moment to notice that it stands, s.
     static let above = 2.0, waits = 2.0, stops = 3.0
+    /// It slows down at every bend and in gusts. In the simulator it made 1.5 to 1.7 m/s of the 2 m/s that were set, and hardly
+    /// more when 4 or 5 m/s were set. So this share of the set speed counts, and nothing beyond 2 m/s.
+    static let pace = 0.7, most = 2.0
 
     init(_ set: ParameterSet) {
         func value(_ name: String, _ usual: Double) -> Double { set[name].flatMap { $0 > 0 ? $0 : nil } ?? usual }
-        along = value("WP_SPD", 2)
-        straight = value("RTL_SPEED_MS", along)
+        along = min(value("WP_SPD", 2), Self.most) * Self.pace
+        straight = min(value("RTL_SPEED_MS", value("WP_SPD", 2)), Self.most) * Self.pace
         (up, down, touchdown) = (value("WP_SPD_UP", 1), value("WP_SPD_DN", 1), value("LAND_SPD_MS", 0.4))
         (slowBelow, height, spacing) = (value("LAND_ALT_LOW_M", 10), value("RTL_ALT_M", 5), value("SRTL_ACCURACY", 1))
     }

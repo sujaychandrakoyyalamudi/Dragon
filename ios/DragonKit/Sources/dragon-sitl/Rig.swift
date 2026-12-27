@@ -203,6 +203,11 @@ final class Rig {
         walk(legs)
     }
 
+    /// Rounds that grow, always over new ground.
+    func walkSpiral(_ speed: Double, step: Double, legs: Int = 40) {
+        world.phone.people[world.phone.subject].legs = SimPerson.spiral(from: now, speed: speed, step: step, legs: legs)
+    }
+
     private func count() {
         guard director.state.isSteering else { return }
         for (flag, name) in [(CoreCommand.Limits.minDistance, "keep-out"), (.maxDistance, "largest distance"), (.height, "height"), (.ceiling, "ceiling"),

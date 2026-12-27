@@ -33,7 +33,7 @@ public struct PlanStep: Codable, Equatable, Identifiable, Sendable {
     public var title: String {
         switch action {
         case let .shot(s): return s.kind.title
-        case let .path(p): return "Fly a path (\(p.points.count) points)"
+        case let .path(p): return "Fly a path (\(p.points.count) point\(p.points.count == 1 ? "" : "s"))"
         case .wait: return "Wait"
         case .comeBack: return "Come back"
         }

@@ -232,6 +232,8 @@ struct PathEditor: View {
             }
             .frame(maxHeight: 300)
         }
+        .toolbarBackground(.visible, for: .navigationBar)       // the title is not readable on a satellite picture
+        .onAppear { if !path.points.isEmpty { camera = .automatic } }
     }
 
     private enum Look { case person, ahead, point }
