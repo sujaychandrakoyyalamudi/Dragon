@@ -136,16 +136,26 @@ plainly.
 | Phone depth, rear | selfie camera depth from the image | behind the phone | coarse | planner |
 | Retrace | memory of the flown path | the path already flown was clear | whole flight | flight controller (SmartRTL); planner (trail return) |
 
-**How fast near obstacles.** The speed is capped so the drone can stop inside what its sensors see. In the
-simulator the flight controller needed 1.5 m to stop Dragon-S from 2 m/s and 3.1 m from 3 m/s; Dragon-L needed
-1.8 m and 2.7 m, and stopped from 6 m/s inside 8 m [sim]. From this:
+**How fast near obstacles.** The speed is capped so the drone can stop inside what its sensors see. Stopping
+distance = speed x reaction time + speed squared / (2 x braking). Braking and the flight controller's share of
+the reaction time were measured in the simulator: 1.9 m/s² and 0.25 s for Dragon-S, 4.0 m/s² and 0.65 s for
+Dragon-L [sim]. A ring reading is up to 0.3 s old by the time the phone's answer to it reaches the flight
+controller (0.1 s exposure, the wait for the sensor's turn on its bus, Bluetooth there and back) [model of the
+Link firmware's real scheduling code], so the planner reckons with 0.55 s and 0.95 s. It keeps 1.3 m (Dragon-S)
+and 2.3 m (Dragon-L) between the drone's centre and anything it sees; the flight controller's own stop sits
+0.3 m inside that and should only ever act when the phone has failed. From this:
 
 | "Careful" mode (anything may be nearby) | Sun | Shade or dusk |
 |---|---|---|
-| Dragon-S, ring only | 1.6 m/s | 2.4 m/s |
-| Dragon-S with the LiDAR option | 3.7 m/s | 4 m/s |
-| Dragon-L with LiDAR | 3.3 m/s | 5.5 m/s |
-| Dragon-L without LiDAR | not offered: the ring does not reach far enough for its size | |
+| Dragon-S, ring only | 1.3 m/s | 2.0 m/s |
+| Dragon-S with the LiDAR option | 3.3 m/s | 4 m/s |
+| Dragon-L with LiDAR | 2.8 m/s | 4.9 m/s |
+| Dragon-L when its LiDAR has failed in flight | 0.2 m/s | 1.1 m/s: enough to come home slowly, not to film |
+
+So careful mode follows a walk (Dragon-S) or a walk and a jog (Dragon-L). When the drone leans into a headwind
+its scan plane points at the ground sooner and it sees less far, so a runner gets away from it; it then follows
+at its cap. All of these speeds rest on a model, and stage 5 of the flight tests measures the real stopping
+distance before careful mode is used near anything that matters.
 
 In "open field" mode the user has declared the area clear; Dragon-S then flies up to 4 m/s and Dragon-L up to 12 m/s.
 

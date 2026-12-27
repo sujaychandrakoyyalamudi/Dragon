@@ -88,8 +88,10 @@ Each of these has been flown in the simulator; here you check that the real dron
 
 A wall of cardboard boxes, 2 m wide and 2 m tall, in the open. Careful mode.
 
-1. Approach at 0.5 m/s, then 1 m/s, then the mode's limit (Dragon-S 1.6 m/s; Dragon-L 3.3 m/s with LiDAR).
-   The drone must stop no closer than the margin (Dragon-S 1.3 m, Dragon-L 2.3 m from its centre).
+1. Approach at 0.5 m/s, then 1 m/s, then the mode's limit in sun (Dragon-S 1.3 m/s; Dragon-L 2.8 m/s with
+   LiDAR). Measure where it stops with a tape laid on the ground: no closer than 1.3 m (Dragon-S) or 2.3 m
+   (Dragon-L) from its centre. If it stops closer than 1.0 m or 2.0 m, the flight controller's own stop had to
+   act: do not use careful mode until the planner's reaction time has been raised and this test repeated.
 2. Fly sideways and backwards at the wall the same way.
 3. Put the wall between you and the drone and say "come back". It must go round or retrace, not through.
 4. Repeat 1 in bright sun and at dusk.
