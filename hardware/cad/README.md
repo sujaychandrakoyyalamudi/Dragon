@@ -31,8 +31,8 @@ The 3D design rebuilds itself from the Partdown files. A size is changed in its 
 | Overall size, width x length x height | 255 x 274 x 233 mm, with the foam strip | 330 x 351 x 229 mm |
 | Circles the propellers sweep | inside the guard | 390 x 390 mm |
 | Motors, from the center | **72 mm ahead/behind and 54 mm aside** | 106 mm and 106 mm |
-| Take-off mass, LiPo pack | 895 g, 905 g with the short-range sensors | 1,304 g, 1,315 g with the short-range sensors |
-| Take-off mass, Li-ion pack | not used | 1,382 g, 1,392 g with the short-range sensors |
+| Mass of the model, LiPo pack (the wires that are not drawn add about 17 g: 912 g and 1,322 g at take-off) | 895 g, 905 g with the short-range sensors | 1,304 g, 1,315 g with the short-range sensors |
+| Mass of the model, Li-ion pack (1,400 g at take-off) | not used | 1,382 g, 1,392 g with the short-range sensors |
 
 ## 2. Numbers for the simulator, the firmware and the app
 
@@ -71,7 +71,7 @@ Dragon-L's LiPo tray is 5.4 g heavier than the Li-ion one, because its floor is 
 
 Wires, the rest of the sensor cables, glue and tape are not drawn. Expect about 15 to 20 g more on the scale, on either drone.
 
-**Dragon-S is 156 g over the plan.** The scanner, which the plan left out, adds 46.5 g, the frame 46.5 g, the top guards 36.8 g, the cradle 30.0 g, the lead, screws and small parts 15.1 g, the foam strip 3.3 g, the stop switch's receiver 2.7 g, and smaller lines 3.7 g. The short-range sensors that stay off, and lines that are not fully drawn, take 29 g off again.
+**Dragon-S's model is 156 g over the plan, and the drone with its wires about 170 g.** The scanner, which the plan left out, adds 46.5 g, the frame 46.5 g, the top guards 36.8 g, the cradle 30.0 g, the lead, screws and small parts 15.1 g, the foam strip 3.3 g, the stop switch's receiver 2.7 g, and smaller lines 3.7 g. The short-range sensors that stay off, and lines that are not fully drawn, take 29 g off again.
 
 **The changes after the safety review added 72 g to Dragon-S; the aim was 40 g or less.** The top guards with their screws take 36.8 g of that, the stiffer rings 14.0 g, the stronger phone clamp 5.3 g, the foam strip 3.3 g, the heavier plug and lead 3.0 g, the rail 2.9 g, the lead's cap 2.6 g and the plate 2.1 g. Liners, strap loops and small screws are the rest.
 
@@ -140,7 +140,7 @@ On Dragon-L, the phone and the pack balance each other. Each tray has its own li
 
 | End of the range | Dragon-S | Dragon-L |
 |---|---|---|
-| 50 up | It leans 40 degrees at most, so the picture stays level. But beyond a lean of 16 degrees the foam strip, and then the guard, enter the main picture. | It leans 31 degrees at 15 m/s and peaks near 50, so the picture stays level. |
+| 50 up | It leans 35 degrees at most, so the picture stays level. But beyond a lean of 16 degrees the foam strip, and then the guard, enter the main picture. | It leans 20 to 30 degrees in the winds it is rated for, so the picture stays level. In rough air it peaks near its limit of 55 degrees; above 50 the picture tilts by the rest for a moment. |
 | 70 down | The main lens sees straight below, 2 degrees inside the lower edge of its picture. | The same. |
 
 **How to see the 10 degrees:**
@@ -218,7 +218,7 @@ Positions are the middle of each sensor's face. The number is the link board's p
 | Link board's edge with ports 0 to 3 and the servo | nose | right |
 | Link board's USB edge | right | down, over a window in the plate |
 
-**The scanner is standard on both drones.** On Dragon-S it stands on the rail's deck, and its head turns right above the drone's middle. Three M2 x 6 steel screws with nuts hold it. On Dragon-L it stands on three posts on the top plate, above the middle too. The three holes' spacing is printed in the scanner's data sheet, but their place in its outline is scaled from the drawing, good to about 0.3 mm. Measure yours before you order the rail or the top plate.
+**The scanner is standard on both drones.** On Dragon-S it stands on the rail's deck, and its head turns right above the drone's middle. Three M2 x 4 screws hold it; they cut their thread in closed posts. Use no longer ones: the battery lies below. On Dragon-L it stands on three posts on the top plate, above the middle too. The three holes' spacing is printed in the scanner's data sheet, but their place in its outline is scaled from the drawing, good to about 0.3 mm. Measure yours before you order the rail or the top plate.
 
 - **The scanner's circle on Dragon-S is free all the way round,** at every cradle tilt. No part of the drone reaches the beam. The link board comes nearest: it ends 17 mm below the beam, 13 degrees under it, at 14 degrees clockwise from the nose and 90 mm away. The satellite receiver ends 21 mm below, 10 degrees under the beam, straight behind and 120 mm away.
 - **On Dragon-L it is free all the way round as well,** at every tilt and with both packs. The mast ends 12 mm below the beam, 4 degrees under it, at 171 degrees clockwise from the nose and 163 mm away. The satellite receiver ends 13 mm below, 5 degrees under the beam, at 184 degrees and 153 mm. The data sheet lets the beam lean by up to 2 degrees.
@@ -657,7 +657,7 @@ It goes onto Dragon-L in the reverse order, without spacers. The same rear screw
 ### Checks before flying
 
 - **Before each flight, with the battery unplugged:** the battery's wires and the balance plug lie under their tie, and on S the lead cap is on. Both battery straps are tight, with their loose ends held. The strap round the phone is closed, and the thumbscrew's knob stands on its tube. On S the four top guards are screwed down. No propeller is cracked, and the scanner's window is clean.
-- **Then in this order:** switch "Land now" on at the pocket switch. The flight controller is meant to refuse to start the motors while it is on. Put the phone in and set up the flight. Plug in the battery. Step back 4 m (S) or 9 m (L) and keep everybody else as far away: the app starts only when it sees all of you at that distance. Switch "Land now" off, and start by voice or by raising both arms. Never press Start with a hand at the drone. After a landing, switch "Land now" on before anybody walks up to it.
+- **Then in this order:** switch "Land now" on at the pocket switch. The flight controller is meant to refuse to start the motors while it is on. Put the phone in while the battery is still unplugged. Plug in the battery. Set up the flight in the app and press *Ready to fly*. Step back 4 m (S) or 9 m (L) and keep everybody else as far away: the app starts only when it sees all of you at that distance. Switch "Land now" off, and start by voice or by raising both arms. Never press Start with a hand at the drone. After a landing, switch "Land now" on before anybody walks up to it.
 - **Before the first flight of each day, unplugged:** try every motor screw with the key, and every propeller screw (S) or propeller nut (L). None of them may turn.
 - **Now and then:** the cradle's four M3 screws, and the two of Dragon-L's mast, press on printed nylon without washers. They sit in locknuts, so tighten them only until they are snug, about 0.3 N m.
 
@@ -673,7 +673,7 @@ It goes onto Dragon-L in the reverse order, without spacers. The same rear screw
 
 | Asked | Got | Why |
 |---|---|---|
-| S take-off mass 739 g, L 1,350 g | 895 g and 1,382 g | See 2(a) |
+| S take-off mass 739 g, L 1,350 g | 912 g and 1,400 g with their wires (the models: 895 g and 1,382 g) | See 2(a) |
 | 40 g or less for all changes to S after the safety review | 72 g | The top guards alone take 36.8 g, and the stiffer rings 14 g: see 2(a) |
 | S top guards cover about 12 % of the propeller circle | 15 %, at 36.8 g | The members can't get thinner in this nylon, and wider gaps would let a 10 mm ball through |
 | Cradle 26 to 30 g | 56.0 g | The hanger has to stay stiff behind the balls, and frame, jaw and thumbscrew are laid out for 100 N |

@@ -84,7 +84,7 @@ These come from simulator flights in which each rule was broken on purpose. They
 | P12 | Arm only from the phone, after it has sent heartbeats | The lost-phone failsafe starts only after it has heard the phone once |
 | P13 | Arm only when the guard script reports (`DGUARD` value once a second), `DSTOP` is 1 and the scanner's data is fresh | The flight controller refuses to arm when no obstacle data arrives at all, but the upward sensor alone satisfies it: a dead scanner must be caught by the link board or the app |
 | P14 | Once `DSTOP` has shown 2 or 3 in flight, somebody has used the stop switch: send no velocity, no mode and no return, also not after the 60 s of P2 and not when the value goes back to 1, until the motors are off | The return after 60 s would end a landing that somebody asked for: from the fence height the landing takes about that long |
-| P15 | Fence and battery level belong together. Before arming, set `FENCE_RADIUS`, `FENCE_ALT_MAX` and `BATT_LOW_MAH` for the limits of the flight at hand (`tools/reserve.py`; fence radius = the limit + `FENCE_MARGIN`, fence height = the limit + 5 m) and write the files' values back afterwards. Start with 30 m out and 15 m up on Dragon-S and 60 m and 40 m on Dragon-L; the owner may widen a flight up to the files' fence and is told what it costs. Never lower the level without the fence. On a walk in open country (P10) the radius is that of the fence round the moved home and the height is the app's greatest height above the owner's feet plus 5 m, while `FENCE_ALT_MAX` keeps the files' value because the ground rises; on a walk among obstacles the drone lands where it is, so the level is the formula's lowest | The files' level is for the far corner of the whole fence and costs every flight 1 to 2.5 minutes. With the smaller fence and its level both drones got home from the far corner of the smaller flight on the reserve (flown, Li-ion packs) |
+| P15 | Fence and battery level belong together. Before arming, set `FENCE_RADIUS`, `FENCE_ALT_MAX` and `BATT_LOW_MAH` for the limits of the flight at hand (`tools/reserve.py`; fence radius = the limit + `FENCE_MARGIN`, fence height = the limit + 5 m) and write the files' values back afterwards. Start with 30 m out and 15 m up on Dragon-S and 60 m and 40 m on Dragon-L; the owner may widen a flight up to the files' fence and is told what it costs. Never lower the level without the fence. On a walk in open country (P10) the radius is that of the fence round the moved home and the height is the app's greatest height above the owner's feet plus 5 m, while `FENCE_ALT_MAX` keeps the files' value because the ground rises; on a walk among obstacles the drone lands where it is, so the level is the formula's lowest | The files' level is for the far corner of the whole fence and costs every flight 1 to almost 4 minutes. With the smaller fence and its level both drones got home from the far corner of the smaller flight on the reserve (flown, each drone with its standard pack) |
 
 The optional laptop link (Wi-Fi, see `docs/dragon-link.md`) passes only Land and Brake to the flight controller and
 must not use system id 255, which is the phone's: QGroundControl uses 255 by default and would hide a dead phone.
@@ -153,8 +153,8 @@ The flight controller counts the charge used since power-up and assumes the pack
 The voltage numbers come from typical cell curves. **Check them against one logged flight of your own packs** and
 correct the counter with a charger's mAh reading (`BATT_AMP_PERVLT`). The simulator cannot settle them: its
 battery follows one built-in curve. With that curve the Li-ion voltage levels act a little early
-(critical at 14 to 16 % left instead of 12). The LiPo low voltage acted with 43 % left, about where the counter acts
-anyway. If your LiPo flights end with a return clearly earlier than the counter's level, lower `BATT_LOW_VOLT` in
+(critical at 14 to 16 % left instead of 12). The LiPo low voltage acted with 43 % left: after the counter with the whole
+fence (56 % on Dragon-S, 73 % on Dragon-L) and before it on the close flights (36 % and 41 %). If your LiPo flights end with a return clearly earlier than the counter's level, lower `BATT_LOW_VOLT` in
 steps of 0.1 V per pack.
 
 **Is "low" early enough for the slow return?** The worst case: the phone is dead, the drone is at the fence and just
@@ -162,8 +162,8 @@ below the ceiling (Dragon-S 58 m out and 55 m up, Dragon-L 148 m and 105 m), the
 home, the low level is reached right there, and the way out bent every few metres, so that the retraced path is 1.5
 times as long and is flown at 1.5 m/s.
 
-- **The time** comes from simulator flights of exactly that, in 7 m/s (Dragon-S) and 11 m/s (Dragon-L): 108 s and
-  216 s. All of them (straight and winding path, each pack) landed within 0.3 m of home. The LiPo packs were flown
+- **The time** comes from simulator flights of that, in 7 m/s (Dragon-S) and 11 m/s (Dragon-L): 108 s and
+  216 s. Dragon-L's LiPo pack is rated for 13 m/s; that wind was not flown, and its charge is reckoned for it. All of them (straight and winding path, each pack) landed within 0.3 m of home. The LiPo packs were flown
   without the voltage levels, because the simulator's battery curve does not fit a LiPo.
 - **The charge** comes from the performance model, because the simulator does not charge for flying against wind:
   the battery current at the rated wind plus the 2 m/s of the return, with 20 % of the pack left. In the simulator
@@ -275,7 +275,8 @@ Props off for every step until the last one. You need the Mac, a USB-C cable and
    Never raise the upper limit past 55: the cradle touches its own tube at 58.
 9. **Stop switch and failsafes on the bench.** Props still off, outdoors, the phone connected. Arm from
    QGroundControl (its system id set to 254): the app starts the motors only for a take-off. With the handset off,
-   arming must be refused. Switch it on and arm: "land now" must change the mode to Land, "motors off" must stop the
+   arming must be refused. With the handset on and "land now" on it must be refused too: that is what keeps the
+   motors still while a hand is at the drone. Switch "land now" off and arm: "land now" must change the mode to Land, "motors off" must stop the
    motors. Then arm, quit the app, and watch the mode change to SmartRTL or Land within about 3 s. Pull the card out
    and check that arming is refused.
 10. **First flights** with `30_first_flights.parm` loaded: wind below 4 m/s, short grass, nobody nearby. Start
@@ -329,7 +330,7 @@ looks nervous or sounds rough, land and ask someone who tunes ArduPilot multirot
 - **Nothing measures the thrust that is left in flight.** The flight controller reduces the lean only when the
   current limit acts, not when the voltage is the limit. The app goes by the wind it estimates, by the charge and by
   the voltage. A tired or cold pack, thin air or a hot day show up as a low voltage under load, which starts the
-  return early, but only then. This matters most on Dragon-L's Li-ion pack, which holds 1.95 times the drone's
+  return early, but only then. This matters most on Dragon-L's Li-ion pack, which holds 1.94 times the drone's
   weight near its end and 1.2 times at 0 C (model).
 
 ## Not yet checked on hardware

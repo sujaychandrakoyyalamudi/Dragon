@@ -20,5 +20,5 @@ LAND_ALT_LOW_M,5         # final slow descent starts here (default 10)
 RNGFND1_MAX,10.0
 RNGFND1_GNDCLR,0.11      # TUNE: measured sensor height when standing on its legs (CAD: 0.111 m)
 
-INS_HNTCH_FREQ,80        # lowest motor frequency to notch, Hz (hover is about 135 Hz)
+INS_HNTCH_FREQ,80        # lowest motor frequency to notch, Hz (hover is about 140 Hz)
 INS_HNTCH_BW,40

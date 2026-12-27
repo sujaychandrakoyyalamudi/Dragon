@@ -29,7 +29,7 @@ must be fixed.
 | MCU | ESP32-S3-MINI-1 (N8), PCB antenna | pre-certified radio, BLE 5, native USB, two cores |
 | Sensor hub | TCA9548A I2C mux, one channel per sensor | sensors keep their default address; 4-wire cables; a shorted cable cannot hang the others |
 | Scanning LiDAR | LDROBOT STL-27L (LD19 / STL-19P also work): 360 degrees in one plane, 10 turns/s, one-way UART at 921600 (230400), 5 V 0.3 A, 46 g | the drone's eyes: sees walls, trunks and poles 6 m away in the sun and 10 m in dim light (planning values). It does not see overhangs, thin branches or wires |
-| Sensor ring (option) | 7 x ST VL53L7CX (8x8 zones, 60 x 60 degree view), 6 around + 1 up, about 1 g each | a last net close to the drone, tall where the LiDAR sees one plane only. **Reach 0.25 to 0.5 m on a dull day, 0.75 to 2 m in the dark** (section 4) |
+| Sensor ring (option) | 7 x ST VL53L7CX (8x8 zones, 60 x 60 degree view), 6 around + 1 up, about 1 g each | a last net close to the drone, tall where the LiDAR sees one plane only. **Reach 0.2 to 0.5 m on a dull day, 0.8 to 2 m in the dark** (section 4) |
 | Sensor cable | JST-SH 4-pin, order GND, 3V3, SDA, SCL (Qwiic compatible) | bought breakouts plug in directly |
 | Servo power | 5.0 V 3 A from the flight battery, through a current-limited switch | a stalled or shorted servo cannot brown out the flight controller or this board |
 | Sensor power | 3.3 V through a second current-limited switch | a shorted sensor cable cannot take the radio down |

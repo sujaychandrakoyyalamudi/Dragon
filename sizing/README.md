@@ -49,8 +49,8 @@ and battery current against the autopilot's limiter.
   about half a minute and 1 m/s of wind. Dragon-S's model is 156 g over the
   plan: the plan had no scanner (46 g), and the changes after the safety
   review added 72 g, half of it the guards above the propellers. Its Li-ion
-  pack, the plan's main pack, was dropped when the drone was 100 g over the
-  plan. At today's weight it would hold 1.3 times the drone's weight mid pack
+  pack, the plan's main pack, was dropped before those changes, when the
+  model was 84 g over the plan. At today's weight it would hold 1.3 times the drone's weight mid pack
   and 1.2 near its end, because the limit of 35 A that protects its cells
   holds it back, and its XT30 plug is rated for 15 A where the hover takes
   23 A. `options.yaml` keeps it for the comparison.

@@ -2,7 +2,7 @@
 
 Two home-built quadcopters that carry an uncased iPhone Pro. The phone is the
 only camera and does the tracking, shot planning and obstacle mapping; a small
-flight controller keeps the aircraft stable and safe. Nobody flies it by hand:
+flight controller keeps the aircraft stable and brings it down when the phone fails. Nobody flies it by hand:
 the owner commands by voice, AirPods buttons and body gestures, and carries a
 pocket stop switch that can only land the drone or stop its motors.
 
@@ -55,8 +55,10 @@ Dragon-S has one battery, a LiPo pack. Dragon-L has two; its values are for the 
   own path, slowly, against the rated wind. A flight that stays close and low needs less of it, so the app sets
   the fence and that level together. The times in the table are a hover from a full pack until that moment
   (`ardupilot/README.md`, "The level follows the fence").
-- **Dragon-S's model came out 156 g heavier than planned**: the scanner 47 g, the frame 47 g, the guards above
-  the propellers 37 g, the cradle 30 g and small parts (`hardware/cad/README.md`, section 2a). 72 g of that came
+- **Dragon-S's model came out 156 g heavier than planned**, and the drone with its wires about 170 g: the
+  scanner 47 g, the frame 47 g, the guards above the propellers 37 g, the cradle 30 g and small parts 25 g, less
+  29 g for the sensor ring that stays off and for lines that are not fully drawn (`hardware/cad/README.md`,
+  section 2a). 72 g of that came
   with the changes after the safety review. The guards above the propellers also hold back some of the air: the
   model takes 5 % of the thrust for them, an estimate that nobody has measured. Together that took the hover
   from 246 to 295 W, a minute off every flight, and the thrust it can hold from 2.4 to 2.1 times its weight;
@@ -89,7 +91,7 @@ Dragon-S has one battery, a LiPo pack. Dragon-L has two; its values are for the 
 - *Wind-smart framing:* in strong wind the shot planner prefers stations up- or downwind of the person, where
   the lean is pure pitch and nothing is cropped.
 - *Vibration:* the cradle hangs on four silicone balls tuned to 12–20 Hz, well below the rotor frequencies
-  (about 135 Hz on L, 270 Hz on S at hover). Apple warns that sustained vibration can damage the camera's
+  (about 140 Hz on L, 310 Hz on S at hover). Apple warns that sustained vibration can damage the camera's
   stabiliser, so the app measures vibration with the phone's accelerometer before every flight.
 - *Heat:* the phone's back faces the airflow; the app ends the shot and lands on an iOS thermal warning.
 - *Landing:* the phone clears the ground at every cradle angle, because a dead app leaves the cradle where it was.
@@ -264,9 +266,10 @@ pocket stop switch for the moment when both have failed.
 
 **Hands and propellers.** A drone with a battery in it can start its motors. So "land now" on the pocket switch
 is on whenever a hand is at such a drone: the flight controller refuses to start the motors while it is on [sim].
-The order is always the same: handset on, "land now" on, battery in, phone in and set up, *Ready to fly*, step
+The order is always the same: handset on, "land now" on, phone into the cradle while the battery is still unplugged, battery in, set-up in
+the app, *Ready to fly*, step
 back 4 m (Dragon-S) or 9 m (Dragon-L), "land now" off, then the start by voice or with both arms. The app starts
-the motors only when it has seen that order and sees all of the owner at its nearest filming distance (3.5 m
+the motors only when it has seen the switch on, then *Ready to fly*, then the switch off, and sees all of the owner at its nearest filming distance (3.5 m
 Dragon-S, 8 m Dragon-L) or farther. The one exception is the first hop of a new drone, which the owner starts
 from 30 m with the switch in the hand, after a spoken count of ten. After the landing: "land now" on, walk up,
 unplug, and only then touch anything else.

@@ -43,7 +43,7 @@ $160 for the second. The stop switch adds $140 and Remote ID, which the law requ
 
 | Option | You get | Cost | Notes |
 |---|---|---:|---|
-| **A. Dragon-S first** (my recommendation) | the small drone, complete, and every shared item | **$1,350 to $1,845**; with the first and third saving in section 7 about $1,290 to $1,785 | The better drone to learn on: ring guards, low speed, little more than half the weight of Dragon-L. Everything shared is then paid for and proven |
+| **A. Dragon-S first** (my recommendation) | the small drone, complete, and every shared item | **$1,350 to $1,845**; with the first and third saving in section 7 about $1,290 to $1,785 | The better drone to learn on: ring guards, low speed, about two thirds of the weight of Dragon-L. Everything shared is then paid for and proven |
 | ... then Dragon-L later | the large drone | $860 to $1,455 more; $780 to $1,260 if it shares the cradle | Order its motors, batteries and electronics before 9 February 2027 even if you build it later |
 | **B. Both now** | both drones | $2,130 to $3,300 | One order of frame parts and one of circuit boards is the cheapest way to get both |
 | **C. Dragon-L first** | the large drone and every shared item | $1,485 to $2,080 | Not what I would start with as someone new to drones: open 7-inch propellers and three times the speed |

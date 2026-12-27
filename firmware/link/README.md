@@ -15,7 +15,7 @@ The rules it follows are in [docs/dragon-link.md](../../docs/dragon-link.md), th
 
 - **No part of this has run on a real board yet.** It is tested on a PC, against the real flight-controller
   software in its simulator, and in an emulator of the chip. Section 9 lists what only hardware can show.
-- **The ring is an option, and by day it is nearly blind.** Its sensors reach 0.25 to 0.5 m on a dull day and 0.75
+- **The ring is an option, and by day it is nearly blind.** Its sensors reach 0.2 to 0.5 m on a dull day and 0.8
   to 2 m in the dark, says their maker. Reckon with **0.3 m by day and 0.8 m in dim light** until you have measured
   your own (section 6).
 - **No ring fitted? Type `ring off`, then `save`.** A new board expects ring and scanner, and holds everything back
@@ -28,7 +28,7 @@ The rules it follows are in [docs/dragon-link.md](../../docs/dragon-link.md), th
   destroys it. A bare board gets its first power from a bench supply. On a 6S battery connect it only together
   with the ESC on the same leads, or with a 100 uF 50 V capacitor across its battery pads. Steps 13 to 20 of
   [the board's guide](../../hardware/pcb/README.md) lead through it.
-- **The sensor positions come from the airframe's CAD, not from a built drone**, and that is not final yet. Do the
+- **The sensor positions come from the airframe's CAD, not from a built drone.** Do the
   hand test in section 2 for every sensor and the one in section 7 for the LiDAR. A swapped cable or a wrong
   direction would make the drone stop for the wrong side.
 - **MAVLink signing must stay off** in the flight controller: the board cannot sign its obstacle messages.
@@ -352,7 +352,7 @@ missions are lost only if the whole buffer is full. STATUS counts every loss.
 | 5 | front left, 300 degrees | **on a corner** |
 | 6 | up | socket to the nose |
 | 7 | not used | |
-| scanner | all round | plug to the right on Dragon-S, to the nose on Dragon-L |
+| scanner | all round | plug to the nose on both drones |
 
 The upright boards have their cable socket up. The four corner boards are turned by 45 degrees clockwise, as you
 look out from the drone. On Dragon-L that starts from "socket up", so the socket points up and to the right. On
@@ -472,9 +472,8 @@ STL-27L (921600 baud), LD19 and STL-19P (230400 baud). The board finds out by it
 `lidar stl27l` or `lidar ld19` settles it. Do the cable test in section 4 of the board's guide first.
 
 **Direction.** The LiDAR counts its angles clockwise from the small triangle on its cap, and seen from above its
-plug is a quarter turn clockwise from that triangle (maker's drawings). With the plug to the nose, as on Dragon-L,
-the triangle points to the left; with the plug to the right, as on Dragon-S, it points to the nose. The built-in
-tables say so. Check it once:
+plug is a quarter turn clockwise from that triangle (maker's drawings). With the plug to the nose, as on both
+drones, the triangle points to the left. The built-in tables say so. Check it once:
 
 1. Propellers off, battery or bench supply connected. 8 seconds later `lidar` must show about 10 turns per second.
 2. Stand in front of the drone and hold a hand half a metre from its middle, in front of the nose and level with
@@ -482,7 +481,7 @@ tables say so. Check it once:
    `nearest 0.50 m at 0 deg`. Up to 10 degrees more or less are fine (350 is 10 less).
 3. The same to the right of the drone must show about 90 degrees.
 4. If step 2 shows another angle, subtract it from the yaw that `lidar` prints and set the result. Example for
-   Dragon-L: the yaw is -90 and your hand shows at 90, so type `lidar at 15 0 -110 -180`. If step 3 shows 270, the
+   Dragon-L: the yaw is -90 and your hand shows at 90, so type `lidar at 0 0 -91 -180`. If step 3 shows 270, the
    LiDAR is upside down: type `lidar inverted on` and start again at step 2. In the end `save`.
 
 **Power.** The LiDAR gets its 5 V 2 s after the board has started, so that it does not start together with the

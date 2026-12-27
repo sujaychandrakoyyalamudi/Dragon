@@ -1,6 +1,7 @@
 # Dragon — settings shared by both drones (ArduCopter 4.7.x, target MicoAir743v2)
 # Format: NAME,VALUE   (Mission Planner / MAVProxy parameter file)
-# Load order: 00_common, then 10_dragon_s OR 10_dragon_l, then one 20_batt_* file.
+# Load order: 00_common, then 10_dragon_s OR 10_dragon_l, its 15_*_tune file, then one 20_batt_* file
+# (and 30_first_flights last for the first flights). tools/load_params.py does this.
 # Every name and range here is checked against ArduPilot's own parameter list by
 # tools/check_params.py. Values marked TUNE are starting points, not final.
 

@@ -2,7 +2,7 @@
 
 Two small boards for the camera drones, designed in KiCad:
 
-- **Dragon Link** (42 x 44 mm): the radio module that talks to the iPhone, clean 5 V for the camera-tilt servo and the optional LiDAR, and eight sockets for distance sensors.
+- **Dragon Link** (42 x 44 mm): the radio module that talks to the iPhone, clean 5 V for the camera-tilt servo and the scanning LiDAR, and eight sockets for distance sensors.
 - **ToF pod** (13 x 11 mm): one ST VL53L7CX distance sensor with a cable socket. A drone with the ring option carries seven.
 
 **The pods are an option since 27 December 2026.** Their sensor reaches 0.2 to 0.5 m in daylight and 0.8 to 2 m in the dark (maker's data sheet DS13865 Rev 8, page 22), not the 2.5 to 3.5 m this project first assumed. Outdoors by day the scanning LiDAR does the work, and I would order the first boards **without the pods' parts**: step 1 below says how. The Dragon Link is needed in every case.
@@ -186,7 +186,7 @@ All 16 functions agree with `docs/dragon-link.md`, with `firmware/link/esp/main/
 | GPIO43 / 44 | start-up messages, pads TX0 / RX0 | 3.3 V, 115200 baud |
 | GPIO3, 45, 46 | left open | the chip's own defaults: normal start from flash |
 
-**Differences from `docs/dragon-link.md`:** the input stands 28 V at most, not 36 V (reason in section 7). The LiDAR's switch has no overload signal: an overload shows only as "LiDAR silent" (11 red blinks). Nothing else differs.
+**This agrees with `docs/dragon-link.md`.** The input stands 28 V at most (reason in section 7). The LiDAR's switch has no overload signal: an overload shows only as "LiDAR silent" (11 red blinks).
 
 ## 6. Size and mounting
 
@@ -309,7 +309,7 @@ Three notes on the reports. KiCad 7 prints an internal message ("Invalid polygon
 |---|---|
 | Start-up order | 5 V, then 3.3 V, then the radio (10 ms delay). Sensors and LiDAR stay off until the firmware switches them on. The servo gets 5 V at once |
 | Unwanted return paths | USB cannot reach servo, LiDAR or battery (D4); the battery cannot reach USB (D5). The firmware must keep the switch U7 in reset while the sensor supply is off, and GPIO16 low while the LiDAR is off; it does |
-| Limits at 6S | safe on the drone; bare board only with the rule in section 2 |
+| Limits at 6S | inside the parts' limits on the drone, in the simulation; bare board only with the rule in section 2 |
 | Start-up pins | GPIO0 has a pull-up and the button; GPIO3, 45 and 46 are open |
 | USB | two 5.1 k resistors on CC, surge protection, both plug directions connected |
 | I2C | 3.3 V everywhere; every pod has its own channel and pull-ups |

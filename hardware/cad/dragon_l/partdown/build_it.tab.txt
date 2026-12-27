@@ -1255,7 +1255,7 @@
   },
   {
    "title": "Before each flight",
-   "note": "With the battery unplugged: every propeller nut is tight and no propeller is cracked, both battery straps are tight with their loose ends tucked in, the scanner's window is clean, the phone's strap is closed and the knob stands on its tube.\nThen in this order. Switch “Land now” on at the pocket switch. The flight controller refuses to start the motors while it's on. Put the phone in and set up the flight. Only then plug in the battery and close the tie at the tail round the plugs and the balance plug.",
+   "note": "With the battery unplugged: every propeller nut is tight and no propeller is cracked, both battery straps are tight with their loose ends tucked in, the scanner's window is clean, the phone's strap is closed and the knob stands on its tube.\nThen in this order. Switch “Land now” on at the pocket switch. The flight controller is meant to refuse to start the motors while it's on. Put the phone in. Only then plug in the battery and close the tie at the tail round the plugs and the balance plug. Then set up the flight in the app.",
    "show": [
     "battery",
     "motor_screws",

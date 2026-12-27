@@ -6,7 +6,7 @@ the first result that does not match.
 
 **Before any of it:** these are fast-spinning machines built from a design that has not flown. Have someone who
 builds and flies ArduPilot multirotors look over the finished drone and be there for stages 2 to 4 (a local
-model-flying club is the easy way to find one). Wear eye protection whenever props are on. Keep a fire-safe bag
+model-flying club is the easy way to find one). Wear eye protection whenever props are on. Keep a fire-resistant bag
 and a bucket of sand where you charge.
 
 **Before every flying day**, with the battery out:
@@ -20,9 +20,10 @@ and a bucket of sand where you charge.
   inside the frame where no propeller can reach them.
 - Phone in the cradle: the thumbscrew's knob stands on its tube, and the strap round the phone is closed.
 - Stop switch: handset charged, switched on before the drone, and in your hand for the whole flight.
-- **Hands and propellers.** "Land now" is **on** before the battery goes in, and stays on while you put the
-  phone in and set the flight up: the flight controller refuses to start the motors while it is on, and the app
-  does not go on before it has seen the switch on. Press *Ready to fly*, step back 4 m (Dragon-S) or 9 m
+- **Hands and propellers.** Put the phone into the cradle while the battery is still unplugged. "Land now" is
+  **on** before the battery goes in, and stays on while you set the flight up in the app: the flight
+  controller is set to refuse to start the motors while it is on (stage 1 checks that on your drone), and the
+  app does not go on before it has seen the switch on. Press *Ready to fly*, step back 4 m (Dragon-S) or 9 m
   (Dragon-L) and switch it off there. The app starts only when it sees all of you at that distance or farther:
   wait for "I see you", then say "Dragon, take off" and "Dragon, yes", or hold both arms up for a second.
   After the landing switch "land now" on again before you walk up, and unplug the battery before you touch
@@ -70,8 +71,9 @@ to keep that plane, and the motor, away from you.
 1. **Outdoors or in an empty garage, on the ground. Not at a desk.**
 2. Screw the motor with its own four screws to the top of a wooden post about 25 cm tall, and screw the post to
    a board of about 30 x 30 cm. No clamps, tape or cable ties: they let go.
-3. Strap weights to the board until the rig weighs at least 3 kg (Dragon-S) or 4 kg (Dragon-L). That is more
-   than three times the motor's full thrust. Stand the rig on a kitchen scale and note the reading. The thrust
+3. Strap weights to the board until the rig weighs at least 3 kg (Dragon-S) or 4 kg (Dragon-L). That is four
+   times the small motor's full thrust (0.7 kg) and nearly twice the large one's (2.2 kg), and step 8 stops at
+   half throttle. A kitchen scale carries 5 kg. Stand the rig on a kitchen scale and note the reading. The thrust
    is how much the reading drops.
 4. Wire it as in the [build guide](build-guide.md): battery, a watt meter (about $15), speed controller, motor.
    Connect the flight controller to the laptop with a USB cable at least 3 m long.
@@ -87,7 +89,7 @@ to keep that plane, and the motor, away from you.
 
 | | Thrust per motor in a hover | Expected power at that thrust |
 |---|---|---|
-| Dragon-S (2004, 90 mm prop, bare: no ring round it and no guard above it) | 228 g | 53 to 74 W |
+| Dragon-S (2004, 90 mm prop, bare: no ring round it and no guard above it) | 228 g | 53 to 77 W |
 | Dragon-L (2807, 7-inch prop) | 350 g | 52 to 70 W |
 
 In the finished Dragon-S the ring round each propeller and the guard above it take more: the model adds 13 %
@@ -105,7 +107,9 @@ In the finished Dragon-S the ring round each propeller and the guard above it ta
    1,400 g with its Li-ion pack and 1,322 g with its LiPo pack. More than 3 % over on Dragon-S, or 5 % on
    Dragon-L: run the sizing again with the real mass before stage 7.
 3. Balance: hang or support the drone at the centre between the four motors with each pack fitted. It must sit
-   level within a few degrees. Move the pack until it does and mark the position.
+   level within a few degrees. Move the pack until it does and mark the position. On Dragon-S the pack only
+   slides sideways: if its nose or tail drops by more than a few degrees, find the part that is heavier than
+   planned.
 4. Link: app connected for 10 minutes; the longest gap between telemetry messages must stay under 0.3 s.
 5. Obstacle sensors. Measure each one by day **and** in dim light (indoors or at dusk), because daylight
    shortens their reach:
@@ -140,7 +144,8 @@ In the finished Dragon-S the ring round each propeller and the guard above it ta
      Press *Ready to fly*, switch "land now" off and touch the screen: the app must begin again and ask for
      the switch;
    - on running motors: step 9 of the flight-controller set-up (`ardupilot/README.md`), outdoors. Arm from
-     QGroundControl on the Mac, because the app starts the motors only for a take-off. "Land now" must change
+     QGroundControl on the Mac, because the app starts the motors only for a take-off. With "land now" on,
+     arming must be refused. With it off the motors start; "land now" must then change
      the mode to Land. "Motors off", held for a second, must stop the motors, and they must stay off;
    - range: someone watches the app while you walk away with the handset in the open. It must stay "ready"
      to at least 200 m. In flight a silent stop switch changes nothing, so the app is the only place that
@@ -169,7 +174,7 @@ Load `30_first_flights.parm`. Wind under 4 m/s. Nobody within 30 m.
 2. Read the log (QGroundControl or the app): hover throttle near the model's (Dragon-S 0.32, Dragon-L 0.16),
    hover current near Dragon-S 20 A on a half-used pack / Dragon-L 14 A (12 A on its LiPo pack), vibration
    under 30 m/s², no oscillation in roll or pitch.
-   **Write the hover current down.** At 23 A or more on Dragon-S (15 A on Dragon-L's Li-ion pack, 13 A on
+   **Write the hover current down.** At 23 A or more on Dragon-S (15.5 A on Dragon-L's Li-ion pack, 13.5 A on
    its LiPo pack) the drone takes over 12 % more power than the model says: expect shorter flights and less
    wind than the documents state, and run the sizing again with the measured power before stage 7.
 3. **Hold:** 3 m up for 2 minutes. The drone should stay within about a metre without wandering or twitching.

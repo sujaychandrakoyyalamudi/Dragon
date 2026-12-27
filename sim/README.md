@@ -17,8 +17,8 @@ python make_report.py                          # result tables of this file, fro
 python export_tune.py                          # model-derived tuning -> ardupilot/params/15_*_tune.parm
 ```
 
-`vehicles/dragon_s.yaml` and `dragon_l.yaml` are the only place where a drone is described. Each value is marked `[spec]`
-(design brief) or `[est]` (my estimate). Change a value, repeat the commands, and everything below follows.
+`vehicles/dragon_s.yaml` and `dragon_l.yaml` are the only place where a drone is described. Each value is marked `[sizing]`
+(from the sizing model), `[cad]` (from the CAD model) or `[est]` (my estimate). Change a value, repeat the commands, and everything below follows.
 
 | File | Purpose |
 |---|---|
@@ -162,9 +162,9 @@ What follows from this:
   (last table). With 20% of the pack left, thrust gives way first on Dragon-L: 6 to 7 m/s earlier on its Li-ion pack,
   and 3 m/s earlier on its LiPo pack, which is held to 60 A, the rating of its plug. Dragon-S's LiPo pack holds 2.1
   times the drone's weight to its end, so that drone is stopped by its lean limit with or without a full pack.
-  A Li-ion pack that was planned for Dragon-S was dropped: the drone came out about 100 g heavier than planned, that
-  pack then held 1.4 times its weight near its end, and one flight in three was blown away in 7 m/s of rough air.
-  The drone has gained another 70 g since, with which that pack would hold 1.2 times its weight.
+  A Li-ion pack that was planned for Dragon-S was dropped: the drone then stood at 841 g instead of the 739 g of
+  the plan, that pack held 1.4 times its weight near its end, and one flight in three was blown away in 7 m/s of
+  rough air. At today's 912 g that pack would hold 1.2 times its weight.
 - **ArduCopter's default lean limit of 30° is too low for Dragon-L** (9 to 10 m/s in rough air). Hence 55°. Dragon-S
   has 35°, which holds 8 to 9 m/s in rough air against 7 to 8 with 30°. More would hold more wind, but this drone
   flies close to people. Both are set in `ardupilot/params/15_*_tune.parm`, which `export_tune.py` writes from the
