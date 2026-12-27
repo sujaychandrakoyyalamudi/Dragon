@@ -258,6 +258,51 @@ final class ObstacleTests: XCTestCase {
         XCTAssertEqual(f.scan(LinkScan(sequence: 1, time: 3, bins: []), 50), [])
     }
 
+    /// How fast each drone may fly in careful mode comes from the core's own braking distance; docs/DESIGN.md, section 6, has the
+    /// table. S with the ring alone follows a walk, but no jogger.
+    func testReachAndCarefulSpeed() {
+        for (drone, scanner, sun, shade) in [(Drone.small, false, 1.0...1.8, 1.8...2.6), (.small, true, 3...4, 3.5...4), (.large, true, 2.5...3.6, 4.5...6)] {
+            var f = ObstacleFeed(), settings = FlightSettings(drone)
+            settings.firstFlights = false
+            f.configure([nose, right], scanner ? LidarMount(.stl27l, position: .zero) : nil)
+            XCTAssert(sun.contains(settings.configuration(f).carefulSpeed ?? 0), "\(settings.configuration(f).carefulSpeed ?? 0)")
+            f.isDim = true
+            XCTAssert(shade.contains(settings.configuration(f).carefulSpeed ?? 0), "\(settings.configuration(f).carefulSpeed ?? 0)")
+            settings.obstacles = .open
+            XCTAssertNil(settings.configuration(f).carefulSpeed)
+        }
+        // The small ring alone is too short for the big drone: that is why careful mode asks for the scanner.
+        var f = ObstacleFeed(), settings = FlightSettings(.large)
+        f.configure([nose, right])
+        XCTAssertLessThan(settings.configuration(f).carefulSpeed ?? 9, 0.5)
+        XCTAssert(settings.needsScanner)
+        settings.obstacles = .open
+        XCTAssert(!settings.needsScanner)
+    }
+
+    /// What the owner has measured on the drone replaces what the app assumes, within reason.
+    func testMeasuredReachAndWind() {
+        var f = ObstacleFeed(), settings = FlightSettings(.small)
+        settings.firstFlights = false
+        f.configure([nose, right], LidarMount(.stl27l, position: .zero))
+        let assumed = settings.configuration(f).carefulSpeed ?? 0
+        (settings.ringReach, settings.scannerReach, settings.maxWind) = (1.8, 4.5, 5)
+        var c = settings.configuration(f)
+        XCTAssertEqual([c.senseRange, c.scanRange], [1.8, 4.5])
+        XCTAssertLessThan(c.carefulSpeed ?? 9, assumed)
+        let pack = Pack.of(.small, .liion)
+        assertClose(settings.windRating(pack).mean, 5)
+        assertClose(settings.windRating(pack).gust, pack.gust * 5 / pack.wind)
+        (settings.ringReach, settings.scannerReach, settings.maxWind) = (40, 40, 40)
+        c = settings.configuration(f)
+        XCTAssertEqual([c.senseRange, c.scanRange], [4, 12])
+        assertClose(settings.windRating(pack).mean, pack.wind)
+        assertClose(settings.windRating(pack).gust, pack.gust)
+        // A number for a scanner makes none.
+        f.configure([nose, right])
+        XCTAssertEqual(settings.configuration(f).scanRange, 0)
+    }
+
     func testDepthPictureAndRangeToThePerson() throws {
         var f = feed()
         let columns = 192, rows = 144, geometry = CameraGeometry(width: 192, height: 144, fx: 135, fy: 135, cx: 96, cy: 72)

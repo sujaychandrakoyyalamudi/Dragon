@@ -30,7 +30,7 @@ public struct ObstacleFeed: Sendable {
     }
 
     static let sources: [ObstacleSource: Source] = [
-        .ring: Source(frame: .body, reach: 2.5, dimReach: 2.5, patience: 1),    // VL53L7CX
+        .ring: Source(frame: .body, reach: 2.5, dimReach: 3.5, patience: 1),    // VL53L7CX
         .depth: Source(frame: .camera, reach: 4, dimReach: 4, patience: 1),     // the phone's LiDAR
         .scan: Source(frame: .body, reach: 6, dimReach: 10, patience: 1),       // scanning rangefinder on the link board
     ]

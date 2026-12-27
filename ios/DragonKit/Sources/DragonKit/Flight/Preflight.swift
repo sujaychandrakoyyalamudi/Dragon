@@ -54,13 +54,21 @@ public struct Gate: Equatable, Identifiable, Sendable {
 public struct Preflight {
     var settings: FlightSettings
     var telemetry: Telemetry
+    /// Nothing has been heard from the flight controller for a while.
+    var silent = false
     var gauge: BatteryGauge
     /// Share of the battery that the planned flight needs, with its reserve.
     var needed: Double
     var parameters: ParameterGuard.Result?
     var guardAlive: Bool
+    /// What the link board thinks it is mounted on; nil = it does not know.
+    var boardDrone: Drone?
     var sensors: SensorHealth?
     var ringAlive: Bool
+    /// nil = this drone has no scanning LiDAR.
+    var scannerAlive: Bool?
+    /// Highest speed in careful mode, m/s.
+    var carefulSpeed: Double?
     var overhead: ObstacleFeed.Overhead
     var phone: PhoneStatus
     var remoteIDConfirmed: Bool
@@ -84,6 +92,7 @@ public struct Preflight {
     }
 
     private var flightController: Gate {
+        if silent { return Gate(.flightController, .waiting, "The flight controller is silent. Is the drone's battery plugged in?") }
         if telemetry.armed { return Gate(.flightController, .blocked, "The motors are armed already.") }
         if telemetry.prearmOK { return Gate(.flightController, .good, "Ready.") }
         if sensors?.blocksArming == true, let fault = sensors?.fault {
@@ -194,11 +203,21 @@ public struct Preflight {
 
     /// P13: no start without them, in the open field either. The flight controller would refuse it, too.
     private var sensorGate: Gate {
+        if let boardDrone, boardDrone != settings.drone {
+            return Gate(.sensors, .blocked, "This is \(boardDrone.name), says its link board, but the app is set to \(settings.drone.name). Choose the right drone in the settings.")
+        }
+        if let fault = sensors?.fault { return Gate(.sensors, .blocked, fault) }
         guard let sensors, sensors.fitted > 0 else { return Gate(.sensors, .blocked, "No obstacle sensors. The drone does not start without them.") }
-        if let fault = sensors.fault { return Gate(.sensors, .blocked, fault) }
         guard ringAlive else { return Gate(.sensors, .waiting, "The sensors do not report yet.") }
-        return settings.obstacles == .careful ? Gate(.sensors, .good, "All \(sensors.fitted) sensors report.")
-            : Gate(.sensors, .hint, "Open field: you say that nothing is in the way. The drone does not slow down for what it cannot see.")
+        guard settings.obstacles == .careful else {
+            return Gate(.sensors, .hint, "Open field: you say that nothing is in the way. The drone does not slow down for what it cannot see.")
+        }
+        if scannerAlive == nil, settings.needsScanner {
+            return Gate(.sensors, .blocked, "Careful mode needs the scanning LiDAR on this drone: the small sensors do not reach far enough for its size. "
+                + "Fit it, or fly over an open field.")
+        }
+        if scannerAlive == false { return Gate(.sensors, .waiting, "The scanning LiDAR does not report yet.") }
+        return Gate(.sensors, .good, "All report." + (carefulSpeed.map { String(format: " In careful mode the drone flies at most %.1f metres per second.", $0) } ?? ""))
     }
 
     /// P6. The sun can only blind the sensor where it shines through, so that is no reason to stay down.

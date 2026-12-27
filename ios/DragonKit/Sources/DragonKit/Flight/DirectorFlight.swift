@@ -9,7 +9,8 @@ enum Rules {
     static let silence = 5.0
     /// Pauses of more than a second in the telemetry per minute that count as a bad link.
     static let gap = 1.0, gapsPerMinute = 3
-    static let blind = 3.0
+    /// Without pictures or motion data, and what the camera may take longer after the app has been started in the air.
+    static let blind = 3.0, cameraStart = 5.0
     /// The phone does not point where the cradle was told to, rad and s.
     static let cradleError = radians(12), cradleTime = 4.0
     static let noPosition = 1.5
@@ -30,8 +31,8 @@ enum Rules {
     static let vibration = 10.0, vibrationTime = 5.0
     /// Hold without seeing the person.
     static let holdPatience = 60.0
-    /// No headway on the direct way back.
-    static let noProgress = 25.0
+    /// No headway on the direct way back; not on the way at all although asked to be.
+    static let noProgress = 25.0, noReturn = 3.0
     /// After "stop" a reason to come back rests for this long.
     static let overruled = 10.0
     static let fullPhone: Int64 = 300_000_000
@@ -312,6 +313,8 @@ extension Director {
             interrupted = nil
             resume(.plan)
             say("Going on with the plan.")
+        } else if state == .flying(.plan) || state == .flying(.shot) {
+            say("I am at it.")
         } else {
             resume(.shot)
             say("\(shot.kind.title).")
@@ -347,7 +350,8 @@ extension Director {
             returning = (cause.endsFlight ? cause : r.cause, r.land || land, false)
             return say(text, urgent: true)
         }
-        if case let .flying(a) = state, a == .shot || a == .plan { interrupted = a }
+        beforeReturn = nil
+        if case let .flying(a) = state, a == .shot || a == .plan { (interrupted, beforeReturn) = (a, a) }
         (panorama, moveEnds, closest) = (nil, nil, .infinity)
         returning = (cause, land, false)
         core.setTask(.comeBack)
@@ -466,7 +470,7 @@ extension Director {
             }
             if c.task == .comeBack {        // the core gave up the plan because it cannot find the person
                 returning = (.lost, false, false)
-                interrupted = .plan
+                (interrupted, beforeReturn) = (.plan, .plan)
                 enter(.flying(.returning))
                 return say("I have lost you. I am coming to look for you.", urgent: true)
             }
@@ -477,8 +481,17 @@ extension Director {
             }
         } else if state == .flying(.returning), let r = returning, !r.arrived, c.events.contains(.arrived) {
             if r.land { return land("I am back. Landing. Keep your distance.", r.cause) }
+            if r.cause == .lost {
+                say("I have found you.")
+                // If that only interrupted the filming, go on with it. After "stop" the drone waits.
+                if let before = beforeReturn {
+                    interrupted = nil
+                    return resume(before)
+                }
+            } else {
+                say("I am back.")
+            }
             returning?.arrived = true
-            say(r.cause == .lost ? "I have found you." : "I am back.")
         }
         if let end = moveEnds, now >= end, state == .flying(.shot) {
             moveEnds = nil
@@ -517,7 +530,8 @@ extension Director {
         let shaking = lasts(.vibration, phone.vibration ?? 0 > Rules.vibration) > Rules.vibrationTime
         let ringSilent = lasts(.ring, !feed.isAlive(.ring, now)) > Rules.ringSilence
         let sensorFault = lasts(.sensorFault, sensors?.fault != nil) > Rules.sensorFault
-        if ringSilent, settings.obstacles == .careful {
+        let scannerSilent = lasts(.scanner, settings.needsScanner && !feed.isAlive(.scan, now)) > Rules.ringSilence
+        if ringSilent || scannerSilent, settings.obstacles == .careful {
             // Without them nothing but the way it came is known to be free, and that is what the flight controller flies.
             return handOver("The obstacle sensors are silent. \(ownReturn)")
         }
@@ -594,6 +608,12 @@ extension Director {
             if status == .idle { return hold("I am not following anybody. I hold the position.") }
             return comeBack("I have lost you. I am coming to look for you.", .lost, land: false)
         }
+        // Nobody sees or hears the drone fall behind.
+        let slowed = watches.time(.sight, command.limits.contains(.obstacle), now) > 3, wanted = shot.station(settings.drone, limits).distance
+        if state == .flying(.shot), !shot.kind.isMove, let d = distance, d > 1.4 * wanted, status == .tracking, !command.limits.contains(.geofence),
+           slowed || d > 0.8 * limits.maxDistance {
+            rarely("behind", "\(slowed ? "I am limited by what I can see." : "You are faster than I can follow.") Please wait for me.", every: 20)
+        }
         if waits, gone > Rules.holdPatience {
             return status == .idle ? handOver("Nobody tells me what to do. \(ownReturn)")
                 : comeBack("I have not seen you for a while. I am coming to look for you.", .lost, land: false)
@@ -609,6 +629,8 @@ extension Director {
 
     /// The straight way back has to get shorter.
     private func checkProgress(_ now: Double) {
+        let ignored = returning?.arrived == false && [.idle, .failed].contains(core.mission.returnPhase)
+        if watches.time(.noReturn, ignored, now) > Rules.noReturn { return handOver("I do not find the way to you. \(ownReturn)") }
         let way = distance.flatMap { d in returning.map { !$0.arrived && core.mission.returnPhase == .direct ? d : nil } ?? nil }
         if let d = way, d < closest - 1 {
             closest = d
@@ -652,8 +674,23 @@ extension Director {
 
     // -------------------------------------------------------------------------------------------- status
 
-    private func speed(_ v: Double) -> String {
-        settings.feet ? "\(Int((v * 2.237).rounded())) miles per hour" : "\(Int(v.rounded())) metres per second"
+    /// What the drone is doing, in a few words for the screen.
+    public var activity: String {
+        switch state {
+        case .flying(.shot): return shot.kind.title
+        case .flying(.plan): return "\(plan?.name ?? "Plan"), step \((planStep ?? 0) + 1) of \(plan?.steps.count ?? 0)"
+        case .flying(.hold): return "Holding"
+        case .flying(.returning): return returning?.arrived == true ? "Back, waiting" : "Coming back"
+        case .flying(.panorama): return "Panorama"
+        case .flying(.autopilot): return "The flight controller is \(doing(autopilot.telemetry.mode))"
+        case .landing: return "Landing"
+        default: return ""
+        }
+    }
+
+    func speed(_ v: Double) -> String {
+        if settings.feet { return "\(Int((v * 2.237).rounded())) miles per hour" }
+        return v < 3 ? String(format: "%.1f metres per second", v) : "\(Int(v.rounded())) metres per second"
     }
 
     /// The answer to "Dragon, status".

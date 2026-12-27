@@ -54,6 +54,8 @@ public final class Director {
     private var stalls: [Double] = []
     public private(set) var phone = PhoneStatus()
     public private(set) var sensors: SensorHealth?
+    /// The drone that the link board has been set up for.
+    private var boardDrone: Drone?
     public private(set) var gauge: BatteryGauge
     public private(set) var wind = WindGauge()
     /// Part of the wind rating that the pack can still deliver.
@@ -88,6 +90,8 @@ public final class Director {
     var moveEnds: Double?
     /// What "carry on" goes back to.
     var interrupted: FlightState.Activity?
+    /// What the drone was doing when it turned back.
+    var beforeReturn: FlightState.Activity?
     public internal(set) var returning: (cause: Cause, land: Bool, arrived: Bool)?
     public private(set) var landingCause = Cause.asked
     var panorama: Panorama?
@@ -175,6 +179,9 @@ public final class Director {
             gauge = BatteryGauge(new.parameters(), new.drone, new.battery)
             recheck()
         }
+        if new.obstacles == .careful, old.obstacles != .careful, let v = limits.carefulSpeed {
+            say("Careful mode. I fly no faster than I can see: at most \(speed(v)) here.")
+        }
     }
 
     private var mayChange: Bool { !state.isInAir && state != .arming }
@@ -218,7 +225,7 @@ public final class Director {
             letGo("I have lost the connection to the flight controller. It comes back by itself.")
         } else if state != .disconnected {
             stopFilming()
-            (parameters, start, gates, question) = (nil, nil, [], nil)
+            (parameters, start, gates, question, sensors, boardDrone) = (nil, nil, [], nil, nil, nil)
             cancelTimers("start")
             enter(.disconnected)
         }
@@ -241,6 +248,12 @@ public final class Director {
     public func sensorLayout(_ mounts: [SensorMount], _ lidar: LidarMount?) {
         feed.configure(mounts, lidar)
         if !state.isInAir { configureCore() }
+    }
+
+    /// The link board says what it is and what is connected to it.
+    public func board(_ info: LinkInfo) {
+        boardDrone = Drone(rawValue: info.airframe.rawValue)
+        sensorLayout(info.sensors, info.lidar)
     }
 
     public func sensorHealth(_ s: SensorHealth) {
@@ -278,7 +291,8 @@ public final class Director {
         if p.mounting != old.mounting { cradle = CradleCheck() }
         if p.hasDepth != old.hasDepth, !state.isInAir { feed.expect(.depth, p.hasDepth) }
         feed.isDim = p.isDim
-        if (p.hasDepth, p.isDim) != (old.hasDepth, old.isDim), !state.isInAir { configureCore() }
+        // In sunshine the laser sensors see less far, also when the sun comes out during the flight.
+        if p.isDim != old.isDim || (p.hasDepth != old.hasDepth && !state.isInAir) { configureCore() }
     }
 
     public func attitude(_ a: CameraAttitude) {
@@ -419,9 +433,11 @@ public final class Director {
             originSent = now
             autopilot.setOrigin(place, altitude: phone.altitude)
         }
-        gates = Preflight(settings: settings, telemetry: t, gauge: gauge, needed: neededCharge, parameters: parameters, guardAlive: t.guardIsAlive(now),
-                          sensors: sensors, ringAlive: feed.age(.ring, now) <= 0.5, overhead: overhead, phone: phone, remoteIDConfirmed: remoteIDConfirmed,
-                          cradle: cradle.result, person: person).gates()
+        gates = Preflight(settings: settings, telemetry: t, silent: t.age(now) > 3, gauge: gauge, needed: neededCharge, parameters: parameters,
+                          guardAlive: t.guardIsAlive(now), boardDrone: boardDrone,
+                          sensors: sensors, ringAlive: feed.age(.ring, now) <= 0.5,
+                          scannerAlive: feed.expected.contains(.scan) ? feed.age(.scan, now) <= 0.5 : nil, carefulSpeed: limits.carefulSpeed,
+                          overhead: overhead, phone: phone, remoteIDConfirmed: remoteIDConfirmed, cradle: cradle.result, person: person).gates()
     }
 
     /// Height that the flight controller climbs to by itself at the start, m.
@@ -647,6 +663,8 @@ public final class Director {
         takeOffPlace = place
         autopilot.setDatum(place.local)
         airborneAt = airborneAt ?? now
+        // The app may have started a moment ago, and its camera is still on its way.
+        (lastFrame, lastAttitude) = (max(lastFrame, now + Rules.cameraStart), max(lastAttitude, now + Rules.cameraStart))
         if t.mode == .guided {
             inCommand()
             hold("I am connected again and hold the position.")
@@ -738,12 +756,13 @@ public final class Director {
     }
 
     /// P7: in wind ArduCopter does not notice that it has landed, because it goes on leaning, and refuses to stop its motors.
-    /// Its guard script does it after three seconds; this is the second line. Never in any other situation.
+    /// Its guard script does it after three seconds; this is the second line. Never in any other situation. Only the vertical speed
+    /// counts: without satellites the sideways estimate creeps while the drone stands still.
     private func stopMotorsOnGround(_ t: Telemetry, _ now: Double) {
         guard t.mode?.goesDown == true, t.armed, let legs = autopilot.standingHeight, let s = t.state, let height = s.heightAboveGround else {
             return watches.restart(.standing)
         }
-        guard watches.time(.standing, height < legs + 0.08 && s.velocity.length < 0.25, now) >= 3 else { return }
+        guard watches.time(.standing, height < legs + 0.08 && abs(s.velocity.z) < 0.25, now) >= 3 else { return }
         watches.restart(.standing)
         log.write("standing", now, ["height": .number(height)])
         autopilot.stopMotorsOnGround { _ in }

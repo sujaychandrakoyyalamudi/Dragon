@@ -57,6 +57,8 @@ final class PreflightTests: XCTestCase {
             (.sensors, .waiting, { $0.ringAlive = false }),
             (.sensors, .waiting, { $0.settings.obstacles = .open; $0.ringAlive = false }),
             (.sensors, .blocked, { $0.settings.obstacles = .open; $0.sensors = nil }),
+            (.sensors, .blocked, { $0.settings.drone = .large }),       // without its scanning LiDAR
+            (.sensors, .waiting, { $0.scannerAlive = false }),
             (.overhead, .blocked, { $0.overhead = .blocked(2.1) }),
             (.overhead, .waiting, { $0.overhead = .unknown }),
             (.camera, .blocked, { $0.phone.mounting = nil }),
@@ -84,6 +86,8 @@ final class PreflightTests: XCTestCase {
         let g = gate(.sensors) { $0.settings.obstacles = .open }
         XCTAssertEqual(g?.state, .hint)
         XCTAssertEqual(g?.text.contains("nothing is in the way"), true)
+        XCTAssertEqual(gate(.sensors) { $0.carefulSpeed = 1.6 }?.text.contains("1.6 metres per second"), true)
+        XCTAssertEqual(gate(.sensors) { ($0.settings.drone, $0.scannerAlive) = (.large, true) }?.state, .good)
         // The sun shines on the sensor that looks up, so there is no roof.
         XCTAssertEqual(gate(.overhead) { $0.overhead = .blinded }?.state, .hint)
         XCTAssertEqual(gate(.wind) { $0.settings.firstFlights = true }?.text.contains("less than 4 metres per second"), true)

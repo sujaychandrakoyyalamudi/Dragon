@@ -38,8 +38,10 @@ public final class SimLinkBoard {
     public var ringReach = 2.5
     public var scannerReach = 12.0
     public var scannerFitted = false
+    /// How the app learns of it: turning above the airframe.
+    public var scannerMount: LidarMount? { scannerFitted ? LidarMount(.stl27l, position: Vec3(0, 0, -0.06), yaw: 0, reach: 0) : nil }
     /// False = the sensors have stopped working.
-    public var ringWorks = true
+    public var ringWorks = true, scannerWorks = true
     /// A flat roof this high above the ground, m. Only the sensors see it: the simulated drone would fly through.
     public var roof: Double?
     private let writer: LinkWriter?
@@ -77,7 +79,7 @@ public final class SimLinkBoard {
         }
         // Something far away keeps the flight controller's obstacle driver satisfied.
         if sent == 0 { report(Vec3(20, 0, 0), time) }
-        return (grids, scannerFitted ? scan(time, m, obstacles) : nil)
+        return (grids, scannerFitted && scannerWorks ? scan(time, m, obstacles) : nil)
     }
 
     private func report(_ p: Vec3, _ time: Double) {

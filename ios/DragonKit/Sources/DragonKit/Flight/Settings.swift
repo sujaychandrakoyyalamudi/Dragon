@@ -24,6 +24,11 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     public var personHeight = 1.75
     /// Own, tighter limits; nil = the drone's.
     public var maxDistance, maxHeight: Double?
+    /// How far the obstacle sensors of this drone really see, measured in sunshine (docs/flight-test-plan.md), m; nil = what
+    /// the app assumes.
+    public var ringReach, scannerReach: Double?
+    /// Strongest wind in which this drone has proved to hold its place, m/s; nil = the calculated rating. Only a lower one counts.
+    public var maxWind: Double?
 
     public var gestures = true
     /// AirPods stem: one press = stop, two = come back.
@@ -48,9 +53,13 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     var movesHome: Bool { profile == .open && !firstFlights }
     public var speedLimit: SpeedLimit { firstFlights ? FirstFlights.speed : drone.speedLimit }
 
+    /// The ring does not reach far enough for the size of Dragon-L.
+    var needsScanner: Bool { drone == .large && obstacles == .careful }
+
     /// Fastest air that may stream at the drone, m/s.
     func windRating(_ pack: Pack) -> (mean: Double, gust: Double) {
-        firstFlights ? (min(pack.wind, FirstFlights.wind), min(pack.gust, FirstFlights.gust)) : (pack.wind, pack.gust)
+        let mean = min(pack.wind, max(maxWind ?? pack.wind, 2)), gust = pack.gust * mean / pack.wind
+        return firstFlights ? (min(mean, FirstFlights.wind), min(gust, FirstFlights.gust)) : (mean, gust)
     }
 
     /// Limits for the core.
@@ -66,8 +75,10 @@ public struct FlightSettings: Codable, Equatable, Sendable {
             (c.ceiling, c.maxRadius, c.maxLean) = (FirstFlights.ceiling, FirstFlights.radius, FirstFlights.lean)
             c.maxHeight = min(c.maxHeight, FirstFlights.ceiling)
         }
-        c.senseRange = obstacles == .careful ? max(feed.reach(.ring), 1) : 0
+        c.senseRange = obstacles == .careful ? ringReach?.clamped(1, 4) ?? max(feed.reach(.ring), 1) : 0
         c.depthRange = feed.reach(.depth)
+        let scan = feed.reach(.scan)
+        c.scanRange = scan > 0 ? scannerReach?.clamped(2, 12) ?? scan : 0
         return c
     }
 }

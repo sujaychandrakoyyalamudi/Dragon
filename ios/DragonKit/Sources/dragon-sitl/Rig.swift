@@ -37,6 +37,10 @@ final class Rig {
     private static let clockOffset = 1000.0
     /// The app hangs: Bluetooth and everything else around it go on, but the flight logic does not get its turn.
     var isStalled = false
+    /// Velocity commands get lost on the way; everything else arrives.
+    var losesVelocities = false
+    /// What the app has sent, for rules P3 and P4.
+    private(set) var audit = Audit()
 
     private let link: TCPTransport
     private var radio: SimRadio
@@ -50,17 +54,20 @@ final class Rig {
     /// Counted from the first moment in the air.
     private(set) var airborne: Double?
 
-    init(_ settings: FlightSettings, host: String, port: Int, people: [SimPerson], obstacles: [SimObstacle] = [], model: SimCameraModel, seed: UInt64,
+    /// `scanner`: the scanning LiDAR is fitted. `shade`: no direct sunshine, so the laser sensors see farther.
+    init(_ settings: FlightSettings, scanner: Bool, shade: Bool, host: String, port: Int, people: [SimPerson], obstacles: [SimObstacle] = [], model: SimCameraModel, seed: UInt64,
          plans: [FlightPlan] = [], log: FlightLog) throws {
         self.settings = settings
         let link = try TCPTransport.connect(host: host, port: port, timeout: 10)
         self.link = link
         let outbox = Outbox()
-        client = AutopilotClient(writer: LinkWriter { bytes, _ in outbox.waiting.append(bytes) })
+        client = AutopilotClient(writer: LinkWriter { bytes, kind in outbox.waiting.append((bytes, kind)) })
         self.outbox = outbox
         // The link board is wired to the flight controller: no radio in between.
         world = SimWorld(people, model, board: LinkWriter(system: 1, component: 196) { bytes, _ in try? link.send(bytes) }, seed: seed)
         world.obstacles = obstacles
+        world.board.scannerFitted = scanner
+        (world.board.ringReach, world.board.scannerReach) = shade ? (3.5, 10) : (2.5, 6)
         radio = SimRadio(seed: seed)
         let clock = ClockBox()
         self.clock = clock
@@ -74,14 +81,18 @@ final class Rig {
             self?.texts.append((clock.now, t.text))
             d.text(t)
         }
-        d.sensorLayout(SimLinkBoard.mounts, nil)
+        d.sensorLayout(SimLinkBoard.mounts, world.board.scannerMount)
         d.sensorHealth(SensorHealth(fitted: 7))
         d.confirmRemoteID(true)
-        d.phone(PhoneStatus())
+        (phone.place, phone.altitude, phone.isDim) = (GeoPoint(latitude: 40, longitude: -100), 0, shade)
+        d.phone(phone)
         d.connected()
     }
 
-    private final class Outbox { var waiting: [[UInt8]] = [] }
+    /// What the app is told about the phone.
+    var phone = PhoneStatus() { didSet { director.phone(phone) } }
+
+    private final class Outbox { var waiting: [(bytes: [UInt8], kind: FrameKind)] = [] }
     private final class ClockBox { var now = 1000.0 }
     private let outbox: Outbox, clock: ClockBox
 
@@ -109,6 +120,7 @@ final class Rig {
         clock.now = now
         radio.arrivedAtPhone(now).forEach { client.receive($0, at: now) }
         world.step(now, director)
+        clearance = world.obstacles.map { $0.clearance(world.motion.position) }.min().map { min($0, clearance) } ?? clearance
         if now >= nextTick {
             nextTick = max(nextTick + 0.05, now)
             client.tick(now)
@@ -117,7 +129,10 @@ final class Rig {
                 count()
             }
         }
-        for bytes in outbox.waiting { radio.toDrone(bytes, now) }
+        for (bytes, kind) in outbox.waiting {
+            audit.add(bytes)
+            if !losesVelocities || kind != .velocity { radio.toDrone(bytes, now) }
+        }
         outbox.waiting.removeAll()
         for bytes in radio.arrivedAtDrone(now) { try link.send(bytes) }
         if now >= nextClock {
@@ -154,6 +169,9 @@ final class Rig {
         return false
     }
 
+    /// The heartbeats of the flight controller name its mode.
+    var mode: FlightMode? { client.telemetry.mode }
+
     // --------------------------------------------------------------------------------------------- what for
 
     var person: SimPerson { world.phone.people[world.phone.subject] }
@@ -166,6 +184,8 @@ final class Rig {
         guard case let .command(intent)? = grammar.read(words) else { throw SessionFailure(description: "“\(words)” was not understood.") }
         director.command(intent, .voice)
     }
+
+    func stand() { walk([(0, 0, degrees(person.heading))]) }
 
     /// Makes the person walk from now on.
     func walk(_ legs: [(after: Double, speed: Double, heading: Double)]) {
@@ -193,7 +213,11 @@ final class Rig {
     func resetCounts() {
         world.phone.resetScore()
         limits = [:]
+        clearance = .infinity
     }
+
+    /// Smallest distance between the middle of the drone and the surface of an obstacle, m.
+    private(set) var clearance = Double.infinity
 
     /// Twice a second, for whoever watches from outside: also the last known truth when this process is killed.
     private func report() {
@@ -213,5 +237,36 @@ final class Rig {
                 "lean_deg": [p(s.lean, 0.5), p(s.lean, 0.95), rounded(s.lean.max() ?? .nan)], "nearest_m": rounded(s.nearest),
                 "limits_s": limits.mapValues { rounded($0, 1) }, "wind_estimate": [rounded(director.wind.wind.mean), rounded(director.wind.wind.gust)],
                 "round_trip_ms": rounded((roundTrip ?? .nan) * 1000, 0)]
+    }
+}
+
+/// What has left the app for the flight controller.
+struct Audit {
+    private var parser = MAVLinkParser()
+    /// Frames per message number.
+    private(set) var frames: [UInt32: Int] = [:]
+    private(set) var fastest = SpeedLimit(horizontal: 0, climb: 0, sink: 0)
+    /// Commands that send the drone to a position, or fly it in any other way than by velocity.
+    private(set) var positionCommands = 0
+    /// When the last velocity command was sent, and the flight modes that were asked for.
+    private(set) var modes: [UInt32] = []
+
+    mutating func add(_ bytes: [UInt8]) {
+        var new: [MAVFrame] = []
+        parser.feed(bytes) { new.append($0) }
+        for f in new {
+            frames[f.message, default: 0] += 1
+            if let m = f.decode(MAV.SetPositionTargetLocalNed.self) {
+                let mask = MAV.PositionTargetMask.self, noPosition = mask.xIgnore | mask.yIgnore | mask.zIgnore
+                if m.typeMask & noPosition != noPosition { positionCommands += 1 }
+                fastest.horizontal = max(fastest.horizontal, Double(hypot(m.vx, m.vy)))
+                fastest.climb = max(fastest.climb, -Double(m.vz))
+                fastest.sink = max(fastest.sink, Double(m.vz))
+            } else if [UInt32(82), 84, 86, 70].contains(f.message) {      // attitude and position targets, stick positions
+                if f.message != MAV.SetPositionTargetLocalNed.id { positionCommands += 1 }
+            } else if let m = f.decode(MAV.CommandLong.self), m.command == MAV.Cmd.doSetMode {
+                modes.append(UInt32(m.param2))
+            }
+        }
     }
 }

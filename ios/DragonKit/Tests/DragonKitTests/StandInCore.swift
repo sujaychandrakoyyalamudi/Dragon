@@ -22,6 +22,8 @@ final class StandInCore: Autonomy {
     var returnTime: Double?
     /// It has no idea what to do.
     var isDumb = false
+    /// It flies no faster than its sensors reach, as the real one does in careful mode, m/s.
+    var sightLimit: Double?
 
     private var shot = Shot.tripod, item = 0, itemBegan = 0.0, phase = ReturnPhase.idle, searching = 0.0, now = 0.0
 
@@ -126,6 +128,10 @@ final class StandInCore: Autonomy {
         }
         if task == .hold || isStuck { c.velocity = .zero }
         if isDumb { c.isValid = false }
+        if let most = sightLimit, c.velocity.horizontal > most {
+            c.velocity = c.velocity * (most / c.velocity.horizontal)
+            c.limits.insert(.obstacle)
+        }
         (c.task, c.events) = (task, events)
         events = []
         return c

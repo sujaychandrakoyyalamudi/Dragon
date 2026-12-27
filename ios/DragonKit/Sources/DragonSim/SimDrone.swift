@@ -24,6 +24,8 @@ public final class SimDrone: Autopilot {
     public var guardRuns = true
     /// False = as in wind: it stands on the ground and does not notice it.
     public var noticesLanding = true
+    /// Error of the flight controller's velocity: without satellites it believes that it moves sideways while it stands.
+    public var creep = Vec3.zero
     /// False = it has no idea where on the map it is, until somebody tells it.
     public var hasHome = true
     /// Charge now, 0...1. Setting it in flight takes it out of the pack, and the flight controller counts it.
@@ -244,7 +246,7 @@ public final class SimDrone: Autopilot {
             case .opticalFlow: telemetry.estimatorFlags = moving
             case .none: telemetry.estimatorFlags = f.attitude
             }
-            if guardRuns { (telemetry.guardVersion, telemetry.guardHeard) = (1, time) }
+            if guardRuns { (telemetry.guardVersion, telemetry.guardHeard) = (2, time) }
             telemetry.gpsFix = satellites > 3 ? 4 : 1
             (telemetry.current, telemetry.usedMAh, telemetry.satellites) = (current, used, satellites)
             telemetry.voltage = cells * BatteryGauge.cellVoltage(type, charge: charge) - current * (resistance + 0.005)
@@ -264,7 +266,7 @@ public final class SimDrone: Autopilot {
         telemetry.local = motion.position - origin
         let standing = datum == nil && !armed
         let base = datum ?? telemetry.home?.local ?? .zero
-        telemetry.state = VehicleState(time: time, position: standing ? .zero : motion.position - origin - base, velocity: standing ? .zero : motion.velocity,
+        telemetry.state = VehicleState(time: time, position: standing ? .zero : motion.position - origin - base, velocity: standing ? .zero : motion.velocity + creep,
                                        roll: motion.roll, pitch: motion.pitch, yaw: motion.yaw, heightAboveGround: 0.1 - motion.position.z)
         return true
     }

@@ -152,6 +152,8 @@ public struct LinkInfo: Equatable, Sendable {
         }
     }
 
+    public static var knownVersion: Int { Int(DL_PROTOCOL_VERSION) }
+
     /// The protocol version a board speaks, even if it is not ours: lets the app say "update the board" instead of
     /// showing nothing.
     public static func version(of data: [UInt8]) -> Int? { data.first.map(Int.init) }

@@ -384,9 +384,11 @@ public final class AutopilotClient: Autopilot {
 
     public func reboot(_ done: @escaping (CommandOutcome) -> Void) { command(MAV.Cmd.preflightRebootShutdown, [1], done) }
 
-    /// Turns one motor slowly. Propellers off. Motor 1...4 in ArduPilot's order: A, B, C, D clockwise from the front right.
+    /// Turns one motor slowly. Propellers off. 1...4 = clockwise from the front right.
     public func testMotor(_ number: Int, throttlePercent: Double = 8, seconds: Double = 2, _ done: @escaping (CommandOutcome) -> Void) {
-        command(MAV.Cmd.doMotorTest, [Double(number), 0, throttlePercent, seconds, 1, 0], done)
+        guard !telemetry.armed, (1...4).contains(number) else { return done(.refused(MAV.Result.denied)) }
+        // As a pulse length (type 1): given in percent, ArduPilot would ask for the calibration of a remote control.
+        command(MAV.Cmd.doMotorTest, [Double(number), 1, 1000 + 10 * throttlePercent.clamped(0, 20), seconds.clamped(0, 5), 1, 0], done)
     }
 
     public func fly(velocity v: Vec3, yawRate: Double) {

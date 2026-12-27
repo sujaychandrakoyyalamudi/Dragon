@@ -10,8 +10,12 @@ public final class SimPhone {
     public private(set) var score = SimScore()
     /// The camera delivers pictures; the cradle turns.
     public var works = true, cradleWorks = true
+    /// False = the pictures are fine, but nobody can be recognised in them: dense wood, darkness.
+    public var seesPeople = true
     /// Which of the people is being filmed.
     public var subject = 0
+    /// Told about every picture: the people found in it, and which of them the app takes for the subject.
+    public var onFrame: (([Detection], Int?) -> Void)?
 
     private var random: SimRandom
     private var cradle: SimCradle
@@ -42,7 +46,7 @@ public final class SimPhone {
         if works, t >= nextFrame {
             nextFrame = max(nextFrame + 1 / model.framesPerSecond, t)
             var found: [Detection] = []
-            for (i, p) in people.enumerated() where sees(p, obstacles) {
+            for (i, p) in people.enumerated() where seesPeople && sees(p, obstacles) {
                 if let d = detectors[i].detect(p, pose) { found.append(d) }
             }
             // The order of the people in a picture means nothing.
@@ -52,7 +56,8 @@ public final class SimPhone {
         }
         while let first = waiting.first, first.due <= t {
             waiting.removeFirst()
-            director.frame(first.time, first.people)
+            let subject = director.frame(first.time, first.people)
+            onFrame?(first.people, subject)
         }
     }
 

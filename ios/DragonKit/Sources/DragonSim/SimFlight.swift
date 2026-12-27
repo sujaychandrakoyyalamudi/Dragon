@@ -72,14 +72,16 @@ public final class SimFlight {
         drone = SimDrone(settings.drone, settings.battery)
         phone = SimPhone(people ?? [SimPerson(Vec3(away, 0, 0), [SimPerson.Leg(0, speed: 0, heading: 180)])], model, seed: seed)
         board = SimLinkBoard(writer: nil, seed: seed)
+        board.scannerFitted = settings.drone == .large
         self.settings = settings
-        guard let d = Self.makeDirector(drone, checker, crew, settings, core) else { return nil }
+        guard let d = Self.makeDirector(drone, checker, crew, board, settings, core) else { return nil }
         director = d
     }
 
-    private static func makeDirector(_ drone: SimDrone, _ checker: SimChecker, _ crew: SimCrew, _ settings: FlightSettings, _ core: Autonomy?) -> Director? {
+    private static func makeDirector(_ drone: SimDrone, _ checker: SimChecker, _ crew: SimCrew, _ board: SimLinkBoard, _ settings: FlightSettings,
+                                     _ core: Autonomy?) -> Director? {
         let d = Director(autopilot: drone, checker: checker, camera: crew, announcer: crew, settings: settings, core: core, clock: { drone.time })
-        d?.sensorLayout(SimLinkBoard.mounts, nil)
+        d?.sensorLayout(SimLinkBoard.mounts, board.scannerMount)
         d?.sensorHealth(SensorHealth(fitted: 7))
         d?.confirmRemoteID(true)
         d?.connected()
@@ -88,7 +90,7 @@ public final class SimFlight {
 
     /// The app starts anew and knows nothing of what was before.
     public func restartApp() {
-        guard let d = Self.makeDirector(drone, checker, crew, settings, nil) else { return }
+        guard let d = Self.makeDirector(drone, checker, crew, board, settings, nil) else { return }
         crew.stopVideo()        // the recording died with the app
         (director, appRuns) = (d, true)
     }

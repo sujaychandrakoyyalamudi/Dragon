@@ -210,7 +210,7 @@ public struct CoreConfiguration {
 
     public init(_ drone: Drone) {
         c = dr_vehicle_config(Int32((drone == .small ? DR_VEHICLE_S : DR_VEHICLE_L).rawValue))
-        ceiling = drone.ceiling
+        ceiling = min(ceiling, drone.ceiling)       // the core's presets may be lowered, never raised
         limitSpeed(drone.speedLimit)
     }
 
@@ -245,6 +245,15 @@ public struct CoreConfiguration {
     public var senseRange: Double { get { c.sense_range } set { c.sense_range = newValue } }
     /// Reach of the phone's depth camera, m; 0 = none.
     public var depthRange: Double { get { c.depth_range } set { c.depth_range = newValue } }
+    /// Reach of the scanning rangefinder, m; 0 = none.
+    public var scanRange: Double { get { c.scan_range } set { c.scan_range = newValue } }
+    /// Highest speed at which the core can still stop inside what these sensors see all round (SPEC-v3, 2.2), m/s. Only for
+    /// telling the owner; nil = no limit.
+    public var carefulSpeed: Double? {
+        guard c.sense_range > 0 else { return nil }
+        let free = max(c.sense_range, c.scan_range) - c.vehicle_radius - c.obstacle_margin, a = c.obstacle_brake, t = c.obstacle_react
+        return min(free > 0 ? (a * a * t * t + 2 * a * free).squareRoot() - a * t : 0, c.limits.max_speed_xy)
+    }
     public var depthHalfAngle: Double { get { c.depth_half_fov } set { c.depth_half_fov = newValue } }
     public var lostTime: Double { c.lost_time }
 }

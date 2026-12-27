@@ -10,6 +10,7 @@ let package = Package(
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "DragonKit", targets: ["DragonKit"]),
+        .library(name: "DragonSim", targets: ["DragonSim"]),        // the simulated person for rehearsals
     ],
     targets: [
         .target(name: "CDragonCore", path: "core", sources: ["src"], publicHeadersPath: "include"),

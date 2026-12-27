@@ -84,6 +84,9 @@ public struct GestureClassifier: Sendable {
 
     public mutating func reset() { (seen, held, progress) = ([], nil, nil) }
 
+    /// Before anybody is chosen, this person says "me".
+    public static func raisesBothArms(_ pose: BodyPose, roll: Double = 0) -> Bool { classify(pose, roll: roll) == .bothArmsUp }
+
     // ----------------------------------------------------------------------------------------- one picture
 
     static let confidence = 0.3

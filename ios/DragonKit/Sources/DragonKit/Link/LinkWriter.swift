@@ -8,8 +8,7 @@ public enum FrameKind: Sendable {
     case velocity, cradle, obstacles
 }
 
-/// The single point where the app's MAVLink frames are numbered and handed to the link. Safe to call from any thread:
-/// heartbeats come from their own timer.
+/// The single point where the app's MAVLink frames are numbered and handed to the link. Safe to call from any thread.
 public final class LinkWriter: @unchecked Sendable {
     private let lock = NSLock()
     private var encoder: MAVLinkEncoder

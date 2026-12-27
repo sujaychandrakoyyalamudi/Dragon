@@ -452,6 +452,12 @@ final class DirectorTests: XCTestCase {
         assertLands(blind)
         // One that is not needed for the way back, for example the scanning LiDAR.
         assertComesBack(.sensors, within: 5, try flying()) { $0.d.sensorHealth(SensorHealth(fitted: 7, fault: "The scanning LiDAR is not working.")) }
+        // The big drone sees too little without it to fly back by itself.
+        let large = try flying(.large)
+        large.f.board.scannerWorks = false
+        large.run(3)
+        XCTAssertEqual(large.state, .flying(.autopilot))
+        assertLands(large)
         let open = try flying { $0.obstacles = .open }
         open.f.board.ringWorks = false
         open.run(30)
@@ -464,6 +470,26 @@ final class DirectorTests: XCTestCase {
         XCTAssertEqual(r.core.reports, [:])
         XCTAssert(r.f.takeOff())
         XCTAssertGreaterThan(r.core.reports[.ring] ?? 0, 10)
+    }
+
+    func testSunComesOut() throws {
+        let r = try rig()
+        var p = PhoneStatus()
+        p.isDim = true
+        r.d.phone(p)
+        XCTAssert(r.f.takeOff())
+        let dim = r.core.limits.senseRange
+        r.d.phone(PhoneStatus())
+        XCTAssertLessThan(r.core.limits.senseRange, dim)
+        XCTAssertEqual(r.state, .flying(.shot))
+    }
+
+    func testPersonIsTooFast() throws {
+        let slow = try flying(walks: 3)
+        slow.core.sightLimit = 1.3
+        XCTAssert(slow.run(until: 60) { slow.says("I am limited by what I can see.") }, "\(slow.said)")
+        let open = try flying(walks: 5) { $0.obstacles = .open }
+        XCTAssert(open.run(until: 60) { open.says("You are faster than I can follow.") }, "\(open.said)")
     }
 
     func testCradleIsStuck() throws {
@@ -642,6 +668,19 @@ final class DirectorTests: XCTestCase {
         r.run(62)
         XCTAssertEqual(r.state, .flying(.autopilot))
         assertLands(r)
+        // The camera takes its time after such a start, or does not start at all.
+        for starts in [true, false] {
+            r = try flying(walks: 1.4)
+            r.f.appRuns = false
+            r.run(1)
+            r.f.phone.works = false
+            r.f.restartApp()
+            r.run(6)
+            XCTAssertEqual(r.state, .flying(.hold))
+            r.f.phone.works = starts
+            r.run(6)
+            XCTAssertEqual(r.state, .flying(starts ? .hold : .autopilot))
+        }
         // Later: the flight controller is on its way home, and stays in command until told otherwise.
         r = try flying(walks: 1.4)
         r.run(35)
@@ -743,7 +782,17 @@ final class DirectorTests: XCTestCase {
         own.drone.failsafe(.land)
         XCTAssert(own.run(until: 20) { !own.drone.armed })
         XCTAssert(own.asked("stopMotors"))
-        // Never without a height reading, never while it moves, and never while the app flies it.
+        // The sideways estimate says nothing about standing.
+        let creeping = try flying()
+        (creeping.drone.noticesLanding, creeping.drone.creep) = (false, Vec3(0.5, 0.3, 0))
+        creeping.say(.land)
+        XCTAssert(creeping.run(until: 25) { !creeping.drone.armed })
+        // Never without a height reading, never while it moves up or down, and never while the app flies it.
+        let sinking = try flying()
+        (sinking.drone.noticesLanding, sinking.drone.creep) = (false, Vec3(0, 0, 0.3))
+        sinking.say(.land)
+        sinking.run(25)
+        XCTAssert(sinking.drone.armed && !sinking.asked("stopMotors"))
         let blind = try flying()
         (blind.drone.noticesLanding, blind.drone.standingHeight) = (false, nil)
         blind.say(.land)
@@ -921,6 +970,14 @@ final class DirectorTests: XCTestCase {
         r.run(5)
         r.core.status = nil
         XCTAssert(r.run(until: 40) { r.says("I have found you.") })
+        XCTAssertEqual(r.state, .flying(.shot), "that was only an interruption")
+        // Lost while it only holds: it comes near and waits.
+        r.say(.stop)
+        r.core.status = .lost
+        XCTAssert(r.run(until: 70) { r.state == .flying(.returning) })
+        r.core.status = nil
+        XCTAssert(r.run(until: 40) { r.d.returning?.arrived == true })
+        r.run(10)
         XCTAssertEqual(r.state, .flying(.returning), "lands only when told to")
         r.say(.shot(ShotRequest(.follow)))
         XCTAssertEqual(r.state, .flying(.shot))
@@ -945,7 +1002,13 @@ final class DirectorTests: XCTestCase {
         XCTAssertEqual(r.state, .flying(.returning))
         XCTAssertEqual(r.d.returning?.cause, .lost)
         r.core.status = nil
-        r.run(20)
+        XCTAssert(r.run(until: 20) { r.state == .flying(.plan) }, "\(r.said)")
+        r.say(.carryOn)
+        XCTAssertEqual(r.state, .flying(.plan))
+        // Interrupted by the owner, it goes on only when told to.
+        r.say(.shot(ShotRequest(.follow)))
+        r.run(5)
+        XCTAssertEqual(r.state, .flying(.shot))
         r.say(.carryOn)
         XCTAssertEqual(r.state, .flying(.plan))
     }
