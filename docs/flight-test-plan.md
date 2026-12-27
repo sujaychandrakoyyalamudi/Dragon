@@ -32,10 +32,14 @@ and a bucket of sand where you charge.
   people. Do not stand on that spot (stay 3 m from it with Dragon-S and 5 m with Dragon-L) or under the way
   the drone flew from it, leave nothing there, and keep others away. While the phone works, the app asks for
   room there, and lands where it is, with a spoken warning, if it gets none.
+  Three kinds of flight differ: during the *First flights* a drone without its phone lands where it is; so
+  does one that follows you on a walk among obstacles (*Careful*); on a walk in open country (*Open field*)
+  it flies to a place near you, at least 5 m away, and lands there.
 - **A landing that nobody asked for comes with a warning:** the reason and "Step aside!" in your ear, then
   three tones and "Step aside!" from the iPhone on the drone. While the app sees somebody right under the
-  drone it keeps its height and repeats the warning. Two landings cannot be held up by anything: the one at
-  the battery's last level, and the one after the phone has failed.
+  drone it keeps its height and repeats the warning. Two things cannot be held up by anything: what the
+  flight controller does by itself when the battery is low (it flies home and lands on the take-off point;
+  on a walk among obstacles it lands where it is), and what it does after the phone has failed.
 
 **Before every take-off: look up.** The drone does not see above itself. A take-off climbs to 2.5 m (Dragon-S)
 or 5 m (Dragon-L) and needs 2 to 3 m to stop a climb, so nothing on the drone can save it from a roof, a wire or
@@ -138,12 +142,12 @@ to keep that plane, and the motor, away from you.
      to at least 200 m. In flight a silent stop switch changes nothing, so the app is the only place that
      shows it.
 10. How much the position wanders: outdoors under an open sky, drone on the ground, battery in, "land now" on.
-    Connect QGroundControl on the Mac, open *Analyze Tools, MAVLink Inspector*, choose `LOCAL_POSITION_NED` and
-    chart `x` and `y` for ten minutes. Nothing moves, so every change is the satellite position wandering.
-    Write down the largest change within any one minute. The gaps that the drone keeps to walls and trees were
-    simulated with about 1.5 m per minute in each direction, which is an assumption and not a measurement. If
-    yours is clearly more, the drone will come closer to obstacles than the simulations say: fly the obstacle
-    stage (5) with more room, and give the number to whoever looks after the tracking software.
+    Leave it alone for eleven minutes, then read the app's page *Drone, Readings*, section *Position*: the
+    line *Most in one minute of ten*. Nothing moved, so that number is the satellite position wandering. Write
+    it down. The gaps that the drone keeps to walls and trees were simulated with about 1.5 m per minute in
+    each direction, which is an assumption and not a measurement. If yours is clearly more, the drone will
+    come closer to obstacles than the simulations say: fly the obstacle stage (5) with more room, and give
+    the number to whoever looks after the tracking software.
 
 ## Stage 2: first flights
 
@@ -218,7 +222,10 @@ Each of these has been flown in the simulator; here you check that the real dron
    must fly back along its own path and land near the take-off point. It does not look for people on the
    way or at the landing.
 4. **Fence:** command a move past the distance limit. The drone must turn back by itself.
-5. **Low battery away from home:** let the return start by itself at 25 % and time it.
+5. **Low battery away from home:** let the return start by itself and time it. The level depends on the
+   flight and the pack: for the flight the app starts with, about a third of the pack is left on Dragon-S,
+   a quarter on Dragon-L's Li-ion pack and four tenths on its LiPo pack, and the app turns back up to a
+   minute before that.
 6. **GPS:** take off beside a building where the app shows weak GPS and check that it limits the height.
 
 ## Stage 5: obstacles

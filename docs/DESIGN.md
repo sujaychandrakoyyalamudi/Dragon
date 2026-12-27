@@ -181,7 +181,9 @@ In "open field" mode the user has declared the area clear; Dragon-S then flies u
 2. Person hidden (something is in between): back up along the drone's own path to where they were last seen,
    then follow the path *the person walked* at low height and walking speed, with the sensors stopping it short
    of anything in the way, until they are seen again.
-3. Not found within the time limit, or battery low: retrace to the take-off point and land.
+3. Not found within the time limit: retrace to the take-off point and land. With a low battery the app
+   comes back to the person and lands beside them; only when it cannot, or when the flight controller's own
+   battery level is reached first, does the drone retrace to the take-off point.
 
 **Limits.** Thin branches and wires may not be seen. By day nothing looks up, and nothing looks below the
 scanner's plane except the phone's depth sensor in the camera direction. A branch above the drone is not seen,
