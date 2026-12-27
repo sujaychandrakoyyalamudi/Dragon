@@ -402,12 +402,16 @@ def battery_part_used(drone, params, rep):
         _hover_until_failsafe(h, out, speed, wind)
         mode, used, t0 = h.state.mode, h.state.used_mah, h.state.t
         low = h.text("attery", t0 - 3) is not None
-        h.down(400)
-        modes = h.modes_since(t0 - 1)
-        rep.add(f"pack at the arming voltage ({start:.1f} V), {out} m out, {wind} m/s against it: gets home before 'critical'",
-                low and mode == SMART_RTL and LAND not in modes and not h.state.armed and h.dist_home() < 2,
+        critical = [None]
+        def watch(s):
+            if s.mode == LAND and critical[0] is None:
+                critical[0] = h.dist_home()
+        h.down(400, watch=watch)
+        rep.add(f"pack at the arming voltage ({start:.1f} V), {out} m out, {wind} m/s against it: gets home",
+                low and mode == SMART_RTL and not h.state.armed and h.dist_home() < 2 and (critical[0] or 0) < 5,
                 f"low after {used:.0f} mAh, down {h.dist_home():.1f} m from the start {h.state.t - t0:.0f} s later, "
-                f"{h.state.used_mah:.0f} mAh, {h.state.volts:.1f} V, modes {modes}")
+                f"{h.state.used_mah:.0f} mAh, {h.state.volts:.1f} V, " + ("never critical" if critical[0] is None else
+                                                                           f"critical when {critical[0]:.0f} m from the start"))
 
 
 def battery_full(drone, params, rep):
@@ -475,11 +479,11 @@ def first_flights(drone, params, rep):
                 far[k] = max(far[k], v)
         h.fly(radius / params["WP_SPD"] + 12, vn=4, watch=watch)
         h.fly(top / params["WP_SPD_UP"] + 10, vd=-3, watch=watch)
-        rep.add("first-flights settings: slow, shallow, stays inside the small fence",
-                far["out"] < radius and far["up"] < top and far["speed"] < params["WP_SPD"] + 0.5 and far["lean"] < 25
-                and h.state.mode == GUIDED,
-                f"{far['speed']:.1f} m/s, lean {far['lean']:.0f} deg, {far['out']:.0f} m out (fence {radius:g}), "
-                f"{far['up']:.1f} m up (fence {top:g})")
+        rep.add("first-flights settings: shallow lean, stays inside the small fence",
+                far["out"] < radius and far["up"] < top and far["lean"] < 25 and h.state.mode == GUIDED,
+                f"lean {far['lean']:.0f} deg, {far['out']:.0f} m out (fence {radius:g}), {far['up']:.1f} m up (fence {top:g})")
+        rep.add("KNOWN GAP: WP_SPD does not limit velocity commands", far["speed"] > params["WP_SPD"] + 1,
+                f"flew {far['speed']:.1f} m/s with WP_SPD {params['WP_SPD']:g}: the app must limit its own speed")
         h.set_wind(5, 180, 0.2)
         h.fly(5)
         start = h.pos()

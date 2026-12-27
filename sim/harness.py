@@ -144,6 +144,7 @@ class Harness:
     step_hz       rate of step() and of the on_step callback, in simulated time
     instance      SITL instance number; None picks a free one, so parallel runs just work
     overrides     extra ArduPilot parameters for this run, e.g. {"ATC_ANGLE_MAX": 30}
+    scripts       folder of the flight-controller scripts, copied into the run when the overrides switch scripting on
     model         extra keyword arguments for vehicle_model.write_vehicle_files, e.g. plant=... to simulate a
                   vehicle that differs from the spec the autopilot was set up for
     """
@@ -151,7 +152,7 @@ class Harness:
     def __init__(self, vehicle, run_dir: str | Path | None = None, *, speedup: float = 10, step_hz: int = 20,
                  telemetry_hz: int | None = None, instance: int | None = None, home=HOME,
                  overrides: dict | None = None, seed: int = 1, turbulence_height_m: float = 15.0,
-                 binary: str | Path = SITL_BINARY, **model):
+                 binary: str | Path = SITL_BINARY, scripts: str | Path = GUARD_SCRIPTS, **model):
         self.vehicle = vehicle if isinstance(vehicle, vm.Vehicle) else vm.load_vehicle(vehicle)
         self.run_dir = Path(run_dir) if run_dir else RUNS_DIR / f"{self.vehicle.name}-{time.strftime('%H%M%S')}-{os.getpid()}"
         self.speedup, self.home = speedup, home
@@ -180,10 +181,13 @@ class Harness:
         if overrides and overrides.get("SCR_ENABLE") == 1:
             # the real settings refuse to arm without the guard script: give SITL the same file
             (self.run_dir / "scripts").mkdir()
-            for lua in sorted(GUARD_SCRIPTS.glob("*.lua")):
+            for lua in sorted(Path(scripts).glob("*.lua")):
                 shutil.copy(lua, self.run_dir / "scripts" / lua.name)
         try:
             self._launch(binary, paths, instance)
+            for name in ("SCR_LD_CHECKSUM", "SCR_RUN_CHECKSUM"):    # the settings files keep only six digits
+                if overrides and name in overrides:
+                    self.set_param(name, overrides[name])
         except BaseException:
             self.close()
             raise
