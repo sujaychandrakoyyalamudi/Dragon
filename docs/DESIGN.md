@@ -270,7 +270,8 @@ pocket stop switch for the moment when both have failed.
 is on whenever a hand is at such a drone: the flight controller refuses to start the motors while it is on [sim].
 The order is always the same: handset on, "land now" on, phone into the cradle while the battery is still unplugged, battery in, set-up in
 the app, *Ready to fly*, step
-back 4 m (Dragon-S) or 9 m (Dragon-L), "land now" off, then the start by voice or with both arms. The app starts
+back 4 m (Dragon-S) or 9 m (Dragon-L), "land now" off, one turn on the spot so that the app learns the owner's
+looks from every side, then the start by voice or with both arms. The app starts
 the motors only when it has seen the switch on, then *Ready to fly*, then the switch off, and sees all of the owner at its nearest filming distance (3.5 m
 Dragon-S, 8 m Dragon-L) or farther. The one exception is the first hop of a new drone, which the owner starts
 from 30 m with the switch in the hand, after a spoken count of ten. After the landing: "land now" on, walk up,

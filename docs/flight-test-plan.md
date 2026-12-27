@@ -24,8 +24,9 @@ and a bucket of sand where you charge.
   **on** before the battery goes in, and stays on while you set the flight up in the app: the flight
   controller is set to refuse to start the motors while it is on (stage 1 checks that on your drone), and the
   app does not go on before it has seen the switch on. Press *Ready to fly*, step back 4 m (Dragon-S) or 9 m
-  (Dragon-L) and switch it off there. The app starts only when it sees all of you at that distance or farther:
-  wait for "I see you", then say "Dragon, take off" and "Dragon, yes", or hold both arms up for a second.
+  (Dragon-L), switch it off there and turn round once on the spot: the app learns how you look from every side,
+  and one that knows you only from the front may not know you again from behind. The app starts only when it
+  sees all of you at that distance or farther: wait for "I see you", then say "Dragon, take off" and "Dragon, yes", or hold both arms up for a second.
   After the landing switch "land now" on again before you walk up, and unplug the battery before you touch
   anything else. Never reach for a drone whose motors turn.
 - Nobody within 30 m at take-off and landing, and never fly over people.
