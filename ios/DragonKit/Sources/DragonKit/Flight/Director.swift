@@ -99,6 +99,7 @@ public final class Director {
     public private(set) var landingCause = Cause.asked
     var panorama: Panorama?
     var homeMover: HomeMover
+    var wayBack: WayBack
     var watches = Stopwatches()
     /// Reasons that the owner has overruled with "stop", and until when.
     var overruled: [Cause: Double] = [:]
@@ -126,6 +127,7 @@ public final class Director {
         (self.settings, self.log, self.clock, self.core, self.limits) = (settings, log, clock, core, limits)
         gauge = BatteryGauge(settings.parameters(), settings.drone, settings.battery)
         homeMover = HomeMover(settings.drone)
+        wayBack = WayBack(settings.parameters())
         autopilot.speedLimit = settings.speedLimit
     }
 
@@ -237,7 +239,10 @@ public final class Director {
 
     public func vehicle(_ s: VehicleState) {
         core.vehicle(s, armed: autopilot.telemetry.armed, guided: state.isSteering && autopilot.telemetry.mode == .guided)
-        if state.isInAir { wind.update(s, gauge.pack) }
+        if state.isInAir {
+            wind.update(s, gauge.pack)
+            wayBack.passes(s.position)
+        }
         swing.update(s, hovers: (state == .takingOff && airborneAt != nil || state == .flying(.hold)) && s.velocity.length < 0.7)
     }
 
@@ -522,7 +527,8 @@ public final class Director {
     }
 
     func problems(_ p: FlightPlan) -> [PlanProblem] {
-        p.problems(drone: settings.drone, battery: settings.battery, limits: limits, takeOff: (takeOffPlace ?? autopilot.telemetry.home)?.point)
+        p.problems(drone: settings.drone, battery: settings.battery, limits: limits, takeOff: (takeOffPlace ?? autopilot.telemetry.home)?.point,
+                   retrace: settings.movesHome ? nil : settings.parameters())
     }
 
     private func advanceStart(_ now: Double) {
@@ -601,6 +607,7 @@ public final class Director {
             guard let self, self.state == .arming else { return }
             guard r == .accepted else { return self.abortTakeOff("The flight controller refused to take off.") }
             (self.wind, self.windShare, self.watches) = (WindGauge(), 1, Stopwatches())
+            self.wayBack = WayBack(self.settings.parameters())
             self.enter(.takingOff)
         }
     }
@@ -682,6 +689,7 @@ public final class Director {
         takeOffPlace = place
         autopilot.setDatum(place.local)
         airborneAt = airborneAt ?? now
+        wayBack = WayBack(settings.parameters())        // what it has flown before, only the flight controller knows
         // The app may have started a moment ago, and its camera is still on its way.
         (lastFrame, lastAttitude) = (max(lastFrame, now + Rules.cameraStart), max(lastAttitude, now + Rules.cameraStart))
         if t.mode == .guided {

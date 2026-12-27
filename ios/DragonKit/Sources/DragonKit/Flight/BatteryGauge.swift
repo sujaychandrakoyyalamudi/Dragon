@@ -7,7 +7,7 @@ import Foundation
 public struct BatteryGauge: Sendable {
     public let pack: Pack
     /// mAh, V.
-    public let capacity, lowMAh, lowVoltage, armVoltage: Double
+    public let capacity, lowMAh, criticalMAh, lowVoltage, armVoltage: Double
     private let cells: Double, type: BatteryType
 
     /// Share of the capacity, 0...1; nil = unknown.
@@ -35,6 +35,7 @@ public struct BatteryGauge: Sendable {
         cells = drone == .small ? 4 : 6
         capacity = set["BATT_CAPACITY"] ?? 1000
         lowMAh = set["BATT_LOW_MAH"] ?? capacity * 0.25
+        criticalMAh = set["BATT_CRT_MAH"] ?? capacity * 0.15
         lowVoltage = set["BATT_LOW_VOLT"] ?? 3.4 * cells
         armVoltage = set["BATT_ARM_VOLT"] ?? 3.8 * cells
     }
@@ -93,9 +94,13 @@ public struct BatteryGauge: Sendable {
 
     /// Seconds until the flight controller returns by itself because of the battery; nil = unknown. From the current that
     /// flows now, so wind is in it.
-    public var secondsToLow: Double? {
+    public var secondsToLow: Double? { seconds(to: lowMAh) }
+    /// Seconds until it lands wherever it is.
+    public var secondsToCritical: Double? { seconds(to: criticalMAh) }
+
+    private func seconds(to mAh: Double) -> Double? {
         guard let charge, let current, current > Self.restCurrent else { return nil }
-        return max(charge * capacity - lowMAh, 0) * 3.6 / current
+        return max(charge * capacity - mAh, 0) * 3.6 / current
     }
 
     /// Before take-off: minutes of filming with this charge, in still air and in the strongest wind allowed.

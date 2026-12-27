@@ -111,8 +111,9 @@ final class PreflightTests: XCTestCase {
     /// Settings that an older version of the app has stored keep what they have; what is new gets its usual value.
     func testStoredSettings() throws {
         var s = FlightSettings(.large)
-        (s.battery, s.maxDistance, s.gestures, s.leash) = (.lipo, 33, false, 55)
+        (s.battery, s.maxDistance, s.gestures, s.leash, s.testFlights) = (.lipo, 33, false, 55, true)
         let now = try JSONEncoder().encode(s)
+        s.testFlights = false       // nobody finds them switched on by accident
         XCTAssertEqual(FlightSettings.stored(now), s)
         var old = try XCTUnwrap(JSONSerialization.jsonObject(with: now) as? [String: Any])
         for k in ["testFlights", "filmsAtOnce", "leash"] { old[k] = nil }

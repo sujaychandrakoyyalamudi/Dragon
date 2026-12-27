@@ -167,6 +167,51 @@ final class GaugeTests: XCTestCase {
         }
     }
 
+    /// What the flight controller has to fly alone if the phone dies: the whole path without its loops, or straight to the return point.
+    func testWayBack() throws {
+        for drone in Drone.allCases {
+            let set = ParameterSet(drone: drone, battery: .lipo)
+            func setting(_ name: String) throws -> Double { try XCTUnwrap(set[name]) }
+            let v = try setting("WP_SPD"), touchdown = try setting("LAND_SPD_MS")
+            /// Time for a level way of this length, with the climb at its beginning and the landing.
+            func time(_ metres: Double, height: Double = 3) throws -> Double { try metres / v + height / setting("WP_SPD_DN") + 2 / touchdown + 3 }
+            func fly(_ w: inout WayBack, _ points: [Vec3]) -> Double {
+                for (a, b) in zip(points, points.dropFirst()) {
+                    let n = max(Int((b - a).length / 0.15), 1)
+                    for i in 0...n { w.passes(a + (b - a) * (Double(i) / Double(n))) }
+                }
+                return points.last.map(w.alongPath) ?? 0
+            }
+            func at(_ x: Double, _ y: Double, _ height: Double = 3) -> Vec3 { Vec3(x, y, -height) }
+            // Straight out, and most of the way back beside the old line: only what is left counts.
+            var w = WayBack(set)
+            assertClose(fly(&w, [.zero, at(0, 0), at(100, 0)]), try time(100), 1)
+            assertClose(fly(&w, [at(100, 0), at(20, 0.6)]), try time(20), 1)
+            // A long way that never comes near itself counts in full.
+            var turns: [Vec3] = [.zero, at(0, 0)]
+            for i in 0..<10 { turns += [at(Double(i) * 5, i % 2 == 0 ? 0 : 40), at(Double(i) * 5, i % 2 == 0 ? 40 : 0)] }
+            w = WayBack(set)
+            assertClose(fly(&w, turns), try time(10 * 40 + 9 * 5), 2)
+            // Round and round: only the part of the last round counts. Measured at the corners, so at most three sides.
+            w = WayBack(set)
+            var longest = fly(&w, [.zero, at(0, 0)])
+            for i in 0..<20 {
+                let corners = [at(0, 0), at(30, 0), at(30, 30), at(0, 30)]
+                longest = max(longest, fly(&w, [corners[i % 4], corners[(i + 1) % 4]]))
+            }
+            assertClose(longest, try time(90), 2)
+            // Over the old path but five metres higher: that is no loop.
+            w = WayBack(set)
+            assertClose(fly(&w, [.zero, at(0, 0), at(50, 0), at(50, 0, 8), at(0, 0, 8)]), try time(100) + 5 / setting("WP_SPD_DN"), 1)
+            // With a return point near the person nothing of that matters.
+            let slow = try setting("LAND_ALT_LOW_M"), straight = try setting("RTL_SPEED_MS"), down = try setting("WP_SPD_DN")
+            assertClose(w.straight(from: at(60, 0, 8), to: Vec3(30, 40, 0)), 50 / straight + 2 + (8 - slow) / down + slow / touchdown + 3, 0.1)
+            // From low down it first climbs.
+            assertClose(w.straight(from: at(0, 0, 2), to: .zero), try (setting("RTL_ALT_M") - 2) / setting("WP_SPD_UP") + 2
+                + max(setting("RTL_ALT_M") - slow, 0) / down + min(setting("RTL_ALT_M"), slow) / touchdown + 3, 0.1)
+        }
+    }
+
     func testPackNumbers() {
         // What the project's flight rules say; the thresholds count the leads, too.
         assertClose(Pack.of(.small, .liion).badResistance, 1.5 * 0.065 + 0.005)
@@ -201,6 +246,7 @@ final class GaugeTests: XCTestCase {
         }
         assertClose(g.charge, 1 - 333.3 / 3000, 0.001)
         assertClose(g.secondsToLow, (3000 - 333.3 - 750) * 3.6 / 20, 3)
+        assertClose(g.secondsToCritical, (3000 - 333.3 - 360) * 3.6 / 20, 3)
         XCTAssertFalse(g.voltageIsLow(62))
         // Lasting low voltage, and only a dip.
         t.voltage = 13.1

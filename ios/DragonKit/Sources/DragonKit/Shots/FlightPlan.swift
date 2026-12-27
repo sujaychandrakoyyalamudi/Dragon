@@ -98,8 +98,9 @@ extension FlightPlan {
     }
 
     /// Everything that keeps the plan from being flown, and hints. `takeOff` is known only in the field; without it the
-    /// distances from the take-off point are not checked.
-    public func problems(drone: Drone, battery: BatteryType, limits: CoreConfiguration, takeOff: GeoPoint?) -> [PlanProblem] {
+    /// distances from the take-off point are not checked. `retrace`: settings of the flight controller, if it would fly back
+    /// along the path when the phone dies.
+    public func problems(drone: Drone, battery: BatteryType, limits: CoreConfiguration, takeOff: GeoPoint?, retrace: ParameterSet? = nil) -> [PlanProblem] {
         var out: [PlanProblem] = []
         func stop(_ step: Int?, _ text: String) { out.append(PlanProblem(step: step, blocks: true, text: text)) }
         func hint(_ step: Int?, _ text: String) { out.append(PlanProblem(step: step, blocks: false, text: text)) }
@@ -136,7 +137,29 @@ extension FlightPlan {
             hint(nil, "In strong wind this battery does not last for the whole plan. The drone then comes back earlier.")
         }
         if let last = steps.last, last.action != .comeBack { hint(nil, "After the last step the drone waits in the air until you say what to do.") }
+        if let retrace, !out.contains(where: \.blocks), let i = turnsBack(drone, battery, retrace, takeOff) {
+            hint(i, "The drone will turn back during this step. If the phone failed here, the flight controller would have to fly the whole path back by itself, "
+                + "slowly, and this battery would not last for that.")
+        }
         return out
+    }
+
+    /// The step in which the drawn paths become too long for the way back that the flight controller flies alone.
+    private func turnsBack(_ drone: Drone, _ battery: BatteryType, _ set: ParameterSet, _ takeOff: GeoPoint?) -> Int? {
+        guard let start = takeOff ?? steps.lazy.compactMap({ $0.pathPoints?.first?.place }).first else { return nil }
+        let gauge = BatteryGauge(set, drone, battery), frame = LocalFrame(origin: start)
+        let lasts = gauge.pack.filming * 60 * (gauge.capacity - gauge.criticalMAh) / (gauge.capacity - gauge.lowMAh)
+        var way = WayBack(set), here = Vec3.zero, flown = 0.0
+        for (i, step) in steps.enumerated() {
+            flown += FlightPlan(name: "", steps: [step]).duration(drone)
+            for p in step.pathPoints ?? [] {
+                let next = Vec3(frame.north(p.place), frame.east(p.place), -p.height), metres = max(Int((next - here).length.rounded(.up)), 1)
+                for k in 1...metres { way.passes(here + (next - here) * (Double(k) / Double(metres))) }
+                here = next
+            }
+            if flown + way.alongPath(from: here) + Rules.aloneReserve > lasts { return i }
+        }
+        return nil
     }
 
     private func check(_ p: PlanPath, _ i: Int, _ limits: CoreConfiguration, _ takeOff: GeoPoint?, _ stop: (Int?, String) -> Void,

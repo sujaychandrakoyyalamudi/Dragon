@@ -31,6 +31,15 @@ public struct SimPerson {
         public init(_ from: Double, speed: Double, heading: Double) { (self.from, self.speed, self.heading) = (from, speed, heading) }
     }
 
+    /// Walks a square spiral outwards, whose turns lie `step` metres apart. The way never comes near itself.
+    public static func spiral(from start: Double, speed: Double, step: Double, legs: Int, heading: Double = 90) -> [Leg] {
+        var t = start
+        return (0..<legs).map { i in
+            defer { t += step * Double(i / 2 + 1) / speed }
+            return Leg(t, speed: speed, heading: heading + 90 * Double(i % 4))
+        }
+    }
+
     /// North, east, down of the feet, m.
     public var position: Vec3
     public private(set) var velocity = Vec3.zero

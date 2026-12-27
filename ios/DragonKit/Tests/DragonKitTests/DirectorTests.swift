@@ -411,6 +411,31 @@ final class DirectorTests: XCTestCase {
         XCTAssertGreaterThan(r.drone.charge * r.d.gauge.capacity, r.d.gauge.lowMAh * 0.9, "well before the flight controller's own limit")
     }
 
+    /// The person walks a spiral. Before the battery is low, the flight controller alone would need too long for this way back.
+    func testLongWayBack() throws {
+        func fly(_ profile: ReturnProfile, _ legs: (Double) -> [SimPerson.Leg]) throws -> Rig {
+            let r = try flying { ($0.battery, $0.obstacles, $0.profile) = (.lipo, .open, profile) }
+            r.f.phone.people[0].legs = legs(r.f.time)
+            XCTAssert(r.run(until: 400) { r.state != .flying(.shot) }, "\(r.state)")
+            return r
+        }
+        func spiral(_ now: Double) -> [SimPerson.Leg] { SimPerson.spiral(from: now, speed: 3, step: 8, legs: 16) }
+
+        let long = try fly(.retrace, spiral)
+        XCTAssertEqual(long.d.returning?.cause, .path, "\(long.said.suffix(3))")
+        XCTAssert(long.says("The way back along my path is getting long for this battery. I am coming back to land."))
+        XCTAssertGreaterThan(try XCTUnwrap(long.d.gauge.secondsToLow), 45, "the battery alone would have allowed more")
+        long.say(.stop)
+        XCTAssertEqual(long.state, .flying(.hold))
+        XCTAssert(long.run(until: 15) { long.state == .flying(.returning) }, "the reason has not gone away")
+        assertLands(long)
+        // Up and down the same path, or with a return point that follows the person, only the battery counts.
+        let short = try fly(.retrace) { now in (0..<40).map { .init(now + 10 * Double($0), speed: 3, heading: $0 % 2 == 0 ? 90 : 270) } }
+        XCTAssertEqual(short.d.returning?.cause, .battery, "\(short.said.suffix(3))")
+        let open = try fly(.open, spiral)
+        XCTAssertEqual(open.d.returning?.cause, .battery, "\(open.said.suffix(3))")
+    }
+
     func testPhoneFailsafes() throws {
         assertComesBack(.phone, within: 1, try flying()) { $0.d.phone(PhoneStatus(battery: 0.14)) }
         assertComesBack(.phone, within: 1, try flying()) { $0.d.phone(PhoneStatus(heat: .hot)) }

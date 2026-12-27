@@ -120,7 +120,7 @@ private struct ProblemList: View {
     }
 }
 
-private struct StepEditor: View {
+struct StepEditor: View {
     @EnvironmentObject private var model: AppModel
     @Binding var step: PlanStep
 
@@ -177,7 +177,7 @@ private struct CameraChoice: View {
 }
 
 /// Points on the map, flown one after the other in straight lines.
-private struct PathEditor: View {
+struct PathEditor: View {
     @EnvironmentObject private var model: AppModel
     @Binding var path: PlanPath
     @Binding var recording: PlanStep.Recording

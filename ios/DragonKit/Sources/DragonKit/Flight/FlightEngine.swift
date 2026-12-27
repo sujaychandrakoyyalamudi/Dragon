@@ -193,7 +193,7 @@ public final class FlightEngine: @unchecked Sendable {
     private func publish() {
         let d = director
         (status.state, status.gates, status.countdown, status.mission) = (d.state, d.gates, d.countdown, d.mission)
-        (status.telemetry, status.charge, status.minutesLeft) = (client.telemetry, d.gauge.charge, d.gauge.secondsToLow.map { $0 / 60 })
+        (status.telemetry, status.charge, status.minutesLeft) = (client.telemetry, d.gauge.charge, d.secondsLeft.map { $0 / 60 })
         (status.distance, status.tracking, status.isFilming) = (d.distance, d.subject.status, d.isFilming)
         (status.wind, status.swing) = (d.state.isInAir ? d.wind.wind : nil, d.swing.swing)
         status.activity = d.activity

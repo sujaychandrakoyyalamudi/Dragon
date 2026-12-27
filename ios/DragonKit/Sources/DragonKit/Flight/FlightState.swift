@@ -95,7 +95,7 @@ extension ParameterGuard: SettingsChecker {}
 struct Stopwatches {
     enum Item: Hashable {
         case cradle, position, satellites, ring, scanner, sensorFault, ceiling, vibration, voice, onGround, standing, lost, battery, noProgress, silence, edge
-        case noCommand, noReturn, waiting, sight
+        case noCommand, noReturn, waiting, sight, wayBack
     }
 
     private var since: [Item: Double] = [:]

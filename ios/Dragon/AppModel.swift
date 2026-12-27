@@ -5,7 +5,8 @@ import SwiftUI
 /// Connects camera, motion sensors, voice, Bluetooth and screens with the flight logic. All decisions about the flight are made in
 /// DragonKit, on the engine's own queue; this class only carries things back and forth.
 @MainActor final class AppModel: ObservableObject {
-    @Published private(set) var status = FlightStatus()
+    /// Comes from the engine; only the tests of the screens put something in themselves.
+    @Published var status = FlightStatus()
     /// The people in the last picture, for the screen.
     @Published private(set) var scene = PeopleInView()
     @Published private(set) var plans: [FlightPlan] = []
@@ -209,7 +210,8 @@ import SwiftUI
 
     /// What is wrong with a plan, as far as that is known at home.
     func problems(_ plan: FlightPlan) -> [PlanProblem] {
-        plan.problems(drone: settings.drone, battery: settings.battery, limits: settings.configuration(ObstacleFeed()), takeOff: status.telemetry.home?.point)
+        plan.problems(drone: settings.drone, battery: settings.battery, limits: settings.configuration(ObstacleFeed()), takeOff: status.telemetry.home?.point,
+                      retrace: settings.movesHome ? nil : settings.parameters())
     }
 
     // ------------------------------------------------------------------------------------------ connections

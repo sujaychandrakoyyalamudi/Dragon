@@ -42,11 +42,14 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     public init() {}
 
     /// What an earlier version of the app has stored lacks the settings that are new since then: those get their usual values.
+    /// Test flights always start switched off, also after the app was closed in the middle of one.
     public static func stored(_ data: Data) -> FlightSettings? {
         guard var all = (try? JSONEncoder().encode(FlightSettings())).flatMap({ try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any],
               let old = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
         all.merge(old) { $1 }
-        return (try? JSONSerialization.data(withJSONObject: all)).flatMap { try? JSONDecoder().decode(FlightSettings.self, from: $0) }
+        guard let whole = try? JSONSerialization.data(withJSONObject: all), var s = try? JSONDecoder().decode(FlightSettings.self, from: whole) else { return nil }
+        s.testFlights = false
+        return s
     }
 
     public init(_ drone: Drone) {
@@ -60,7 +63,7 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     }
 
     /// A moving return point is nothing for the first flights.
-    var movesHome: Bool { profile == .open && !firstFlights }
+    public var movesHome: Bool { profile == .open && !firstFlights }
     public var speedLimit: SpeedLimit { firstFlights ? FirstFlights.speed : drone.speedLimit }
 
     /// The ring does not reach far enough for the size of Dragon-L.

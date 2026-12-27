@@ -52,13 +52,15 @@ def filming(data: dict) -> str:
     outside = sum(r["numbers"].get("outside_s", 0) for r in data["results"])
     good = sum(r["passed"] for r in data["results"])
     others = [r for r in data["results"] if r["session"].split(", ")[0] not in SHOTS]
+    telling = ("flies back the way it came", "lands where it started", "touches nothing")
     text = (f"**Filming in wind: {good} of {len(results)} passed**, LiPo packs. Wind: Dragon-S 8 m/s with gusts to 12, Dragon-L 15 m/s with gusts to 20. The "
             "numbers are what 95 % of the pictures stay below: how far the person is from their place in the picture (72° wide), and how far the drone is from "
             f"its distance. Bold: beyond the mark of 8°, or of 2 m (S) and 3 m (L). The person was out of the picture for {outside:.0f} seconds in all flights "
             "together.\n\n")
     text += "\n".join("| " + " | ".join(r) + " |" for r in [head, ["---"] * len(head), *rows]) + "\n\n"
-    text += "\n".join(f"- {r['drone']}, {r['session']}: {'passed' if r['passed'] else '**failed**'}. "
-                      + "; ".join(f"{'' if c['ok'] else 'NOT '}{c['name']}: {c['detail']}" for c in r["checks"][1:]) for r in others)
+    text += "\n".join(f"- {r['drone']}, {r['session']}: {'passed' if r['passed'] else '**failed**'}; "
+                      + "; ".join(c["detail"] if c["ok"] else f"NOT: {c['name']} ({c['detail']})" for c in r["checks"] if not c["ok"] or c["name"] in telling)
+                      + "." for r in others)
     return text + f"\n\nAll numbers: [sitl_wind.md](TestResults/sitl_wind.md). {flown(data)}\n"
 
 

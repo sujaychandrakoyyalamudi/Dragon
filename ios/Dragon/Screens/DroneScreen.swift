@@ -44,7 +44,7 @@ struct DroneScreen: View {
     }
 }
 
-private struct PairingHelp: View {
+struct PairingHelp: View {
     @EnvironmentObject private var model: AppModel
     @State private var asks = false
 
@@ -85,7 +85,7 @@ private struct Tools<Content: View>: View {
     }
 }
 
-private struct SetUpView: View {
+struct SetUpView: View {
     @EnvironmentObject private var model: AppModel
     @State private var keepTuning = true
     @State private var asks = false
@@ -132,7 +132,7 @@ private struct SetUpView: View {
     }
 }
 
-private struct MotorView: View {
+struct MotorView: View {
     @EnvironmentObject private var model: AppModel
     @State private var propellersOff = false
     @State private var answer = ""
@@ -176,7 +176,7 @@ private struct MotorView: View {
     }
 }
 
-private struct CradleView: View {
+struct CradleView: View {
     @EnvironmentObject private var model: AppModel
     @State private var angle = 0.0
 
@@ -205,7 +205,7 @@ private struct CradleView: View {
     }
 }
 
-private struct BoardView: View {
+struct BoardView: View {
     @EnvironmentObject private var model: AppModel
     @State private var answer = ""
     @State private var scannerFront = 0
@@ -306,7 +306,7 @@ private struct BoardView: View {
 
 // ------------------------------------------------------------------------------------------------ look inside
 
-private struct ReadingsView: View {
+struct ReadingsView: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
@@ -349,7 +349,7 @@ private struct ReadingsView: View {
     private func degrees(_ x: Double) -> Int { Int((x * 180 / .pi).rounded()) }
 }
 
-private struct LogsView: View {
+struct LogsView: View {
     @State private var logs: [URL] = []
 
     var body: some View {

@@ -45,7 +45,7 @@ public struct Gate: Equatable, Identifiable, Sendable {
     /// A sentence for the screen and for the voice.
     public var text: String
 
-    init(_ id: Kind, _ state: State, _ text: String) { (self.id, self.state, self.text) = (id, state, text) }
+    public init(_ id: Kind, _ state: State, _ text: String) { (self.id, self.state, self.text) = (id, state, text) }
 
     public var stopsFlight: Bool { state == .waiting || state == .blocked }
 }

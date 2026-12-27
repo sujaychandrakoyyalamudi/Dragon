@@ -9,7 +9,9 @@ import Foundation
 public struct WindGauge: Sendable {
     public struct Strength: Equatable, Sendable {
         /// Average of ten seconds, and the strongest second in them, m/s.
-        public var mean = 0.0, gust = 0.0
+        public var mean, gust: Double
+
+        public init(mean: Double = 0, gust: Double = 0) { (self.mean, self.gust) = (mean, gust) }
     }
 
     /// Over the ground.

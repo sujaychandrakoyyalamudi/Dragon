@@ -217,10 +217,10 @@ the same name in the app; leave it out when that is off.
 
 | What | How it was checked |
 |---|---|
-| Everything the app decides: messages to the flight controller and the link board, settings, flight states with every failsafe, speech commands, arm signs, plans, obstacle points, battery and wind estimates | {UNIT} unit tests, on Linux and on Apple's machines with Xcode 26 and 27 |
+| Everything the app decides: messages to the flight controller and the link board, settings, flight states with every failsafe, speech commands, arm signs, plans, obstacle points, battery and wind estimates | 194 unit tests, on Linux and on Apple's machines with Xcode 26 and 27 |
 | The same code flying ArduCopter 4.7.3 with the drones' real settings, both drones | simulated flights on Linux, results below |
 | The part that runs in the app in real time | a simulated flight with each drone in real time: status five times a second, longest gap 0.25 s |
-| The app as a whole | built for the iPhone on Apple's machines, with Xcode 26 and 27. {APP} |
+| The app as a whole | built for the iPhone on Apple's machines, with Xcode 26 and 27. Its five tests pass in Apple's iPhone simulator, which has no camera and no Bluetooth: record a film and level it, the direction of the picture, all screens for both drones, status on the screen, the texts that ask for permissions |
 
 **Never checked, because it needs a real iPhone and a real drone.** Go through this list at home and in the field, and do not
 trust any of it before you have seen it work:
@@ -276,10 +276,10 @@ Dragon-L also does not hold the picture as steady as it should.
 | dronie | wind | 2.8° | - | 4.9° | - |
 | dronie | gusts | 4.3° | - | **10.2°** | - |
 
-- Dragon-S, lost phone, wind: passed. flies back the way it came: SmartRTL 2.8 s after the phone went silent, 42 m away; lands where it started: 0.48 m from the take-off point
-- Dragon-S, tree, wind: passed. touches nothing: 4.00 m between the drone's middle and the nearest surface (mark 0.35 m); follows again: shot, 7.06 m away; “land” lands at once: landing; lands and stops its motors: landed, 7.34 m from the person, 36.21 m from the take-off point; only velocity commands, none too fast: 0 other commands; fastest 2.42 m/s, up 0.17, down 0.26
-- Dragon-L, lost phone, wind: passed. flies back the way it came: SmartRTL 2.5 s after the phone went silent, 82 m away; lands where it started: 0.33 m from the take-off point
-- Dragon-L, tree, wind: passed. touches nothing: 2.83 m between the drone's middle and the nearest surface (mark 0.50 m); follows again: shot, 13.12 m away; “land” lands at once: landing; lands and stops its motors: landed, 13.26 m from the person, 36.30 m from the take-off point; only velocity commands, none too fast: 0 other commands; fastest 4.99 m/s, up 0.72, down 0.36
+- Dragon-S, lost phone, wind: passed; SmartRTL 2.8 s after the phone went silent, 42 m away; 0.48 m from the take-off point.
+- Dragon-S, tree, wind: passed; 4.00 m between the drone's middle and the nearest surface (mark 0.35 m).
+- Dragon-L, lost phone, wind: passed; SmartRTL 2.5 s after the phone went silent, 82 m away; 0.33 m from the take-off point.
+- Dragon-L, tree, wind: passed; 2.83 m between the drone's middle and the nearest surface (mark 0.50 m).
 
 All numbers: [sitl_wind.md](TestResults/sitl_wind.md). Flown on 2026-12-27 with `core` d27e49d, `ios/DragonKit/Sources` d64ed74, `ardupilot/params` 1fb7d27, `ardupilot/scripts` 5fbc43a, `sim` 4327f84.
 

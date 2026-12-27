@@ -112,6 +112,34 @@ final class PlanTests: XCTestCase {
         XCTAssertEqual(text(plan(PlanStep(.path(PlanPath(points: [at(80, 0, 10)], speed: 2)))), .large), "")
     }
 
+    /// A path that the flight controller could not fly back alone is announced at home, not first in the air.
+    func testLongPathsTurnBack() {
+        func zigzag(_ legs: Int) -> FlightPlan {
+            var points: [PlanPath.Point] = []
+            for i in 0..<legs {
+                let north = Double(i) * 8 - 24, east: Double = i % 2 == 0 ? -40 : 40
+                points += [at(north, east, 10), at(north, -east, 10)]
+            }
+            return plan(PlanStep(.wait, seconds: 5), PlanStep(.path(PlanPath(points: points, speed: 4))), PlanStep(.comeBack))
+        }
+        func problems(_ p: FlightPlan, _ battery: BatteryType, retraces: Bool = true) -> [PlanProblem] {
+            p.problems(drone: .small, battery: battery, limits: CoreConfiguration(.small), takeOff: home, retrace: retraces ? ParameterSet(drone: .small, battery: battery) : nil)
+        }
+        let long = problems(zigzag(7), .lipo)
+        XCTAssertEqual(long.filter { $0.text.contains("will turn back") }.map(\.step), [1], "\(long)")
+        XCTAssertEqual(long.filter(\.blocks), [])
+        XCTAssertFalse(problems(zigzag(2), .lipo).contains { $0.text.contains("will turn back") })
+        XCTAssertFalse(problems(zigzag(7), .lipo, retraces: false).contains { $0.text.contains("will turn back") })
+        // The built-in plan never does that.
+        for drone in Drone.allCases {
+            for battery in BatteryType.allCases {
+                let p = FlightPlan.showTime(drone).problems(drone: drone, battery: battery, limits: CoreConfiguration(drone), takeOff: home,
+                                                           retrace: ParameterSet(drone: drone, battery: battery))
+                XCTAssertFalse(p.contains { $0.text.contains("will turn back") })
+            }
+        }
+    }
+
     func testConversion() {
         let limits = CoreConfiguration(.large)
         let p = plan(PlanStep(.shot(ShotRequest(.dronie))),

@@ -40,7 +40,7 @@ private struct MediaRow: View {
     }
 }
 
-private struct MediaDetail: View {
+struct MediaDetail: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var media: MediaStore
     @Environment(\.dismiss) private var dismiss
