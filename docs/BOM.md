@@ -60,7 +60,7 @@ Option D combines with A or B: it only changes the order in which the money is s
 | 1. Now | Stop switch (handset, cells, RP1 receiver), flight controller, satellite receiver, flow sensor. Optional: the two bench-only items of section 8, to try the link firmware before the boards arrive | $265 to $330 |
 | 2. Now, after someone who designs circuit boards has looked at the list in hardware/pcb/README.md, section 9 | The circuit boards. They take two to three weeks | $530 |
 | 3. Now | Quotes for the frame parts from two or three services | free |
-| 4. After the flight controller, the app and the stop switch work together on the desk | Motors, propellers, servo, both batteries, charger, battery bag, cables, Remote ID module, small parts | $425 |
+| 4. After the flight controller, the app and the stop switch work together on the desk | Motors, propellers, servo, both batteries, charger, battery bag, cables, Remote ID module, small parts | $435 |
 | 5. After the quotes | Frame parts for Dragon-S with the one phone cradle, tubes, screws | $165 to $530 |
 
 That is $1,390 to $1,760 in all. The Mac's charger and the plain board finish take about $85 off.
