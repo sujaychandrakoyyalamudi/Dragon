@@ -3,15 +3,15 @@ PSC_ANGLE_MAX,0          # 0 = use ATC_ANGLE_MAX
 BATT_MONITOR,4
 BATT_AMP_PERVLT,14.14    # this board's current sensor scale (firmware default is for the other board)
 
-# speeds for flying close to things (obstacle sensors reach about 3 m)
-WP_SPD,4.0               # speed of the flight controller's own moves (SmartRTL, position targets). It does NOT cap the phone's velocity commands: the app does
+# speeds
+WP_SPD,2.0               # speed of the flight controller's own moves (SmartRTL). They do not look at obstacles, so they go slowly. It does NOT cap the phone's velocity commands: the app does
 WP_SPD_UP,2.0
 WP_SPD_DN,1.5
 WP_ACC,3.5               # the most the flight controller will use (fence, obstacle stop, returns); the phone asks for less
 WP_ACC_Z,1.0
-RTL_SPEED_MS,2.5
+RTL_SPEED_MS,2.0         # same reason: this return can be a straight line that was never flown
 ATC_RATE_Y_MAX,120
-AVOID_MARGIN,1.0         # stop this far (from the drone's centre) from anything the ring sees; the phone keeps 1.3 m
+AVOID_MARGIN,1.0         # stop this far (from the drone's centre) from anything the scanner sees; the phone keeps 1.3 m. Works from 4 m/s when first seen at 6 m, at no speed when first seen at 0.3 m
 FENCE_RADIUS,60
 FENCE_ALT_MAX,60         # metres above home. A landing from 105 m used nearly all of the critical-battery reserve (simulated)
 LAND_ALT_LOW_M,4         # final slow descent starts here (default 10). Shorter time near the ground when landing without a position

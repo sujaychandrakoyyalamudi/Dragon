@@ -2,8 +2,9 @@
 
 Two home-built quadcopters that carry an uncased iPhone Pro. The phone is the
 only camera and does the tracking, shot planning and obstacle mapping; a small
-flight controller keeps the aircraft stable and safe. There is no handheld
-remote: the pilot commands by voice, AirPods buttons and body gestures.
+flight controller keeps the aircraft stable and safe. Nobody flies it by hand:
+the owner commands by voice, AirPods buttons and body gestures, and carries a
+pocket stop switch that can only land the drone or stop its motors.
 
 Evidence level is marked throughout: **[sim]** flown in a simulator here,
 **[model]** calculated, **[est]** estimate, **[src]** from a cited source.
@@ -17,9 +18,9 @@ Evidence level is marked throughout: **[sim]** flown in a simulator here,
 | Small drone for tight spaces and near people, small battery | **Dragon-S**: 90 mm props inside ring guards, 216 mm square, low speed, 4S pack |
 | Big drone for high wind and height | **Dragon-L**: open 7-inch props, 6S. Rated for 15 m/s wind with gusts to 20 on its LiPo pack [sim] |
 | Follows and films me from many angles | Subject tracker + shot planner (`core/`), tilt cradle, electronic horizon levelling |
-| No remote; AI tracking only; gestures and voice via AirPods | Sections 7 and 8 |
+| No remote; AI tracking only; gestures and voice via AirPods | Sections 7 and 8. With the owner's agreement a pocket stop switch was added: it cannot steer, it lands the drone or stops its motors when the phone has failed |
 | I can plan a flight path and it flies it | Flight-plan editor in the app: a timeline of shots and map waypoints (section 7) |
-| Finds a way round obstacles and comes back to me | Sensor ring + scanning LiDAR + phone depth + retrace-my-path return (section 6) |
+| Finds a way round obstacles and comes back to me | Scanning LiDAR + phone depth + retrace-my-path return; a ring of close-range sensors as an option (section 6) |
 | Small, light, low-power electronics; open source where possible | One H743 flight controller and one small custom link board per drone; ArduPilot |
 | US rules | Section 9 and `research/us-regulations.md` |
 | Order parts online, assemble and solder at home; budget $900–1,500 | Section 10 and `BOM.md` |
@@ -99,13 +100,13 @@ Chosen from thrust-stand data in `research/propulsion-parts.md`; calculated in `
 | GPS + compass | HGLRC M100-5883 | Matek SAM-M10Q-5883 |
 | Height + optical flow | MicoAir MTF-02P (6 m) | MicoAir MTF-01P (12 m) |
 | Phone link + sensor hub | Dragon Link board (custom) | same board |
-| Obstacle sensors, close range | 7 x VL53L7CX time-of-flight pods | same |
-| Obstacle sensor, long range | optional (adds 57 g, costs 0.9 min) | LDROBOT STL-27L scanning LiDAR, 46 g |
+| Obstacle sensor | LDROBOT STL-27L scanning LiDAR | same |
+| Close-range ring (option) | 7 x VL53L7CX time-of-flight pods | same |
 | Cradle servo | KST X08H Plus | same |
 | Remote ID | Dronetag BS, one unit moved between the drones | |
-| Radio receiver | none (port left free) | none |
+| Stop-switch receiver, ExpressLRS 2.4 GHz | RadioMaster RP1 V2 | RadioMaster RP3 V2 |
 
-Port plan (same on both): UART1 link board (MAVLink 2, 460800 baud), UART3 GPS, UART4 flow sensor, output 5
+Port plan (same on both): UART1 link board (MAVLink 2, 460800 baud), UART3 GPS, UART4 flow sensor, UART6 stop-switch receiver, output 5
 cradle tilt, outputs 1–4 motors (two-way DShot). Settings and set-up steps: `ardupilot/README.md`.
 
 ### 5.1 Dragon Link board (`hardware/pcb/`, firmware `firmware/link/`, contract `dragon-link.md`)
@@ -217,10 +218,12 @@ saved for reuse.
 | AirPods stem press | same | pause and hover, photo, come back and land |
 | Body gestures seen by the camera | while framed, to about 40 m | both arms up: come back and land; arms crossed: stop; one arm up: photo |
 | Phone screen | before take-off | plan, checklist, countdown start |
+| Stop switch (pocket radio, ExpressLRS) | well beyond the fence | land now; motors off. Nothing else: its sticks do nothing |
 
-## 8. Safety concept (no manual override)
+## 8. Safety concept (nobody flies by hand; a stop switch)
 
-Without a remote nobody can take over by hand. Safety rests on automatic behaviour in two independent places.
+Nobody can take over and fly by hand. Safety rests on automatic behaviour in two independent places, and on a
+pocket stop switch for the moment when both have failed.
 
 | Event | Phone app / core | Flight controller alone |
 |---|---|---|
@@ -234,6 +237,9 @@ Without a remote nobody can take over by hand. Safety rests on automatic behavio
 | Landed but motors running (wind) | forced motor stop | guard script stops the motors |
 | Phone hot, wind above the rating | end the shot, return, land | — |
 | "Stop" or "land" by voice, gesture or AirPods | hover or land at once | — |
+| Stop switch: "land now" | sends nothing more until the motors are off | lands on the spot, whatever it was doing [sim: 0.1 to 0.2 s] |
+| Stop switch: "motors off" (guarded: only with "land now" on, held for a second) | — | motors stop, also in the air: the drone falls [sim: 0.3 to 0.5 s] |
+| Stop-switch radio not heard | on the ground: will not start. In flight: shows it | on the ground: will not arm. In flight: nothing changes |
 
 An independent review flew the flight-controller settings in the simulator and broke them on purpose. It found
 three gaps that no setting closes, and they are now closed by a short script inside the flight controller
@@ -250,10 +256,12 @@ three gaps that no setting closes, and they are now closed by a short script ins
 - GPS loss above the height sensor's range (4 m on Dragon-S, 9 m on Dragon-L) is a drift with the wind until
   the ground comes into range: 30 to 55 m from 10 m up in a 5 m/s wind, and it can touch down moving
   sideways at up to 3 m/s [sim].
-- Automatic returns do not look at obstacles.
+- Automatic returns do not look at obstacles. They retrace the path already flown at 2 m/s, nose first. Only
+  when the home point follows the owner in open country is the return a straight line that was never flown,
+  at 5 m or higher.
+- The stop switch cannot steer. Where it is used, the drone lands or falls.
 - Dragon-L has open 7-inch props.
-- The receiver port and settings are left in place, so a pocket radio (about $85) can be added for the first
-  flights. A helper who can take over is the only real substitute for experience.
+- For the first flights, have someone beside you who builds and flies ArduPilot multirotors.
 
 ## 9. Flying legally in the US (summary)
 
@@ -262,6 +270,11 @@ one does not qualify); keep the drone in sight; stay under 400 ft above the grou
 only (the drones carry no lights); never fly over people or moving vehicles; check airspace before each flight
 (LAANC where needed); no National Parks, wilderness areas or the Las Vegas Strip. Full report with sources:
 `research/us-regulations.md`.
+
+The safety guidelines that recreational flyers must follow ask that automatic flight can be overridden at all
+times. The stop switch is this drone's override when the phone has failed, so keep the handset in your hand.
+Whether a switch that can only land the drone is enough is for the organisation whose guidelines you fly
+under to say; the research suggests which one fits a solo flyer.
 
 How the app keeps to the 400 ft (122 m) rule, and where it cannot: it holds the drone at most 60 m (Dragon-L)
 or 8 m (Dragon-S) above your feet, and at most 105 m or 55 m above the take-off point. That covers slopes. It

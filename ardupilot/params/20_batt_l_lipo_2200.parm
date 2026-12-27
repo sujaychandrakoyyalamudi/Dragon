@@ -1,7 +1,7 @@
 # Dragon-L, 6S 2200 mAh LiPo (gusty days, high altitude)
 BATT_CAPACITY,2200
-BATT_LOW_MAH,550
-BATT_CRT_MAH,330
+BATT_LOW_MAH,1100        # 50 % left -> return. Enough to retrace a winding path from the fence at 2 m/s against rated wind (README, "Battery settings")
+BATT_CRT_MAH,330         # 15 % left -> land now
 BATT_LOW_VOLT,22.4       # 3.73 V per cell at rest (sag-compensated): about 20 % left
 BATT_CRT_VOLT,22.0       # 3.67 V per cell at rest: about 8 % left
 BATT_ARM_VOLT,24.5       # 4.08 V per cell: only a freshly charged pack takes off

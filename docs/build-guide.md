@@ -45,7 +45,7 @@ You said you can solder, so you may own most of this. Prices are rough.
 | 1 | Order the circuit boards first: they take the longest (two to three weeks) | [hardware/pcb/README.md](../hardware/pcb/README.md), section 2 |
 | 2 | Order one motor of each type and test it before buying the other three | [flight-test-plan.md](flight-test-plan.md), stage 0 |
 | 3 | Order the remaining parts and the frame parts | [BOM.md](BOM.md), [hardware/cad/README.md](../hardware/cad/README.md) |
-| 4 | Flight controller on the desk, by USB only: firmware, guard script, settings | [ardupilot/README.md](../ardupilot/README.md), steps 1 to 3 |
+| 4 | Flight controller on the desk, by USB only: firmware, guard script, settings. Then the stop switch: bind the receiver to the handset and set the handset up | [ardupilot/README.md](../ardupilot/README.md), steps 1 to 3 and "Stop switch" |
 | 5 | Dragon Link on the desk: solder its four hand-fitted parts, first power, firmware, one sensor | hardware/pcb/README.md, steps 9 to 19; [firmware/link/README.md](../firmware/link/README.md) |
 | 6 | Build the airframe | hardware/cad/README.md |
 | 7 | Wire it | section 4 to 6 below |
@@ -73,8 +73,9 @@ deal with on the desk.
             ▼
    Dragon Link "FC" socket          output 5 (signal) + GND ──► Dragon Link J3
    Dragon Link J2  ──► cradle servo (power from the Link, signal passed through from J3)
-   Dragon Link ports 0-6 ──► seven sensor pods          Dragon Link J6 ──► scanning LiDAR (Dragon-L)
+   Dragon Link J6 ──► scanning LiDAR                    Dragon Link ports 0-6 ──► seven sensor pods (option)
    Dragon Link radio  ~~~ Bluetooth ~~~  iPhone in the cradle (no cable in flight)
+   flight controller UART6 (TX6, RX6) ◄──► stop-switch receiver  ~~~ 2.4 GHz ~~~  handset in your pocket
 ```
 
 The servo, the pods and the LiDAR get their power from the Dragon Link, never from the flight controller. A
@@ -99,8 +100,9 @@ with the same names.
 | GPS and compass module | flight controller: 5 V, GND, TX3, RX3, SCL, SDA | lead in the box, or 28 AWG | Module TX to RX3, module RX to TX3, SCL to SCL, SDA to SDA |
 | Flow and height sensor | flight controller: 5 V, GND, TX4, RX4 | lead in the box | Sensor TX to RX4, sensor RX to TX4. Mount it with its arrow pointing forward, looking down, nothing in its view |
 | Remote ID module | flight controller 5 V and GND | 28 AWG | It needs 3.3 to 17 V: **never battery voltage on Dragon-L** (25 V). It has no data wire |
-| Sensor pods, seven | Dragon Link ports 0 to 6 | JST-SH 4-wire cables, pin 1 to pin 1 ("Qwiic") | Which pod on which port: the layout table in firmware/link/README.md. Port 7 stays empty |
-| Dragon-L: scanning LiDAR | Dragon Link J6 | JST-ZH 4-wire, pin 1 to pin 1 | **Test the cable first with the power off**, hardware/pcb/README.md section 4. A reversed cable can destroy the LiDAR |
+| Stop-switch receiver (RP1 V2 in Dragon-S, RP3 V2 in Dragon-L) | flight controller: 5 V, GND, TX6, RX6 | its own four wires, or 28 AWG | Receiver TX to RX6, receiver RX to TX6. Place and antenna as the airframe guide shows: the antenna away from carbon, the battery and the Dragon Link's antenna. Without a receiver that hears its handset the drone will not arm |
+| Sensor pods, seven, only with the ring option | Dragon Link ports 0 to 6 | JST-SH 4-wire cables, pin 1 to pin 1 ("Qwiic") | Which pod on which port: the layout table in firmware/link/README.md. Port 7 stays empty |
+| Scanning LiDAR | Dragon Link J6 | JST-ZH 4-wire, pin 1 to pin 1 | **Test the cable first with the power off**, hardware/pcb/README.md section 4. A reversed cable can destroy the LiDAR |
 | microSD card | flight controller slot | | Needed: the drone refuses to arm without the guard script on it |
 
 Battery plugs: the drone's lead gets an **XT60** on both drones. Dragon-S's Li-ion pack comes with the smaller
@@ -159,6 +161,8 @@ Do these with the multimeter, in this order. Any "no" means stop.
 8. The phone cradle moves through its whole travel by hand without touching a cable, a leg or a propeller
    circle.
 9. Weigh the drone with battery and phone. Write the number down; section 9 uses it.
+10. The battery lead and the small balance plug are tied down where the airframe guide shows. Pull on each:
+    neither can reach a propeller.
 
 ## 8. First power, without propellers
 
@@ -168,7 +172,8 @@ Do these with the multimeter, in this order. Any "no" means stop.
    section 7.
 3. Leave it on for a minute and feel the boards and the ESC: warm is fine, too hot to touch is not.
 4. Unplug, take the smoke stopper out, plug in again.
-5. Continue with step 4 of the flight-controller set-up in ardupilot/README.md, then with the app.
+5. Continue with step 4 of the flight-controller set-up in ardupilot/README.md, then with the app. From now on
+   switch the stop-switch handset on before the drone: the drone does not arm until it hears it.
 
 ## 9. When the drone is built
 

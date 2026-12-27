@@ -122,7 +122,7 @@ class _InstanceLock:
 
     @staticmethod
     def _ports_free(i: int) -> bool:
-        for kind, ports in ((socket.SOCK_STREAM, (5760, 5762, 5763)), (socket.SOCK_DGRAM, (5501,))):
+        for kind, ports in ((socket.SOCK_STREAM, (5760, 5762, 5763, 5766)), (socket.SOCK_DGRAM, (5501,))):
             for port in ports:
                 with socket.socket(socket.AF_INET, kind) as s:
                     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -134,6 +134,48 @@ class _InstanceLock:
 
     def release(self) -> None:
         self._handle.close()
+
+
+class PocketRadio:
+    """The stop switch: an ExpressLRS receiver's CRSF frames on SERIAL6. Set the attributes at any time."""
+
+    def __init__(self, port: int):
+        self.on = True                      # False = switched off, out of range or battery empty: no frames at all
+        self.land = self.motors_off = False
+        self.sticks = [1500, 1500, 1500, 1500]      # channels 1 to 4
+        self.beat = True                    # channel 8 changes every second
+        self.extra: dict[int, int] = {}     # other channel values, e.g. {6: 1500}
+        self.received = 0                   # bytes the flight controller sent to the receiver
+        self._port, self._sock = port, None
+
+    def send(self, t: float) -> None:
+        if self._sock is None:
+            try:
+                self._sock = socket.create_connection(("127.0.0.1", self._port), timeout=1)
+            except OSError:
+                return                      # the simulator opens the port a moment after its start
+            self._sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            self._sock.setblocking(False)
+        try:
+            self.received += len(self._sock.recv(65536))
+        except BlockingIOError:
+            pass
+        if not self.on:
+            return
+        us = dict(enumerate([*self.sticks, 1000, 2000 if self.land else 1000, 2000 if self.motors_off else 1000,
+                             2000 if self.beat and int(t) % 2 else 1000] + [1500] * 8, start=1)) | self.extra
+        bits = sum(round((us[c] - 1500) * 1.6 + 992) << 11 * (c - 1) for c in range(1, 17))
+        body = b"\x16" + bits.to_bytes(22, "little")
+        crc = 0
+        for byte in body:
+            crc ^= byte
+            for _ in range(8):
+                crc = (crc << 1 ^ (0xD5 if crc & 0x80 else 0)) & 0xFF
+        self._sock.send(b"\xc8" + bytes([len(body) + 1]) + body + bytes([crc]))
+
+    def close(self) -> None:
+        if self._sock is not None:
+            self._sock.close()
 
 
 class Harness:
@@ -171,6 +213,8 @@ class Harness:
         self._wind_sent = (None, None, None)
         self._rc: dict[int, int] = {}
         self._next_t: float | None = None
+        self.radio: PocketRadio | None = None   # there when the settings have an RC receiver on SERIAL6
+        self._has_radio = bool(overrides) and overrides.get("SERIAL6_PROTOCOL") == 23
         self._proc = self._sock = self._lock = None
 
         if not Path(binary).exists():
@@ -203,6 +247,7 @@ class Harness:
         with open(self._log_path, "wb") as log:
             self._proc = subprocess.Popen(cmd, cwd=self.run_dir, stdin=subprocess.DEVNULL, stdout=log,
                                           stderr=subprocess.STDOUT)
+        self.radio = PocketRadio(5766 + 10 * self.instance) if self._has_radio else None
         self._mav = ml.MAVLink(self, srcSystem=255, srcComponent=190)
         self._mav.robust_parsing = True
         deadline = time.monotonic() + 20
@@ -345,6 +390,8 @@ class Harness:
         if self.heartbeat and t - self._last_beat >= 0.999:
             self._last_beat = t
             self._mav.heartbeat_send(ml.MAV_TYPE_GCS, ml.MAV_AUTOPILOT_INVALID, 0, 0, 0)
+        if self.radio:
+            self.radio.send(t)
         if self._rc:
             self._mav.rc_channels_override_send(1, 1, *(self._rc.get(c, 65535) for c in range(1, 9)))
         if t - self._last_wind >= 0.0499:
@@ -496,6 +543,8 @@ class Harness:
 
     def close(self) -> None:
         """Stop SITL, release the ports and write telemetry.csv and events.txt. Safe to call twice."""
+        if self.radio is not None:
+            self.radio.close()
         if self._sock is not None:
             self._sock.close()
             self._sock = None

@@ -5,9 +5,9 @@
 
 Uses the wind-test rig's harness (sim/harness.py) with the real parameter
 files from ardupilot/params applied on top of the vehicle model, and the real
-guard script. There is NO remote control in these flights: the simulated
-receiver is switched off. The normal functions are checked here, the failsafes
-in failsafe_checks.py. Every function flies in its own process, several at once.
+guard script. The phone flies; the simulated pocket radio on SERIAL6 is only the
+stop switch, and the simulator's own receiver is switched off. The normal
+functions are checked here, the failsafes in failsafe_checks.py. Every function flies in its own process, several at once.
 
 Hardware-only settings cannot be exercised in the simulator; they are listed
 in the report as "not exercised" and replaced by the simulator's stand-ins
@@ -32,7 +32,10 @@ from harness import GUIDED, Harness, SitlError, ml  # noqa: E402
 from load_params import wanted  # noqa: E402
 
 LAND, RTL, SMART_RTL, BRAKE = 9, 6, 21, 17
-NOT_IN_SIM = ("FRAME_", "MOT_PWM_TYPE", "SERVO_BLH_", "SERVO_DSHOT_ESC", "BRD_", "NTF_", "SERIAL", "BATT_MONITOR",
+SHOT_SPEED = 4.0            # m/s the phone asks for in these flights
+US_PER_DEG = 1000 / 120     # cradle servo: 1000 to 2000 us for 70 deg down to 50 deg up
+NOT_IN_SIM = ("FRAME_", "MOT_PWM_TYPE", "SERVO_BLH_", "SERVO_DSHOT_ESC", "BRD_", "NTF_", "SERIAL1_", "SERIAL2_", "SERIAL3_",
+              "SERIAL4_", "SERIAL5_", "SERIAL8_", "BATT_MONITOR",
               "BATT_AMP_PERVLT", "FLOW_TYPE", "RNGFND1_TYPE")
 STAND_INS = {"FLOW_TYPE": 10, "SIM_FLOW_ENABLE": 1, "RNGFND1_TYPE": 100, "SIM_RC_FAIL": 1}
 
@@ -69,13 +72,13 @@ class Flight(Harness):
     def _housekeeping(self) -> None:
         super()._housekeeping()
         t = self.state.t
-        if t - self._last_prx >= 0.099:             # the ring reports at 10 Hz, also when it sees nothing
+        if t - self._last_prx >= 0.099:             # the scanner's data come at 10 Hz, also when it sees nothing
             self._last_prx = t
             x, y, z = self.obstacle or (20.0, 0.0, 0.0)     # 20 m is beyond max_distance: keeps the sensor "alive"
             if self._prx is None:                   # same system as the vehicle, component 196: never the phone's id
                 self._prx = ml.MAVLink(self, srcSystem=1, srcComponent=ml.MAV_COMP_ID_OBSTACLE_AVOIDANCE)
             self._prx.obstacle_distance_3d_send(int(t * 1000), ml.MAV_DISTANCE_SENSOR_LASER, ml.MAV_FRAME_BODY_FRD,
-                                                65535, x, y, z, 0.2, 4.0)
+                                                65535, x, y, z, 0.2, 12.0)
 
     def mount_pitch(self, deg: float) -> None:
         self.command(ml.MAV_CMD_DO_MOUNT_CONTROL, deg, 0, 0, 0, 0, 0, ml.MAV_MOUNT_MODE_MAVLINK_TARGETING)
@@ -97,23 +100,23 @@ class Report:
 
 def fly_basic(drone: str, params: dict, rep: Report) -> None:
     """No-remote arming, velocity control, stalled app, dead phone link."""
-    spd = min(params["WP_SPD"], 4.0)
+    spd = SHOT_SPEED
     with Flight(drone, name="basic", overrides=params, speedup=10) as h:
         h.wait_ready()
-        rc_fail = h.get_param("SIM_RC_FAIL")
         h.arm()
-        rep.add("arms in GUIDED over MAVLink with no receiver", h.state.armed, f"SIM_RC_FAIL={rc_fail:g}, armed={h.state.armed}")
+        rep.add("arms in GUIDED over MAVLink", h.state.armed, f"armed={h.state.armed}")
         h.takeoff(3)
         rep.add("automatic take-off to 3 m", abs(h.state.t_d + 3) < 0.5, f"height {-h.state.t_d:.2f} m")
 
         # camera mount on output 5
         pwm = {}
-        for deg in (-90, 0, 30):
+        for deg in (-70, -10, 0, 50):
             h.mount_pitch(deg)
             h.run(2.0, on_step=lambda hh, s: hh.send_velocity_yaw(0, 0, 0, yaw_rate=0.0))
             pwm[deg] = h.servo5
-        ok = abs(pwm[-90] - 900) <= 15 and abs(pwm[30] - 2100) <= 15 and abs(pwm[0] - 1800) <= 25
-        rep.add("cradle servo follows pitch targets (-90/0/+30 deg)", ok, f"pulse {pwm[-90]}/{pwm[0]}/{pwm[30]} us (want 900/1800/2100)")
+        want = {deg: round(1500 + (deg + 10) * US_PER_DEG) for deg in pwm}
+        rep.add("cradle servo follows pitch targets, 1500 us is 10 deg down", all(abs(pwm[d] - want[d]) <= 15 for d in pwm),
+                f"degrees: pulse {pwm} us (want {want})")
 
         # velocity control + mount stabilisation while leaning
         h.mount_pitch(0)
@@ -125,7 +128,7 @@ def fly_basic(drone: str, params: dict, rep: Report) -> None:
                 f"moved {moved:.1f} m north in 6 s at {spd:g} m/s commanded")
         # largest nose-down pitch during the acceleration: servo must tilt the camera up by the same angle
         p_min, s_at = min(lean)
-        want = 1800 - math.degrees(p_min) * 10.0          # 10 us per degree, nose-down pitch is negative
+        want = 1500 + (10 - math.degrees(p_min)) * US_PER_DEG         # nose-down pitch is negative
         rep.add("cradle compensates the lean", abs(s_at - want) <= 60 and math.degrees(p_min) < -3,
                 f"at pitch {math.degrees(p_min):.1f} deg pulse {s_at} us (want {want:.0f})")
 
@@ -151,7 +154,7 @@ def fly_basic(drone: str, params: dict, rep: Report) -> None:
 
 
 def fly_battery_and_land(drone: str, params: dict, rep: Report) -> None:
-    spd = min(params["WP_SPD"], 4.0)
+    spd = SHOT_SPEED
     with Flight(drone, name="battery", overrides=params, speedup=10) as h:
         h.wait_ready()
         h.arm()
@@ -172,7 +175,8 @@ def fly_battery_and_land(drone: str, params: dict, rep: Report) -> None:
 
 
 def fly_fence(drone: str, params: dict, rep: Report) -> None:
-    spd, up, radius, ceiling = (params[n] for n in ("WP_SPD", "WP_SPD_UP", "FENCE_RADIUS", "FENCE_ALT_MAX"))
+    spd = SHOT_SPEED
+    up, radius, ceiling = (params[n] for n in ("WP_SPD_UP", "FENCE_RADIUS", "FENCE_ALT_MAX"))
     with Flight(drone, name="fence", overrides=params, speedup=15) as h:
         h.wait_ready()
         h.arm()

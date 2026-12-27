@@ -16,9 +16,9 @@ import math
 import shutil
 from pathlib import Path
 
-from test_config_sitl import LAND, RTL, SMART_RTL, Flight, param_set       # first: it adds sim/ to the module path
+from test_config_sitl import LAND, RTL, SHOT_SPEED, SMART_RTL, US_PER_DEG, Flight, param_set       # first: it adds sim/ to the module path
 import harness
-from harness import GUIDED, ml
+from harness import GUIDED, SitlError, ml
 
 HIGH_FIELD = (40.0, -100.0, 500.0, 0.0)
 LOITER = 5
@@ -28,14 +28,17 @@ MAV_RANGEFINDER = {"RNGFND1_TYPE": 10}      # the test sends the height readings
 
 
 class Drone(Flight):
-    """Flight plus falsified height readings, walls, a ceiling, a silent ring and COMMAND_INT home changes."""
+    """Flight plus falsified height readings, walls, a ceiling, a silent scanner and COMMAND_INT home changes."""
 
     def __init__(self, name: str, drone: str, params: dict, over: dict | None = None, speedup: float = 8, **k):
         self.height_reading: float | str | None = "true"        # "true", metres (stuck), or None (no reading)
-        self.ring_alive = True
-        self.wall_n: float | None = None        # a wall across the way at this north coordinate, seen from 3.5 m
-        self.ceiling: float | None = None       # height of a ceiling the upward sensor sees
+        self.scanner_alive = True
+        self.wall_n: float | None = None        # a wall across the way at this north coordinate, seen from `seen` metres
+        self.seen = 6.0                         # the scanner's reach by day
+        self.ceiling: float | None = None       # height of a ceiling the upward sensor sees; it reports on its own
+        self._last_up = -math.inf
         self.guard_values = 0                   # DGUARD values heard
+        self.stop_value: int | None = None      # last DSTOP: 0 not heard, 1 ready, 2 land now, 3 motors off, 4, 5
         self.home_ack = None
         settings = {**params, "SIM_SONAR_POS_Z": -LEGS_M, **(over or {})}
         self._send_height = settings.get("RNGFND1_TYPE") == 10
@@ -45,6 +48,8 @@ class Drone(Flight):
     # messages from the drone
     def _on_NAMED_VALUE_FLOAT(self, m) -> None:
         self.guard_values += m.name == "DGUARD"
+        if m.name == "DSTOP":
+            self.stop_value = int(m.value)
 
     def _on_COMMAND_ACK(self, m) -> None:
         super()._on_COMMAND_ACK(m)
@@ -56,18 +61,18 @@ class Drone(Flight):
         s = self.state
         if self.wall_n is not None:
             d = self.wall_n - s.t_n
-            near = 0.05 < abs(d) < 3.5
+            near = 0.05 < abs(d) < self.seen
             self.obstacle = (d * math.cos(s.t_yaw), -d * math.sin(s.t_yaw), 0.0) if near else None
-        if not self.ring_alive:
+        if not self.scanner_alive:
             self._last_prx = s.t
-        before = self._last_prx
         super()._housekeeping()
         if self._prx is None:
             return
         if self._send_height and self.height_reading is not None:
             z = max(0.0, self.up()) + LEGS_M if self.height_reading == "true" else self.height_reading
             self._prx.distance_sensor_send(int(s.t * 1000), 2, 4000, int(min(4000, z * 100)), 0, 9, 25, 0)
-        if self.ceiling is not None and self._last_prx != before:
+        if self.ceiling is not None and s.t - self._last_up >= 0.099:
+            self._last_up = s.t
             d = max(2, min(400, (self.ceiling - self.up()) * 100))
             self._prx.distance_sensor_send(int(s.t * 1000), 2, 400, int(d), 0, 7, 24, 0)
 
@@ -86,7 +91,7 @@ class Drone(Flight):
     # flying
     def ready(self, height: float | None = None) -> "Drone":
         self.wait_ready()
-        self.run(1.5)                           # a blocking command pauses the ring data; let it flow again
+        self.run(1.5)                           # a blocking command pauses the obstacle data; let it flow again
         self.arm()
         if height:
             self.takeoff(height, timeout=150)
@@ -187,8 +192,8 @@ def guard_landing_in_wind(drone, params, rep):
         t0 = h.lose_phone()
         mode, level = h.state.mode, [None]
         def watch(s):
-            want = 1800 - 10 * math.degrees(s.t_pitch)      # level with the horizon while the drone leans into the wind
-            if level[0] is None and abs(h.servo5 - want) < 100 and h.up() > 0.3:
+            want = 1500 + (10 - math.degrees(s.t_pitch)) * US_PER_DEG      # level with the horizon while the drone leans into the wind
+            if level[0] is None and abs(h.servo5 - want) < 85 and h.up() > 0.3:
                 level[0] = h.up()
         h.down(watch=watch)
         touch = h.text("Hit ground", t0)
@@ -324,33 +329,50 @@ def moving_home(drone, params, rep):
 
 # ---------------------------------------------------------------- obstacles
 def obstacle_stop(drone, params, rep):
-    _wall(drone, params, rep, ((2.0, by_drone(drone, 0.6, 1.4)), (4.0, None)))
+    """First seen at 6 m (the scanner by day), and at 0.3 m (all that the ring sees in daylight)."""
+    _wall(drone, params, rep, ((4.0, 6.0, by_drone(drone, 0.7, 1.4)), (1.0, 0.3, None)))
 
 
 def obstacle_stop_fast(drone, params, rep):
-    """By hand: message delay moves this distance (Dragon-S 0.9 m on a quiet machine, 0.5 m on a busy one at 10x)."""
-    _wall(drone, params, rep, ((3.0, by_drone(drone, 0.6, 0.8)),))
+    """By hand: message delay moves these distances. Dragon-S from 5 m/s: 0.1 to 0.5 m, so 4.5 is its limit."""
+    _wall(drone, params, rep, ((by_drone(drone, 4.5, 5.0), 6.0, by_drone(drone, 0.6, 0.35)), (by_drone(drone, 6.0, 7.0), 6.0, None)))
 
 
 def _wall(drone, params, rep, cases):
-    """Phone keeps commanding full speed at a wall first seen at 3.5 m."""
-    for speed, least in cases:
+    """The phone keeps commanding full speed at a wall. cases: speed, first seen at, closest allowed (None: contact)."""
+    for speed, seen, least in cases:
         with Drone(f"wall_{speed:g}", drone, params, speedup=3).ready(4) as h:
-            h.wall_n = h.state.t_n + speed ** 2 / 2 + 12
+            h.seen, h.wall_n = seen, h.state.t_n + speed ** 2 / 2 + 12
             near = [99.0]
             def watch(s): near[0] = min(near[0], h.wall_n - s.t_n)
             h.fly(12 / speed + 9, vn=speed, watch=watch, until=lambda s: near[0] <= 0)
             if least is None:
-                rep.add(f"KNOWN GAP: {speed:g} m/s towards an obstacle first seen at 3.5 m ends in contact", near[0] < 0.25,
+                rep.add(f"KNOWN GAP: {speed:g} m/s towards an obstacle first seen at {seen:g} m ends in contact", near[0] < 0.25,
                         f"closest {near[0]:.2f} m from the drone's centre: the phone must be slower or see farther")
             else:
-                rep.add(f"flight controller stops for an obstacle, phone still commanding {speed:g} m/s",
+                rep.add(f"flight controller stops for an obstacle first seen at {seen:g} m, phone still commanding {speed:g} m/s",
                         near[0] >= least and h.state.mode == GUIDED,
                         f"closest {near[0]:.2f} m (need {least}; AVOID_MARGIN {params['AVOID_MARGIN']:g} m)")
 
 
+def return_speed(drone, params, rep):
+    """Returns do not look, so they are slow. The phone's velocity commands are not limited by the same settings."""
+    ask = by_drone(drone, 6, 12)
+    with Drone("return_speed", drone, params, speedup=5).ready(6) as h:
+        top = [0.0, 0.0]
+        def watch(i): return lambda s: top.__setitem__(i, max(top[i], h.speed()))
+        h.fly(by_drone(drone, 7, 10), vn=ask, watch=watch(0))
+        h.fly(5)
+        h.lose_phone()
+        h.run(20, on_step=lambda hh, s: watch(1)(s))
+        off = abs(math.degrees(math.remainder(h.state.t_yaw - math.atan2(h.state.t_ve, h.state.t_vn), math.tau)))
+        rep.add(f"follows the phone at {ask} m/s, returns at 2 m/s", top[0] > 0.95 * ask and 1.5 < top[1] < 2.4 and h.state.mode == SMART_RTL,
+                f"flew {top[0]:.1f} m/s with WP_SPD {params['WP_SPD']:g}, returned at up to {top[1]:.1f} m/s")
+        rep.add("returns with the nose along the way (WP_YAW_BEHAVIOR)", off < 15, f"nose {off:.0f} deg off the way flown")
+
+
 def obstacle_gaps(drone, params, rep):
-    """Everything but a GUIDED velocity command flies through what the ring sees."""
+    """Everything but a GUIDED velocity command flies through what the scanner sees."""
     def through(name: str, h: Drone, seconds: float) -> None:
         side = math.copysign(1, h.wall_n - h.state.t_n)
         passed = h.run(seconds, until=lambda s: side * (h.wall_n - s.t_n) < -0.3)
@@ -375,31 +397,37 @@ def obstacle_gaps(drone, params, rep):
         h.command(ml.MAV_CMD_NAV_TAKEOFF, 0, 0, 0, 0, 0, 0, 5)
         h.run(15, until=lambda s: h.up() > 3.5)
         rep.add("KNOWN GAP: automatic take-off does not stop below a ceiling", h.up() > 3.5, f"reached {h.up():.1f} m under a ceiling at 3 m")
-    with Drone("gap_ring", drone, params).ready(4) as h:
+    with Drone("gap_silent", drone, params).ready(4) as h:
         h.wall_n = 12.0
         h.fly(14, vn=1.5)
         held = h.wall_n - h.state.t_n
-        h.ring_alive = False
+        h.scanner_alive = False
         passed = h.fly(10, vn=1.5, until=lambda s: s.t_n > h.wall_n)
-        rep.add("KNOWN GAP: when the ring goes silent the stop is gone, without any reaction", held > 0.5 and passed,
-                f"held at {held:.1f} m, flew on after the ring went silent: {passed}. The phone must stop by itself")
+        rep.add("KNOWN GAP: when the scanner goes silent the stop is gone, without any reaction", held > 0.5 and passed,
+                f"held at {held:.1f} m, flew on after it went silent: {passed}. The phone must stop by itself")
 
 
 def obstacle_arming(drone, params, rep):
-    with Drone("arm_ring", drone, params) as h:
+    """The simulated Dragon Link sends the scanner's messages only: no ring is needed anywhere."""
+    with Drone("arm_scanner", drone, params) as h:
         h.wait_ready()
         h.set_mode(GUIDED)
-        for name, alive, obstacle in (("the ring is silent", False, None), ("something is 0.5 m away", True, (0.5, 0.0, 0.0))):
-            h.ring_alive, h.obstacle = alive, obstacle
+        for name, alive, obstacle, text in (("no obstacle data arrives", False, None, "PRX1: No Data"),
+                                            ("something is 0.5 m away", True, (0.5, 0.0, 0.0), "Proximity")):
+            h.scanner_alive, h.obstacle = alive, obstacle
             h.run(4)
-            h.command(ml.MAV_CMD_COMPONENT_ARM_DISARM, 1, check=False)
-            h.run(1)
-            rep.add(f"refuses to arm while {name}", not h.state.armed, f"armed={h.state.armed}")
+            why = refused(h)
+            rep.add(f"refuses to arm while {name}", text in why and not h.state.armed, f"armed={h.state.armed}, {why!r}")
+        h.scanner_alive, h.obstacle, h.ceiling = False, None, 10.0
+        h.run(4)
+        why = refused(h)
+        rep.add("KNOWN GAP: arms with the upward sensor alone, without a scanner", h.state.armed,
+                f"armed={h.state.armed}, {why!r}: the Dragon Link must stay silent, or the app refuse")
 
 
 # ---------------------------------------------------------------- fence, battery
 def fence_breach(drone, params, rep):
-    speed, radius = min(4.0, params["WP_SPD"]), params["FENCE_RADIUS"]
+    speed, radius = SHOT_SPEED, params["FENCE_RADIUS"]
     with Drone("fence_breach", drone, params, {"AVOID_ENABLE": 0}, speedup=15).ready(6) as h:    # nothing stops it before the fence
         far, t0 = [0.0], h.state.t
         def watch(s): far[0] = max(far[0], h.dist_home())
@@ -439,7 +467,7 @@ def battery_part_used(drone, params, rep):
 
 def battery_full(drone, params, rep):
     """The voltage limits must not fire before the used charge does, also not during hard manoeuvres."""
-    speed = params["WP_SPD"]
+    speed = SHOT_SPEED
     with Drone("battery_full", drone, params, speedup=25).ready(8) as h:
         h.set_wind(by_drone(drone, 6, 8), 180, 0.25)
         lowest = [99.0]
@@ -453,6 +481,150 @@ def battery_full(drone, params, rep):
                 h.state.mode == SMART_RTL and h.state.used_mah > 0.97 * size,
                 f"low after {h.state.used_mah:.0f} of {size:.0f} mAh, {h.state.t / 60:.0f} min, lowest {lowest[0]:.1f} V "
                 f"(limit {params['BATT_LOW_VOLT']:g} V at rest)")
+
+
+# ---------------------------------------------------------------- the stop switch
+PUSHED = [2000, 1000, 2000, 2000]               # roll, pitch, throttle and yaw sticks hard over
+RELEASED = [1500, 1500, 1500, 1500]
+
+
+def refused(h: Drone) -> str:
+    """Try to arm; the reason the drone gave, or "" when it armed."""
+    t0 = h.state.t
+    try:
+        h.arm()
+        return ""
+    except SitlError:
+        h.run(1)
+        return next((x for t, x in h.events if t >= t0 and "rm:" in x), "no reason given")
+
+
+def turned(h: Drone, yaw: float) -> float:
+    return abs(math.degrees(math.remainder(h.state.t_yaw - yaw, math.tau)))
+
+
+def stop_switch_arming(drone, params, rep):
+    """No arming without a working stop switch."""
+    with Drone("stop_arming", drone, params) as h:
+        h.radio.on = False                      # not a single frame since power-up
+        h.run(45)
+        why = {"never heard": (refused(h), h.stop_value)}
+        def case(name, seconds=8, **k):
+            h.radio.on, h.radio.land, h.radio.motors_off, h.radio.beat, h.radio.extra = True, False, False, True, {}
+            for key, value in k.items():
+                setattr(h.radio, key, value)
+            h.run(seconds)
+            why[name] = (refused(h), h.stop_value)
+        case("heard before, silent now", on=False)
+        case("land now is on", land=True)
+        case("motors off is on", motors_off=True)
+        case("switch channel not set up", extra={6: 1500})
+        case("no beat", beat=False)
+        rep.add("will not arm without a stop switch that is heard and off",
+                all("top switch" in text or "Disarm Switch" in text for text, _ in why.values()) and [v for _, v in why.values()] == [0, 0, 2, 3, 4, 0],
+                "; ".join(f"{k}: DSTOP {v}, {t!r}" for k, (t, v) in why.items()))
+        h.radio.sticks = PUSHED
+        case("ready")
+        rep.add("arms with the stop switch heard and off, wherever the sticks stand", h.state.armed and h.stop_value == 1,
+                f"DSTOP {h.stop_value}, {why['ready'][0]!r}")
+        h.radio.motors_off = True
+        h.run(2)
+        rep.add("'motors off' on the ground stops the motors", not h.state.armed and max(h.state.motors) == 0, f"armed {h.state.armed}")
+    with Drone("stop_unfitted", drone, {**params, "SERIAL6_PROTOCOL": -1}).ready() as h:
+        h.run(2)
+        rep.add("SERIAL6_PROTOCOL -1 (own risk): arms without a stop switch", h.state.armed and h.stop_value == 5,
+                f"DSTOP {h.stop_value}")
+
+
+def stop_switch_flight(drone, params, rep):
+    """Silent radio and sticks change nothing; "land now" lands during a shot and "motors off" stops the motors."""
+    with Drone("stop_shot", drone, params).ready(8) as h:
+        h.set_wind(3, 90, 0.1)
+        h.fly(3)
+        h.radio.sticks = PUSHED
+        t0, yaw, start = h.state.t, h.state.t_yaw, h.pos()
+        h.fly(8, vn=2)
+        off_line, turn = abs(h.pos()[1] - start[1]), turned(h, yaw)
+        h.radio.on = False
+        h.fly(12)
+        silent = h.stop_value
+        h.radio.on = True
+        h.fly(8)
+        texts = [x for t, x in h.events if t > t0 and any(w in x.lower() for w in ("failsafe", "radio", "rc"))]
+        rep.add("sticks hard over, radio silent for 12 s and back during a shot: nothing changes",
+                not h.modes_since(t0) and h.state.mode == GUIDED and off_line < 0.6 and turn < 5 and silent == 0
+                and h.stop_value == 1 and not texts,
+                f"mode {h.state.mode}, {off_line:.2f} m off the line, turned {turn:.0f} deg, DSTOP {silent} then {h.stop_value}, {texts}")
+        t0, spot = h.state.t, h.pos()
+        h.radio.land = True
+        h.fly(2, vn=2, until=lambda s: s.mode == LAND)
+        delay = h.state.t - t0
+        h.fly(2, vn=2)
+        h.radio.land = False
+        h.fly(4, vn=2)                          # the app has not noticed and keeps sending
+        stays = h.state.mode
+        landed = h.down(60)
+        rep.add("'land now' during a shot: lands, also when the switch goes back and the sticks are hard over",
+                delay < 1 and stays == LAND and landed and math.dist(spot, h.pos()) < 3 and turned(h, yaw) < 5,
+                f"Land after {delay:.1f} s, mode {stays} with the switch back, down {math.dist(spot, h.pos()):.1f} m from there, "
+                f"turned {turned(h, yaw):.0f} deg")
+
+
+def stop_switch_tuning(drone, params, rep):
+    """The tuning helper's stick messages with a real receiver present."""
+    with Drone("stop_tuning", drone, params).ready(8) as h:
+        h.radio.sticks = PUSHED                 # hidden by the phone's messages
+        h.rc_override(ch1=1500, ch2=1500, ch3=1500, ch4=1500)
+        h.run(1)
+        h.set_mode(LOITER)
+        z, spot = h.up(), h.pos()
+        h.run(8)
+        held = abs(h.up() - z) < 0.5 and math.dist(spot, h.pos()) < 1
+        h.rc_override(ch1=1500, ch2=1500, ch3=1300, ch4=1500)
+        h.run(3)
+        lower = z - h.up()
+        h.radio.land = True
+        h.run(1)
+        rep.add("tuning helper: its stick messages win over the handset's sticks, 'land now' still works",
+                held and lower > 0.5 and h.state.mode == LAND, f"held {held}, channel 3 lowered it by {lower:.1f} m, mode {h.state.mode}")
+
+
+def stop_switch_return(drone, params, rep):
+    """The phone is dead: the sticks do not disturb the return, 'land now' ends it, 'motors off' ends everything."""
+    with Drone("stop_return", drone, params).ready(6) as h:
+        h.radio.sticks = PUSHED
+        h.fly(8, vn=2)
+        h.lose_phone()
+        mode, landed = h.state.mode, h.down(120)
+        nose = turned(h, math.pi)               # it flew north, so it comes home with the nose to the south
+        rep.add("dead phone with the sticks hard over: returns and lands at home as usual",
+                mode == SMART_RTL and landed and h.dist_home() < 1 and nose < 10,
+                f"mode {mode}, down {h.dist_home():.2f} m from home, nose {nose:.0f} deg off the way home")
+    with Drone("stop_dead_phone", drone, params).ready(12) as h:
+        h.fly(12, vn=3)
+        h.lose_phone()
+        h.run(3)
+        before, t0 = h.state.mode, h.state.t
+        h.radio.land = True
+        h.run(2, until=lambda s: s.mode == LAND)
+        delay = h.state.t - t0
+        h.set_mode(SMART_RTL)                   # a failsafe, a fence or the app wants another mode
+        h.run(1)
+        kept = h.state.mode
+        h.run(40, until=lambda s: h.up() < 4)
+        t0, z = h.state.t, h.up()
+        h.radio.motors_off = True
+        h.run(2, until=lambda s: max(s.motors) == 0)
+        off = h.state.t - t0
+        h.run(3)
+        h.radio.motors_off = h.radio.land = False
+        h.run(4)
+        errors = h.text("Guard error")
+        rep.add("dead phone: 'land now' ends the return and wins over other modes; 'motors off' stops the motors for good",
+                before == SMART_RTL and delay < 1 and kept == LAND and off < 1 and not h.state.armed and max(h.state.motors) == 0
+                and errors is None,
+                f"mode {before}, Land after {delay:.1f} s, then {kept}; motors off {off:.1f} s after the switch at {z:.1f} m, "
+                f"armed {h.state.armed}, guard error {errors}")
 
 
 # ---------------------------------------------------------------- commands
@@ -518,7 +690,7 @@ def first_flights(drone, params, rep):
                 f"mode {mode}, down {moved:.1f} m from there")
 
 
-BOTH = (guard_gps_lost_low, guard_gps_lost_high, guard_landing_in_wind, guard_blocked_height_sensor, guard_landing_restart,
+BOTH = (stop_switch_arming, stop_switch_flight, stop_switch_return, stop_switch_tuning, return_speed, guard_gps_lost_low, guard_gps_lost_high, guard_landing_in_wind, guard_blocked_height_sensor, guard_landing_restart,
         moving_home, obstacle_stop, obstacle_gaps, obstacle_arming, fence_breach, battery_part_used, battery_full, commands,
         first_flights)
 ONLY_S = (guard_script_file,)                   # the same file and the same check on both drones

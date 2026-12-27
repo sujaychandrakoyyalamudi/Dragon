@@ -1,8 +1,8 @@
 # Dragon-S, 4S1P 18650 Li-ion 3000 mAh (long flights, calm air)
 BATT_CAPACITY,3000
-BATT_LOW_MAH,750         # 25 % left -> return
+BATT_LOW_MAH,1000        # 33 % left -> return. Enough to retrace a winding path from the fence at 2 m/s against rated wind (README, "Battery settings")
 BATT_CRT_MAH,360         # 12 % left -> land now
-BATT_LOW_VOLT,13.8       # 3.45 V per cell at rest (sag-compensated): about 17 % left
+BATT_LOW_VOLT,14.0       # 3.50 V per cell at rest (sag-compensated): about 22 % left
 BATT_CRT_VOLT,13.4       # 3.35 V per cell at rest: about 10 % left
 BATT_ARM_VOLT,16.2       # 4.05 V per cell: only a freshly charged pack takes off, because the mAh count starts from "full"
 MOT_BAT_VOLT_MAX,16.8

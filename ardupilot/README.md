@@ -19,21 +19,26 @@ What makes a Dragon a Dragon is in this folder:
 Everything here has been flown **only in the simulator**. The section "Not yet checked on hardware" lists what the
 simulator cannot show.
 
-## There is no remote control
+## The phone is the only pilot
 
-The phone is the only pilot. The flight controller therefore has to do the right thing by itself whenever the
-phone goes quiet, and the app has to follow a few rules so that it never works against the flight controller.
+There is no remote control for flying, only a stop switch (see "Stop switch"). The flight controller therefore has to
+do the right thing by itself whenever the phone goes quiet, and the app has to follow a few rules so that it never
+works against the flight controller.
 
 ### What the flight controller does on its own
 
 | Event | Reaction | Simulated result |
 |---|---|---|
 | No velocity command for 1 s | Stops and hovers | |
-| No phone heartbeat for 3 s | Flies back along the path it came (SmartRTL) and lands; if it has no path, it lands | Reacts in 2.2 to 3.2 s |
+| No phone heartbeat for 3 s | Flies back along the path it came (SmartRTL) at up to 2 m/s, nose along the way, and lands; if it has no path, it lands | Reacts in 2.2 to 3.2 s |
+| Stop switch: "land now" | Lands on the spot, whatever the drone was doing | Land mode 0.1 to 0.2 s after the switch |
+| Stop switch: "motors off" | Motors stop, also in the air: the drone falls | 0.3 to 0.5 s |
+| Stop switch radio silent in flight | Nothing | 12 s of silence and its return: no change |
 | Phone comes back | Nothing: it finishes the return unless the app asks for control again | |
-| Battery low (25 % left, or low voltage) | Same return | |
+| Battery low (33 % left with Li-ion, 44 % Dragon-S LiPo, 50 % Dragon-L LiPo, or low voltage) | Same return | |
 | Battery critical (12 to 15 % left) | Lands at once | |
 | Fence crossed (height, or distance from the start) | Same return | |
+| Obstacle data stops in flight | **Nothing**: the obstacle stop is simply gone. On the ground: no arming ("PRX1: No Data") | The phone must stop by itself (P5) |
 | Position estimate bad | Lands | |
 | GPS lost, ground within the height sensor's range | Guard script changes to the optical-flow sensor; the drone holds its place | Drift 1 m (from 4 m on Dragon-S, 9 m on Dragon-L) |
 | GPS lost higher up | Lands without a position: **it drifts with the wind** until the ground comes into the height sensor's range; then the guard script puts it on optical flow and restarts the landing | 5 m/s wind, from 10 m: 32 to 54 m of drift (Dragon-S); from 40 m: 150 to 180 m. From 40 m in 8 m/s (Dragon-S) and 10 m/s (Dragon-L) wind the flow sensor caught the drift in 6 of 6 landings with `EK3_FLOW_I_GATE` 1000, and in 1 of 6 with the default, where the drone touched down at wind speed |
@@ -42,7 +47,7 @@ phone goes quiet, and the app has to follow a few rules so that it never works a
 
 ### The guard script
 
-ArduCopter has two gaps for a drone that nobody can take over by hand. Both showed up in the simulator, and no
+ArduCopter has three gaps for a drone that is flown by a phone. All showed up in the simulator, and no
 setting closes them:
 
 1. **After a landing in wind the motors keep running.** ArduCopter refuses to say "landed" while it is asked to
@@ -50,9 +55,10 @@ setting closes them:
    Dragon-S never stopped its motors in 8 m/s wind and Dragon-L never in 9 m/s or more.
 2. **When GPS is lost, ArduCopter does not change to the optical-flow sensor by itself**, and its emergency landing
    then has no position: the drone goes with the wind.
+3. **It arms without the stop switch**, unless a silent radio is also allowed to end the flight, which is not wanted.
 
-`scripts/dragon_guard.lua` closes both and also levels the camera cradle when the phone is silent during a landing.
-It is about 200 lines; read it before you trust it. It goes on the microSD card as `APM/scripts/dragon_guard.lua`.
+`scripts/dragon_guard.lua` closes all three and also levels the camera cradle when the phone is silent during a landing.
+It is about 300 lines; read it before you trust it. It goes on the microSD card as `APM/scripts/dragon_guard.lua`.
 The settings contain its checksum, so the drone **refuses to arm** if the file is missing, has been edited, or has
 stopped. After editing it, run `python3 tools/script_checksum.py --write` and load the settings again.
 
@@ -67,25 +73,72 @@ These come from simulator flights in which each rule was broken on purpose. They
 | P2 | If the flight mode changes and the app did not ask for it, the session is over. After that the app may send only Land, Brake or the return, and takes control again only when the user says so. If nobody says anything for 60 s it starts the return. On a low battery it sends nothing: the flight controller's own battery failsafe acts | An app that kept taking control back flew 250 m out through a 60 m fence |
 | P3 | Move the drone with velocity commands only, never with position targets | The flight controller's obstacle stop acts on velocity commands only. Position targets, returns and take-off went through a reported wall |
 | P4 | Clamp the speed in the last function before sending | `WP_SPD` does not limit the phone's commands: Dragon-L was asked for 18 m/s and flew 18.4 |
-| P5 | Near obstacles fly no faster than the sensors allow (the tracking core computes this from sensor reach, 0.55 s / 0.95 s reaction and 1.9 / 4.0 m/s² braking for Dragon-S / L; the reaction is the flight controller's 0.25 / 0.65 s plus up to 0.3 s for the age of the reading and the way through the phone). Stop when obstacle data is older than 0.5 s | With a wall first seen at 3.5 m both drones stopped from 2 m/s, came within 0.8 to 1.2 m from 3 m/s and hit it from 4 m/s |
-| P6 | Before take-off, look up: the upward sensor must show clear space above the take-off height. Send no velocity command until the take-off height is reached | Take-off went through a ceiling reported at 3 m. A velocity command during take-off cancels the take-off |
+| P5 | Near obstacles fly no faster than the sensors allow (the tracking core computes this from sensor reach, 0.55 s / 0.95 s reaction and 1.9 / 4.0 m/s² braking for Dragon-S / L; the reaction is the flight controller's 0.25 / 0.65 s plus up to 0.3 s for the age of the reading and the way through the phone). Stop when obstacle data is older than 0.5 s | The flight controller's own stop, wall first seen at 6 m (scanner by day): from 4 m/s it stops 1 m (Dragon-S) and 2 m (Dragon-L) away. From 5 m/s Dragon-S came to 0.1 to 0.5 m from its centre, which is contact (4.5 m/s: 0.9 m), and Dragon-L to 0.5 to 1 m. From 6 m/s both hit. First seen at 0.3 m (all that the ring sees in daylight): it hits at every speed, also at 0.3 m/s |
+| P6 | Before take-off the owner looks up, and the app asks for it: by day nothing on the drone sees above (the ring's upward sensor, if fitted, reaches 0.2 to 0.5 m in daylight). Send no velocity command until the take-off height is reached | Take-off went through a ceiling reported at 3 m. A velocity command during take-off cancels the take-off |
 | P7 | Level the cradle, then land in Land mode. If the height sensor says "standing" and the vertical speed is under 0.25 m/s for 3 s while the motors still run, send the forced disarm. Use the vertical speed only: without GPS the sideways estimate creeps while the drone stands still. Never send it in any other situation | Same gap as the guard script; the app is the second line |
 | P8 | Outdoors, arm only when GPS is in use. Where GPS is weak, stay within the height sensor's range (4 m Dragon-S, 9 m Dragon-L). For a start without GPS, send the phone's location as the map origin first | Above that range a GPS loss is a drift with the wind |
 | P9 | Set the home point only with an explicit position, with the drone's own take-off altitude, never the phone's. Reject a jump of more than 10 m. Send "home = here" before every arming. Do not put home on top of the user: use a point on the drone's own recent path at least 5 m from them | One bad phone fix 300 m away made the drone land on the spot; 81 m away, it flew there. A return lands exactly on the home point |
-| P10 | When home follows the user (open-country sessions), change `FS_GCS_ENABLE` to 1, `FENCE_ACTION` to 1 and `BATT_FS_LOW_ACT` to 2 together, and all three back afterwards | With only two changed, a low battery retraced a 500 m path, crossed the moved fence, turned round and used three times the charge |
+| P10 | When home follows the user (open-country sessions), change `FS_GCS_ENABLE` to 1, `FENCE_ACTION` to 1 and `BATT_FS_LOW_ACT` to 2 together, and all three back afterwards | With only two changed, a low battery retraced a 500 m path, crossed the moved fence, turned round and used three times the charge. These sessions are the only ones in which the flight controller flies a straight line that was never flown: allow them only with a working scanner, and let the app fly the return itself as long as the phone lives |
 | P11 | End the shot and return at the message "SmartRTL Low on space" (not in sessions where home follows the user: those do not retrace) | The path memory holds about 2.3 km of wandering; when it is full a lost phone means landing on the spot |
 | P12 | Arm only from the phone, after it has sent heartbeats | The lost-phone failsafe starts only after it has heard the phone once |
-| P13 | Arm only when the guard script reports (`DGUARD` value once a second) and obstacle data is fresh | |
+| P13 | Arm only when the guard script reports (`DGUARD` value once a second), `DSTOP` is 1 and the scanner's data is fresh | The flight controller refuses to arm when no obstacle data arrives at all, but the upward sensor alone satisfies it: a dead scanner must be caught by the link board or the app |
+| P14 | Once `DSTOP` has shown 2 or 3 in flight, somebody has used the stop switch: send no velocity, no mode and no return, also not after the 60 s of P2 and not when the value goes back to 1, until the motors are off | The return after 60 s would end a landing that somebody asked for: from the fence height the landing takes about that long |
 
 The optional laptop link (Wi-Fi, see `docs/dragon-link.md`) passes only Land and Brake to the flight controller and
 must not use system id 255, which is the phone's: QGroundControl uses 255 by default and would hide a dead phone.
+
+## Stop switch
+
+If the app fails in flight, nobody can stop the drone with the phone. For that case the owner carries a small radio
+(RadioMaster Pocket, ExpressLRS 2.4 GHz) and the drone has a receiver on `SERIAL6` (RP1 V2 in Dragon-S, RP3 V2 in
+Dragon-L). It cannot fly the drone. It does two things:
+
+| Channel | What | On the handset |
+|---|---|---|
+| 6 | **Land now** (`RC6_OPTION` 18). The drone stays in Land when the switch goes back | Two-position switch that stays where it is put (SA) |
+| 7 | **Motors off** (`RC7_OPTION` 81). In the air the drone falls. The motors stay off when the button is released | Guarded: the spring button SE held for 1 s, and only while "land now" is on |
+| 8 | Sign of life: changes every second | Made by the handset itself |
+| 1 to 4 | Nothing | No stick is assigned |
+
+- **No arming without it.** The guard script refuses to arm until it hears the sign of life, with both switches off.
+- **In flight a silent radio changes nothing**: switched off, out of range or empty, there is no failsafe and no mode
+  change. Coming back changes nothing either. If a switch was moved in between, it acts when the radio is heard again.
+- **The sticks do nothing**, wherever they stand, in Guided, Land, SmartRTL, RTL and Brake (`RC1/2/4_*`: the dead
+  zone covers the whole range). Without these settings they turned the drone by up to 108 degrees and pushed it 2 to
+  4 m off its landing point in the simulator.
+- **Handset lost or its battery empty during a trip: the drone does not arm.** One setting lets you fly without a stop
+  switch: `SERIAL6_PROTOCOL` -1, then restart the board. That is at your own risk: nobody can then stop the drone when
+  the phone has failed. It is not the default and should not stay that way.
+
+**What the app reads.** The guard script sends the value `DSTOP` (`NAMED_VALUE_FLOAT`) once a second and at every
+change: 0 = not heard for 5 s, 1 = heard and both switches off, 2 = "land now" is on, 3 = "motors off" is on,
+4 = the switch channels are not set up in the handset, 5 = flying without a stop switch (`SERIAL6_PROTOCOL` -1).
+The app starts only with 1. `RC_CHANNELS` also carries the switch positions (`chan6_raw`, `chan7_raw`: about 1000 is
+off, 2000 is on), but it keeps the last value when the radio goes silent, and so does the receiver bit in `SYS_STATUS`.
+
+**Setting up the handset (EdgeTX), once:**
+
+1. New model, internal ExpressLRS module, bound to the receiver. Delete all four stick lines on the mixer page.
+2. Logical switches: `L1` = AND, SA down, SE down, delay 1.0 s. `L2` = Timer, 1.0 s on, 1.0 s off.
+3. Mixer: channel 6 = SA. Channel 7 = MAX with weight -100, plus a second line MAX, weight 100, switch `L1`, "Replace".
+   Channel 8 the same with `L2`. Leave channel 5 at -100: ExpressLRS reads it as its own "armed" switch.
+4. ExpressLRS menu: **Telem Ratio Off**, so that the receiver does not transmit 10 to 20 cm away from the phone's
+   Bluetooth and the Remote ID module. Dynamic power needs telemetry, so switch it off and choose a fixed power
+   (100 mW is plenty for 150 m). The handset then shows no signal strength: `DSTOP` in the app does that job.
+5. Receiver (its web page): switch the automatic Wi-Fi off. Otherwise a receiver that has not heard its handset about
+   a minute after power-up opens a Wi-Fi network in the same band and may no longer listen for the handset. Until that
+   is done, switch the handset on before the drone. If the page offers a choice for lost signal, choose "no pulses".
+
+The handset and receiver steps have not been tried on the real parts, and menu names differ between versions. The
+flight-controller side has been flown in the simulator with the receiver's own data format.
 
 ## Battery settings
 
 The flight controller counts the charge used since power-up and assumes the pack was full. So:
 
 - **Arm voltage** is 4.05 V per cell for Li-ion and 4.08 V for LiPo. A part-used pack is refused.
-- **Low** (return) is 25 % left by the counter, or a resting voltage of 3.45 V per cell (Li-ion) / 3.73 V (LiPo).
+- **Low** (return) is 33 % left by the counter (Li-ion), 44 % (LiPo, Dragon-S) or 50 % (LiPo, Dragon-L), or a resting
+  voltage of 3.50 V (Li-ion) or 3.73 V (LiPo) per cell. The return is slow, so it has to start early (table below).
 - **Critical** (land now) is 12 % (Li-ion) or 15 % (LiPo) by the counter, or 3.35 V / 3.66 V per cell at rest.
 - "At rest" means the flight controller adds back the voltage lost in the pack's resistance, which it estimates in flight.
 - `MOT_BAT_VOLT_MIN` and `MOT_BAT_CURR_MAX` hold the motors back before the pack sags too far. The wind figures in
@@ -93,10 +146,27 @@ The flight controller counts the charge used since power-up and assumes the pack
 
 The voltage numbers come from typical cell curves. **Check them against one logged flight of your own packs** and
 correct the counter with a charger's mAh reading (`BATT_AMP_PERVLT`). The simulator cannot settle them: its
-battery follows one built-in curve. With that curve the Li-ion levels acted at 19 to 21 % left (low) and 14 to
-16 % (critical), close to what is meant, and the LiPo low level acted with 43 % left, which is far too early
-if a real LiPo behaved like that. If your LiPo flights end with a return at around 40 % by the charger's
-count, lower `BATT_LOW_VOLT` in steps of 0.1 V per pack.
+battery follows one built-in curve. With that curve the Li-ion voltage levels act a little early
+(critical at 14 to 16 % left instead of 12). The LiPo low voltage acted with 43 % left, about where the counter acts
+anyway. If your LiPo flights end with a return clearly earlier than the counter's level, lower `BATT_LOW_VOLT` in
+steps of 0.1 V per pack.
+
+**Is "low" early enough for the slow return?** Worst case in the simulator: phone dead, at the fence and just below the
+ceiling (Dragon-S 58 m out and 55 m up, 7 m/s against it; Dragon-L 148 m and 105 m, 11 m/s), low level reached there.
+Dragon-S was flown with 0.84 kg and 262 W (19 to 20 A). "Winding": the way out bent every few metres, so the retraced
+path is 82 m (Dragon-S) and 216 m (Dragon-L) long and flown at 1.5 m/s.
+
+| Pack | `BATT_LOW_MAH` | Straight return uses | Winding return uses | Left after the winding one | Costs flight time |
+|---|---|---|---|---|---|
+| S Li-ion 3000 | 1000 (was 750) | 480 mAh | 630 mAh | 12 % | 0.8 min |
+| S LiPo 1800 | 800 (was 450) | 430 mAh | 530 mAh | 15 % | 1.2 min |
+| L Li-ion 4500 | 1500 (was 1125) | 560 mAh | 830 mAh | 15 % | 1.6 min |
+| L LiPo 2200 | 1100 (was 550) | 520 mAh | 740 mAh | 16 % | 2.6 min |
+
+All eight landed within 0.3 m of home. With the Li-ion packs the critical voltage came 2 m above the landing point in
+the winding case, which changes nothing there. With the old levels and the slow return Dragon-L came down 11 m (Li-ion)
+and 57 m (LiPo) from home. The LiPo rows were flown without the voltage levels, because the simulator's battery curve
+does not fit a LiPo.
 
 ## Setting up a new flight controller
 
@@ -123,55 +193,91 @@ Props off for every step until the last one. You need the Mac, a USB-C cable and
 7. **Sensors.** Move the drone by hand over a patterned floor: the flow readings must follow the direction of
    movement, and the height reading must match a ruler. Measure the height reading with the drone standing on its
    legs and put it into `RNGFND1_GNDCLR`. The guard script uses it to know that the drone stands.
-8. **Cradle.** Command level, straight down and fully up. Set `SERVO5_MIN`, `SERVO5_MAX` and `SERVO5_REVERSED` so
-   the angles are right. Watch the compass heading while the cradle moves with the phone in it: it should not
-   change by more than a few degrees.
-9. **Failsafes on the bench.** With the app connected: arm (props still off), quit the app, and watch the mode
-   change to SmartRTL or Land within about 3 s. Pull the card out and check that arming is refused.
+8. **Cradle.** The servo's data sheets disagree about how far it turns, so measure it. The drone stands level, the
+   phone is in the cradle, and the app shows the phone's own tilt.
+   1. Command -10 degrees (10 down). The pulse is now 1500 us. Put the arm on the servo so that the cradle points
+      10 degrees down.
+   2. Command -34 degrees (pulse 1300) and write down the phone's tilt. Command +14 degrees (pulse 1700) and write it
+      down again. If the cradle moved down instead of up, set `SERVO5_REVERSED` to 1 and start again.
+   3. Subtract the two tilts and divide by 400: that is the servo's degrees per microsecond. Example: 34.5 down and
+      13.5 up are 48 degrees apart, 48 / 400 = 0.12.
+   4. Near 0.12 (48 degrees apart): leave `SERVO5_MIN` 1000 and `SERVO5_MAX` 2000. Near 0.10 (40 degrees apart): set
+      900 and 2100.
+   5. Check: command -70, 0 and +50. The phone must show the same angles within about 2 degrees, and the servo must
+      not buzz at either end.
+   6. Watch the compass heading while the cradle moves: it should not change by more than a few degrees.
+
+   More travel afterwards: only if the servo follows pulses down to 900 without buzzing at the end, lower `SERVO5_MIN`
+   and `MNT1_PITCH_MIN` together at the measured scale (at 0.12, 83 us for every 10 degrees), never past 90 down.
+   Never raise the upper limit past 55: the cradle touches its own tube at 58.
+9. **Stop switch and failsafes on the bench.** Props still off. With the handset off, arming must be refused. Switch
+   it on and arm: "land now" must change the mode to Land, "motors off" must stop the motors. Then arm, quit the app,
+   and watch the mode change to SmartRTL or Land within about 3 s. Pull the card out and check that arming is refused.
 10. **First flights** with `30_first_flights.parm` loaded: wind below 4 m/s, short grass, nobody nearby. Start
     with a one-metre hover and a landing. When the drone has shown that it flies well, load the settings again
     without `--extra`.
 
-### Tuning without a remote
+### Tuning without a pilot's remote
 
 The gains in `15_*_tune.parm` are computed from the model and held up in the simulator with half the inertia,
 1.4 times the thrust and slower motors. They are a starting point. ArduPilot's automatic tuning normally needs
-sticks. It worked in the simulator without them like this, and the app's tuning helper does the same steps:
+sticks. It worked in the simulator without them like this. This version of the app has no helper for it; a
+later one could do the same steps:
 
 1. Calm air. Take off to 10 m.
 2. Send "sticks centred" (`RC_CHANNELS_OVERRIDE`, channels 1 to 4 = 1500) ten times a second from the phone.
 3. Change to Loiter, then to AutoTune, and wait for "AutoTune: Success" (about 4 minutes per run).
 4. Lower channel 3 to land **while still in AutoTune**; on disarm the new gains are saved.
 
-If the phone drops out, the lost-phone return starts after about 3 s and the old gains stay.
+If the phone drops out, the lost-phone return starts after about 3 s and the old gains stay. The stop switch works
+during tuning. Such a helper must leave channels 5 and up alone (65535 in every message), or it would hide the switches.
+If its messages stop while the app lives, channel 3 comes from the handset after 3 s: with no stick assigned that is
+"hold the height", with a throttle stick assigned it could be "sink fast". That is why the stick lines are deleted.
 
 A simulator cannot show frame vibration or motor noise, which is what tuning is really about. If the first hover
-looks nervous or sounds rough, stop and ask someone who tunes ArduPilot multirotors. An inexpensive radio
-(about $85 with its receiver, plugged into the free port `SERIAL6`: set `SERIAL6_PROTOCOL` 23, `RC_OPTIONS` 32,
-`FS_THR_ENABLE` 1) gives a helper a way to take over during these first flights. The drones do not need it afterwards.
+looks nervous or sounds rough, land and ask someone who tunes ArduPilot multirotors.
 
 ## Known limits
 
-- **Nobody can take over by hand.** If the app and the flight controller both get it wrong, there is no third line.
+- **Nobody can take over by hand.** The stop switch can land the drone or stop its motors, not steer it.
+- **The flight controller does not notice a stop switch that fails in flight.** Only the app can show it (`DSTOP` 0).
 - **GPS loss above the height sensor's range is a drift with the wind** until the ground comes into range.
-- **Returns do not look at obstacles.** They retrace the path already flown, within about a metre. Something that
-  moved into that path since is not avoided.
+- **Returns do not look at obstacles.** The obstacle stop acts on the phone's velocity commands only, so with or without
+  a scanner a return is protected by three things: it retraces the path already flown (within 0.5 m on Dragon-S and
+  about 2 m on Dragon-L where that path winds), it flies at 2 m/s at most, and its nose points along the way. Something
+  that moved into that path since is hit.
+- **A straight return over ground that was never flown** happens only when home follows the user (P10) or when the app
+  itself asks for RTL. It flies at the present height, at least 5 m, at 2 m/s. All standard failsafes retrace or land.
 - **The guard script's motor stop needs a height reading or 10 s of stillness.** In long grass with a dead phone
   the motors run up to 10 s longer.
 - **Landing in strong wind can tip the drone over.** The simulator keeps it upright; a real one may not stay so.
 - **A landing after a GPS loss can be fast sideways.** From 10 m Dragon-S touched down at 0.1 to 2.8 m/s
   sideways in the simulator, and the spread is not explained. Expect a tip-over in that case.
-- **The flight controller's own path planner is off** (`OA_TYPE` 0), so its returns do not go round things.
-  In the simulator, with a perfect sensor ring, it went round a tree, two walls and a dead end in 16 of 16
-  returns at 2 m/s and flew through them in 22 of 24 at the present return speeds. It is worth a trial once
-  the real ring has been measured, and only together with `WP_SPD` and `RTL_SPEED_MS` of 2 or less.
+- **Dragon-S with a nearly spent Li-ion pack cannot lean 40 degrees and hold its height.** At 0.84 kg it then has 1.4
+  times its weight in thrust. The flight controller reduces the lean only when the current limit acts, not when the
+  voltage is the limit. In the simulator, 22 % left, flying upwind in 10 m/s, it sank 3.7 m; with `ATC_ANGLE_MAX` 35
+  it sank 1.0 m and still came home at 1.5 m/s. In 7 m/s it held its height with both.
+- **The flight controller's own path planner is off** (`OA_TYPE` 0). It was tried in the simulator with the scanner
+  seeing 6 m and readings 0.25 s old, at 2 m/s. It went round posts, trees, an 8 m wall and a dead end on both drones
+  (closest 0.3 m on Dragon-S, 0.4 m on Dragon-L, measured from the drone's centre). But:
+  - On a retraced path it stops at every point: 0.7 m/s instead of 1.5 or more, which the battery levels do not allow for.
+  - It left the retraced path in front of a gap that the drone had just flown through, and touched the edge in 2 of 8
+    such flights on Dragon-S and 3 of 8 on Dragon-L. The plain retraced return passes the same gaps cleanly.
+  - It flew through a wall 60 m long, never came home from outside the fence, and circled without landing when somebody
+    stood 0.7 to 2.3 m from the landing point. The critical battery level would end that with a landing on the spot.
+
+  The guard script therefore limits it to straight returns inside the fence and away from home. Limited like that it is
+  an improvement on Dragon-S (13 of 13 flights without contact) and not on Dragon-L (contact in 3 of 10 gaps). To try it on
+  Dragon-S: `OA_TYPE` 1, restart, `OA_BR_LOOKAHEAD` 6, `OA_MARGIN_MAX` 1.5. With a ring that sees 2.5 m it hit the
+  obstacle in 25 of 26 returns: it plans once a second, and at 2 m/s that is too late.
 
 ## Not yet checked on hardware
 
-Board target and mounting angle; current-sensor scale; the flow sensor's axes, units and quality scale; motor
-RPM telemetry from the ESCs and the noise filter against real vibration; Li-ion voltage curves (the simulator uses
-a LiPo curve); compass error next to the 6S wiring; obstacle sensor range in sunlight; optical flow over grass,
-water or at dusk; the guard script's memory and time on the real processor.
+Board target and mounting angle; current-sensor scale; hover current and thrust of the finished Dragon-S; the flow
+sensor's axes, units and quality scale; motor RPM telemetry from the ESCs and the noise filter against real vibration;
+Li-ion voltage curves (the simulator uses a LiPo curve); compass error next to the 6S wiring; the scanner's range in
+sunlight; optical flow over grass, water or at dusk; the stop switch radio, its range and its settings; the cradle
+servo's scale; the guard script's memory and time on the real processor.
 
 ## Running the checks
 
