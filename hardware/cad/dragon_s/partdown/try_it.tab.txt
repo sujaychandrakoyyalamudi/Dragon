@@ -32,7 +32,7 @@
  "scenes": [
   {
    "title": "Take off",
-   "duration": "15 s",
+   "duration": "18 s",
    "expect": [
     "design stays upright"
    ],
@@ -106,22 +106,39 @@
     },
     {
      "t": "10.5 s",
+     "for": "1.5 s",
+     "drive": "cradle.tilt",
+     "to": "-60 deg",
+     "most": "0.4 N·m",
+     "hold": "999 s",
+     "button": "Look down"
+    },
+    {
+     "t": "13.5 s",
+     "for": "1 s",
+     "drive": "cradle.tilt",
+     "to": 0,
+     "most": "0.4 N·m",
+     "hold": "999 s",
+     "button": "Land"
+    },
+    {
+     "t": "13.6 s",
      "for": "1 s",
      "fly": [
       0,
       0,
       "150 mm"
      ],
-     "spinSpeed": "34000 rpm",
-     "button": "Land"
+     "spinSpeed": "34000 rpm"
     },
     {
-     "t": "13.5 s",
+     "t": "16.8 s",
      "for": "0.5 s",
      "fly": [
       0,
       0,
-      "120 mm"
+      "130 mm"
      ],
      "spinSpeed": 0
     }

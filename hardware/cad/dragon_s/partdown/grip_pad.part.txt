@@ -4,8 +4,8 @@ part "Grip pad" {
   color "#54585f"
   made by cut
   param thick = 1 mm in 0.8 mm..3 mm "Thickness"
-  // A strip on the tray's floor, with two holes for the hex key.
-  sketch plan on xy { outline = rect(20 mm, 74 mm, center: [0, 47 mm], corner: 2 mm) - rect(16 mm, 9 mm, center: [0, 34 mm], corner: 3 mm) - rect(16 mm, 10 mm, center: [0, 53 mm], corner: 3 mm) }
+  // It covers the battery's floor. Two notches leave the slots for the cradle's front screws open.
+  sketch plan on xy { outline = rect(50 mm, 36 mm, corner: 2 mm) - repeat(rect(9.6 mm, 11 mm), at: [[14.8 mm, -13 mm], [-14.8 mm, -13 mm]]) }
   pad = extrude(plan, thick)
   frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
 }

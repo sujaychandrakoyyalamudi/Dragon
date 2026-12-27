@@ -1,0 +1,194 @@
+{
+ "format": "5.0",
+ "target": 1.5,
+ "maxDeflection": "6 mm",
+ "body": "guard",
+ "loadDuration": 0,
+ "title": "Hard landing, right",
+ "inputs": [
+  "battery.mass",
+  "cradle.phone.mass",
+  "legs.length"
+ ],
+ "down": [
+  0,
+  0,
+  -1
+ ],
+ "clamps": [
+  {
+   "name": "Motor 1 screws",
+   "faces": [
+    [
+     "-60.000 mm",
+     "-78.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "-48.000 mm",
+     "-78.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "-48.000 mm",
+     "-66.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "-60.000 mm",
+     "-66.000 mm",
+     "1.500 mm"
+    ]
+   ]
+  },
+  {
+   "name": "Motor 2 screws",
+   "faces": [
+    [
+     "48.000 mm",
+     "-78.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "60.000 mm",
+     "-78.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "60.000 mm",
+     "-66.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "48.000 mm",
+     "-66.000 mm",
+     "1.500 mm"
+    ]
+   ]
+  },
+  {
+   "name": "Motor 3 screws",
+   "faces": [
+    [
+     "48.000 mm",
+     "66.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "60.000 mm",
+     "66.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "60.000 mm",
+     "78.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "48.000 mm",
+     "78.000 mm",
+     "1.500 mm"
+    ]
+   ]
+  },
+  {
+   "name": "Motor 4 screws",
+   "faces": [
+    [
+     "-60.000 mm",
+     "66.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "-48.000 mm",
+     "66.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "-48.000 mm",
+     "78.000 mm",
+     "1.500 mm"
+    ],
+    [
+     "-60.000 mm",
+     "78.000 mm",
+     "1.500 mm"
+    ]
+   ]
+  },
+  {
+   "name": "Front column's screw",
+   "faces": [
+    [
+     0,
+     "-72.000 mm",
+     "4.000 mm"
+    ]
+   ]
+  },
+  {
+   "name": "Rear column's screw",
+   "faces": [
+    [
+     0,
+     "72.000 mm",
+     "4.000 mm"
+    ]
+   ]
+  },
+  {
+   "name": "Right rib's screws",
+   "faces": [
+    [
+     "-31.300 mm",
+     "-3.700 mm",
+     "3.000 mm"
+    ],
+    [
+     "-31.300 mm",
+     "11.700 mm",
+     "3.000 mm"
+    ]
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Leg pushed up",
+   "faces": [
+    [
+     "-105.300 mm",
+     "4.000 mm",
+     "10.500 mm"
+    ]
+   ],
+   "force": [
+    0,
+    0,
+    "21.1 N"
+   ],
+   "supports": false
+  },
+  {
+   "name": "Leg pushed aside",
+   "faces": [
+    [
+     "-102.700 mm",
+     "4.000 mm",
+     "5.000 mm"
+    ]
+   ],
+   "through": [
+    "-105.300 mm",
+    "4.000 mm",
+    "-126.500 mm"
+   ],
+   "force": [
+    "0.00 N",
+    "-10.30 N",
+    0
+   ],
+   "supports": false
+  }
+ ]
+}

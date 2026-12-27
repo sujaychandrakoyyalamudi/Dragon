@@ -1,0 +1,13 @@
+partdown 3
+// A spacer between the base plate and the cradle's plate, one round each of the cradle's screws. Its origin is on one end.
+part "Spacer" {
+  material "6061-T6"
+  color "#b9bec6"
+  bought
+  param d = 6 mm in 5 mm..7 mm "Outside diameter"
+  param long = 4 mm in 3 mm..6 mm "Length"
+  designation "M3 round aluminum spacer without thread, {d:mm} mm outside, {long:mm} mm long"
+  sketch plan on xy { outline = circle(d: d) - circle(d: 3.2 mm) }
+  ring = extrude(plan, long)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

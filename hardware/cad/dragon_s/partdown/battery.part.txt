@@ -1,5 +1,5 @@
 partdown 3
-// The battery as a block at true size, the way it stands in its drone: a Li-ion pack stands on its long edge. Its length runs front to back.
+// The battery as a block at true size. On the large drone its length runs front to back. On the small one it lies flat, and its length runs from side to side.
 part "Battery" {
   material "Battery cells" (density: 2000 kg/m3)
   color "#2f5f8f"
@@ -21,4 +21,6 @@ part "Battery" {
   color block.top "#3f74a8"
   frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame slide = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  // Lying on its broad side, its length across the drone.
+  frame flat_slide = place(origin: [-wide / 2, 0, high / 2], z: [0, 1, 0], x: [1, 0, 0])
 }

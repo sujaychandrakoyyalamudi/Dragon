@@ -9,7 +9,9 @@ part "Nut bar" {
   param base_thick = 1.2 mm in 1 mm..2 mm "Thickness under a nut"
   param nut_deep = 3.8 mm in 3 mm..4 mm "Nut pocket depth"
   let out = under.half_nuts
-  sketch bar_plan on xy { outline = slot(from: [-out, 0], to: [out, 0], width: 9 mm) }
+  // The bar between the nuts passes in front of the flight controller's rear screw, under its board.
+  param bar_ahead = 4 mm in 0 mm..6 mm "Bar ahead of the nuts"
+  sketch bar_plan on xy { outline = stroke([[-out, 0], [-out + 2 mm, -bar_ahead], [out - 2 mm, -bar_ahead], [out, 0]], width: 3.4 mm) + repeat(circle(d: 9 mm), at: [[-out, 0], [out, 0]]) }
   bar = extrude(bar_plan, base_thick + 0.8 mm)
   sketch cup_plan on xy { outline = repeat(circle(d: 9 mm), at: [[-out, 0], [out, 0]]) }
   cups = extrude(cup_plan, base_thick + nut_deep)

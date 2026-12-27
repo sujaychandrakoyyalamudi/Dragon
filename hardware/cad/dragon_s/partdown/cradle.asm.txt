@@ -1,12 +1,14 @@
 partdown 3
 // The quick-swap cradle: everything from the upper damper plate down to the phone. The same unit fits both drones.
 assembly "Phone cradle" {
+  // why: on the small drone these two screws also pass through spacers, so they're longer there.
+  param back_long = 10 mm in 8 mm..20 mm "Length of the two rear mounting screws"
   use plate = part("cradle_plate.part")
   use hanger = part("hanger.part")
   use balls = part("damper.part", copies: 4)
   use mount_nuts = part("locknut.part", copies: 2, d: 3 mm)
   // These two stay in the cradle when it comes off.
-  use back_screws = part("button_screw.part", copies: 2, d: 3 mm, length: 10 mm)
+  use back_screws = part("button_screw.part", copies: 2, d: 3 mm, length: back_long)
   use keepers = part("keeper.part", copies: 2)
   use keeper_nuts = part("nylon_nut.part", copies: 2, d: 3 mm)
   use servo = part("servo.part")

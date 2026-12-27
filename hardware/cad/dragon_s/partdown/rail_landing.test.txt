@@ -1,0 +1,127 @@
+{
+ "title": "Rail, hard landing",
+ "format": "5.160",
+ "target": 2,
+ "maxDeflection": "3 mm",
+ "body": "rail",
+ "inputs": [
+  "scanner.mass",
+  "link_board.mass",
+  "battery.mass",
+  "gps.mass"
+ ],
+ "partMaterial": "PA12",
+ "madeFor": {
+  "loads": "source=dcjdz102166136261;axis=z;parts=03b7a,1,1 067zc,1,0 18mpy,1,0 2exv5,4,0 4d4g3,2,2 4h9r5,1,0 63a54,1,1 6nozc,1,0 7si39,1,1 8u2op,2,2 b2gar,2,0 d1zm9,57,18 e0ul3,1,0 e9ca9,1,0 fjwku,1,0 gpyc6,1,0 gzcab,8,7 h9krw,6,4 hq7i2,2,0 id4jv,4,0 if8ml,7,2 k70qz,2,0 kuef2,2,2 lag5g,1,1 lcm5x,4,4 ll9pv,1,0 lnvwy,1,0 ltm4b,1,1 qls5a,6,0 qred0,1,0 r41r5,1,1 r7baz,1,0 rblxe,14,4 s5nhg,1,0 sdeeg,4,0 sg746,2,0 stak5,1,1 tci8a,1,1 twlxl,1,1 uojy0,4,0 v3fcz,4,4 wm4bf,1,0 xotjs,5,2 y568m,1,1 zaeei,1,1 zvj6u,1,0;03b7a:contact=-27.1,27.1,-25,25 -73.8,122.6,-23,13 0,70,29,30;4d4g3:contact=-27.1,27.1,-25.5,13.5,-13.5,25.5 -73.8,122.6,-41.2,-41.2,31.2,31.2 0,70,26.3,26.3,42,42;63a54:contact=-27.1,27.1,-27,27 -73.8,122.6,-19.2,27.1 0,70,67,70;7si39:contact=-27.1,27.1,-27.1,27.1 -73.8,122.6,-73.8,122.6 0,70,0,26;8u2op:contact=-27.1,27.1,-25.5,13.5,-13.5,25.5 -73.8,122.6,-41.2,-41.2,31.2,31.2 0,70,42,42,52.1,52.1;d1zm9:contact=-27.1,27.1,-25.3,-2.2,2.2,25.3 -73.8,122.6,-73.8,5.6,10,74.8 0,70,0,11.5,18.8,69.5;gzcab:contact=-27.1,27.1,-25.7,-21.1,-3,-3,-2.3,15,21.1,-21.1,-15,2.3,3,3,21.1,25.7 -73.8,122.6,-12.5,-10.4,-10.4,5.6,5.6,21.5,23.6,-6.4,-6.4,-6.4,11.6,11.6,25.5,29.7 0,70,7.6,7.6,7.6,7.6,63.8,63.8,63.8,9.2,9.2,9.2,9.2,65.4,65.4,65.4;h9krw:contact=-27.1,27.1,-15.1,-15.1,10.4,10.4,-10.4,-10.4,15.1,15.1 -73.8,122.6,-72.8,-72.8,-47.3,-47.3,-68.8,-68.8,-43.3,-43.3 0,70,63.8,63.8,63.8,63.8,65.4,65.4,65.4,65.4;if8ml:contact=-27.1,27.1,-6.5,-6.5,6.5,6.5 -73.8,122.6,89.5,99.5,100.5,103.5 0,70,11.1,67,22.1,70;kuef2:contact=-27.1,27.1,-4.5,-4.5,4.5,4.5 -73.8,122.6,-21,31.5,-12,40.5 0,70,0,0,0.5,0.5;lag5g:contact=-27.1,27.1,0.9,8.9 -73.8,122.6,34.3,64.3 0,70,35.4,55.4;lcm5x:contact=-27.1,27.1,-14.6,-14.6,10.9,10.9,-10.9,-10.9,14.6,14.6 -73.8,122.6,-72.6,-72.6,-47.1,-47.1,-68.9,-68.9,-43.4,-43.4 0,70,63,63,63,63,70,70,70,70;ltm4b:contact=-27.1,27.1,-23.3,23.3 -73.8,122.6,-14.7,31.9 0,70,0,11;r41r5:contact=-27.1,27.1,-23,27.1 -73.8,122.6,-73.8,-37 0,70,70,70;rblxe:contact=-27.1,27.1,-6.7,-6.7,3.7,3.7,-3.7,-3.7,6.7,6.7 -73.8,122.6,89.6,89.6,96.5,96.5,92.6,92.6,102.1,102.1 0,70,19,19,64,64,21.9,21.9,69.6,69.6;stak5:contact=-27.1,27.1,-27.1,27.1 -73.8,122.6,-40,30 0,70,30,51;tci8a:contact=-27.1,27.1,-9,9 -73.8,122.6,103,121 0,70,67,70;twlxl:contact=-27.1,27.1,-18.5,18.5 -73.8,122.6,17.8,28 0,70,0,5;v3fcz:contact=-27.1,27.1,-27.1,-27.1,27.1,27.1,-27.1,-27.1,27.1,27.1 -73.8,122.6,-73.8,-73.8,31.1,31.1,-31.1,-31.1,112.9,112.9 0,70,19,19,19,19,26.2,26.2,26.2,26.2;xotjs:contact=-27.1,27.1,-17.2,10.8,-10.8,17.2 -73.8,122.6,20.8,20.8,26.3,26.3 0,70,1.2,1.2,5.2,5.2;y568m:contact=-27.1,27.1,1.1,11.1 -73.8,122.6,-5,11 0,70,17.3,27.3;zaeei:contact=-27.1,27.1,-27.1,27.1 -73.8,122.6,-73.8,107.6 0,70,0,0;zaeei:material=Carbon fiber plate;7si39:material=PA12;d1zm9:material=Steel, black oxide;scanner.mass @ scanner.mass:g1:46 @ scanner.mass=46;link_board.mass @ link_board.mass:g1:10 @ link_board.mass=10;battery.mass @ battery.mass:g1:208 @ battery.mass=208;gps.mass @ gps.mass:g1:7.7 @ gps.mass=7.7;d1zm9:layout=2300,75.4,-1,7.5,2.4,54.2,196.3,70;r41r5:layout=2540,0,2.1,-62.3,73.3,54.2,196.3,70;lcm5x:layout=140,18,0,-58,67.6,54.2,196.3,70;63a54:layout=2500,0,0,3.9,84.4,54.2,196.3,70;tci8a:layout=324,0,0,112,70,54.2,196.3,70;03b7a:layout=1800,0,0,-5,29.5,54.2,196.3,70;stak5:layout=5390,0,4,-5,40.5,54.2,196.3,70;4d4g3:layout=2270,19.5,0,-5,34.1,54.2,196.3,70;making=iyvxux;weighed=1bvlfwa,qhhciq 155s2cf,qhhciq yzmk69,qhhciq 102t6c8,qhhciq;#=wfas7q",
+  "touches": "0=1;0:zaeei=1;0:7si39=1;0:d1zm9=0.96;1=1;1:zaeei=1;1:7si39=1;1:d1zm9=0.96;2=1;2:zaeei=1;2:7si39=1;2:d1zm9=0.96;3=1;3:zaeei=1;3:7si39=1;3:d1zm9=0.96;4=1;4:7si39=1;5=1;5:d1zm9=1;5:63a54=1;6=1;6:d1zm9=1;6:63a54=1;7=1;7:d1zm9=1;7:63a54=1;8=1;8:tci8a=1;9=1;9:tci8a=1;10=1;10:r41r5=1;10:lcm5x=1;11=0.99;11:03b7a=0.6;11:stak5=0.99;11:4d4g3=0.34",
+  "strength": "formed=",
+  "answer": "source=dcjdz102166136261;axis=z;solid=1550363506;strength=3350866689;up=[0,0,1];asked=1054543712;seconds=33",
+  "edges": "rb79gc=x 22.21~22.21 22.15~24.65 near min:22.15 max:24.65,y -8.76~-8.76 -9.65~-7.15 near min:-9.65 max:-7.15,z 67~67 65.4~67 near max:67 max:67;1moqk89=x -22.21~-22.21 -27.1~27.1 near max0:-22.15 min0:-24.65,y -8.76~-8.76 -73.45~122.6 near min0:-9.65 max0:-7.15,z 67~67 67~67 near min:67 min:67|ear_holes hole [0,0,-1] from [-24.65,-9.65,65.4] to [-22.15,-7.15,67] 0t7z-kx01-201-nhwc-b7m3-@kzhg;27we9r=x -0.12~-0.12 -27.1~27.1 middle min0:-1.25 max0:1.25,y 22.26~22.26 -73.45~122.6 near min0:22.25 max0:24.75,z 67~67 67~67 near min:67 min:67|ear_holes hole [0,0,-1] from [-1.25,22.25,65.4] to [1.25,24.75,67] 0t7z-eww0-201-2b42-b7m3-@dsft;1dh38pk=x 7.2~7.2 -27.1~27.1 middle min0:9.2 min1:5,y 112~112 -73.45~122.6 near max2:110 min3:116,z 67~67 67~67 near min:67 min:67|low_walls flat [-1,0,0] from [9.2,102.8,67] to [9.2,121.2,68.8] 0t7z-yz6u-100-10pp-w4du-@jbis|tail flat [-1,0,0] from [5,110,65.4] to [5,116,67] 0t7z-lp7b-100-ld8u-j3zl-@hor1|tail concave [0,0,1] from [2.5,107.5,65.4] to [5,110,67] 0t7z-w9gx-100-b7v7-7mwz-@zn3f|tail concave [0,0,1] from [2.5,116,65.4] to [5,118.5,67] 0t7z-u9zz-100-154g-j00c-@ayt2;tgda5f=x -7.2~-7.2 -27.1~27.1 middle min0:-9.2 min1:-5,y 112~112 -73.45~122.6 near max2:110 min3:116,z 67~67 67~67 near min:67 min:67|low_walls flat [1,0,0] from [-9.2,102.8,67] to [-9.2,121.2,68.8] 0t7z-rn25-100-nm5i-ab7t-@vv81|tail flat [1,0,0] from [-5,110,65.4] to [-5,116,67] 0t7z-q9qj-100-pk73-rin8-@dku4|tail concave [0,0,1] from [-5,107.5,65.4] to [-2.5,110,67] 0t7z-grpr-100-j00c-154g-@dyk4|tail concave [0,0,1] from [-5,116,65.4] to [-2.5,118.5,67] 0t7z-3881-100-7mwz-b7v7-@508l;1mx4t3o=x 0~0 -26~26 middle min0:-3.1 min1:3.1,y -5~-5 -41.2~31.2 near max2:-6.5 min3:-2.5,z 40.3~40.3 29~29 near min:29 min:29|floor flat [-1,0,0] from [-3.1,-6.5,27.4] to [-3.1,-2.5,29] 0t7z-ctqm-100-gb00-6au1-@ahrr|floor flat [1,0,0] from [3.1,-6.5,27.4] to [3.1,-2.5,29] 0t7z-gg6q-100-p73p-zqfu-@9t6u|floor concave [0,0,1] from [-6.1,-9.5,27.4] to [-3.1,-6.5,29] 0t7z-t7fb-84-t1l0-5227-@566n|floor concave [0,0,1] from [-6.1,-2.5,27.4] to [-3.1,0.5,29] 0t7z-3hx4-84-8e2g-mgt5-@bfba"
+ },
+ "partBox": [
+  [-27.1,-73.75,0],
+  [27.1,122.6,70]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Front left foot",
+   "faces": [
+    "feet flat [0,0,-1] from [8.8,-29.7,0] to [15.2,-23.3,0] 0t7z-em1k-73-g33d-rxbl-@jfmb"
+   ]
+  },
+  {
+   "name": "Front right foot",
+   "faces": [
+    "feet flat [0,0,-1] from [-15.2,-29.7,0] to [-8.8,-23.3,0] 0t7z-lbb2-73-fwvc-b00e-@jfmb"
+   ]
+  },
+  {
+   "name": "Rear left foot",
+   "faces": [
+    "feet flat [0,0,-1] from [8.8,29.8,0] to [15.2,36.2,0] 0t7z-seke-73-b00e-fwvc-@jfmb"
+   ]
+  },
+  {
+   "name": "Rear right foot",
+   "faces": [
+    "feet flat [0,0,-1] from [-15.2,29.8,0] to [-8.8,36.2,0] 0t7z-bkrc-73-rxbl-g33d-@jfmb"
+   ]
+  },
+  {
+   "name": "Tail's sole",
+   "faces": [
+    "soles flat [0,0,-1] from [-5,65.1,26] to [5,80,26] 0t7z-lpm3-97-@mty3"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Scanner, left ear",
+   "faces": [
+    "ear_holes hole [0,0,-1] from [22.15,-9.65,65.4] to [24.65,-7.15,67] 0t7z-e7qj-201-nhwc-2b42-@vocr"
+   ],
+   "spot": ["22.21 mm","-8.76 mm","67 mm"],
+   "force": ["0.38 N",0,"-1.19 N"],
+   "supports": false
+  },
+  {
+   "name": "Scanner, right ear",
+   "faces": [
+    "tail flat [0,0,1] from [-27.1,-73.45,67] to [27.1,122.6,67] 0t7z-lpm3-26-@a06i"
+   ],
+   "spot": ["-22.21 mm","-8.76 mm","67 mm"],
+   "force": ["0.38 N",0,"-0.47 N"],
+   "supports": false
+  },
+  {
+   "name": "Scanner, rear ear",
+   "faces": [
+    "tail flat [0,0,1] from [-27.1,-73.45,67] to [27.1,122.6,67] 0t7z-lpm3-26-@a06i"
+   ],
+   "spot": ["-0.12 mm","22.26 mm","67 mm"],
+   "force": ["0.38 N",0,"-0.59 N"],
+   "supports": false
+  },
+  {
+   "name": "Tail's receiver, left",
+   "faces": [
+    "tail flat [0,0,1] from [-27.1,-73.45,67] to [27.1,122.6,67] 0t7z-lpm3-26-@a06i"
+   ],
+   "spot": ["7.2 mm","112 mm","67 mm"],
+   "force": ["0.17 N",0,"-0.34 N"],
+   "supports": false
+  },
+  {
+   "name": "Tail's receiver, right",
+   "faces": [
+    "tail flat [0,0,1] from [-27.1,-73.45,67] to [27.1,122.6,67] 0t7z-lpm3-26-@a06i"
+   ],
+   "spot": ["-7.2 mm","112 mm","67 mm"],
+   "force": ["0.17 N",0,"-0.34 N"],
+   "supports": false
+  },
+  {
+   "name": "Link board",
+   "faces": [
+    "posts flat [0,0,1] from [10.45,-47.55,70] to [15.05,-42.95,70] 0t7z-seke-60-liiw-mtag-@zstv",
+    "posts flat [0,0,1] from [10.45,-73.05,70] to [15.05,-68.45,70] 0t7z-em1k-60-zaf3-vbbd-@zstv",
+    "posts flat [0,0,1] from [-15.05,-47.55,70] to [-10.45,-42.95,70] 0t7z-bkrc-60-vbbd-zaf3-@zstv",
+    "posts flat [0,0,1] from [-15.05,-73.05,70] to [-10.45,-68.45,70] 0t7z-lbb2-60-mtag-liiw-@zstv"
+   ],
+   "force": ["0.29 N",0,"-0.59 N"],
+   "supports": false
+  },
+  {
+   "name": "Battery",
+   "faces": [
+    "web_plate flat [0,0,1] from [-26,-41.2,29] to [26,31.2,29] 0t7z-nbtd-50-v6gq-ruvg-@p34e"
+   ],
+   "through": [0,"-5 mm","40.3 mm"],
+   "force": ["5.13 N",0,"-10.25 N"],
+   "supports": false
+  }
+ ]
+}
