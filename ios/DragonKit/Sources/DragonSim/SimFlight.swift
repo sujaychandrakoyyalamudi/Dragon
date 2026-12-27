@@ -20,13 +20,23 @@ public final class SimCrew: CameraControl, Announcer {
 /// A settings check that says what the test wants.
 public final class SimChecker: SettingsChecker {
     public var result = ParameterGuard.Result.ok
+    /// Whether the settings for a moving return point can be written.
+    public var takesProfiles = true
     public private(set) var checks = 0
+    /// Where the flight controller returns to.
+    public private(set) var profile = ReturnProfile.retrace
 
     public init() {}
 
     public func check(_ wanted: ParameterSet, mayWrite: Bool, _ done: @escaping (ParameterGuard.Result) -> Void) {
         checks += 1
+        if mayWrite { profile = .retrace }
         done(result)
+    }
+
+    public func use(_ p: ReturnProfile, _ done: @escaping (Bool) -> Void) {
+        if takesProfiles { profile = p }
+        done(takesProfiles)
     }
 }
 
@@ -46,14 +56,14 @@ public final class SimFlight {
     public var link = true {
         didSet {
             guard link != oldValue else { return }
-            drone.isMute = !link
+            (drone.isMute, drone.isDeaf) = (!link, !link)
             link ? director.connected() : director.disconnected()
         }
     }
     /// For tests that watch every step.
     public var eachStep: (() -> Void)?
 
-    private var nextTick = 0.0, nextBeat = 0.0
+    private var nextTick = 0.0
     private let settings: FlightSettings
 
     /// The drone stands at the origin, nose north; the first person is the one to film.
@@ -96,10 +106,6 @@ public final class SimFlight {
         if time >= nextTick - 1e-9 {
             nextTick = time + 0.05
             director.tick()
-        }
-        if link, time >= nextBeat, director.sendsHeartbeats {
-            nextBeat = time + 0.8
-            drone.hearHeartbeat()
         }
     }
 

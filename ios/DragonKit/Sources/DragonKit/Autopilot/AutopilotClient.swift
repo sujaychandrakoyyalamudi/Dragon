@@ -7,18 +7,49 @@ public enum CommandOutcome: Equatable, Sendable {
     case noAnswer
 }
 
+/// Highest speeds that leave the app, m/s.
+public struct SpeedLimit: Equatable, Sendable {
+    public var horizontal, climb, sink: Double
+
+    public init(horizontal: Double, climb: Double, sink: Double) { (self.horizontal, self.climb, self.sink) = (horizontal, climb, sink) }
+
+    func clamp(_ v: Vec3) -> Vec3 {
+        let h = v.horizontal, k = h > horizontal ? horizontal / h : 1
+        return Vec3(v.x * k, v.y * k, v.z.clamped(-climb, sink))
+    }
+}
+
 /// What the flight logic needs from a flight controller. `AutopilotClient` is the real one; tests use a fake.
+///
+/// There are velocity commands and nothing that sends the drone to a position: the flight controller stops for obstacles
+/// only while it follows velocities.
 public protocol Autopilot: AnyObject {
     var telemetry: Telemetry { get }
+    /// Applied to every velocity, whoever asks for it.
+    var speedLimit: SpeedLimit { get set }
+    /// What the height sensor reads while the drone stands on its legs, m; nil = not known yet.
+    var standingHeight: Double? { get }
 
+    /// The flight logic has just finished a round. Only this makes the client send its heartbeat, about once a second: when
+    /// the app hangs, the flight controller has to miss it.
+    func heartbeat()
+
+    /// Refused as long as the flight controller has not heard our heartbeats: its lost-phone return starts only after it has
+    /// heard the phone once.
     func arm(_ done: @escaping (CommandOutcome) -> Void)
-    /// Refused by the flight controller while it flies.
+    /// Refused by the flight controller while it believes that it flies.
     func disarm(_ done: @escaping (CommandOutcome) -> Void)
+    /// Stops the motors whatever the flight controller believes. Only for a drone that certainly stands on the ground.
+    func stopMotorsOnGround(_ done: @escaping (CommandOutcome) -> Void)
     /// Climb straight up to a height above the take-off point, m.
     func takeOff(to height: Double, _ done: @escaping (CommandOutcome) -> Void)
     func setMode(_ mode: FlightMode, _ done: @escaping (CommandOutcome) -> Void)
     /// Move the point that the flight controller's own return goes to.
     func setHome(_ point: GeoPoint, altitude: Double, _ done: @escaping (CommandOutcome) -> Void)
+    /// Return to where the drone stands now. Only on the ground: this also forgets the path flown so far.
+    func setHomeHere(_ done: @escaping (CommandOutcome) -> Void)
+    /// Tells a flight controller without satellites where on the map it is.
+    func setOrigin(_ point: GeoPoint, altitude: Double)
     /// Ask for the arming checks now; what they find arrives as `telemetry.armingProblems`.
     func runArmingChecks()
 
@@ -45,16 +76,18 @@ public final class AutopilotClient: Autopilot {
     /// Every intact frame, for the flight log and for tests.
     public var onFrame: ((MAVFrame, Double) -> Void)?
 
-    /// Set false where a separate timer sends the heartbeats (the iPhone).
-    public var sendsHeartbeats = true
+    /// The slower drone's until somebody says which one it is.
+    public var speedLimit = Drone.small.speedLimit
+    public var standingHeight: Double? { parameters.known["RNGFND1_GNDCLR"] }
 
     private let writer: LinkWriter
     private var now = -Double.infinity
-    private var lastHeartbeatSent = -Double.infinity
+    private var heartbeats: (last: Double, count: Int) = (-.infinity, 0)
     private var boot = 0.0
     private var streamsAsked = -Double.infinity
     private var lastAttitude = -Double.infinity
     private var velocity = Vec3.zero
+    private var ground: (height: Double, time: Double)?
     private var partialText: (id: UInt16, chunks: [UInt8: String], severity: UInt8)?
 
     private struct Command {
@@ -75,7 +108,7 @@ public final class AutopilotClient: Autopilot {
         (MAV.Heartbeat.id, 4),
         (MAV.Attitude.id, 25), (MAV.LocalPositionNed.id, 12.5), (MAV.Rangefinder.id, 10), (MAV.ExtendedSysState.id, 5),
         (MAV.GlobalPositionInt.id, 2), (MAV.GpsRawInt.id, 2), (MAV.SysStatus.id, 2), (MAV.EkfStatusReport.id, 2), (MAV.BatteryStatus.id, 1),
-        (MAV.HomePosition.id, 1), (MAV.Vibration.id, 1), (MAV.FenceStatus.id, 1), (MAV.ServoOutputRaw.id, 2),
+        (MAV.HomePosition.id, 1), (MAV.Vibration.id, 1), (MAV.FenceStatus.id, 1),
     ]
 
     public init(writer: LinkWriter) { self.writer = writer }
@@ -88,7 +121,7 @@ public final class AutopilotClient: Autopilot {
         telemetry = Telemetry()
         clock = TimeSync()
         parser.reset()
-        (boot, streamsAsked, lastAttitude, partialText) = (0, -.infinity, -.infinity, nil)
+        (boot, streamsAsked, lastAttitude, partialText, ground, heartbeats) = (0, -.infinity, -.infinity, nil, nil, (-.infinity, 0))
         failed.forEach { $0.done(.noAnswer) }
     }
 
@@ -144,8 +177,9 @@ public final class AutopilotClient: Autopilot {
             let slant = Double(m.distance)
             // Sensors report their limit when nothing is in range.
             let usable = healthy && slant > 0.01 && slant < (parameters.known["RNGFND1_MAX"] ?? 5) * 0.98
-            let height = usable ? slant * tilt : nil
-            telemetry.state?.heightAboveGround = height
+            ground = usable ? (slant * tilt, now) : nil
+        } else if let m = f.decode(MAV.NamedValueFloat.self) {
+            if m.name == "DGUARD" { (telemetry.guardVersion, telemetry.guardHeard) = (Int(m.value.isFinite ? m.value : 0), now) }
         } else if let m = f.decode(MAV.ExtendedSysState.self) {
             telemetry.landed = m.landedState
         } else if let m = f.decode(MAV.GlobalPositionInt.self) {
@@ -169,8 +203,6 @@ public final class AutopilotClient: Autopilot {
             telemetry.clipping = Int(m.clipping0) + Int(m.clipping1) + Int(m.clipping2)
         } else if let m = f.decode(MAV.FenceStatus.self) {
             telemetry.fenceBreached = m.breachStatus != 0
-        } else if let m = f.decode(MAV.ServoOutputRaw.self) {
-            telemetry.cradlePulse = m.servo5Raw
         } else if let m = f.decode(MAV.AutopilotVersion.self) {
             let v = m.flightSwVersion
             telemetry.version = "\(v >> 24 & 255).\(v >> 16 & 255).\(v >> 8 & 255)"
@@ -194,7 +226,7 @@ public final class AutopilotClient: Autopilot {
             (position, moving) = (local + velocity * (t - at) - datum, velocity)
         }
         let state = VehicleState(time: t, position: position, velocity: moving, roll: Double(m.roll), pitch: Double(m.pitch), yaw: Double(m.yaw),
-                                 heightAboveGround: telemetry.state?.heightAboveGround)
+                                 heightAboveGround: ground.flatMap { now - $0.time < 0.5 ? $0.height : nil })
         guard state.position.isFinite, state.velocity.isFinite, state.roll.isFinite, state.pitch.isFinite, state.yaw.isFinite else { return }
         telemetry.state = state
         onState?(state)
@@ -222,18 +254,23 @@ public final class AutopilotClient: Autopilot {
             if !telemetry.armingProblems.contains(reason) { telemetry.armingProblems.append(reason) }
             if telemetry.armingProblems.count > 8 { telemetry.armingProblems.removeFirst() }
         }
+        // The guard script says so at once; the estimator's own report follows later.
+        if text.hasPrefix("Guard: no GPS") { telemetry.usesFlow = true }
+        if text.hasPrefix("Guard: GPS in use") || text.hasPrefix("Guard: version") { telemetry.usesFlow = false }
         onText?(StatusText(time: now, severity: severity, text: text))
     }
 
     // --------------------------------------------------------------------------------------------- sending
 
-    /// Heartbeat, clock, message rates and repeats of unanswered requests.
+    public func heartbeat() {
+        guard now - heartbeats.last >= 0.8 else { return }
+        heartbeats = (now, heartbeats.count + 1)
+        writer.sendHeartbeat()
+    }
+
+    /// Clock, message rates and repeats of unanswered requests.
     public func tick(_ time: Double) {
         now = max(now, time)
-        if sendsHeartbeats, now - lastHeartbeatSent >= 1 {
-            lastHeartbeatSent = now
-            writer.sendHeartbeat()
-        }
         guard telemetry.lastHeartbeat != nil else { return }
         if let request = clock.request(now) { writer.send(request) }
         // Ask at the start, after a restart, and whenever the attitude stops coming.
@@ -301,11 +338,15 @@ public final class AutopilotClient: Autopilot {
     }
 
     public func arm(_ done: @escaping (CommandOutcome) -> Void) {
+        guard heartbeats.count >= 3, now - heartbeats.last < 1.5 else { return done(.refused(MAV.Result.temporarilyRejected)) }
         telemetry.armingProblems.removeAll()
         command(MAV.Cmd.componentArmDisarm, [1], done)
     }
 
     public func disarm(_ done: @escaping (CommandOutcome) -> Void) { command(MAV.Cmd.componentArmDisarm, [0], done) }
+
+    /// The number is ArduPilot's "yes, really".
+    public func stopMotorsOnGround(_ done: @escaping (CommandOutcome) -> Void) { command(MAV.Cmd.componentArmDisarm, [0, 21196], done) }
 
     public func takeOff(to height: Double, _ done: @escaping (CommandOutcome) -> Void) {
         command(MAV.Cmd.navTakeoff, [0, 0, 0, 0, 0, 0, height], done)
@@ -317,7 +358,19 @@ public final class AutopilotClient: Autopilot {
         command(MAV.Cmd.doSetMode, [Double(MAV.ModeFlag.customModeEnabled), Double(mode.number)], done)
     }
 
+    public func setHomeHere(_ done: @escaping (CommandOutcome) -> Void) {
+        guard !telemetry.armed else { return done(.refused(MAV.Result.denied)) }
+        command(MAV.Cmd.doSetHome, [1], done)
+    }
+
+    public func setOrigin(_ p: GeoPoint, altitude: Double) {
+        guard p.isValid, altitude.isFinite, abs(altitude) < 9000 else { return }
+        writer.send(MAV.SetGpsGlobalOrigin(latitude: Int32((p.latitude * 1e7).rounded()), longitude: Int32((p.longitude * 1e7).rounded()),
+                                           altitude: Int32(altitude * 1000), targetSystem: telemetry.system))
+    }
+
     public func setHome(_ point: GeoPoint, altitude: Double, _ done: @escaping (CommandOutcome) -> Void) {
+        // The flight controller takes 0, 0 for "here", which also makes it forget the path flown so far.
         guard point.isValid, altitude.isFinite else { return done(.refused(MAV.Result.denied)) }
         // COMMAND_INT: single-precision floats would lose a metre.
         start(MAV.Cmd.doSetHome, done) { [writer, telemetry] _ in
@@ -338,7 +391,7 @@ public final class AutopilotClient: Autopilot {
 
     public func fly(velocity v: Vec3, yawRate: Double) {
         guard v.isFinite, yawRate.isFinite else { return }
-        let m = MAV.PositionTargetMask.self
+        let v = speedLimit.clamp(v), yawRate = yawRate.clamped(-2, 2), m = MAV.PositionTargetMask.self
         let mask = m.xIgnore | m.yIgnore | m.zIgnore | m.axIgnore | m.ayIgnore | m.azIgnore | m.yawIgnore
         writer.send(MAV.SetPositionTargetLocalNed(timeBootMs: UInt32(truncatingIfNeeded: Int64(max(now, 0) * 1000)),
                                                   vx: Float(v.x), vy: Float(v.y), vz: Float(v.z), yawRate: Float(yawRate), typeMask: mask,

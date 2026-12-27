@@ -162,9 +162,13 @@ public struct LinkStatus: Equatable, Sendable {
     public var uptime: Double
     public var flightControllerHeard, flightControllerArmed, phoneReady, pairingOpen: Bool
     public var rangingOn, sensorPower, sensorRailFault, servoRailFault, wifiOn, unsavedSettings: Bool
+    /// A laptop on the board's Wi-Fi uses the phone's MAVLink number. The board ignores it until that is changed.
+    public var laptopHasOurNumber: Bool
     /// The board withholds obstacle messages because a fitted sensor is not working (only while disarmed).
     public var proximityHeld: Bool
     public var faultCode: Int
+    /// Times that the cradle servo's supply has cut off an overload since the board started.
+    public var servoFaults: Int
     /// Bit n = sensor n.
     public var sensorsFitted, sensorsOK: UInt8
     /// A scanning LiDAR is configured; it finished a turn in the last half second.
@@ -208,12 +212,13 @@ public struct LinkStatus: Equatable, Sendable {
         servoRailFault = has(DL_FLAG_SERVO_FAULT)
         wifiOn = has(DL_FLAG_WIFI_ON)
         unsavedSettings = has(DL_FLAG_CONFIG_UNSAVED)
+        laptopHasOurNumber = has(DL_FLAG_LAPTOP_ID)
         proximityHeld = has(DL_FLAG_PRX_HELD)
         lidarOK = has(DL_FLAG_LIDAR_OK)
         lidarFitted = Int(s.lidar_type) != Int(DL_LIDAR_NONE)
         lidarTurnsPerSecond = Double(s.lidar_turns) * 0.01
         (lidarPoints, lidarNoise, lidarErrors) = (Int(s.lidar_points), Int(s.lidar_noise), Int(s.lidar_errors))
-        faultCode = Int(s.fault_code)
+        (faultCode, servoFaults) = (Int(s.fault_code), Int(s.servo_faults))
         sensorsFitted = s.sensors_fitted
         sensorsOK = s.sensors_ok
         func age(_ ms: UInt16) -> Double? { ms == 0xFFFF ? nil : Double(ms) * 0.001 }
@@ -249,9 +254,20 @@ public struct LinkStatus: Equatable, Sendable {
         case 8: return "The cradle servo's 5 V supply reports an overload."
         case 9: return "The sensors' 3.3 V supply reports an overload."
         case 10: return "The spare obstacle sensor is not working."
-        case 11: return "The scanning LiDAR is not working. Check its cable and that it turns."
+        case 11: return "The scanning LiDAR is silent, and restarting it did not help. Check its cable and that it turns, then restart the board."
         default: return "The link board reports fault \(faultCode)."
         }
+    }
+
+    /// Everything the link screen warns about, in words.
+    public var warnings: [String] {
+        var out = [faultText].compactMap { $0 }
+        if laptopHasOurNumber {
+            out.append("A laptop on the Wi-Fi of the link board uses number 255, which is the phone's, so the board ignores it. Set the MAVLink system ID "
+                + "in QGroundControl to 254.")
+        }
+        if unsavedSettings { out.append("The board has settings that are not stored yet. They are lost when it is switched off.") }
+        return out
     }
 
     public static func == (a: LinkStatus, b: LinkStatus) -> Bool {

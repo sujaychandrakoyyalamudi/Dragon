@@ -103,7 +103,7 @@ final class PlanTests: XCTestCase {
         XCTAssert(text(plan(PlanStep(.wait, seconds: 580), PlanStep(.wait, seconds: 580))).contains("battery"))
         XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [], speed: 2))))).contains("no points"))
         XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [at(10, 0, 1)], speed: 2))))).contains("at least 2 m"))
-        XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [at(10, 0, 130)], speed: 2))))).contains("limit is 105 m"))
+        XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [at(10, 0, 130)], speed: 2))))).contains("limit is 55 m"))
         XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [at(80, 0, 10)], speed: 2))))).contains("80 m from the take-off point"))
         XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [at(10, 0, 10)], speed: 30))))).contains("speed"))
         XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [at(10, 0, .nan)], speed: 3))))).contains("not a place"))

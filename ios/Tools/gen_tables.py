@@ -18,7 +18,7 @@ LEAN = ROOT / "sizing" / "results" / "lean_vs_airspeed.json"
 KIT = ROOT / "ios/DragonKit/Sources/DragonKit"
 FILES = {"common": "00_common", "dragonS": "10_dragon_s", "dragonL": "10_dragon_l", "tuneS": "15_dragon_s_tune", "tuneL": "15_dragon_l_tune",
          "batterySLiion": "20_batt_s_liion_3000", "batterySLipo": "20_batt_s_lipo_1800",
-         "batteryLLiion": "20_batt_l_liion_4500", "batteryLLipo": "20_batt_l_lipo_2200"}
+         "batteryLLiion": "20_batt_l_liion_4500", "batteryLLipo": "20_batt_l_lipo_2200", "firstFlights": "30_first_flights"}
 
 
 def read(path: Path) -> list[tuple[str, str, bool]]:

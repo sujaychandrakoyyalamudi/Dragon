@@ -30,6 +30,9 @@ public enum FlightMode: Equatable, Sendable {
         case let .other(n): return n
         }
     }
+
+    /// Returning or landing: ends on the ground without anybody's help.
+    var goesDown: Bool { [.land, .returnToLaunch, .smartReturn].contains(self) }
 }
 
 /// Position, velocity and attitude at one moment, ready for the autonomy core.
@@ -98,6 +101,12 @@ public struct Telemetry: Equatable, Sendable {
     /// Largest test ratio of the position estimate, 1 = it is rejecting its sensors.
     public var estimatorVariance: Double?
 
+    /// The guard script has said that it uses optical flow, because there are no satellites.
+    public var usesFlow = false
+    /// The guard script's sign of life: its version number, once a second.
+    public var guardVersion: Int?
+    public var guardHeard: Double?
+
     public var prearmOK = false
     public var sensorsHealthy: UInt32 = 0
     public var voltage: Double?
@@ -108,7 +117,6 @@ public struct Telemetry: Equatable, Sendable {
     public var vibration: Vec3?
     public var clipping = 0
     public var fenceBreached = false
-    public var cradlePulse: UInt16 = 0
     /// What the last failed arming check said, newest last.
     public var armingProblems: [String] = []
     public var version: String?
@@ -118,13 +126,27 @@ public struct Telemetry: Equatable, Sendable {
     public var isOnGround: Bool { landed == MAV.LandedState.onGround }
     public var isFlying: Bool { [MAV.LandedState.inAir, MAV.LandedState.takeoff, MAV.LandedState.landing].contains(landed) }
 
-    /// The position estimate is complete: attitude, velocity and an absolute position from GPS.
-    public var positionGood: Bool {
-        let f = MAV.EKFFlag.self
-        let needed = f.attitude | f.velocityHoriz | f.velocityVert | f.posHorizAbs | f.predPosHorizAbs
-        let bad = f.constPosMode | f.uninitialized
-        return estimatorFlags & needed == needed && estimatorFlags & bad == 0
+    public enum PositionSource: Sendable {
+        case satellites
+        /// Only relative: the camera that looks down measures how the ground moves. Good near the ground.
+        case opticalFlow
+        case none
     }
+
+    /// What the position estimate rests on. The guard script in the flight controller decides which one is used.
+    public var positionSource: PositionSource {
+        let f = MAV.EKFFlag.self, needed = f.attitude | f.velocityHoriz | f.velocityVert, bad = f.constPosMode | f.uninitialized
+        guard estimatorFlags & needed == needed, estimatorFlags & bad == 0 else { return .none }
+        let absolute = f.posHorizAbs | f.predPosHorizAbs
+        if estimatorFlags & absolute == absolute, !usesFlow { return .satellites }
+        return estimatorFlags & (f.posHorizRel | f.predPosHorizRel) != 0 ? .opticalFlow : .none
+    }
+
+    /// Position and velocity are good enough to fly.
+    public var positionGood: Bool { positionSource != .none }
+
+    /// The guard script inside the flight controller has reported in the last three seconds.
+    public func guardIsAlive(_ now: Double) -> Bool { guardHeard.map { now - $0 < 3 } ?? false }
 
     public func age(_ now: Double) -> Double { lastHeard.map { now - $0 } ?? .infinity }
 }

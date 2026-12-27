@@ -1773,3 +1773,75 @@ extension MAV {
         }
     }
 }
+
+extension MAV {
+    /// NAMED_VALUE_FLOAT
+    public struct NamedValueFloat: MAVLinkMessage, Equatable {
+        public static let id: UInt32 = 251
+        public static let name = "NAMED_VALUE_FLOAT"
+        public static let crcExtra: UInt8 = 170
+        public static let payloadLength = 18
+        public static let minPayloadLength = 18
+        public var timeBootMs: UInt32  // [ms]
+        public var value: Float
+        public var name: String
+
+        public init(timeBootMs: UInt32 = 0, value: Float = 0, name: String = "") {
+            self.timeBootMs = timeBootMs
+            self.value = value
+            self.name = name
+        }
+
+        public init(from r: inout PayloadReader) {
+            timeBootMs = r.read()
+            value = r.read()
+            name = r.string(10)
+        }
+
+        public func encode(to w: inout PayloadWriter) {
+            w.write(timeBootMs)
+            w.write(value)
+            w.string(name, 10)
+        }
+    }
+}
+
+extension MAV {
+    /// SET_GPS_GLOBAL_ORIGIN
+    public struct SetGpsGlobalOrigin: MAVLinkMessage, Equatable {
+        public static let id: UInt32 = 48
+        public static let name = "SET_GPS_GLOBAL_ORIGIN"
+        public static let crcExtra: UInt8 = 41
+        public static let payloadLength = 21
+        public static let minPayloadLength = 13
+        public var latitude: Int32  // [degE7]
+        public var longitude: Int32  // [degE7]
+        public var altitude: Int32  // [mm]
+        public var targetSystem: UInt8
+        public var timeUsec: UInt64  // [us]
+
+        public init(latitude: Int32 = 0, longitude: Int32 = 0, altitude: Int32 = 0, targetSystem: UInt8 = 0, timeUsec: UInt64 = 0) {
+            self.latitude = latitude
+            self.longitude = longitude
+            self.altitude = altitude
+            self.targetSystem = targetSystem
+            self.timeUsec = timeUsec
+        }
+
+        public init(from r: inout PayloadReader) {
+            latitude = r.read()
+            longitude = r.read()
+            altitude = r.read()
+            targetSystem = r.read()
+            timeUsec = r.read()
+        }
+
+        public func encode(to w: inout PayloadWriter) {
+            w.write(latitude)
+            w.write(longitude)
+            w.write(altitude)
+            w.write(targetSystem)
+            w.write(timeUsec)
+        }
+    }
+}

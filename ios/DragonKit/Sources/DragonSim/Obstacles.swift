@@ -40,6 +40,8 @@ public final class SimLinkBoard {
     public var scannerFitted = false
     /// False = the sensors have stopped working.
     public var ringWorks = true
+    /// A flat roof this high above the ground, m. Only the sensors see it: the simulated drone would fly through.
+    public var roof: Double?
     private let writer: LinkWriter?
     private var random: SimRandom
     private var next = 0.0, cycle: UInt16 = 0
@@ -58,7 +60,8 @@ public final class SimLinkBoard {
             var mm = [UInt16](repeating: UInt16(DL_MM_NO_TARGET), count: Int(DL_ZONE_COUNT)), nearest: Vec3?
             for zone in mm.indices {
                 let ray = mount.ray(zone: zone), from = m.toWorld(mount.position), direction = m.toWorld(mount.position + ray) - from
-                let hits = obstacles.compactMap { $0.hit(from, direction) } + (direction.z > 1e-6 && from.z < 0 ? [-from.z / direction.z] : [])
+                var hits = obstacles.compactMap { $0.hit(from, direction) } + (direction.z > 1e-6 && from.z < 0 ? [-from.z / direction.z] : [])
+                if let roof, direction.z < -1e-6 { hits.append((-roof - from.z) / direction.z) }
                 guard let d = hits.min(), d > 0.05, d < ringReach, random.uniform(0, 1) > 0.02 else { continue }
                 let measured = max(d + random.normal(0.01 + 0.01 * d), 0.05)
                 mm[zone] = UInt16(measured * 1000)

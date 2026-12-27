@@ -128,10 +128,12 @@ extension FlightPlan {
             }
         }
         if steps.reduce(0, { $0 + ($1.pathPoints?.count ?? 0) }) > Self.maxPoints { stop(nil, "The paths have more than \(Self.maxPoints) points.") }
-        let usable = Pack.of(drone, battery).filming * Self.usableShare * 60, needed = duration(drone)
+        let pack = Pack.of(drone, battery), usable = pack.filming * Self.usableShare * 60, needed = duration(drone)
         if needed > usable {
             stop(nil, String(format: "The plan takes about %.0f minutes. This battery is good for %.0f minutes with a reserve for the way back.",
                              needed / 60, usable / 60))
+        } else if needed > pack.filmingInWind * Self.usableShare * 60 {
+            hint(nil, "In strong wind this battery does not last for the whole plan. The drone then comes back earlier.")
         }
         if let last = steps.last, last.action != .comeBack { hint(nil, "After the last step the drone waits in the air until you say what to do.") }
         return out

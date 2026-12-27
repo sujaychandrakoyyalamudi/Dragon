@@ -40,6 +40,10 @@ public struct ObstacleFeed: Sendable {
     /// Sensors that are fitted and have to report. A flight in careful mode needs the ring.
     public private(set) var expected: Set<ObstacleSource> = []
     private var last: [ObstacleSource: Double] = [:]
+    /// When each sensor of the ring was last heard.
+    private var heard: [Int: Double] = [:]
+    /// Nearest thing above the drone, and how many directions of the upward sensor could not be measured.
+    private var above: (nearest: Double?, blind: Int, time: Double)?
     private var mounts: [SensorMount] = []
     private var lidar: LidarMount?
     private var board = BoardClock()
@@ -50,7 +54,7 @@ public struct ObstacleFeed: Sendable {
     public mutating func configure(_ info: LinkInfo) { configure(info.sensors, info.lidar) }
 
     public mutating func configure(_ sensors: [SensorMount], _ lidar: LidarMount? = nil) {
-        (mounts, self.lidar) = (sensors, lidar)
+        (mounts, self.lidar, heard, above) = (sensors, lidar, [:], nil)
         expect(.ring, sensors.contains { $0.enabled && $0.facesObstacles })
         expect(.scan, lidar != nil)
         board = BoardClock()
@@ -74,8 +78,35 @@ public struct ObstacleFeed: Sendable {
     }
 
     public func isAlive(_ source: ObstacleSource, _ now: Double) -> Bool {
-        guard let t = last[source], let s = Self.sources[source] else { return false }
-        return now - t <= s.patience
+        guard let s = Self.sources[source] else { return false }
+        return age(source, now) <= s.patience
+    }
+
+    /// Seconds since the source was heard. The ring is as old as its most silent sensor: one blind side is enough to hit
+    /// something.
+    public func age(_ source: ObstacleSource, _ now: Double) -> Double {
+        guard source == .ring else { return last[source].map { now - $0 } ?? .infinity }
+        let fitted = mounts.indices.filter { mounts[$0].enabled }
+        return fitted.map { heard[$0].map { now - $0 } ?? .infinity }.max() ?? .infinity
+    }
+
+    public enum Overhead: Equatable, Sendable {
+        /// No sensor looks up, or it is silent.
+        case unknown
+        /// The sensor cannot measure in most directions, for example because of the sun.
+        case blinded
+        case clear
+        /// Something is this far above the drone, m.
+        case blocked(Double)
+
+        var distance: Double? { if case let .blocked(d) = self { return d } else { return nil } }
+    }
+
+    /// What the upward sensor sees within `height` metres above the drone.
+    public func overhead(_ height: Double, _ now: Double) -> Overhead {
+        guard let above, now - above.time <= 0.5 else { return .unknown }
+        if let d = above.nearest, d < height { return .blocked(d) }
+        return above.blind > Int(DL_ZONE_COUNT) / 2 ? .blinded : .clear
     }
 
     /// An empty report for every expected sensor. From then on the core notices when one stays silent.
@@ -98,6 +129,9 @@ public struct ObstacleFeed: Sendable {
             guard let d = grid.distance(zone), d > 0, mount.mask[zone / 8] & (1 << (zone % 8)) == 0 else { return nil }
             return ObstaclePoint(mount.position + mount.ray(zone: zone) * d, radius: max(d * halfZone, 0.03))
         }
+        heard[grid.sensor] = now
+        // One reading alone may be noise.
+        if mount.looksUp { above = (points.map { -$0.position.z }.sorted().dropFirst().first, grid.invalidZones, now) }
         return report(.ring, board.phoneTime(grid.time, now), now, points)
     }
 

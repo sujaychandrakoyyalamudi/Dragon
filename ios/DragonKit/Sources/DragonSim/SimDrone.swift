@@ -14,12 +14,18 @@ public final class SimDrone: Autopilot {
 
     // What the test sets
     public var wind = Vec3.zero
-    /// Commands that are refused: "guided", "land", "smartReturn", "returnToLaunch", "arm", "takeOff", "setHome".
+    /// Commands that are refused: "guided", "land", "brake", "smartReturn", "returnToLaunch", "arm", "takeOff", "setHome", "homeHere".
     public var refuses: Set<String> = []
-    /// Nothing comes from the drone any more; it still hears the app.
-    public var isMute = false
-    public var positionGood = true
+    /// Nothing comes from the drone any more; it still hears the app. And the other way round.
+    public var isMute = false, isDeaf = false
+    public var positionSource = Telemetry.PositionSource.satellites
     public var satellites = 17
+    /// The guard script inside the flight controller works.
+    public var guardRuns = true
+    /// False = as in wind: it stands on the ground and does not notice it.
+    public var noticesLanding = true
+    /// False = it has no idea where on the map it is, until somebody tells it.
+    public var hasHome = true
     /// Charge now, 0...1. Setting it in flight takes it out of the pack, and the flight controller counts it.
     public var charge: Double {
         get { max(full - used / capacity, 0) }
@@ -32,15 +38,19 @@ public final class SimDrone: Autopilot {
 
     /// Everything that was asked for, with its time.
     public private(set) var requests: [(time: Double, what: String)] = []
-    public private(set) var homes: [GeoPoint] = []
+    /// Return points that the app has set in flight, from where the drone stood at first, m.
+    public private(set) var homes: [Vec3] = []
     public private(set) var lastVelocity: (time: Double, velocity: Vec3, yawRate: Double)?
     public private(set) var landedAt: Vec3?
+    /// The app sees to it (AutopilotClient); this drone flies whatever it is told.
+    public var speedLimit = SpeedLimit(horizontal: 0, climb: 0, sink: 0)
+    public var standingHeight: Double? = 0.1
 
     private let drone: Drone, pack: Pack, type: BatteryType
     private var answers: [(at: Double, run: () -> Void)] = []
     private var climbTo: Double?
     private var home = Vec3.zero
-    private var heartbeat = 0.0, elevation = 0.0, used = 0.0, groundTime = 0.0
+    private var heartbeatHeard = 0.0, elevation = 0.0, used = 0.0, groundTime = 0.0
     private var next: [String: Double] = [:]
     private var datum: Vec3?
     static let place = GeoPoint(latitude: 40, longitude: -100)
@@ -58,6 +68,7 @@ public final class SimDrone: Autopilot {
 
     private func ask(_ what: String, _ done: @escaping (CommandOutcome) -> Void, _ apply: @escaping () -> Bool) {
         requests.append((time, what))
+        if isDeaf { return answers.append((time + 3.5, { done(.noAnswer) })) }
         answers.append((time + 0.04, { [self] in
             let ok = !refuses.contains(what) && apply()
             // It has heard the command, but nobody learns that: the real client gives up after five attempts.
@@ -69,15 +80,22 @@ public final class SimDrone: Autopilot {
     public func arm(_ done: @escaping (CommandOutcome) -> Void) {
         ask("arm", done) { [self] in
             guard telemetry.prearmOK, mode == .guided else { return false }
-            (armed, home) = (true, motion.position)
+            armed = true
             return true
         }
     }
 
     public func disarm(_ done: @escaping (CommandOutcome) -> Void) {
         ask("disarm", done) { [self] in
-            guard onGround else { return false }
+            guard onGround, noticesLanding || mode == .guided else { return false }
             armed = false
+            return true
+        }
+    }
+
+    public func stopMotorsOnGround(_ done: @escaping (CommandOutcome) -> Void) {
+        ask("stopMotors", done) { [self] in
+            (armed, landedAt) = (false, motion.position)
             return true
         }
     }
@@ -99,11 +117,24 @@ public final class SimDrone: Autopilot {
 
     public func setHome(_ point: GeoPoint, altitude: Double, _ done: @escaping (CommandOutcome) -> Void) {
         ask("setHome", done) { [self] in
-            homes.append(point)
             let f = LocalFrame(origin: Self.place)
             home = Vec3(f.north(point), f.east(point), 100 - altitude)
+            homes.append(home)
             return true
         }
+    }
+
+    public func setHomeHere(_ done: @escaping (CommandOutcome) -> Void) {
+        ask("homeHere", done) { [self] in
+            guard !armed else { return false }
+            home = motion.position
+            return true
+        }
+    }
+
+    public func setOrigin(_ point: GeoPoint, altitude: Double) {
+        requests.append((time, "origin"))
+        hasHome = true
     }
 
     public func runArmingChecks() { requests.append((time, "checks")) }
@@ -113,7 +144,7 @@ public final class SimDrone: Autopilot {
     public func fly(velocity: Vec3, yawRate: Double) { lastVelocity = (time, velocity, yawRate) }
 
     /// The app's sign of life.
-    public func hearHeartbeat() { heartbeat = time }
+    public func heartbeat() { if !isDeaf { heartbeatHeard = time } }
 
     /// One of the flight controller's own failsafes.
     public func failsafe(_ m: FlightMode) { mode = m }
@@ -132,7 +163,7 @@ public final class SimDrone: Autopilot {
     public func step(_ dt: Double) -> Bool {
         time += dt
         while let i = answers.firstIndex(where: { $0.at <= time }) { answers.remove(at: i).run() }
-        if armed, mode == .guided || climbTo != nil, time - heartbeat > 3 { mode = .smartReturn }
+        if armed, mode == .guided || climbTo != nil, time - heartbeatHeard > 3 { mode = .smartReturn }
         let was = motion.velocity
         fly(dt)
         lean((motion.velocity - was) * (1 / dt))
@@ -175,7 +206,7 @@ public final class SimDrone: Autopilot {
         if motion.position.z >= 0 {
             (motion.position.z, motion.velocity) = (0, .zero)
             groundTime += dt
-            if armed, mode == .land, groundTime > 1 { (armed, landedAt) = (false, motion.position) }
+            if armed, mode == .land, groundTime > 1, noticesLanding { (armed, landedAt) = (false, motion.position) }
             if armed, case .guided = mode, climbTo != nil { groundTime = 0 }
         } else {
             groundTime = 0
@@ -207,15 +238,23 @@ public final class SimDrone: Autopilot {
             (telemetry.lastHeartbeat, telemetry.mode, telemetry.armed) = (time, mode, armed)
         }
         if due("slow", 2) {
-            let f = MAV.EKFFlag.self
-            telemetry.estimatorFlags = positionGood ? f.attitude | f.velocityHoriz | f.velocityVert | f.posHorizAbs | f.predPosHorizAbs : f.attitude
+            let f = MAV.EKFFlag.self, moving = f.attitude | f.velocityHoriz | f.velocityVert | f.posHorizRel | f.predPosHorizRel
+            switch positionSource {
+            case .satellites: telemetry.estimatorFlags = moving | f.posHorizAbs | f.predPosHorizAbs
+            case .opticalFlow: telemetry.estimatorFlags = moving
+            case .none: telemetry.estimatorFlags = f.attitude
+            }
+            if guardRuns { (telemetry.guardVersion, telemetry.guardHeard) = (1, time) }
+            telemetry.gpsFix = satellites > 3 ? 4 : 1
             (telemetry.current, telemetry.usedMAh, telemetry.satellites) = (current, used, satellites)
             telemetry.voltage = cells * BatteryGauge.cellVoltage(type, charge: charge) - current * (resistance + 0.005)
             telemetry.place = LocalFrame(origin: Self.place).geo(north: motion.position.x, east: motion.position.y)
             telemetry.altitude = 100 - motion.position.z
-            telemetry.landed = onGround ? MAV.LandedState.onGround : climbTo != nil ? MAV.LandedState.takeoff
+            telemetry.landed = onGround && noticesLanding ? MAV.LandedState.onGround : climbTo != nil ? MAV.LandedState.takeoff
                 : mode == .land ? MAV.LandedState.landing : MAV.LandedState.inAir
-            if telemetry.home?.local != home - origin || armed != telemetry.armed {
+            if !hasHome {
+                telemetry.home = nil
+            } else if telemetry.home?.local != home - origin || due("home", 1) {
                 telemetry.home = HomePosition(point: LocalFrame(origin: Self.place).geo(north: home.x, east: home.y), altitude: 100 - home.z,
                                               local: home - origin, time: time)
             }
@@ -226,11 +265,11 @@ public final class SimDrone: Autopilot {
         let standing = datum == nil && !armed
         let base = datum ?? telemetry.home?.local ?? .zero
         telemetry.state = VehicleState(time: time, position: standing ? .zero : motion.position - origin - base, velocity: standing ? .zero : motion.velocity,
-                                       roll: motion.roll, pitch: motion.pitch, yaw: motion.yaw, heightAboveGround: -motion.position.z)
+                                       roll: motion.roll, pitch: motion.pitch, yaw: motion.yaw, heightAboveGround: 0.1 - motion.position.z)
         return true
     }
 
     private var cells: Double { drone == .small ? 4 : 6 }
-    private var capacity: Double { ParameterSet(drone: drone, battery: type, profile: .retrace)["BATT_CAPACITY"] ?? 3000 }
+    private var capacity: Double { ParameterSet(drone: drone, battery: type)["BATT_CAPACITY"] ?? 3000 }
 
 }

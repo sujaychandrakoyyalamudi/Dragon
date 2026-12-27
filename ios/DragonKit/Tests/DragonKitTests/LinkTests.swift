@@ -104,6 +104,21 @@ final class LinkTests: XCTestCase {
         XCTAssertNil(LinkStatus(encode(s)), "other protocol")
     }
 
+    func testWarningsOfTheBoard() throws {
+        var s = dl_status_t()
+        s.version = UInt8(DL_PROTOCOL_VERSION)
+        XCTAssertEqual(try XCTUnwrap(LinkStatus(encode(s))).warnings, [])
+        s.flags = UInt16(DL_FLAG_LAPTOP_ID)
+        XCTAssertEqual(try XCTUnwrap(LinkStatus(encode(s))).warnings.first?.contains("254"), true)
+        // The supply of the cradle's servo has cut off: the flag stays for two seconds, the count for ever.
+        (s.flags, s.fault_code, s.servo_faults) = (UInt16(DL_FLAG_SERVO_FAULT), 8, 3)
+        let status = try XCTUnwrap(LinkStatus(encode(s)))
+        XCTAssertEqual(status.warnings.count, 1)
+        let health = SensorHealth(status)
+        XCTAssert(health.cradleOverload && health.cradleOverloads == 3)
+        XCTAssertNil(health.fault, "not a fault of the obstacle sensors")
+    }
+
     func testRanges() throws {
         var r = dl_ranges_t()
         r.sensor = 5

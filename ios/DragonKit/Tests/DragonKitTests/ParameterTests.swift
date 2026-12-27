@@ -66,21 +66,22 @@ final class FakeParameterBoard {
 }
 
 final class ParameterTests: XCTestCase {
-    private func set(_ drone: Drone = .small, _ battery: BatteryType = .liion, _ profile: ReturnProfile = .retrace) -> ParameterSet {
-        ParameterSet(drone: drone, battery: battery, profile: profile)
+    private func set(_ drone: Drone = .small, _ battery: BatteryType = .liion, first: Bool = false) -> ParameterSet {
+        ParameterSet(drone: drone, battery: battery, firstFlights: first)
     }
 
     private func matching(_ s: ParameterSet) -> [String: Double] { Dictionary(uniqueKeysWithValues: s.items.map { ($0.name, $0.value) }) }
 
     /// Reads the files the same way as ardupilot/tools/load_params.py.
     func testTablesAreUpToDate() throws {
-        let files: [(Drone, BatteryType, [String])] = [
-            (.small, .liion, ["00_common", "10_dragon_s", "15_dragon_s_tune", "20_batt_s_liion_3000"]),
-            (.small, .lipo, ["00_common", "10_dragon_s", "15_dragon_s_tune", "20_batt_s_lipo_1800"]),
-            (.large, .liion, ["00_common", "10_dragon_l", "15_dragon_l_tune", "20_batt_l_liion_4500"]),
-            (.large, .lipo, ["00_common", "10_dragon_l", "15_dragon_l_tune", "20_batt_l_lipo_2200"]),
+        let files: [(Drone, BatteryType, Bool, [String])] = [
+            (.small, .liion, false, ["00_common", "10_dragon_s", "15_dragon_s_tune", "20_batt_s_liion_3000"]),
+            (.small, .lipo, false, ["00_common", "10_dragon_s", "15_dragon_s_tune", "20_batt_s_lipo_1800"]),
+            (.large, .liion, false, ["00_common", "10_dragon_l", "15_dragon_l_tune", "20_batt_l_liion_4500"]),
+            (.large, .lipo, false, ["00_common", "10_dragon_l", "15_dragon_l_tune", "20_batt_l_lipo_2200"]),
+            (.large, .liion, true, ["00_common", "10_dragon_l", "15_dragon_l_tune", "20_batt_l_liion_4500", "30_first_flights"]),
         ]
-        for (drone, battery, names) in files {
+        for (drone, battery, first, names) in files {
             var want: [String: Double] = [:]
             for name in names {
                 let text = try String(contentsOf: repository.appendingPathComponent("ardupilot/params/\(name).parm"), encoding: .utf8)
@@ -91,7 +92,7 @@ final class ParameterTests: XCTestCase {
             }
             XCTAssertGreaterThan(want.count, 100)
             // The files hold the "retrace" profile.
-            XCTAssertEqual(matching(set(drone, battery)), want, "Run python3 ios/Tools/gen_tables.py")
+            XCTAssertEqual(matching(set(drone, battery, first: first)), want, "Run python3 ios/Tools/gen_tables.py")
         }
     }
 
@@ -103,11 +104,63 @@ final class ParameterTests: XCTestCase {
         }
     }
 
-    func testReturnProfiles() {
-        XCTAssertEqual(set()["FS_GCS_ENABLE"], 4)
-        let open = set(.large, .lipo, .open)
-        XCTAssertEqual([open["FS_GCS_ENABLE"], open["BATT_FS_LOW_ACT"], open["FENCE_ACTION"]], [1, 2, 1])
-        XCTAssertEqual(open["BATT_FS_CRT_ACT"], 1, "critical battery always lands")
+    func testTheFilesHoldTheSafeProfile() {
+        for (name, value) in ReturnProfile.retrace.parameters { XCTAssertEqual(set()[name], value, name) }
+        XCTAssertEqual(set()["BATT_FS_CRT_ACT"], 1, "critical battery always lands")
+    }
+
+    func testFirstFlights() {
+        for drone in Drone.allCases {
+            let gentle = set(drone, first: true), usual = set(drone)
+            for name in ["ATC_ANGLE_MAX", "WP_SPD", "RTL_ALT_M", "FENCE_ALT_MAX", "FENCE_RADIUS"] {
+                XCTAssertLessThan(gentle[name] ?? .infinity, usual[name] ?? 0, "\(drone) \(name)")
+            }
+            // The app stays inside the fence, which acts two metres before its edge.
+            XCTAssertLessThan(FirstFlights.ceiling, (gentle["FENCE_ALT_MAX"] ?? 0) - 2)
+            XCTAssertLessThan(FirstFlights.radius, (gentle["FENCE_RADIUS"] ?? 0) - 2)
+            XCTAssertLessThan(drone.ceiling, (usual["FENCE_ALT_MAX"] ?? 0) - 2)
+            assertClose(FirstFlights.lean, radians(gentle["ATC_ANGLE_MAX"] ?? 0))
+        }
+        // The app writes them, and takes them back, without a complete set-up.
+        let board = FakeParameterBoard(matching(set()))
+        XCTAssertEqual(check(board, set(first: true)), .ok)
+        XCTAssertEqual(board.values["ATC_ANGLE_MAX"], 25)
+        XCTAssertEqual(check(board, set()), .ok)
+        XCTAssertEqual(board.values, matching(set()))
+    }
+
+    /// P10: all three settings, or none.
+    func testMovingReturnPoint() {
+        func use(_ board: FakeParameterBoard) -> Bool? {
+            var result: Bool?
+            let guardian = ParameterGuard(board.client.parameters)
+            board.run(1.5)
+            guardian.use(.open) { result = $0 }
+            board.run(90, until: { result != nil })
+            return result
+        }
+        let names = ["BATT_FS_LOW_ACT", "FENCE_ACTION", "FS_GCS_ENABLE"]
+        let board = FakeParameterBoard(matching(set()))
+        board.loss = 0.2
+        XCTAssertEqual(use(board), true)
+        XCTAssertEqual(names.map { board.values[$0] }, [2, 1, 1])
+        // The next check on the ground puts them back.
+        XCTAssertEqual(check(board, set()), .ok)
+        XCTAssertEqual(names.map { board.values[$0] }, [4, 5, 4])
+        // One of them does not change.
+        board.frozen = ["FENCE_ACTION"]
+        XCTAssertEqual(use(board), false)
+        XCTAssertEqual(names.map { board.values[$0] }, [4, 5, 4])
+    }
+
+    /// A checksum of seven digits is another one if the last digit differs.
+    func testWholeNumbersAreExact() {
+        XCTAssert(ParameterClient.same(6_900_053, 6_900_053) && !ParameterClient.same(6_900_053, 6_900_052))
+        XCTAssert(ParameterClient.same(0.1, Double(Float(0.1))) && ParameterClient.same(3.3, Double(Float(3.3))) && !ParameterClient.same(0.1, 0.1001))
+        XCTAssert(!ParameterClient.same(3, 3.0001))
+        for drone in Drone.allCases {
+            for i in set(drone).items { XCTAssert(ParameterClient.same(i.value, Double(Float(i.value))), i.name) }
+        }
     }
 
     private func check(_ board: FakeParameterBoard, _ s: ParameterSet, mayWrite: Bool = true) -> ParameterGuard.Result? {
@@ -136,24 +189,24 @@ final class ParameterTests: XCTestCase {
         XCTAssertEqual(board.writes, [], "only the app's own settings are corrected without asking")
     }
 
-    func testGuardSwitchesProfileAndBattery() {
+    func testGuardSwitchesTheBattery() {
         let board = FakeParameterBoard(matching(set()))
-        XCTAssertEqual(check(board, set(.small, .lipo, .open)), .ok)
-        XCTAssertEqual(board.values["FS_GCS_ENABLE"], 1)
+        XCTAssertEqual(check(board, set(.small, .lipo)), .ok)
         XCTAssertEqual(board.values["BATT_LOW_MAH"], 450)
+        assertClose(board.client.parameters.known["RNGFND1_GNDCLR"], 0.1, 1e-6)     // needed to know when it stands
     }
 
     func testGuardDoesNotWriteWhenItMayNot() {
-        let board = FakeParameterBoard(matching(set()))
-        guard case let .wrong(list)? = check(board, set(.small, .liion, .open), mayWrite: false) else { return XCTFail("not refused") }
+        let board = FakeParameterBoard(matching(set()).merging(ReturnProfile.open.parameters) { $1 })
+        guard case let .wrong(list)? = check(board, set(), mayWrite: false) else { return XCTFail("not refused") }
         XCTAssertEqual(Set(list.map(\.name)), ["FS_GCS_ENABLE", "BATT_FS_LOW_ACT", "FENCE_ACTION"])
         XCTAssertEqual(board.writes, [])
     }
 
     func testGuardReportsASettingThatWillNotChange() {
-        let board = FakeParameterBoard(matching(set()))
+        let board = FakeParameterBoard(matching(set()).merging(ReturnProfile.open.parameters) { $1 })
         board.frozen = ["FENCE_ACTION"]
-        XCTAssertEqual(check(board, set(.small, .liion, .open)), .wrong([.init(name: "FENCE_ACTION", found: 5, wanted: 1)]))
+        XCTAssertEqual(check(board, set()), .wrong([.init(name: "FENCE_ACTION", found: 1, wanted: 5)]))
     }
 
     func testGuardTellsADeadLinkFromAWrongSetting() {

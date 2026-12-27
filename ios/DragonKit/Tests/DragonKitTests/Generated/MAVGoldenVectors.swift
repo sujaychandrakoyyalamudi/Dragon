@@ -16,6 +16,7 @@ final class MAVGoldenVectors: XCTestCase {
         part5()
         part6()
         part7()
+        part8()
     }
 
     private func part0() {
@@ -226,6 +227,21 @@ final class MAVGoldenVectors: XCTestCase {
               MAV.SimState(q1: Float(bitPattern: 0x00000000), q2: Float(bitPattern: 0x00000000), q3: Float(bitPattern: 0x00000000), q4: Float(bitPattern: 0x00000000), roll: Float(bitPattern: 0x00000000), pitch: Float(bitPattern: 0x00000000), yaw: Float(bitPattern: 0x00000000), xacc: Float(bitPattern: 0x00000000), yacc: Float(bitPattern: 0x00000000), zacc: Float(bitPattern: 0x00000000), xgyro: Float(bitPattern: 0x00000000), ygyro: Float(bitPattern: 0x00000000), zgyro: Float(bitPattern: 0x00000000), lat: Float(bitPattern: 0x00000000), lon: Float(bitPattern: 0x00000000), alt: Float(bitPattern: 0x00000000), stdDevHorz: Float(bitPattern: 0x00000000), stdDevVert: Float(bitPattern: 0x00000000), vn: Float(bitPattern: 0x00000000), ve: Float(bitPattern: 0x00000000), vd: Float(bitPattern: 0x00000000), latInt: 0, lonInt: 0))
         check(84, 135, 70, "fd0400005487466c0000587040c49c74",
               MAV.SimState(q1: Float(bitPattern: 0xC4407058), q2: Float(bitPattern: 0x00000000), q3: Float(bitPattern: 0x00000000), q4: Float(bitPattern: 0x00000000), roll: Float(bitPattern: 0x00000000), pitch: Float(bitPattern: 0x00000000), yaw: Float(bitPattern: 0x00000000), xacc: Float(bitPattern: 0x00000000), yacc: Float(bitPattern: 0x00000000), zacc: Float(bitPattern: 0x00000000), xgyro: Float(bitPattern: 0x00000000), ygyro: Float(bitPattern: 0x00000000), zgyro: Float(bitPattern: 0x00000000), lat: Float(bitPattern: 0x00000000), lon: Float(bitPattern: 0x00000000), alt: Float(bitPattern: 0x00000000), stdDevHorz: Float(bitPattern: 0x00000000), stdDevVert: Float(bitPattern: 0x00000000), vn: Float(bitPattern: 0x00000000), ve: Float(bitPattern: 0x00000000), vd: Float(bitPattern: 0x00000000), latInt: 0, lonInt: 0))
+        check(98, 50, 156, "fd08000062329cfb0000fadc30959abd3ac41540",
+              MAV.NamedValueFloat(timeBootMs: 2503007482, value: Float(bitPattern: 0xC43ABD9A), name: ""))
+        check(64, 88, 231, "fd0100004058e7fb000000b020",
+              MAV.NamedValueFloat(timeBootMs: 0, value: Float(bitPattern: 0x00000000), name: ""))
+        check(24, 240, 220, "fd04000018f0dcfb000073022a811d42",
+              MAV.NamedValueFloat(timeBootMs: 2167014003, value: Float(bitPattern: 0x00000000), name: ""))
+    }
+
+    private func part8() {
+        check(77, 29, 247, "fd1500004d1df730000081236588c39a1bfaefb4e1481cdaa64544658ad266936e",
+              MAV.SetGpsGlobalOrigin(latitude: -2006637695, longitude: -98854205, altitude: 1222751471, targetSystem: 28, timeUsec: 7409136504519632602))
+        check(181, 29, 83, "fd010000b51d533000000039ab",
+              MAV.SetGpsGlobalOrigin(latitude: 0, longitude: 0, altitude: 0, targetSystem: 0, timeUsec: 0))
+        check(226, 198, 201, "fd040000e2c6c9300000f553051a78f1",
+              MAV.SetGpsGlobalOrigin(latitude: 436556789, longitude: 0, altitude: 0, targetSystem: 0, timeUsec: 0))
     }
 
     private func check<M: MAVLinkMessage & Equatable>(_ seq: UInt8, _ sys: UInt8, _ comp: UInt8, _ hex: String, _ m: M,

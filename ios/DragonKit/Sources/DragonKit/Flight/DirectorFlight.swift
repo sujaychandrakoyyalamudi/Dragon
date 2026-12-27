@@ -13,8 +13,18 @@ enum Rules {
     /// The phone does not point where the cradle was told to, rad and s.
     static let cradleError = radians(12), cradleTime = 4.0
     static let noPosition = 1.5
+    /// P5: what the sensors have not seen for so long may be in the way.
+    static let blindSensors = 0.5
     /// On top of the second after which a sensor counts as silent.
     static let ringSilence = 1.0, sensorFault = 3.0
+    /// The core has nothing to say.
+    static let noCommand = 5.0
+    /// P8: satellites that were lost may be lost again for so long.
+    static let weakSatellites = 60.0
+    /// Something above the drone while it climbs at the start, m.
+    static let ceiling = 1.5
+    /// Hovering because somebody has stopped the drone, before it flies back.
+    static let waits = 60.0
     /// Shaking of the phone, m/s² effective above 10 Hz. Provisional: Apple names no number, only that lasting strong
     /// vibration can damage the camera.
     static let vibration = 10.0, vibrationTime = 5.0
@@ -42,23 +52,45 @@ struct Panorama {
     }
 }
 
-/// Keeps the point of the flight controller's own return near the person (profile "open").
+/// Keeps the point of the flight controller's own return near the person (profile "open"). P9: it is always a place where
+/// the drone itself has been, some metres away from the person, and it moves in small steps. A wrong idea of where the
+/// person is can therefore do little harm.
 struct HomeMover {
-    /// The last point sent, from the take-off point.
-    var sent: Vec3?
-    var sentAt = -Double.infinity
-    var waiting = false
-    var refusals = 0
+    /// The return point now, from the take-off point, m.
+    private(set) var home = Vec3.zero
+    private(set) var refusals = 0
+    private var path = [Vec3.zero]
+    private var asked: Vec3?, askedAt = -Double.infinity
+    /// Between the return point and the person, m.
+    let space: Double
 
-    static let interval = 10.0, distance = 5.0, hurry = 3.0
+    /// Longest step, and how far behind it may be before the next one is due at once, m.
+    static let step = 9.0, behind = 8.0
+    /// Shorter ways count only now and then, m and s.
+    static let distance = 5.0, interval = 10.0, hurry = 0.5, afterRefusal = 2.0
 
-    func isDue(_ target: Vec3, person: Vec3, keepOut: Double, _ now: Double) -> Bool {
-        guard !waiting, now - sentAt >= Self.hurry else { return false }
-        guard let sent else { return true }
-        let moved = (target - sent).horizontal
-        if moved > Self.distance, now - sentAt >= Self.interval { return true }
-        // The person walks towards the old point: the drone must not come down on them.
-        return moved > 1 && (person - sent).horizontal < keepOut
+    init(_ drone: Drone) { space = drone == .small ? 5 : 9 }
+
+    /// Remembers one point per metre.
+    mutating func passes(_ p: Vec3) {
+        if let last = path.last, (p - last).horizontal >= 1 { path.append(Vec3(p.x, p.y, 0)) }
+    }
+
+    /// The next return point, when it is time for one.
+    mutating func next(person: Vec3, _ now: Double) -> Vec3? {
+        guard asked == nil, now - askedAt >= (refusals > 0 ? Self.afterRefusal : Self.hurry) else { return nil }
+        func isFree(_ p: Vec3) -> Bool { (p - person).horizontal >= space }
+        func away(_ p: Vec3) -> Double { (p - home).horizontal }
+        guard let goal = path.last(where: isFree), let p = path.last(where: { isFree($0) && away($0) <= Self.step }), away(p) > 1 else { return nil }
+        // The person comes near the old point: the drone must not come down on them.
+        guard away(goal) > Self.behind || !isFree(home) || (away(goal) > Self.distance && now - askedAt >= Self.interval) else { return nil }
+        (asked, askedAt) = (p, now)
+        return p
+    }
+
+    mutating func answered(_ accepted: Bool) {
+        if accepted, let asked { (home, refusals) = (asked, 0) } else { refusals += 1 }
+        asked = nil
     }
 }
 
@@ -145,12 +177,47 @@ extension Director {
         takeBack { [weak self] in self?.hold("Holding.") }
     }
 
+    /// P2: the app has lost the command or given it away. It may stop the drone, land it or send it back. It flies again only
+    /// when the owner says so, and only from a standstill.
     private func whileTheAutopilotFlies(_ intent: Intent) {
         switch intent {
-        case .stop: takeBack { [weak self] in self?.hold("I am in command again and hold the position.") }
+        case .stop: brake()
         case .land: land("Landing.", .asked)
-        default: say("The flight controller is flying. Say: Dragon, stop, and I take over.")
+        default:
+            guard isWaiting else {
+                return say("The flight controller is \(doing(autopilot.telemetry.mode)) by itself. Stop it first, then tell me what to do.")
+            }
+            takeBack { [weak self] in
+                self?.hold("I am in command again.")
+                self?.inFlight(intent)
+            }
         }
+    }
+
+    /// The flight controller hovers: somebody has stopped it.
+    private var isWaiting: Bool {
+        guard let mode = autopilot.telemetry.mode else { return false }
+        return mode != .guided && !mode.goesDown
+    }
+
+    /// Nobody flies it: remind the owner, and after a minute send it back (P2). Below the drone may be a road or water, but where
+    /// the way back ends it has already been. With a low battery the app only speaks: the flight controller returns and lands
+    /// by itself then, and must not be disturbed.
+    func waitForOrders(_ now: Double) {
+        let left = Rules.waits - watches.time(.waiting, isWaiting, now)
+        guard isWaiting else { return }
+        if gauge.voltageIsLow(now) || gauge.secondsToLow ?? .infinity < Rules.batteryReserve {
+            return rarely("waiting", "I hover, and the battery is low. Tell me to come back or to land.", every: 20)
+        }
+        guard left <= 0 else {
+            return rarely("waiting", "I hover and wait. Tell me to follow you, to come back or to land. In \(Int(left.rounded())) seconds I fly back.",
+                          every: 20)
+        }
+        // The flight controller reports its new mode a moment later.
+        watches.restart(.waiting)
+        saidAt["waiting"] = now
+        say("Nobody tells me what to do. \(ownReturn)", urgent: true)
+        returnByItself()
     }
 
     private func inFlight(_ intent: Intent) {
@@ -375,7 +442,8 @@ extension Director {
         let turning = turn(now)
         // "Stop" means stop, whatever the core has on its mind.
         let mayMove = state != .flying(.hold) && state != .flying(.panorama) || command.task == .hold
-        if command.isValid { autopilot.fly(velocity: mayMove ? command.velocity : .zero, yawRate: turning ?? command.yawRate) }
+        let isBlind = settings.obstacles == .careful && feed.age(.ring, now) > Rules.blindSensors
+        if command.isValid { autopilot.fly(velocity: mayMove && !isBlind ? command.velocity : .zero, yawRate: turning ?? command.yawRate) }
         tilt(to: turning == nil ? command.cameraElevation : radians(-10))
     }
 
@@ -429,6 +497,7 @@ extension Director {
             return handOver("I hear nothing from the flight controller. It has to come back by itself.")
         }
         if lasts(.position, !t.positionGood) > Rules.noPosition { return land("I do not know my position any more. I am landing.", .position) }
+        if lasts(.noCommand, !command.isValid) > Rules.noCommand { return handOver("I do not know where to fly. \(ownReturn)") }
         if lasts(.silence, t.age(now) > Rules.gap) > 0, gaps.last.map({ now - $0 > 2 * Rules.gap }) ?? true { gaps.append(now) }
         gaps.removeAll { now - $0 > 60 }
 
@@ -448,7 +517,12 @@ extension Director {
         let shaking = lasts(.vibration, phone.vibration ?? 0 > Rules.vibration) > Rules.vibrationTime
         let ringSilent = lasts(.ring, !feed.isAlive(.ring, now)) > Rules.ringSilence
         let sensorFault = lasts(.sensorFault, sensors?.fault != nil) > Rules.sensorFault
+        if ringSilent, settings.obstacles == .careful {
+            // Without them nothing but the way it came is known to be free, and that is what the flight controller flies.
+            return handOver("The obstacle sensors are silent. \(ownReturn)")
+        }
         if lasts(.battery, low) > 3 { need(.battery, "The battery is low. I am coming back to land.") }
+        if pathIsFull, !settings.movesHome { need(.path, "I cannot remember a longer way back. I am coming back to land.") }     // P11
         if phone.heat >= .hot {
             stopFilming()
             need(.phone, "The phone is too hot. I am coming back to land.")
@@ -459,15 +533,39 @@ extension Director {
         if gaps.count >= Rules.gapsPerMinute { need(.link, "The link to the flight controller is unreliable. I am coming back to land.") }
         if ringSilent || sensorFault {
             if settings.obstacles == .careful {
-                need(.sensors, "The obstacle sensors do not work. I am coming back slowly to land.")
+                need(.sensors, "An obstacle sensor does not work. I am coming back slowly to land.")
             } else {
                 rarely("sensors", "The obstacle sensors do not work.", every: 120)
             }
         }
         heedWind()
+        stayLowWithoutSatellites(t, now)
         guard state.isSteering else { return }
         followOrFind(now)
         checkProgress(now)
+    }
+
+    /// P8: without satellites the drone finds its place only near the ground, with the camera that looks down. Higher up, their
+    /// loss means that it drifts away with the wind. So it stays low wherever they come and go.
+    private func stayLowWithoutSatellites(_ t: Telemetry, _ now: Double) {
+        let weak = t.positionSource != .satellites || t.satellites < 7 || t.hdop ?? 99 > 2
+        if watches.time(.satellites, weak, now) > 1 { weakSatellitesAt = now }
+        guard now - weakSatellitesAt < Rules.weakSatellites else {
+            guard lowCeiling != nil else { return }
+            lowCeiling = nil
+            configureCore()
+            // The core has forgotten the height that it was not allowed to fly.
+            if state == .flying(.shot), !shot.kind.isMove { core.fly(shot.shot(settings.drone, limits), at: now) }
+            return say("The satellites are good again.")
+        }
+        // Height counts from the ground below; the core's ceiling counts from the take-off point.
+        let ground = t.state.flatMap { s in s.heightAboveGround.map { s.height - $0 } }
+        let ceiling = ground.map { $0 + settings.drone.flowHeight } ?? lowCeiling ?? settings.drone.flowHeight
+        if abs(ceiling - (lowCeiling ?? .infinity)) > 0.5 {
+            lowCeiling = ceiling
+            configureCore()
+        }
+        rarely("satellites", "The satellites are weak here. I stay below \(length(settings.drone.flowHeight)).", every: 60)
     }
 
     /// Come back and land, unless the owner has just said "stop".
@@ -479,11 +577,11 @@ extension Director {
 
     /// The rating counts against the air that streams at the drone: its own speed upwind is part of it.
     private func heedWind() {
-        let pack = gauge.pack, air = wind.air
+        let rating = settings.windRating(gauge.pack), air = wind.air
         guard heedsWindRating else { return }
-        if wind.isSettled, air.mean > pack.wind * windShare {
+        if wind.isSettled, air.mean > rating.mean * windShare {
             need(.wind, "The wind is too strong for me: \(speed(air.mean)) against the drone. I am coming back to land.")
-        } else if air.gust > pack.gust * windShare {
+        } else if air.gust > rating.gust * windShare {
             need(.wind, "The gusts are too strong for me: \(speed(air.gust)) against the drone. I am coming back to land.")
         }
     }
@@ -526,7 +624,7 @@ extension Director {
 
     /// What the flight controller does when it returns by itself.
     var ownReturn: String {
-        settings.profile == .retrace ? "I fly back the way I came and land where I started." : "I fly to where I last knew you and land there."
+        settings.movesHome ? "I fly to where I last knew you and land there." : "I fly back the way I came and land where I started."
     }
 
     private func rarely(_ key: String, _ text: String, every seconds: Double = 30) {
@@ -537,25 +635,17 @@ extension Director {
 
     // --------------------------------------------------------------------------------------- moving home
 
-    func moveHome(_ now: Double) {
-        guard let place = takeOffPlace, let target = core.mission.homePoint else { return }
-        let person = subject.position
-        guard homeMover.isDue(target, person: person, keepOut: limits.minDistance, now) else { return }
-        (homeMover.sent, homeMover.sentAt, homeMover.waiting) = (target, now, true)
-        // The ground at the person's feet becomes height zero for the flight controller's return and for its ceiling.
-        autopilot.setHome(place.geo(target + place.local), altitude: place.altitude - person.z) { [weak self] r in
+    func moveHome(_ t: Telemetry, _ now: Double) {
+        guard let place = takeOffPlace, let s = t.state else { return }
+        homeMover.passes(s.position)
+        guard [.tracking, .coasting].contains(subject.status), let next = homeMover.next(person: subject.position, now) else { return }
+        // The altitude stays that of the take-off point: the phone knows no better one.
+        autopilot.setHome(place.geo(next + place.local), altitude: place.altitude) { [weak self] r in
             guard let self else { return }
-            self.homeMover.waiting = false
-            if r == .accepted {
-                self.homeMover.refusals = 0
-                self.limits.ceiling = CoreConfiguration.usualCeiling - max(person.z, 0)
-                self.core.configure(self.limits)
-                self.log.write("home", self.now, ["point": .list([target.x, target.y]), "ground": .number(-person.z)])
-            } else {
-                self.homeMover.refusals += 1
-                if self.homeMover.refusals >= 3 {
-                    self.need(.link, "The flight controller refuses to move its return point. I am coming back to land.")
-                }
+            self.homeMover.answered(r == .accepted)
+            self.log.write("home", self.now, ["point": .list([next.x, next.y]), "accepted": .flag(r == .accepted)])
+            if self.homeMover.refusals >= 3 {
+                self.need(.link, "The flight controller refuses to move its return point. I am coming back to land.")
             }
         }
     }

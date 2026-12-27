@@ -101,7 +101,7 @@ final class GaugeTests: XCTestCase {
     // ------------------------------------------------------------------------------------------- battery
 
     private func gauge(_ drone: Drone, _ type: BatteryType) -> BatteryGauge {
-        BatteryGauge(ParameterSet(drone: drone, battery: type, profile: .retrace), drone, type)
+        BatteryGauge(ParameterSet(drone: drone, battery: type), drone, type)
     }
 
     /// A start with a pack of some resistance; returns what the gauge measures in the hover.
@@ -143,8 +143,9 @@ final class GaugeTests: XCTestCase {
         // What the project's flight rules say; the thresholds count the leads, too.
         assertClose(Pack.of(.small, .liion).badResistance, 1.5 * 0.065 + 0.005)
         assertClose(Pack.of(.large, .lipo).weakResistance, 1.25 * 0.030 + 0.005)
-        XCTAssertEqual([Pack.of(.large, .liion).wind, Pack.of(.large, .liion).gust, Pack.of(.large, .lipo).wind, Pack.of(.large, .lipo).gust], [12, 17, 15, 20])
-        XCTAssertEqual([Pack.of(.small, .liion).wind, Pack.of(.small, .liion).gust, Pack.of(.small, .lipo).wind, Pack.of(.small, .lipo).gust], [8, 12, 8, 12])
+        XCTAssertEqual([Pack.of(.large, .liion).wind, Pack.of(.large, .liion).gust, Pack.of(.large, .lipo).wind, Pack.of(.large, .lipo).gust], [11, 15, 15, 20])
+        XCTAssertEqual([Pack.of(.small, .liion).wind, Pack.of(.small, .liion).gust, Pack.of(.small, .lipo).wind, Pack.of(.small, .lipo).gust], [7, 10, 8, 12])
+        XCTAssertEqual([(Drone.small, BatteryType.liion), (.small, .lipo), (.large, .liion), (.large, .lipo)].map { Pack.of($0, $1).filmingInWind }, [7.9, 4.4, 13.1, 4.4])
         // Thin air: at 2000 m from 2 °C on, at 1000 m only on a very hot day.
         assertClose(Pack.thinAirTemperature(altitude: 2000), 2)
         assertClose(Pack.thinAirTemperature(altitude: 1000), 36.3, 0.1)
@@ -161,7 +162,8 @@ final class GaugeTests: XCTestCase {
         t.voltage = 4.18 * 4
         g.update(t, 2)
         assertClose(g.charge, 1)
-        assertClose(g.filmingMinutes, 8)
+        assertClose(g.filmingMinutes?.still, 8)
+        assertClose(g.filmingMinutes?.windy, 7.9)
         XCTAssertNil(g.secondsToLow)
         // In flight only the charge counts, not the sagging voltage.
         (t.armed, t.voltage, t.current) = (true, 3.6 * 4, 20)

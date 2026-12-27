@@ -98,9 +98,9 @@ public struct BatteryGauge: Sendable {
         return max(charge * capacity - lowMAh, 0) * 3.6 / current
     }
 
-    /// Before take-off: minutes of filming in still air with this charge.
-    public var filmingMinutes: Double? {
-        charge.map { max($0 - lowMAh / capacity, 0) / (1 - lowMAh / capacity) * pack.filming }
+    /// Before take-off: minutes of filming with this charge, in still air and in the strongest wind allowed.
+    public var filmingMinutes: (still: Double, windy: Double)? {
+        charge.map { max($0 - lowMAh / capacity, 0) / (1 - lowMAh / capacity) }.map { ($0 * pack.filming, $0 * pack.filmingInWind) }
     }
 
     /// Below this charge the flight controller refuses to start.

@@ -14,7 +14,15 @@ final class ClientTests: XCTestCase {
 
         init() {
             client = AutopilotClient(writer: LinkWriter { [unowned self] bytes, _ in parser.feed(bytes) { self.sent.append($0) } })
-            client.sendsHeartbeats = false
+        }
+
+        /// What the flight logic does before a flight.
+        func beat() {
+            for _ in 0..<60 {
+                tick()
+                client.heartbeat()
+            }
+            sent.removeAll()
         }
 
         func receive<M: MAVLinkMessage>(_ m: M, system: UInt8 = 1, component: UInt8 = 1) {
@@ -43,6 +51,7 @@ final class ClientTests: XCTestCase {
     func testCommandsAreRepeatedUntilAnswered() {
         let b = Bench()
         b.heartbeat()
+        b.beat()
         var outcome: CommandOutcome?
         b.client.arm { outcome = $0 }
         XCTAssertEqual(b.commands(400).count, 1)
@@ -124,8 +133,18 @@ final class ClientTests: XCTestCase {
         // Height above ground only when the sensor is healthy and in its range.
         b.receive(MAV.SysStatus(onboardControlSensorsHealth: MAV.SysSensor.sensorLaserPosition | MAV.SysSensor.prearmCheck, voltageBattery: 15400, currentBattery: 1520, batteryRemaining: 80))
         b.receive(MAV.Rangefinder(distance: 3))
+        fly(8, 2)
         assertClose(b.client.telemetry.state?.heightAboveGround, 3 * cos(0.1) * cos(0.2), 1e-6)
         b.receive(MAV.Rangefinder(distance: 5))
+        fly(8, 2)
+        XCTAssertNil(b.client.telemetry.state?.heightAboveGround)
+        // An old reading says nothing: the motors may be stopped because of it.
+        b.receive(MAV.Rangefinder(distance: 0.12))
+        b.tick(0.3)
+        fly(8, 2)
+        XCTAssertNotNil(b.client.telemetry.state?.heightAboveGround)
+        b.tick(0.3)
+        fly(8, 2)
         XCTAssertNil(b.client.telemetry.state?.heightAboveGround)
         XCTAssert(b.client.telemetry.prearmOK)
         assertClose(b.client.telemetry.voltage, 15.4)
@@ -197,9 +216,113 @@ final class ClientTests: XCTestCase {
         XCTAssertEqual(b.client.telemetry.armingProblems, [])
     }
 
+    /// P1 and P12: the sign of life comes from the flight logic, and without it nothing starts.
+    func testHeartbeats() {
+        let b = Bench()
+        b.heartbeat()
+        func beats() -> Int { b.sent.filter { $0.message == MAV.Heartbeat.id }.count }
+        for _ in 0..<100 { b.tick() }
+        XCTAssertEqual(beats(), 0, "the client does not invent one")
+        var outcome: CommandOutcome?
+        b.client.arm { outcome = $0 }
+        XCTAssertNotNil(outcome)
+        XCTAssertEqual(b.commands(400).count, 0)
+        // Twenty rounds a second, one heartbeat about every second.
+        for _ in 0..<200 {
+            b.tick()
+            b.client.heartbeat()
+        }
+        XCTAssertEqual(beats(), 12, accuracy: 1)
+        b.client.arm { _ in }
+        XCTAssertEqual(b.commands(400).count, 1)
+        b.receive(MAV.CommandAck(command: 400, result: 0))
+        // The flight logic hangs.
+        let n = beats()
+        for _ in 0..<40 { b.tick() }
+        XCTAssertEqual(beats(), n)
+        b.sent.removeAll()
+        b.client.arm { _ in }
+        XCTAssertEqual(b.commands(400).count, 0)
+    }
+
+    /// P4: the flight controller flies as fast as it is told, so nothing faster may leave the app.
+    func testSpeedLimit() throws {
+        let b = Bench()
+        b.heartbeat()
+        func sent(_ v: Vec3, _ yaw: Double = 0) throws -> (Vec3, Double) {
+            b.client.fly(velocity: v, yawRate: yaw)
+            let m = try XCTUnwrap(b.sent.last?.decode(MAV.SetPositionTargetLocalNed.self))
+            return (Vec3(Double(m.vx), Double(m.vy), Double(m.vz)), Double(m.yawRate))
+        }
+        // The small drone's until somebody has said which one it is.
+        for (drone, h, up, down) in [(Drone?.none, 4.0, 2.0, 1.5), (.small, 4, 2, 1.5), (.large, 12, 3, 2)] {
+            if let drone { b.client.speedLimit = drone.speedLimit }
+            assertClose(try sent(Vec3(-18, 24, 0)).0, Vec3(-0.6 * h, 0.8 * h, 0), 1e-5)
+            assertClose(try sent(Vec3(1, 1, -9)).0, Vec3(1, 1, -up), 1e-5)
+            assertClose(try sent(Vec3(0, 0, 9)).0, Vec3(0, 0, down), 1e-5)
+            assertClose(try sent(Vec3(0.5, -1, 0.3), 1).0, Vec3(0.5, -1, 0.3), 1e-6)
+            assertClose(try sent(.zero, 40).1, 2, 1e-6)
+        }
+    }
+
+    /// P13 and P8: what the guard script inside the flight controller says.
+    func testGuardScript() {
+        let b = Bench()
+        let f = MAV.EKFFlag.self, flying = f.attitude | f.velocityHoriz | f.velocityVert
+        b.heartbeat()
+        XCTAssert(!b.client.telemetry.guardIsAlive(b.now))
+        b.receive(MAV.NamedValueFloat(value: 7, name: "OTHER"))
+        XCTAssert(!b.client.telemetry.guardIsAlive(b.now))
+        b.receive(MAV.NamedValueFloat(value: 2, name: "DGUARD"))
+        XCTAssertEqual(b.client.telemetry.guardVersion, 2)
+        b.now += 2.9
+        XCTAssert(b.client.telemetry.guardIsAlive(b.now))
+        b.now += 0.2
+        XCTAssert(!b.client.telemetry.guardIsAlive(b.now))
+
+        b.receive(MAV.EkfStatusReport(flags: flying | f.posHorizRel | f.posHorizAbs | f.predPosHorizRel | f.predPosHorizAbs))
+        XCTAssertEqual(b.client.telemetry.positionSource, .satellites)
+        b.receive(MAV.Statustext(severity: 2, text: "Guard: no GPS, optical flow in use"))
+        XCTAssertEqual(b.client.telemetry.positionSource, .opticalFlow, "at once, before the estimator says so")
+        b.receive(MAV.EkfStatusReport(flags: flying | f.posHorizRel | f.predPosHorizRel))
+        XCTAssertEqual(b.client.telemetry.positionSource, .opticalFlow)
+        b.receive(MAV.EkfStatusReport(flags: flying))
+        XCTAssertEqual(b.client.telemetry.positionSource, .none)
+        b.receive(MAV.EkfStatusReport(flags: flying | f.posHorizRel | f.posHorizAbs | f.predPosHorizRel | f.predPosHorizAbs))
+        b.receive(MAV.Statustext(severity: 5, text: "Guard: GPS in use"))
+        XCTAssertEqual(b.client.telemetry.positionSource, .satellites)
+        b.receive(MAV.EkfStatusReport(flags: flying | f.posHorizAbs | f.predPosHorizAbs | f.constPosMode))
+        XCTAssertEqual(b.client.telemetry.positionSource, .none)
+    }
+
+    /// P7 and P9: the exact numbers matter.
+    func testRareCommandsOnTheWire() throws {
+        let b = Bench()
+        b.heartbeat()
+        b.client.stopMotorsOnGround { _ in }
+        XCTAssertEqual(b.commands(400).map { [$0.param1, $0.param2] }, [[0, 21196]])
+        b.receive(MAV.CommandAck(command: 400, result: 0))
+        b.client.setHomeHere { _ in }
+        XCTAssertEqual(b.commands(179).map(\.param1), [1])
+        b.receive(MAV.CommandAck(command: 179, result: 0))
+        b.client.setOrigin(GeoPoint(latitude: 47.1, longitude: 8.5), altitude: 431.5)
+        let o = try XCTUnwrap(b.sent.last?.decode(MAV.SetGpsGlobalOrigin.self))
+        XCTAssertEqual([o.latitude, o.longitude, o.altitude], [471_000_000, 85_000_000, 431_500])
+        let n = b.sent.count
+        b.client.setOrigin(GeoPoint(latitude: 0, longitude: 0), altitude: 0)
+        XCTAssertEqual(b.sent.count, n)
+        // In the air this would make it forget its way back.
+        b.heartbeat(armed: true)
+        var outcome: CommandOutcome?
+        b.client.setHomeHere { outcome = $0 }
+        XCTAssertNotNil(outcome)
+        XCTAssertEqual(b.sent.count, n)
+    }
+
     func testFlightCommandsOnTheWire() throws {
         let b = Bench()
         b.heartbeat()
+        b.beat()
         b.client.fly(velocity: Vec3(1, -2, 0.5), yawRate: 0.3)
         let v = try XCTUnwrap(b.sent.last?.decode(MAV.SetPositionTargetLocalNed.self))
         XCTAssertEqual(v.typeMask, 0b0101_1100_0111, "velocity and yaw rate only")
@@ -240,7 +363,7 @@ final class ClientTests: XCTestCase {
         XCTAssertNil(b.client.telemetry.lastHeartbeat)
         // Right frame, random content: every message with every value must be survived.
         b.heartbeat()
-        for id in [30, 32, 74, 111, 77, 22, 253, 1, 147, 173, 245, 33, 24, 193, 242, 241, 162, 36, 148] as [UInt32] {
+        for id in [30, 32, 74, 111, 77, 22, 253, 1, 147, 173, 245, 33, 24, 193, 242, 241, 162, 36, 148, 251] as [UInt32] {
             for _ in 0..<200 {
                 let payload = (0..<Int.random(in: 1...60, using: &dice)).map { _ in UInt8.random(in: 0...255, using: &dice) }
                 b.now += 0.001

@@ -190,12 +190,42 @@ final class ObstacleTests: XCTestCase {
         XCTAssertEqual(r.points.count, 64)
         XCTAssertEqual(r.frame, .body)
         for p in r.points { assertClose(p.position.y, 2.1, 0.01) }
-        XCTAssertTrue(f.isAlive(.ring, 100.9))
-        XCTAssertFalse(f.isAlive(.ring, 101.1))
+        // One blind side is enough to hit something: the ring is as good as its most silent sensor.
+        XCTAssertFalse(f.isAlive(.ring, 100))
         // Nothing seen still means that the sensor lives.
         XCTAssertEqual(f.ring(RangeGrid(sensor: 0, cycle: 2, time: 5.1, mm: Array(repeating: 0xFF00, count: 64)), 100.1)?.points.count, 0)
+        XCTAssertTrue(f.isAlive(.ring, 100.9))
+        assertClose(f.age(.ring, 100.9), 0.9)
+        XCTAssertFalse(f.isAlive(.ring, 101.05))
         XCTAssertNil(f.ring(RangeGrid(sensor: 7, cycle: 2, time: 5.1, mm: mm), 100.1), "no such sensor")
         XCTAssertNil(f.ring(RangeGrid(sensor: 1, cycle: 2, time: 5.1, mm: [1, 2]), 100.1))
+    }
+
+    /// P6: what is above the drone before it takes off.
+    func testOverhead() {
+        var f = ObstacleFeed()
+        f.configure([nose, SensorMount(position: Vec3(0, 0, -0.05), yaw: 0, pitch: .pi / 2, looksUp: true)])
+        XCTAssertEqual(f.overhead(4, 10), .unknown)
+        func look(_ mm: [UInt16], _ now: Double) { _ = f.ring(RangeGrid(sensor: 1, cycle: 1, time: now, mm: mm), now) }
+        let nothing = [UInt16](repeating: 0xFFFF, count: 64)
+        look(nothing, 10)
+        XCTAssertEqual(f.overhead(4, 10.4), .clear)
+        XCTAssertEqual(f.overhead(4, 10.6), .unknown, "too long ago")
+        // A roof at three metres: the zones look at it at an angle, and report the straight distance along their row and column.
+        look([UInt16](repeating: 3000, count: 64), 11)
+        assertClose(f.overhead(4, 11).distance, 3.05, 0.01)
+        XCTAssertEqual(f.overhead(2.5, 11), .clear, "high enough")
+        // One zone alone is noise, two are a branch.
+        var mm = nothing
+        mm[20] = 1500
+        look(mm, 12)
+        XCTAssertEqual(f.overhead(4, 12), .clear)
+        mm[21] = 1500
+        look(mm, 13)
+        assertClose(f.overhead(4, 13).distance, 1.55, 0.01)
+        // The sun shines into it.
+        look([UInt16](repeating: 0xFFFE, count: 40) + [UInt16](repeating: 0xFFFF, count: 24), 14)
+        XCTAssertEqual(f.overhead(4, 14), .blinded)
     }
 
     func testMaskedZonesAreIgnored() throws {

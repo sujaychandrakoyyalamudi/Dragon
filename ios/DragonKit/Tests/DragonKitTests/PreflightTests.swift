@@ -11,10 +11,12 @@ final class PreflightTests: XCTestCase {
         t.state = VehicleState(time: 0)
         t.home = HomePosition(point: GeoPoint(latitude: 47, longitude: 8), altitude: 400, local: .zero, time: 0)
         (t.voltage, t.current, t.usedMAh, t.altitude) = (16.6, 0.5, 0, 400)
-        var gauge = BatteryGauge(ParameterSet(drone: .small, battery: .liion, profile: .retrace), .small, .liion)
+        var gauge = BatteryGauge(ParameterSet(drone: .small, battery: .liion), .small, .liion)
         gauge.update(t, 0)
-        return Preflight(settings: FlightSettings(.small), telemetry: t, gauge: gauge, needed: 0.6, parameters: .ok, sensors: SensorHealth(fitted: 7),
-                         ringAlive: true, phone: PhoneStatus(), remoteIDConfirmed: true, cradle: .works, person: .good(5))
+        var settings = FlightSettings(.small)
+        settings.firstFlights = false
+        return Preflight(settings: settings, telemetry: t, gauge: gauge, needed: 0.6, parameters: .ok, guardAlive: true,
+                         sensors: SensorHealth(fitted: 7), ringAlive: true, overhead: .clear, phone: PhoneStatus(), remoteIDConfirmed: true, cradle: .works, person: .good(5))
     }
 
     private func gate(_ kind: Gate.Kind, _ change: (inout Preflight) -> Void) -> Gate? {
@@ -27,8 +29,8 @@ final class PreflightTests: XCTestCase {
         let gates = good.gates()
         XCTAssertEqual(gates.map(\.id), Gate.Kind.allCases, "every kind has its line")
         XCTAssert(!gates.contains(where: \.stopsFlight))
-        // The reminder about cold packs is always there for Li-ion.
-        XCTAssertEqual(gates.filter { $0.state == .hint }.map(\.id), [.pack])
+        // Always there: how much wind it can take, and for Li-ion the reminder about cold packs.
+        XCTAssertEqual(gates.filter { $0.state == .hint }.map(\.id), [.pack, .wind])
         XCTAssert(gates.allSatisfy { !$0.text.isEmpty })
         XCTAssertEqual(gates.first { $0.id == .battery }?.text.contains("8 minutes"), true)
     }
@@ -39,10 +41,12 @@ final class PreflightTests: XCTestCase {
             (.flightController, .blocked, { $0.telemetry.armed = true }),
             (.flightController, .blocked, { $0.telemetry.prearmOK = false; $0.telemetry.armingProblems = ["Compass not calibrated"] }),
             (.flightController, .blocked, { $0.telemetry.prearmOK = false; $0.sensors = SensorHealth(fitted: 7, fault: "Sensor 2.", blocksArming: true) }),
+            (.guardScript, .blocked, { $0.guardAlive = false }),
             (.settings, .waiting, { $0.parameters = nil }),
             (.settings, .waiting, { $0.parameters = .unreadable(3) }),
             (.position, .waiting, { $0.telemetry.estimatorFlags |= MAV.EKFFlag.constPosMode }),
             (.position, .waiting, { $0.telemetry.state = nil }),
+            (.position, .waiting, { $0.telemetry.usesFlow = true; $0.telemetry.estimatorFlags |= MAV.EKFFlag.posHorizRel }),
             (.gps, .waiting, { $0.telemetry.gpsFix = 2 }),
             (.gps, .waiting, { $0.telemetry.satellites = 7 }),
             (.gps, .waiting, { $0.telemetry.hdop = nil }),
@@ -51,6 +55,10 @@ final class PreflightTests: XCTestCase {
             (.sensors, .blocked, { $0.sensors = nil }),
             (.sensors, .blocked, { $0.sensors = SensorHealth(fitted: 7, fault: "Sensor 2.") }),
             (.sensors, .waiting, { $0.ringAlive = false }),
+            (.sensors, .waiting, { $0.settings.obstacles = .open; $0.ringAlive = false }),
+            (.sensors, .blocked, { $0.settings.obstacles = .open; $0.sensors = nil }),
+            (.overhead, .blocked, { $0.overhead = .blocked(2.1) }),
+            (.overhead, .waiting, { $0.overhead = .unknown }),
             (.camera, .blocked, { $0.phone.mounting = nil }),
             (.camera, .waiting, { $0.phone.cameraRunning = false }),
             (.camera, .waiting, { $0.cradle = .running }),
@@ -72,10 +80,28 @@ final class PreflightTests: XCTestCase {
         XCTAssertEqual(gate(.person) { $0.person = .nobody }?.state, .hint)
         XCTAssertEqual(gate(.person) { $0.person = .tooClose(2, needed: 3.45) }?.text, "2 metres away. Step back to at least 4 metres.")
         XCTAssertEqual(gate(.voice) { $0.phone.voiceLink = false }?.state, .hint)
-        // Open field: no sensors needed, but the screen says what that means.
-        let g = gate(.sensors) { $0.settings.obstacles = .open; $0.sensors = nil }
+        // Open field: the screen says what that means.
+        let g = gate(.sensors) { $0.settings.obstacles = .open }
         XCTAssertEqual(g?.state, .hint)
         XCTAssertEqual(g?.text.contains("nothing is in the way"), true)
+        // The sun shines on the sensor that looks up, so there is no roof.
+        XCTAssertEqual(gate(.overhead) { $0.overhead = .blinded }?.state, .hint)
+        XCTAssertEqual(gate(.wind) { $0.settings.firstFlights = true }?.text.contains("less than 4 metres per second"), true)
+    }
+
+    /// P8: only if the owner has chosen so.
+    func testStartWithoutSatellites() {
+        func change(_ p: inout Preflight) {
+            let f = MAV.EKFFlag.self
+            p.settings.withoutSatellites = true
+            (p.telemetry.gpsFix, p.telemetry.satellites, p.telemetry.hdop) = (1, 0, nil)
+            p.telemetry.estimatorFlags = f.attitude | f.velocityHoriz | f.velocityVert | f.predPosHorizRel
+        }
+        XCTAssertEqual(gate(.gps, change)?.state, .hint)
+        XCTAssertEqual(gate(.position, change)?.state, .good)
+        XCTAssertEqual(gate(.position) { change(&$0); $0.settings.withoutSatellites = false }?.state, .waiting)
+        XCTAssertEqual(gate(.gps) { change(&$0); $0.settings.withoutSatellites = false }?.state, .waiting)
+        XCTAssertEqual(gate(.position) { change(&$0); $0.telemetry.estimatorFlags = 1 }?.state, .waiting)
     }
 
     func testBatteryPacks() {
@@ -96,6 +122,7 @@ final class PreflightTests: XCTestCase {
             ("Battery 1 low voltage failsafe", "battery", false), ("Proximity 45 deg, 0.4m (want > 0.6m)", "too close", true),
             ("PRX1: No Data", "sensors", false), ("Gyros inconsistent", "still", true), ("Compass calibrated requires reboot", "restart", false),
             ("Leaning", "level", false), ("Something new", "Something new", false),
+            ("Scripting: loaded CRC incorrect want: 0x694955", "guard script", false),
         ] {
             let p = Preflight.plain(message)
             XCTAssert(p.text.lowercased().contains(word.lowercased()), "\(message): \(p.text)")
@@ -107,6 +134,65 @@ final class PreflightTests: XCTestCase {
         let g = gate(.settings) { $0.parameters = .wrong([.init(name: "FS_GCS_ENABLE", found: 0, wanted: 4)]) }
         XCTAssertEqual(g?.state, .blocked)
         XCTAssertEqual(g?.text.contains("FS_GCS_ENABLE"), true)
+    }
+}
+
+/// Rule P9: where the flight controller returns to by itself.
+final class HomeMoverTests: XCTestCase {
+    /// Person and drone wander about; the return point must always be a place where the drone has been, never near the
+    /// person when it is set, and never jump.
+    func testRandomWalks() {
+        for drone in Drone.allCases {
+            for seed in 0..<40 {
+                var dice = Dice(UInt64(seed)), mover = HomeMover(drone), t = 0.0, worst = 0.0
+                let far = drone == .small ? 5.5 : 13.0, fastest = drone == .small ? 3.5 : 6.0
+                var person = Vec3(far, 0, 0), copter = Vec3.zero, trail = [copter], heading = 0.0, speed = 0.0, side = 0.0, homes = [Vec3.zero]
+                while t < 240 {
+                    t += 0.05
+                    if Double.random(in: 0..<1, using: &dice) < 0.005 { heading = .random(in: -3...3, using: &dice) }
+                    if Double.random(in: 0..<1, using: &dice) < 0.005 { speed = .random(in: 0...fastest, using: &dice) }
+                    if Double.random(in: 0..<1, using: &dice) < 0.005 { side = .random(in: -3...3, using: &dice) }
+                    person = person + Vec3(cos(heading), sin(heading), 0) * (speed * 0.05)
+                    // The drone flies towards its place beside the person, no faster than it can.
+                    let way = person + Vec3(cos(side), sin(side), 0) * far - copter, step = min(way.horizontal, 1.2 * fastest * 0.05)
+                    copter = copter + way * (step / max(way.horizontal, 1e-9))
+                    trail.append(copter)
+                    mover.passes(copter)
+                    if let p = mover.next(person: person, t) {
+                        XCTAssertGreaterThanOrEqual((p - person).horizontal, mover.space)
+                        XCTAssertLessThanOrEqual((p - homes[homes.count - 1]).horizontal, 10)
+                        XCTAssertLessThan(trail.map { ($0 - p).horizontal }.min() ?? 99, 0.01)
+                        XCTAssertNil(mover.next(person: person, t + 5), "one at a time")
+                        let accepted = Double.random(in: 0..<1, using: &dice) < 0.95
+                        mover.answered(accepted)
+                        if accepted { homes.append(p) }
+                    }
+                    if t > 20 { worst = max(worst, (mover.home - person).horizontal) }
+                }
+                XCTAssertGreaterThan(homes.count, 5, "seed \(seed)")
+                // It may fall behind for a moment, but it ends near the person.
+                XCTAssertLessThan(worst, drone == .small ? 30 : 45, "seed \(seed)")
+            }
+        }
+    }
+
+    func testItWaitsWhereThePersonStands() {
+        var m = HomeMover(.small)
+        // Nothing to do near the take-off point.
+        m.passes(Vec3(1.5, 0, 0))
+        XCTAssertNil(m.next(person: Vec3(6, 0, 0), 1))
+        // The person walks to the take-off point: the return point goes away from them, as soon as the drone has been somewhere else.
+        XCTAssertNil(m.next(person: Vec3(0.5, 0, 0), 2))
+        for i in 2...8 { m.passes(Vec3(Double(i), 0, 0)) }
+        let p = m.next(person: Vec3(0.5, 0, 0), 3)
+        XCTAssertEqual(p, Vec3(8, 0, 0))
+        // Refused: once more, two seconds later.
+        m.answered(false)
+        XCTAssertNil(m.next(person: Vec3(0.5, 0, 0), 4))
+        XCTAssertEqual(m.next(person: Vec3(0.5, 0, 0), 5.1), Vec3(8, 0, 0))
+        m.answered(true)
+        XCTAssertEqual(m.home, Vec3(8, 0, 0))
+        XCTAssertEqual(m.refusals, 0)
     }
 }
 
@@ -170,39 +256,5 @@ final class SmallPartsTests: XCTestCase {
         let text = try String(contentsOf: XCTUnwrap(file.url), encoding: .utf8)
         XCTAssertEqual(text.split(separator: "\n").count, 3)
         XCTAssertEqual(file.url?.pathExtension, "jsonl")
-    }
-
-    func testHeartbeatsComeByThemselves() {
-        let lock = NSLock()
-        var parser = MAVLinkParser(), times: [Double] = []
-        let writer = LinkWriter { bytes, _ in
-            lock.lock()
-            parser.feed(bytes) { if $0.message == MAV.Heartbeat.id, $0.system == 255 { times.append(ProcessInfo.processInfo.systemUptime) } }
-            lock.unlock()
-        }
-        func count() -> Int {
-            lock.lock()
-            defer { lock.unlock() }
-            return times.count
-        }
-        let pump = HeartbeatPump(writer, interval: 0.05, patience: 0.5)
-        // Nobody else does anything; the main thread is blocked.
-        pump.loopIsAlive()
-        Thread.sleep(forTimeInterval: 0.4)
-        XCTAssertGreaterThan(count(), 4)
-        // The flight logic wants silence.
-        pump.loopIsAlive(sending: false)
-        Thread.sleep(forTimeInterval: 0.1)
-        let quiet = count()
-        Thread.sleep(forTimeInterval: 0.3)
-        XCTAssertEqual(count(), quiet)
-        pump.loopIsAlive()
-        Thread.sleep(forTimeInterval: 0.2)
-        XCTAssertGreaterThan(count(), quiet)
-        // The flight logic has died: no more signs of life.
-        Thread.sleep(forTimeInterval: 0.6)
-        let dead = count()
-        Thread.sleep(forTimeInterval: 0.3)
-        XCTAssertEqual(count(), dead)
     }
 }

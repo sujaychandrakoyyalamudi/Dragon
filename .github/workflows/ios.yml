@@ -9,6 +9,7 @@ on:
       - "core/**"
       - "firmware/link/include/**"
       - "ardupilot/params/**"
+      - "sizing/results/lean_vs_airspeed.json"
   workflow_dispatch:
 
 permissions:

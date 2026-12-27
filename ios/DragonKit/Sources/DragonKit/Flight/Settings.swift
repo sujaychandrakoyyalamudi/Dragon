@@ -6,6 +6,11 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     public var battery = BatteryType.liion
     public var profile = ReturnProfile.retrace
     public var obstacles = ObstacleMode.careful
+    /// Gentle limits for the first flights of a new drone: slow, low, and never far away. On until the owner switches it off.
+    public var firstFlights = true
+    /// The owner wants to start although there are too few satellites. The drone then holds its place with the camera that
+    /// looks down, and stays low.
+    public var withoutSatellites = false
     /// Start the video with the take-off.
     public var filmsAtOnce = true
 
@@ -35,8 +40,17 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     }
 
     /// What the flight controller has to be set to.
-    func parameters(simulated: Bool = false) -> ParameterSet {
-        ParameterSet(drone: drone, battery: battery, profile: profile, simulated: simulated)
+    public func parameters(simulated: Bool = false) -> ParameterSet {
+        ParameterSet(drone: drone, battery: battery, firstFlights: firstFlights, simulated: simulated)
+    }
+
+    /// A moving return point is nothing for the first flights.
+    var movesHome: Bool { profile == .open && !firstFlights }
+    public var speedLimit: SpeedLimit { firstFlights ? FirstFlights.speed : drone.speedLimit }
+
+    /// Fastest air that may stream at the drone, m/s.
+    func windRating(_ pack: Pack) -> (mean: Double, gust: Double) {
+        firstFlights ? (min(pack.wind, FirstFlights.wind), min(pack.gust, FirstFlights.gust)) : (pack.wind, pack.gust)
     }
 
     /// Limits for the core.
@@ -46,7 +60,12 @@ public struct FlightSettings: Codable, Equatable, Sendable {
         if let d = maxDistance { c.maxDistance = d.clamped(1.3 * c.closestStation, c.maxDistance) }
         if let h = maxHeight { c.maxHeight = h.clamped(max(c.returnHeight, c.minHeight + 1), c.maxHeight) }
         // The flight controller's distance fence moves with its home point, so the start is no centre any more.
-        if profile == .open { c.maxRadius = 5000 }
+        if movesHome { c.maxRadius = 5000 }
+        if firstFlights {
+            c.limitSpeed(FirstFlights.speed)
+            (c.ceiling, c.maxRadius, c.maxLean) = (FirstFlights.ceiling, FirstFlights.radius, FirstFlights.lean)
+            c.maxHeight = min(c.maxHeight, FirstFlights.ceiling)
+        }
         c.senseRange = obstacles == .careful ? max(feed.reach(.ring), 1) : 0
         c.depthRange = feed.reach(.depth)
         return c
@@ -74,6 +93,9 @@ public struct PhoneStatus: Equatable, Sendable {
     public var vibration: Double?
     /// AirPods or another headset with a microphone are connected.
     public var voiceLink = true
+    /// Where the phone is, and how high above sea level: only for a start without satellites.
+    public var place: GeoPoint?
+    public var altitude = 0.0
 
     public init(battery: Double = 1, freeBytes: Int64 = 100_000_000_000, heat: Heat = .normal, vibration: Double? = nil, voiceLink: Bool = true) {
         (self.battery, self.freeBytes, self.heat, self.vibration, self.voiceLink) = (battery, freeBytes, heat, vibration, voiceLink)
@@ -85,19 +107,23 @@ public struct SensorHealth: Equatable, Sendable {
     public var fitted = 0
     /// What is wrong with the sensors, in words.
     public var fault: String?
-    /// The servo that tilts the phone draws too much: it is blocked, or its cable has a short circuit.
+    /// The servo that tilts the phone draws too much, or did within the last two seconds: it is blocked, or its cable has a
+    /// short circuit.
     public var cradleOverload = false
+    /// How often that has happened since the board started.
+    public var cradleOverloads = 0
     /// The board makes the flight controller refuse to arm because a sensor is dead.
     public var blocksArming = false
 
-    public init(fitted: Int = 0, fault: String? = nil, cradleOverload: Bool = false, blocksArming: Bool = false) {
-        (self.fitted, self.fault, self.cradleOverload, self.blocksArming) = (fitted, fault, cradleOverload, blocksArming)
+    public init(fitted: Int = 0, fault: String? = nil, cradleOverload: Bool = false, cradleOverloads: Int = 0, blocksArming: Bool = false) {
+        (self.fitted, self.fault, self.cradleOverload) = (fitted, fault, cradleOverload)
+        (self.cradleOverloads, self.blocksArming) = (cradleOverloads, blocksArming)
     }
 
     public init(_ s: LinkStatus) {
         fitted = s.sensorsFitted.nonzeroBitCount
         let dead = s.deadSensors
-        cradleOverload = s.servoRailFault || s.faultCode == 8
+        (cradleOverload, cradleOverloads) = (s.servoRailFault || s.faultCode == 8, s.servoFaults)
         fault = s.faultCode == 8 ? nil : s.faultText
         // The same numbers as the blinks of the board's red light.
         if fault == nil, !dead.isEmpty { fault = "Obstacle sensor \(dead.map { String($0 + 1) }.joined(separator: ", ")) is not working." }

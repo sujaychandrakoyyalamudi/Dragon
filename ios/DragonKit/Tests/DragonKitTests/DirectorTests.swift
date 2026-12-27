@@ -25,7 +25,7 @@ final class DirectorTests: XCTestCase {
     /// Person: stands still, then walks east with `speed` from second 40 on.
     private func rig(_ drone: Drone = .small, walks speed: Double = 0, _ change: (inout FlightSettings) -> Void = { _ in }) throws -> Rig {
         var settings = FlightSettings(drone)
-        settings.startDelay = 3
+        (settings.startDelay, settings.firstFlights) = (3, false)
         change(&settings)
         let core = try XCTUnwrap(StandInCore(settings))
         let person = SimPerson(Vec3(drone == .small ? 5 : 11, 0, 0), [.init(0, speed: 0, heading: 180), .init(40, speed: speed, heading: 90)])
@@ -75,7 +75,11 @@ final class DirectorTests: XCTestCase {
             r.say(.land)
             XCTAssertEqual(r.state, .landing)
             assertLands(r)
-            r.run(6)
+            // Every flight needs a full pack.
+            r.run(7)
+            if drone == .small { XCTAssertEqual(r.d.gates.filter(\.stopsFlight).map(\.id), [.battery]) }
+            r.drone.charge = 0.95
+            r.run(1)
             XCTAssertEqual(states, ["checking", "preflight", "ready", "starting", "arming", "takingOff", "shot", "landing", "landed", "checking", "preflight", "ready"])
         }
     }
@@ -430,8 +434,24 @@ final class DirectorTests: XCTestCase {
     }
 
     func testObstacleSensors() throws {
-        assertComesBack(.sensors, within: 5, try flying()) { $0.f.board.ringWorks = false }
-        assertComesBack(.sensors, within: 5, try flying()) { $0.d.sensorHealth(SensorHealth(fitted: 7, fault: "Obstacle sensor 2 is not working.")) }
+        // P5: silent for half a second: stop. For longer: the flight controller retraces the way, which is known to be free.
+        let blind = try flying(walks: 1.4)
+        blind.run(35)
+        XCTAssertGreaterThan(blind.drone.motion.velocity.horizontal, 0.8)
+        blind.f.board.ringWorks = false
+        blind.run(0.7)
+        XCTAssertEqual(blind.state, .flying(.shot))
+        XCTAssertEqual(blind.drone.lastVelocity?.velocity, .zero)
+        blind.f.board.ringWorks = true
+        blind.run(3)
+        XCTAssertGreaterThan(blind.drone.motion.velocity.horizontal, 0.8)
+        blind.f.board.ringWorks = false
+        blind.run(2.5)
+        XCTAssertEqual(blind.state, .flying(.autopilot))
+        XCTAssert(blind.says("The obstacle sensors are silent.") && blind.asked("smartReturn"))
+        assertLands(blind)
+        // One that is not needed for the way back, for example the scanning LiDAR.
+        assertComesBack(.sensors, within: 5, try flying()) { $0.d.sensorHealth(SensorHealth(fitted: 7, fault: "The scanning LiDAR is not working.")) }
         let open = try flying { $0.obstacles = .open }
         open.f.board.ringWorks = false
         open.run(30)
@@ -465,7 +485,7 @@ final class DirectorTests: XCTestCase {
 
     func testPositionLost() throws {
         let r = try flying()
-        r.drone.positionGood = false
+        r.drone.positionSource = .none
         r.run(4)
         XCTAssertEqual(r.state, .landing)
         XCTAssertEqual(r.d.landingCause, .position)
@@ -523,7 +543,7 @@ final class DirectorTests: XCTestCase {
         r.run(10)
         XCTAssertEqual(r.state, .flying(.shot))
         assertClose(r.distance, 5, 1.5, "positions still count from the take-off point")
-        // Longer: it returns by itself, and we can take it back.
+        // Longer: it returns by itself, and goes on with that when the link is there again.
         r = try flying(walks: 1.4)
         r.run(20)
         r.f.link = false
@@ -532,14 +552,73 @@ final class DirectorTests: XCTestCase {
         r.f.link = true
         r.run(3)
         XCTAssertEqual(r.state, .flying(.autopilot))
-        r.say(.shot(ShotRequest(.follow)))
-        XCTAssertEqual(r.state, .flying(.autopilot))
-        r.say(.stop)
-        r.run(1)
-        XCTAssertEqual(r.state, .flying(.hold))
-        XCTAssertEqual(r.drone.mode, .guided)
-        r.say(.land)
         assertLands(r)
+    }
+
+    /// P2: after a change of mode that the app has not asked for, it may only stop the drone or land it, until the owner says
+    /// something else. And it takes the command only from a standstill.
+    func testOnlyTheOwnerGivesTheCommandBack() throws {
+        let r = try flying(walks: 1.4)
+        r.run(45)
+        r.drone.failsafe(.returnToLaunch)
+        r.run(1)
+        XCTAssertEqual(r.state, .flying(.autopilot))
+        XCTAssert(r.says("The flight controller has taken over and is flying back by itself."))
+        let before = r.drone.requests.count
+        for intent in [Intent.shot(ShotRequest(.follow)), .comeBack(land: nil), .carryOn, .panorama] { r.say(intent) }
+        r.d.gesture(.bothArmsUp)
+        r.run(2)
+        XCTAssertEqual(r.drone.requests.count, before, "it goes on returning")
+        XCTAssertEqual(r.drone.mode, .returnToLaunch)
+        XCTAssert(r.says("Stop it first, then tell me what to do."))
+        // It stops, but nobody flies it yet.
+        r.say(.stop)
+        r.run(5)
+        XCTAssertEqual(r.drone.mode, .brake)
+        XCTAssertEqual(r.state, .flying(.autopilot))
+        XCTAssertLessThan(r.drone.motion.velocity.length, 0.1)
+        r.say(.shot(ShotRequest(.follow)))
+        r.run(1)
+        XCTAssertEqual(r.state, .flying(.shot))
+        XCTAssertEqual(r.drone.mode, .guided)
+        // Gestures alone can do the same, and land.
+        r.drone.failsafe(.smartReturn)
+        r.run(1.5)
+        r.d.gesture(.armsOut)
+        r.run(1)
+        XCTAssertEqual(r.drone.mode, .brake)
+        r.d.gesture(.armsCrossed)
+        assertLands(r)
+    }
+
+    /// Somebody stops it from outside, for example from a laptop, and nobody says anything: it lands in the end.
+    func testStoppedFromOutside() throws {
+        for profile in ReturnProfile.allCases {
+            let r = try flying { $0.profile = profile }
+            r.drone.failsafe(.brake)
+            r.run(57)
+            XCTAssertEqual(r.state, .flying(.autopilot), "\(r.said)")
+            XCTAssertEqual(r.drone.mode, .brake)
+            XCTAssertEqual(r.drone.requests.filter { $0.what == "guided" }.count, 1, "it does not take over")
+            XCTAssert(r.says("I hover and wait."))
+            // Back to where it has been, not down on whatever is below.
+            XCTAssert(r.run(until: 10) { r.drone.mode == (profile == .open ? .returnToLaunch : .smartReturn) }, "\(r.drone.mode)")
+            r.run(3)
+            XCTAssertEqual(r.said.filter { $0.contains("Nobody tells me") }.count, 1)
+            assertLands(r)
+            XCTAssert(!r.asked("land"))
+        }
+        // The flight controller looks after a low battery by itself.
+        let low = try flying()
+        low.drone.charge = 0.27
+        low.drone.failsafe(.brake)
+        let before = low.drone.requests.count
+        low.run(90)
+        XCTAssertEqual(low.drone.mode, .brake)
+        XCTAssertEqual(low.drone.requests.dropFirst(before).map(\.what), [])
+        XCTAssert(low.says("the battery is low"))
+        low.drone.failsafe(.land)
+        assertLands(low)
     }
 
     func testAppCrash() throws {
@@ -571,28 +650,12 @@ final class DirectorTests: XCTestCase {
         r.f.restartApp()
         r.run(3)
         XCTAssertEqual(r.state, .flying(.autopilot))
-        XCTAssert(r.says("The flight controller is flying by itself."))
+        XCTAssert(r.says("The flight controller is flying back by itself."))
         assertLands(r)
     }
 
-    func testFlightControllerWaits() throws {
-        // A mode in which nobody would bring the drone home.
+    func testMotorsStopInTheAir() throws {
         let r = try flying()
-        r.drone.failsafe(.brake)
-        r.run(6)
-        XCTAssertEqual(r.state, .flying(.hold))
-        XCTAssertEqual(r.drone.mode, .guided)
-    }
-
-    func testFlightControllerTakesOver() throws {
-        let r = try flying()
-        r.drone.failsafe(.returnToLaunch)
-        r.run(2)
-        XCTAssertEqual(r.state, .flying(.autopilot))
-        XCTAssert(r.says("The flight controller has taken over"))
-        r.say(.stop)
-        r.run(1)
-        XCTAssertEqual(r.state, .flying(.hold))
         r.drone.stopMotors()
         r.run(1)
         guard case .fault = r.state else { return XCTFail("\(r.state)") }
@@ -614,6 +677,236 @@ final class DirectorTests: XCTestCase {
         r.run(5)
         XCTAssert(!r.d.sendsHeartbeats)
         XCTAssertNotEqual(r.drone.mode, .guided)
+        assertLands(r)
+    }
+
+    // ------------------------------------------------------------------ rules of ardupilot/README.md, P1 to P13
+
+    /// P1: the sign of life comes out of the control loop, so a hanging app is noticed.
+    func testHangingAppIsNoticed() throws {
+        let r = try flying(walks: 1.4)
+        r.run(45)
+        r.f.appRuns = false
+        r.run(3.5)
+        XCTAssertEqual(r.drone.mode, .smartReturn)
+    }
+
+    /// P6: nothing is sent while the flight controller climbs, and nothing may be above the drone.
+    func testTakeOffIsLeftAlone() throws {
+        for drone in Drone.allCases {
+            let r = try rig(drone)
+            var sent = 0
+            r.f.eachStep = { [f = r.f, core = r.core] in
+                core.seesDrone(f.drone.telemetry.state)
+                if f.director.state == .takingOff, let v = f.drone.lastVelocity, v.time >= f.time - 0.011 { sent += 1 }
+            }
+            XCTAssert(r.f.takeOff())
+            XCTAssertEqual(sent, 0)
+            XCTAssertGreaterThan(r.height, drone == .small ? 2.2 : 4.5)
+        }
+    }
+
+    func testRoofAboveTheDrone() throws {
+        let r = try rig()
+        r.f.board.roof = 2.2
+        r.run(10)
+        XCTAssertEqual(r.state, .preflight)
+        XCTAssertEqual(r.d.gates.first { $0.id == .overhead }?.state, .blocked)
+        r.f.board.roof = nil
+        XCTAssert(r.run(until: 5) { r.state == .ready })
+        // One that the sensor cannot see from the ground.
+        r.f.board.roof = 3.3
+        r.d.begin()
+        XCTAssert(r.run(until: 20) { r.state == .takingOff })
+        XCTAssert(r.run(until: 10) { r.state == .landing }, "\(r.state)")
+        XCTAssert(r.says("above me. I am landing."))
+        XCTAssertLessThan(r.height, 2.6)
+        assertLands(r)
+    }
+
+    /// P7: after a landing in wind the flight controller does not notice that it stands. The app is the second line behind the
+    /// guard script.
+    func testMotorsAreStoppedOnTheGround() throws {
+        let r = try flying()
+        r.drone.noticesLanding = false
+        r.say(.land)
+        XCTAssert(r.run(until: 20) { r.height < 0.01 })
+        let down = r.f.time
+        XCTAssert(!r.asked("stopMotors"), "not in the air")
+        XCTAssert(r.run(until: 6) { !r.drone.armed })
+        XCTAssertGreaterThan(r.f.time - down, 2.9)
+        r.run(1)
+        XCTAssertEqual(r.state, .landed)
+        // During the flight controller's own return as well.
+        let own = try flying()
+        own.drone.noticesLanding = false
+        own.drone.failsafe(.land)
+        XCTAssert(own.run(until: 20) { !own.drone.armed })
+        XCTAssert(own.asked("stopMotors"))
+        // Never without a height reading, never while it moves, and never while the app flies it.
+        let blind = try flying()
+        (blind.drone.noticesLanding, blind.drone.standingHeight) = (false, nil)
+        blind.say(.land)
+        blind.run(25)
+        XCTAssert(blind.drone.armed && !blind.asked("stopMotors"))
+    }
+
+    /// P7: the phone hangs level before the drone comes down.
+    func testCradleIsLevelForTheLanding() throws {
+        let r = try flying()
+        r.say(.station(distance: nil, height: 7))
+        r.run(10)
+        XCTAssertLessThan(degrees(r.d.wantedElevation), -25)
+        r.say(.land)
+        XCTAssertEqual(r.d.wantedElevation, 0)
+        r.run(1)
+        assertClose(degrees(r.f.phone.pose.elevation), 0, 1.5)
+        // The flight controller returns by itself: it looks at the person until it is low.
+        let own = try flying(walks: 1.4)
+        own.run(45)
+        own.drone.failsafe(.returnToLaunch)
+        own.run(1)
+        XCTAssertLessThan(own.height, 4)
+        XCTAssertEqual(own.d.wantedElevation, 0)
+    }
+
+    /// P8: near the ground the drone finds its place without satellites, so it goes there while they are weak.
+    func testLowWithoutSatellites() throws {
+        for (drone, low) in [(Drone.small, 4.0), (.large, 9)] {
+            let r = try flying(drone)
+            r.say(.station(distance: nil, height: drone == .small ? 7 : 20))
+            r.run(20)
+            XCTAssertGreaterThan(r.height, drone == .small ? 6.5 : 18)
+            r.drone.positionSource = .opticalFlow
+            r.run(20)
+            XCTAssertEqual(r.state, .flying(.shot))
+            XCTAssertLessThan(r.height, low + 0.5)
+            XCTAssert(r.says("The satellites are weak here."))
+            // They come back, but may be lost again.
+            r.drone.positionSource = .satellites
+            r.run(50)
+            XCTAssertLessThan(r.height, low + 0.5)
+            r.run(35)
+            XCTAssertGreaterThan(r.height, drone == .small ? 6.5 : 18)
+            // Few satellites are a warning before they are lost.
+            r.drone.satellites = 6
+            r.run(20)
+            XCTAssertLessThan(r.height, low + 0.5)
+        }
+    }
+
+    /// P8: indoors or in a ravine, and only if the owner has said so.
+    func testStartWithoutSatellites() throws {
+        for chosen in [false, true] {
+            let r = try rig { $0.withoutSatellites = chosen }
+            r.drone.satellites = 0
+            r.drone.positionSource = .opticalFlow
+            r.drone.hasHome = false
+            var p = PhoneStatus()
+            (p.place, p.altitude) = (GeoPoint(latitude: 47, longitude: 8), 431)
+            r.d.phone(p)
+            r.run(12)
+            XCTAssertEqual(r.asked("origin"), chosen)
+            XCTAssertEqual(r.state == .ready, chosen, "\(r.d.gates.filter(\.stopsFlight))")
+            guard chosen else { continue }
+            r.d.begin()
+            XCTAssert(r.run(until: 30) { r.state.isSteering }, "\(r.said)")
+            r.say(.station(distance: nil, height: 7))
+            r.run(15)
+            XCTAssertLessThan(r.height, 4.5)
+        }
+    }
+
+    /// P9: home is where the drone starts, also when an earlier flight has moved it.
+    func testReturnPointIsSetBeforeEveryStart() throws {
+        let r = try rig()
+        XCTAssert(r.f.takeOff())
+        let order = r.drone.requests.map(\.what).filter { ["guided", "homeHere", "arm", "takeOff"].contains($0) }
+        XCTAssertEqual(order, ["guided", "homeHere", "arm", "takeOff"])
+        let refused = try rig()
+        XCTAssert(refused.run(until: 10) { refused.state == .ready })
+        refused.drone.refuses = ["homeHere"]
+        refused.d.begin()
+        XCTAssert(refused.run(until: 10) { refused.says("It does not accept this place as its take-off point.") })
+        XCTAssert(!refused.asked("arm"))
+    }
+
+    /// P11: a longer way back would not fit into the flight controller's memory.
+    func testPathMemoryIsFull() throws {
+        assertComesBack(.path, within: 1, try flying()) { $0.d.text(StatusText(time: 0, severity: 6, text: "SmartRTL Low on space!")) }
+        // It does not fly back that way in open country.
+        let open = try flying { $0.profile = .open }
+        open.d.text(StatusText(time: 0, severity: 6, text: "SmartRTL Low on space!"))
+        open.run(3)
+        XCTAssertEqual(open.state, .flying(.shot))
+    }
+
+    /// P13: no guard script, no start.
+    func testGuardScriptIsMissing() throws {
+        let r = try rig()
+        r.drone.guardRuns = false
+        r.run(12)
+        XCTAssertEqual(r.state, .preflight)
+        XCTAssertEqual(r.d.gates.filter(\.stopsFlight).map(\.id), [.guardScript])
+        r.drone.guardRuns = true
+        XCTAssert(r.run(until: 5) { r.state == .ready })
+        r.drone.guardRuns = false
+        XCTAssert(r.run(until: 5) { r.state == .preflight })
+    }
+
+    func testFirstFlightsAreGentle() throws {
+        for drone in Drone.allCases {
+            let r = try flying(drone, walks: 1.4) { $0.firstFlights = true }
+            XCTAssertEqual(r.drone.speedLimit, SpeedLimit(horizontal: 2, climb: 1, sink: 0.7))
+            r.say(.station(distance: nil, height: 30))
+            var fastest = 0.0
+            r.f.eachStep = { [f = r.f, core = r.core] in
+                core.seesDrone(f.drone.telemetry.state)
+                if let v = f.drone.lastVelocity { fastest = max(fastest, v.velocity.horizontal) }
+            }
+            r.run(60)
+            XCTAssertLessThan(fastest, 2.001)
+            XCTAssertLessThan(r.height, 8.3)
+            XCTAssertLessThan(r.drone.motion.position.horizontal, 24)
+            r.drone.wind = Vec3(0, 7.5, 0)
+            XCTAssert(r.run(until: 30) { r.d.returning?.cause == .wind || r.d.landingCause == .wind }, "\(drone) \(r.d.wind)")
+            assertLands(r)
+        }
+    }
+
+    /// The cradle's supply cuts off when something blocks the servo: give way for a moment, and tell after three times.
+    func testCradleGivesWay() throws {
+        let r = try flying()
+        func overload(_ times: Int) { r.d.sensorHealth(SensorHealth(fitted: 7, cradleOverloads: times)) }
+        /// Between the angle that is sent and the one that the picture needs, degrees.
+        var beside: Double { degrees(r.d.wantedElevation - r.d.command.cameraElevation) }
+        overload(1)
+        r.run(0.1)
+        assertClose(abs(beside), 5, 0.01)
+        r.run(4)
+        assertClose(beside, 0, 0.01)
+        // The board repeats its count; only an increase means something.
+        overload(1)
+        r.run(0.1)
+        assertClose(beside, 0, 0.01)
+        overload(2)
+        r.run(4)
+        XCTAssert(!r.says("Something blocks the camera's cradle."))
+        overload(3)
+        r.run(4)
+        XCTAssert(r.says("Something blocks the camera's cradle."))
+        XCTAssertEqual(r.state, .flying(.shot))
+    }
+
+    func testCoreHasNothingToSay() throws {
+        let r = try flying(walks: 1.4)
+        r.run(20)
+        r.core.isDumb = true
+        r.run(4)
+        XCTAssertEqual(r.state, .flying(.shot))
+        XCTAssertLessThan(r.drone.motion.velocity.horizontal, 0.2, "the flight controller stops")
+        r.run(2)
+        XCTAssertEqual(r.state, .flying(.autopilot))
         assertLands(r)
     }
 
@@ -738,11 +1031,12 @@ final class DirectorTests: XCTestCase {
     func testReturnPointFollowsThePerson() throws {
         for drone in Drone.allCases {
             let r = try flying(drone, walks: 1.4) { $0.profile = .open }
-            r.core.movesHome = true
+            XCTAssertEqual(r.f.checker.profile, .open)
             r.run(60)
-            XCTAssertGreaterThan(r.drone.homes.count, 3)
-            let times = r.drone.requests.filter { $0.what == "setHome" }.map(\.time)
-            XCTAssert(zip(times, times.dropFirst()).allSatisfy { $1 - $0 > 2.9 })
+            XCTAssertGreaterThan(r.drone.homes.count, 5)
+            // P9: small steps, always at the height of the take-off point.
+            XCTAssert(zip([.zero] + r.drone.homes, r.drone.homes).allSatisfy { ($1 - $0).horizontal <= 9.3 }, "\(r.drone.homes)")
+            XCTAssert(r.drone.homes.allSatisfy { abs($0.z) < 1e-6 })
             // The app dies: the flight controller comes down near the person, not on them.
             let person = r.f.phone.people[0].position
             XCTAssertGreaterThan(person.horizontal, 40)
@@ -750,10 +1044,36 @@ final class DirectorTests: XCTestCase {
             r.run(60)
             XCTAssert(!r.drone.armed)
             let there = try XCTUnwrap(r.drone.landedAt)
-            // Up to ten seconds of walking since the last message, plus the distance of the return point.
-            XCTAssertLessThan((there - person).horizontal, r.d.limits.returnDistance + 1.4 * 11 + 2)
-            XCTAssertGreaterThan((there - person).horizontal, r.d.limits.minDistance)
+            XCTAssertLessThan((there - person).horizontal, drone == .small ? 5 + 11 : 9 + 11)
+            XCTAssertGreaterThan((there - person).horizontal, drone == .small ? 5 - 1.5 : 9 - 1.5, "the person may have come a step nearer since")
         }
+    }
+
+    /// P10: three settings together, before the motors start; and back as soon as it stands.
+    func testSettingsOfTheMovingReturnPoint() throws {
+        var r = try flying { $0.profile = .open }
+        XCTAssertEqual(r.f.checker.profile, .open)
+        r.say(.land)
+        assertLands(r)
+        XCTAssertEqual(r.f.checker.profile, .retrace)
+        // They cannot be written: no flight.
+        r = try rig { $0.profile = .open }
+        r.f.checker.takesProfiles = false
+        XCTAssert(r.run(until: 10) { r.state == .ready })
+        r.d.begin()
+        XCTAssert(r.run(until: 10) { r.says("It does not take the settings for a moving return point.") })
+        XCTAssert(!r.asked("arm"))
+        // Refused later: they go back.
+        r = try rig { $0.profile = .open }
+        XCTAssert(r.run(until: 10) { r.state == .ready })
+        r.drone.refuses = ["arm"]
+        r.d.begin()
+        XCTAssert(r.run(until: 10) { r.says("I cannot start.") })
+        r.run(1)
+        XCTAssertEqual(r.f.checker.profile, .retrace)
+        // The first flights always end where they began.
+        r = try flying { ($0.profile, $0.firstFlights) = (.open, true) }
+        XCTAssertEqual(r.f.checker.profile, .retrace)
     }
 
     func testEdgeOfTheArea() throws {
@@ -765,9 +1085,8 @@ final class DirectorTests: XCTestCase {
 
     func testReturnPointRefused() throws {
         let r = try flying(walks: 1.4) { $0.profile = .open }
-        r.core.movesHome = true
         r.drone.refuses = ["setHome"]
-        XCTAssert(r.run(until: 40) { r.state != .flying(.shot) })
+        XCTAssert(r.run(until: 60) { r.state != .flying(.shot) })
         XCTAssert(r.says("refuses to move its return point"))
         assertLands(r)
     }
@@ -785,7 +1104,6 @@ final class DirectorTests: XCTestCase {
                 $0.obstacles = Bool.random(using: &dice) ? .open : .careful
                 $0.leash = 10
             }
-            r.core.movesHome = true
             var unsteered = 0.0, worst = 0.0, note = ""
             r.f.eachStep = { [f = r.f, core = r.core] in
                 core.seesDrone(f.drone.telemetry.state)
@@ -831,7 +1149,7 @@ final class DirectorTests: XCTestCase {
                     r.f.phone.works.toggle()
                 case 14:
                     history.append("refuses")
-                    r.drone.refuses = [["smartReturn"], ["guided"], ["land"], ["setHome"], []].randomElement(using: &dice) ?? []
+                    r.drone.refuses = [["smartReturn"], ["guided"], ["land"], ["setHome"], ["brake"], []].randomElement(using: &dice) ?? []
                 default:
                     history.append("phone")
                     r.d.phone(PhoneStatus(battery: Double.random(in: 0.02...0.4, using: &dice), voiceLink: Bool.random(using: &dice)))

@@ -20,7 +20,8 @@ final class StandInCore: Autonomy {
     var isStuck = false
     var status: TrackStatus?
     var returnTime: Double?
-    var movesHome = false
+    /// It has no idea what to do.
+    var isDumb = false
 
     private var shot = Shot.tripod, item = 0, itemBegan = 0.0, phase = ReturnPhase.idle, searching = 0.0, now = 0.0
 
@@ -52,10 +53,6 @@ final class StandInCore: Autonomy {
         var m = MissionStatus()
         (m.task, m.returnPhase, m.returnTime) = (task, phase, returnTime)
         if task == .plan { m.item = item }
-        if movesHome, let d = drone {
-            let away = d.position - subject.position
-            m.homePoint = subject.position + away * (limits.returnDistance / max(away.horizontal, 0.1))
-        }
         return m
     }
 
@@ -128,6 +125,7 @@ final class StandInCore: Autonomy {
             if subject.status == .lost, task == .plan, case .shot = items[item].action { setTask(.comeBack) }
         }
         if task == .hold || isStuck { c.velocity = .zero }
+        if isDumb { c.isValid = false }
         (c.task, c.events) = (task, events)
         events = []
         return c

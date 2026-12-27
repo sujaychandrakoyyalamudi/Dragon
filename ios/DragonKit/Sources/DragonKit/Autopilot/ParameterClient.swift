@@ -34,8 +34,10 @@ public final class ParameterClient {
 
     init(writer: LinkWriter) { self.writer = writer }
 
-    /// Equal as far as single-precision storage can tell; the same rule as ardupilot/tools/load_params.py.
-    public static func same(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= max(1e-5 * max(abs(a), abs(b)), 1e-6) }
+    /// Equal as far as single-precision storage can tell. Whole numbers, for example checksums, have to be exact.
+    public static func same(_ a: Double, _ b: Double) -> Bool {
+        a.rounded() == a && b.rounded() == b ? a == b : abs(a - b) <= max(1e-5 * max(abs(a), abs(b)), 1e-6)
+    }
 
     public var isBusy: Bool { !requests.isEmpty }
 

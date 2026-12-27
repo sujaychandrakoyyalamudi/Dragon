@@ -208,13 +208,10 @@ public enum ObstacleFrame: Int32, Sendable { case world = 0, body = 1, camera = 
 public struct CoreConfiguration {
     fileprivate(set) var c: dr_config
 
-    /// The flight controller's own height fence is at 110 m and acts 2 m below that; the core has to stop first.
-    static let highestCeiling = 107.0
-    static let usualCeiling = 105.0
-
     public init(_ drone: Drone) {
         c = dr_vehicle_config(Int32((drone == .small ? DR_VEHICLE_S : DR_VEHICLE_L).rawValue))
-        ceiling = Self.usualCeiling
+        ceiling = drone.ceiling
+        limitSpeed(drone.speedLimit)
     }
 
     public var minDistance: Double { c.limits.min_distance }
@@ -224,14 +221,21 @@ public struct CoreConfiguration {
     public var minHeight: Double { c.limits.min_height }
     public var maxHeight: Double { get { c.limits.max_height } set { c.limits.max_height = newValue } }
     /// Above the take-off point.
-    public var ceiling: Double {
-        get { c.limits.max_alt_above_home }
-        set { c.limits.max_alt_above_home = min(newValue, Self.highestCeiling) }
-    }
+    public var ceiling: Double { get { c.limits.max_alt_above_home } set { c.limits.max_alt_above_home = newValue } }
     public var maxRadius: Double { get { c.limits.max_radius_from_home } set { c.limits.max_radius_from_home = newValue } }
     public var maxSpeed: Double { get { c.limits.max_speed_xy } set { c.limits.max_speed_xy = newValue } }
     public var maxClimb: Double { c.limits.max_speed_up }
     public var maxDescent: Double { c.limits.max_speed_down }
+
+    mutating func limitSpeed(_ s: SpeedLimit) {
+        c.limits.max_speed_xy = min(c.limits.max_speed_xy, s.horizontal)
+        c.limits.max_speed_up = min(c.limits.max_speed_up, s.climb)
+        c.limits.max_speed_down = min(c.limits.max_speed_down, s.sink)
+        c.return_speed = min(c.return_speed, s.horizontal)
+    }
+
+    /// Lean limit of the flight controller, rad.
+    var maxLean: Double { get { c.limits.max_tilt } set { c.limits.max_tilt = newValue } }
     public var maxAcceleration: Double { c.limits.max_accel }
     public var personHeight: Double { get { c.subject_height } set { c.subject_height = newValue } }
     public var returnDistance: Double { get { c.return_distance } set { c.return_distance = newValue } }

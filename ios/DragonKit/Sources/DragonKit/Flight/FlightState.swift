@@ -53,13 +53,13 @@ public enum Mission: Equatable, Sendable {
 /// Why the drone comes back or lands.
 public enum Cause: String, Sendable {
     case asked, plan, lost, voice
-    case battery, pack, phone, cradle, sensors, wind, link, position
+    case battery, pack, phone, cradle, sensors, wind, link, position, path
 
     /// The flight is over: filming on is not an option.
     public var endsFlight: Bool {
         switch self {
         case .asked, .plan, .lost, .voice: return false
-        case .battery, .pack, .phone, .cradle, .sensors, .wind, .link, .position: return true
+        case .battery, .pack, .phone, .cradle, .sensors, .wind, .link, .position, .path: return true
         }
     }
 }
@@ -82,6 +82,8 @@ public protocol Announcer: AnyObject {
 /// Compares the flight controller's safety settings with what they should be.
 public protocol SettingsChecker: AnyObject {
     func check(_ wanted: ParameterSet, mayWrite: Bool, _ done: @escaping (ParameterGuard.Result) -> Void)
+    /// Where the flight controller returns to by itself. True = all of it is in force.
+    func use(_ profile: ReturnProfile, _ done: @escaping (Bool) -> Void)
 }
 
 extension ParameterGuard: SettingsChecker {}
@@ -89,7 +91,8 @@ extension ParameterGuard: SettingsChecker {}
 /// Measures how long things have been going on.
 struct Stopwatches {
     enum Item: Hashable {
-        case camera, cradle, position, ring, sensorFault, vibration, voice, onGround, lost, battery, noProgress, silence, edge
+        case cradle, position, satellites, ring, sensorFault, ceiling, vibration, voice, onGround, standing, lost, battery, noProgress, silence, edge
+        case noCommand, waiting
     }
 
     private var since: [Item: Double] = [:]

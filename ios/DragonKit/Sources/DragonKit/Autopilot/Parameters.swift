@@ -5,6 +5,25 @@ public enum Drone: String, Codable, CaseIterable, Sendable {
     case small = "S", large = "L"
 
     public var name: String { self == .small ? "Dragon-S" : "Dragon-L" }
+
+    /// The flight controller does not limit the phone's velocity commands, so the last function before the radio does.
+    var speedLimit: SpeedLimit { self == .small ? SpeedLimit(horizontal: 4, climb: 2, sink: 1.5) : SpeedLimit(horizontal: 12, climb: 3, sink: 2) }
+
+    /// The app stays this low above the take-off point; the flight controller's own ceiling is 5 m higher.
+    var ceiling: Double { self == .small ? 55 : 105 }
+
+    /// Up to this height above the ground the downward camera can hold the drone in place when the satellites are gone, m.
+    var flowHeight: Double { self == .small ? 4 : 9 }
+}
+
+/// Gentle limits for the first flights of a new build, together with the settings in 30_first_flights.parm.
+enum FirstFlights {
+    static let speed = SpeedLimit(horizontal: 2, climb: 1, sink: 0.7)
+    /// The flight controller's fence is at 12 m height and 30 m distance.
+    static let ceiling = 8.0, radius = 23.0
+    static let lean = radians(25)
+    /// Highest airspeed, own speed included: on average and in a gust, m/s.
+    static let wind = 6.0, gust = 9.0
 }
 
 /// Which pack is in the drone.
@@ -21,6 +40,8 @@ public enum ReturnProfile: String, Codable, CaseIterable, Sendable {
     /// Fly straight to a home point that the app keeps near the person, and land there. For walks in open country.
     case open
 
+    /// These three belong together: with only two of them changed, a low battery would retrace a path that a fence which has
+    /// moved now cuts.
     public var parameters: [String: Double] {
         switch self {
         case .retrace: return ["FS_GCS_ENABLE": 4, "BATT_FS_LOW_ACT": 4, "FENCE_ACTION": 5]
@@ -29,7 +50,8 @@ public enum ReturnProfile: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// The settings a flight controller must have, for one drone, battery and return profile.
+/// The settings a flight controller must have, for one drone and battery. On the ground the return profile is always
+/// "retrace"; for a flight with a moving home point `ParameterGuard.use` changes three settings, and back afterwards.
 public struct ParameterSet: Equatable, Sendable {
     public struct Item: Equatable, Sendable {
         public var name: String
@@ -40,7 +62,7 @@ public struct ParameterSet: Equatable, Sendable {
     /// In file order, each name once.
     public private(set) var items: [Item] = []
 
-    public init(drone: Drone, battery: BatteryType, profile: ReturnProfile, simulated: Bool = false) {
+    public init(drone: Drone, battery: BatteryType, firstFlights: Bool = false, simulated: Bool = false) {
         let f = ParameterFiles.self
         let files: [[ParameterLine]]
         switch (drone, battery) {
@@ -50,10 +72,14 @@ public struct ParameterSet: Equatable, Sendable {
         case (.large, .lipo): files = [f.common, f.dragonL, f.tuneL, f.batteryLLipo]
         }
         for line in files.joined() where !(simulated && Self.hardwareOnly.contains { line.name.hasPrefix($0) }) {
-            set(line.name, line.value, tuned: line.tuned)       // later files override earlier ones
+            // Later files override earlier ones. What the first flights change is never a matter of tuning.
+            set(line.name, line.value, tuned: line.tuned && !Self.gentle.contains(line.name))
         }
-        for (name, value) in profile.parameters.sorted(by: { $0.key < $1.key }) { set(name, value, tuned: false) }
+        if firstFlights { f.firstFlights.forEach { set($0.name, $0.value, tuned: false) } }
     }
+
+    /// Names in the file for the first flights.
+    private static let gentle = Set(ParameterFiles.firstFlights.map(\.name))
 
     private mutating func set(_ name: String, _ value: Double, tuned: Bool) {
         if let i = items.firstIndex(where: { $0.name == name }) {
@@ -72,20 +98,24 @@ public struct ParameterSet: Equatable, Sendable {
 
     /// Settings that the app itself changes between flights: written back without asking.
     static let managed = ["FS_GCS_ENABLE", "BATT_FS_LOW_ACT", "FENCE_ACTION", "BATT_CAPACITY", "BATT_LOW_MAH", "BATT_CRT_MAH", "BATT_LOW_VOLT",
-                          "BATT_CRT_VOLT", "BATT_ARM_VOLT", "MOT_BAT_VOLT_MAX", "MOT_BAT_VOLT_MIN", "MOT_BAT_CURR_MAX"]
+                          "BATT_CRT_VOLT", "BATT_ARM_VOLT", "MOT_BAT_VOLT_MAX", "MOT_BAT_VOLT_MIN", "MOT_BAT_CURR_MAX"] + gentle.sorted()
 
     /// Settings that decide what happens when something goes wrong. Read back before every flight.
     static let critical = managed + [
         "BATT_FS_CRT_ACT", "BATT_FS_VOLTSRC", "BATT_MONITOR", "BATT_AMP_PERVLT",
-        "MAV_GCS_SYSID", "GUID_TIMEOUT", "FS_GCS_TIMEOUT", "FS_OPTIONS", "FS_THR_ENABLE", "FS_EKF_ACTION", "FS_EKF_THRESH", "FS_VIBE_ENABLE",
-        "FS_CRASH_CHECK", "RC_OPTIONS", "FLTMODE_CH", "ARMING_RUDDER", "RC_OVERRIDE_TIME",
-        "FENCE_ENABLE", "FENCE_TYPE", "FENCE_ALT_MAX", "FENCE_RADIUS", "FENCE_MARGIN",
-        "RTL_ALT_M", "RTL_CLIMB_MIN_M", "RTL_ALT_FINAL_M", "RTL_ALT_TYPE", "RTL_SPEED_MS", "LAND_SPD_MS", "SRTL_POINTS", "SRTL_ACCURACY",
+        "MAV_GCS_SYSID", "MAV_OPTIONS", "GUID_TIMEOUT", "FS_GCS_TIMEOUT", "FS_OPTIONS", "FS_THR_ENABLE", "FS_EKF_ACTION", "FS_EKF_THRESH",
+        "FS_VIBE_ENABLE", "FS_DR_ENABLE", "FS_CRASH_CHECK", "RC_OPTIONS", "FLTMODE_CH", "ARMING_RUDDER", "RC_OVERRIDE_TIME",
+        "FENCE_ENABLE", "FENCE_TYPE", "FENCE_MARGIN",
+        "RTL_CLIMB_MIN_M", "RTL_ALT_FINAL_M", "RTL_ALT_TYPE", "LAND_SPD_MS", "SRTL_POINTS", "SRTL_ACCURACY",
         "PRX1_TYPE", "PRX_IGN_GND", "PRX_FILT", "AVOID_ENABLE", "AVOID_BEHAVE", "AVOID_MARGIN", "AVOID_ACCEL_MAX", "AVOID_BACKUP_SPD", "OA_TYPE",
-        "ATC_ANGLE_MAX", "PSC_ANGLE_MAX", "WP_SPD", "WP_SPD_UP", "WP_SPD_DN", "WP_ACC", "WP_ACC_Z",
+        "PSC_ANGLE_MAX", "SCR_ENABLE", "SCR_LD_CHECKSUM", "SCR_RUN_CHECKSUM", "COMPASS_USE2", "COMPASS_USE3",
         "FRAME_CLASS", "SERIAL8_PROTOCOL", "MNT1_TYPE", "MNT1_DEFLT_MODE", "MNT1_PITCH_MIN", "MNT1_PITCH_MAX", "SERVO5_FUNCTION",
-        "RNGFND1_ORIENT", "RNGFND1_MAX", "EK3_SRC1_POSXY", "EK3_SRC1_VELXY", "EK3_SRC1_YAW",
+        "RNGFND1_ORIENT", "RNGFND1_MAX", "EK3_SRC1_POSXY", "EK3_SRC1_VELXY", "EK3_SRC1_POSZ", "EK3_SRC1_VELZ", "EK3_SRC1_YAW",
+        "EK3_SRC2_POSXY", "EK3_SRC2_VELXY", "EK3_SRC2_POSZ", "EK3_SRC2_VELZ", "EK3_SRC2_YAW", "EK3_SRC_OPTIONS",
     ]
+
+    /// Measured on the real drone; the app needs to know them, whatever they are.
+    static let measured = ["RNGFND1_GNDCLR"]
 
     public var criticalItems: [Item] { items.filter { Self.critical.contains($0.name) && !$0.tuned } }
 }
@@ -112,9 +142,22 @@ public final class ParameterGuard {
 
     public init(_ parameters: ParameterClient) { self.parameters = parameters }
 
+    /// Says where the flight controller returns to by itself: all three settings are written and read back, or all three go
+    /// back to "retrace". Only on the ground.
+    public func use(_ profile: ReturnProfile, _ done: @escaping (Bool) -> Void) {
+        func items(_ p: ReturnProfile) -> [ParameterSet.Item] {
+            p.parameters.sorted { $0.key < $1.key }.map { .init(name: $0.key, value: $0.value, tuned: false) }
+        }
+        writeAll(items(profile)) { [self] failed in
+            guard !failed.isEmpty else { return done(true) }
+            writeAll(items(.retrace)) { _ in done(false) }
+        }
+    }
+
     public func check(_ wanted: ParameterSet, mayWrite: Bool, _ done: @escaping (Result) -> Void) {
         isRunning = true
         let items = wanted.criticalItems
+        ParameterSet.measured.forEach { parameters.read($0) { _ in } }
         readAll(items) { [self] answers in
             var wrong: [ParameterMismatch] = [], unread = 0, fix: [ParameterSet.Item] = []
             for (item, answer) in zip(items, answers) {
