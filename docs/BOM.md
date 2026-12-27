@@ -81,7 +81,7 @@ likely to cost more after 9 February 2027, when the 25 % duty on drone parts sta
 | Scanning LiDAR, LDROBOT STL-27L | 1 | $160 | [est]. By day it is the only sensor that sees to the sides and behind |
 | Stop-switch receiver, RadioMaster RP1 V2 (ExpressLRS 2.4 GHz) | 1 | $18.99 | RadioMaster |
 | microSD card for the flight log | 1 | $8 | [est] |
-| Battery: 4S 1800 mAh LiPo, 100C, about 205 g, XT60 plug | 2 | $54 | [est] $27 each. About 3 and a half minutes in the air each |
+| Battery: 4S 1800 mAh LiPo, 100C, about 205 g, XT60 plug | 2 | $54 | [est] $27 each. About 3 and a half minutes in the air each, just under 3 of them filming |
 | Battery lead with plug, capacitor 470 uF 35 V, two straps, four damper balls, bearing | 1 set | $15 | [est] |
 | **Dragon-S without frame parts** | | **$509** | |
 

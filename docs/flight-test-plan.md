@@ -186,7 +186,7 @@ Load `30_first_flights.parm`. Wind under 4 m/s. Nobody within 30 m.
    flight controller, as a crashed phone would, but still hears "land". The drone must start to land within
    about 3 s. Stand well beside it: this landing does not look for anybody.
 6. **Battery:** hover one full pack until the app starts the return. Compare the minutes with the model:
-   Dragon-S about 3 and a half minutes, Dragon-L about 15 on its Li-ion pack. The app starts the return with
+   Dragon-S about 3 minutes, Dragon-L about 15 on its Li-ion pack. The app starts the return with
    a good third of a LiPo pack or a quarter of a Li-ion pack left in these small flights. Compare the
    charger's mAh with the app's count and correct `BATT_AMP_PERVLT`.
 7. **Pack temperature:** hold the pack right after each of these landings. Warm is normal. If you cannot
@@ -241,7 +241,7 @@ Each of these has been flown in the simulator; here you check that the real dron
 4. **Fence:** command a move past the distance limit. The drone must turn back by itself.
 5. **Low battery away from home:** let the return start by itself and time it. The level depends on the
    flight and the pack: for the flight the app starts with, a good third of the pack is left on Dragon-S,
-   a quarter on Dragon-L's Li-ion pack and four tenths on its LiPo pack, and the app turns back up to a
+   a quarter on Dragon-L's Li-ion pack and four tenths on its LiPo pack, and the app turns back about half a
    minute before that.
 6. **GPS:** take off beside a building where the app shows weak GPS and check that it limits the height.
 

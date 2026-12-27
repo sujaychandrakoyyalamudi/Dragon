@@ -211,7 +211,8 @@ amps         = the current against the pack's rated wind, from the table above: 
 | L LiPo 2200 | the same | 1600 | 3.1 | the same | 900 | 6.7 |
 
 "Minutes in the air" is a hover in still air from a full pack until the level is reached and the drone turns back
-(`tools/reserve.py` prints it).
+(`tools/reserve.py` prints it). The app starts back about half a minute earlier, so that the flight ends by its
+plan and not by this level (`ios/README.md`).
 
 Below 22 % the Li-ion voltage level acts anyway, so the Li-ion levels stop there. The check suite flies the smaller
 flight with each drone's standard pack: the level is reached at its far corner after a way out that bent every few

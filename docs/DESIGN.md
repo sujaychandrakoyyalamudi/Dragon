@@ -54,7 +54,9 @@ Dragon-S has one battery, a LiPo pack. Dragon-L has two; its values are for the 
 - **The drone turns back by itself** when the pack is down to the charge that the way home needs: along its
   own path, slowly, against the rated wind. A flight that stays close and low needs less of it, so the app sets
   the fence and that level together. The times in the table are a hover from a full pack until that moment
-  (`ardupilot/README.md`, "The level follows the fence").
+  (`ardupilot/README.md`, "The level follows the fence"). The app starts back about half a minute before the
+  flight controller would, so that it lands by its own plan: on Dragon-S's starting flight that leaves just
+  under 3 minutes of filming after the take-off [sim: 2.8 min], on Dragon-L about 15 (Li-ion).
 - **Dragon-S's model came out 156 g heavier than planned**, and the drone with its wires about 170 g: the
   scanner 47 g, the frame 47 g, the guards above the propellers 37 g, the cradle 30 g and small parts 25 g, less
   29 g for the sensor ring that stays off and for lines that are not fully drawn (`hardware/cad/README.md`,
