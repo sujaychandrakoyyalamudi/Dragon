@@ -17,12 +17,14 @@ from dataclasses import dataclass, field, replace
 
 G, RHO = 9.80665, 1.225
 DEAD_TIME = 0.08        # s from a setpoint to the first reaction
-DRAG_FACTOR = 1.2       # SITL leans this much more than the drag figures say
+DRAG_FACTOR = 1.1       # SITL leans this much more than the drag figures say (S 1.05, L 1.1)
 
 
 @dataclass(frozen=True)
 class Airframe:
-    """Mass and drag (sim/vehicles/*.yaml) and flight-controller limits (ardupilot/params/*.parm)."""
+    """All that the simulation assumes about a vehicle: mass with the scanner and places of its parts (hardware/cad), drag
+    (sim/vehicles/*.yaml), limits of the flight controller and its take-off (ardupilot/params/*.parm).  What the core assumes is
+    in dr_vehicle_config(), core/src/dragon_core.cpp."""
     name: str
     mass: float
     cda: float              # body drag area [m2]
@@ -32,12 +34,19 @@ class Airframe:
     lean_max: float         # ATC_ANGLE_MAX
     accel: float            # WP_ACC
     accel_z: float          # WP_ACC_Z
+    low: float              # m, from the vehicle's centre down to its feet
+    scanner: float          # m, from its centre up to the scanner's beam
+    lens: tuple             # m, where the main camera sits when it looks level: ahead, to the right, down
+    ring: float             # m, distance of the ring's sensors from it
+    takeoff: tuple          # height, speed and braking
     jerk: float = 15.0      # PSC_NE_JERK
     jerk_z: float = 5.0
 
 
-DRAGON_S = Airframe("Dragon-S", 0.701, 0.0195, 0.40, 4 * math.pi / 4 * 0.0889 ** 2, 4.0, math.radians(40), 3.5, 1.0)
-DRAGON_L = Airframe("Dragon-L", 1.260, 0.0199, 0.25, 4 * math.pi / 4 * 0.1778 ** 2, 12.0, math.radians(55), 4.0, 1.5)
+DRAGON_S = Airframe("Dragon-S", 0.841, 0.0242, 0.55, 4 * math.pi / 4 * 0.0899 ** 2, 4.0, math.radians(35), 3.5, 1.0, 0.127, 0.094,
+                    (0.014, 0.041, 0.088), 0.12, (2.5, 2.0, 1.0))
+DRAGON_L = Airframe("Dragon-L", 1.393, 0.0205, 0.25, 4 * math.pi / 4 * 0.1778 ** 2, 12.0, math.radians(55), 4.0, 1.5, 0.131, 0.091,
+                    (0.123, 0.041, 0.084), 0.16, (5.0, 3.0, 1.5))
 
 
 @dataclass
@@ -114,7 +123,10 @@ class PointMass:
         self._waiting = deque()     # setpoints on their way: (time they act, setpoint)
         # Errors of the autopilot's own estimate: slow GPS drift, compass error, noise.
         self._yaw_error = rng.gauss(0, math.radians(3)) if errors else 0.0
+        # The drift is an assumption, not a measurement: it wanders at 0.038 m/s per axis (1 sigma) that changes within 20 s.  That is 1.5 m
+        # per axis after a minute, the usual wandering of a GPS position.
         self._drift, self._drift_v = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+        self.creep = (0.0, 0.0)     # m/s, true motion of a vehicle that believes to stand still, on top of that
         self._noise = 1.0 if errors else 0.0
 
     # -------------------------------------------------------------- the interface shared with the SITL harness
@@ -207,7 +219,7 @@ class PointMass:
         for i in range(3):
             # 1.5 m (1 sigma) in a minute horizontally, 0.5 m for the barometric altitude
             self._drift_v[i] += self._noise * (rng.gauss(0, 0.012 if i < 2 else 0.004) * math.sqrt(dt) - self._drift_v[i] * dt / 20)
-            self._drift[i] += self._drift_v[i] * dt
+            self._drift[i] += (self._drift_v[i] - (self.creep[i] if i < 2 else 0.0)) * dt
         w = self._noise * 0.02
         self.state = State(
             t, p[0] + self._drift[0] + rng.gauss(0, w), p[1] + self._drift[1] + rng.gauss(0, w), p[2] + self._drift[2] + rng.gauss(0, w),

@@ -166,14 +166,17 @@ TEST_CASE("bad settings are replaced by defaults") {
     cfg.limits.max_speed_xy = kNaN;
     cfg.limits.max_accel = -4;
     cfg.pos_gain = kInf;
+    cfg.careful_ceiling = kNaN;             // 3 m
     Loop l({-9, 0, -3});
+    cfg.scan_range = l.reach = 6;
     l.configure(cfg);
     l.add({{0, 0, 0}});
     l.face(0);
     REQUIRE(l.lock(0));
-    l.set_shot(station(DR_AZ_FREE, 5, 3, kNaN));
+    l.set_shot(station(DR_AZ_FREE, 5, 7, kNaN));
     l.run(12);
     CHECK(l.distance() == doctest::Approx(5).epsilon(0.05));
+    CHECK(-l.pos.z == doctest::Approx(3).epsilon(0.05));
 }
 
 // Plays a fixed scene and records every output.

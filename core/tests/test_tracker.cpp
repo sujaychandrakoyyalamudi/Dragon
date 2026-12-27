@@ -146,6 +146,67 @@ TEST_CASE("range is accurate from the horizon to steep look-down") {
     }
 }
 
+// A vehicle that keeps its place beside somebody who stands while its own position wanders, as that of a GPS receiver does, thinks that it
+// moves.  Their bearing does not change with it, which once looked as if they were ever further away.
+TEST_CASE("somebody who stands beside a vehicle whose position wanders keeps their distance") {
+    Rng rng(9);
+    for (double distance : {1.8, 2.5, 5.0, 12.0}) {
+        double worst = 0, sum = 0;
+        int missed = 0;
+        for (int run = 0; run < 20; ++run) {
+            Tracker t = tracker();
+            Scene s(distance, distance < 3 ? 2.6 : 6.0);
+            s.person.height = 1.75 * (1 + 0.05 * (run % 3 - 1));
+            Vec3 error{}, wander{};
+            for (int i = 0; i < 14 * 45; ++i) {
+                const double time = i / 14.0;
+                for (double* v : {&wander.x, &wander.y}) *v += rng.gauss(0.06 * std::sqrt(2 / (14 * 20.0))) - *v / (14 * 20.0);
+                error = error + (1 / 14.0) * wander;
+                CameraPose cam = s.cam;
+                cam.pos = s.cam.pos + error;
+                const dr_detection det = noisy(s.see(), rng, 0.025);
+                if (i == 0) REQUIRE(t.lock(time, cam, 0, &det, 1, 0) == 0);
+                else missed += t.frame(time, cam, 0, &det, 1) != 0;
+                const Track k = t.predicted(time);
+                const double wrong = std::hypot(k.x[0] - cam.pos.x, k.x[1] - cam.pos.y) / distance - 1;
+                if (time < 10) continue;
+                worst = std::max(worst, std::fabs(wrong));
+                sum += wrong / (20 * 14 * 35);
+            }
+        }
+        MESSAGE(distance, " m away: wrong by ", 100 * worst, " % at most, ", 100 * sum, " % on average, missed in ", missed, " pictures");
+        CHECK(worst < 0.25);
+        CHECK(missed == 0);
+    }
+}
+
+// The ceiling counts from the ground at their feet, and from steeply above the height of their feet is a guess.
+TEST_CASE("the ground at the feet of somebody seen steeply from above does not rise") {
+    Rng rng(10);
+    double worst = 0, feet = 0;
+    for (int run = 0; run < 40; ++run) {
+        Tracker t = tracker();
+        Scene s(4, 16);
+        s.person.height = 1.75 * (1 + 0.05 * (run % 3 - 1));
+        const double crooked = rng.gauss(deg(0.5));     // the camera's elevation
+        for (int i = 0; i < 14 * 70; ++i) {             // it drifts away from them, from 75 to 62 degrees
+            const double time = i / 14.0;
+            const Scene now(4 + 0.06 * time, 16);
+            Scene seen = now;
+            seen.person.height = s.person.height;
+            CameraPose cam = seen.cam;
+            cam.el += crooked;
+            const dr_detection det = noisy(seen.see(), rng, 0.025);
+            if (i == 0) REQUIRE(t.lock(time, cam, 0, &det, 1, 0) == 0);
+            else t.frame(time, cam, 0, &det, 1);
+            worst = std::max(worst, -t.level());
+            feet = std::max(feet, -t.predicted(time).x[2]);
+        }
+    }
+    MESSAGE("the level rose by ", worst, " m, the feet by ", feet, " m");
+    CHECK(worst < 0.05);
+}
+
 TEST_CASE("errors agree with the reported uncertainty") {
     Rng rng(6);
     double squares = 0;
@@ -244,6 +305,69 @@ TEST_CASE("cut boxes") {
     }
     const Track k = f.predicted(10);
     CHECK(std::hypot(k.x[0], k.x[1]) == doctest::Approx(5).epsilon(0.05));
+}
+
+TEST_CASE("somebody whose feet are cut off on a hillside is not taken for far away") {
+    const double edge = std::tan(deg(22));                  // of the frame
+    for (double lower : {0.0, 1.4, 2.5})                    // the ground below the vehicle, against the person's feet
+        for (double distance : {3.5, 4.6, 8.0}) {
+            INFO(distance, " m away, the ground below the vehicle is ", lower, " m lower");
+            Scene s(distance, 2.5);
+            const CameraPose ahead = s.cam;
+            s.cam = pose(ahead.pos, ahead.az, elevation_of(s.person.pos - ahead.pos) + deg(24));    // the feet are 2 deg outside
+            dr_detection d = s.see();
+            REQUIRE(d.yn_max > edge);
+            d.yn_max = edge, d.truncated = 8;
+            Tracker t = tracker();
+            const auto error = [&](double time) { const Track k = t.predicted(time); return std::hypot(k.x[0], k.x[1]) / distance - 1; };
+            REQUIRE(t.lock(0, s.cam, lower, &d, 1, 0) == 0);
+            CHECK(std::fabs(error(0)) < 0.4);
+            for (int i = 1; i < 20; ++i) REQUIRE(t.frame(0.05 * i, s.cam, lower, &d, 1) == 0);
+            CHECK(std::fabs(error(1)) < 0.35);
+            s.cam = ahead;                                  // the cradle has turned
+            d = s.see();
+            for (int i = 20; i < 40; ++i) REQUIRE(t.frame(0.05 * i, s.cam, lower, &d, 1) == 0);
+            CHECK(std::fabs(error(2)) < 0.12);
+        }
+
+    // An edge of the frame counts only when it contradicts the prediction: a person who is known to be near stays there.
+    const Scene s(5, 2);
+    dr_detection d = s.see();
+    Tracker t = tracker();
+    REQUIRE(t.lock(0, s.cam, 0, &d, 1, 0) == 0);
+    Scene nearer(2.8, 2);
+    nearer.cam = s.cam;
+    d = nearer.see();
+    REQUIRE(d.yn_max > edge);
+    d.yn_max = edge, d.truncated = 8;
+    for (int i = 1; i < 40; ++i) t.frame(0.05 * i, s.cam, 0, &d, 1);
+    const Track k = t.predicted(2);
+    CHECK(std::hypot(k.x[0], k.x[1]) < 3.6);
+}
+
+TEST_CASE("from high above, the size of the box still says how far away somebody is") {
+    const double edge = std::tan(deg(22));
+    Rng rng(9);
+    for (double down : {50.0, 58.0, 62.0, 68.0})
+        for (double sinks : {0.0, 0.25})                    // m/s and metre of its height, for a second and a half
+            for (double line : {7.0, 18.0}) {
+                INFO(down, " deg down, ", line, " m away, the vehicle sinks with ", sinks);
+                const double height = line * std::sin(deg(down)), lower = line / 3;     // the ground is thought to be lower than it is
+                Scene s(line * std::cos(deg(down)), height);
+                const CameraPose straight = s.cam;
+                s.cam = pose(straight.pos, straight.az, straight.el + deg(20));         // and at first the frame cuts the feet off
+                dr_detection d = s.see();
+                d.yn_max = std::min(d.yn_max, edge), d.truncated = 8;
+                Tracker t = tracker();
+                REQUIRE(t.lock(0, s.cam, lower, &d, 1, 0) == 0);
+                for (int i = 2; i < 200; ++i) {
+                    const Vec3 at = straight.pos + Vec3{0, 0, sinks * height * clamp(0.05 * i - 1, 0, 1.5)};
+                    s.cam = pose(at, straight.az, elevation_of(s.person.pos - Vec3{0, 0, 0.9} - at));
+                    d = noisy(s.see(), rng, 0.015);
+                    REQUIRE(t.frame(0.05 * i, s.cam, lower, &d, 1) == 0);
+                }
+                CHECK(norm(t.predicted(10).pos() - s.person.pos) < 0.1 * line);
+            }
 }
 
 TEST_CASE("useless boxes are refused") {
@@ -410,6 +534,24 @@ TEST_CASE("a reset of the autopilot's position does not move the subject away") 
     l.run(0.1);
     CHECK(l.subject.status == DR_TRACK_TRACKING);
     CHECK(norm((l.subject.pos - l.pos) - before) < 0.1);
+}
+
+TEST_CASE("a range that settles after the lock is not taken for walking") {
+    for (double first : {0.75, 1.3}) {      // the first boxes are too small or too large
+        Loop l({0, 0, -2});
+        l.add({{6, 0, 0}});
+        l.face(0);
+        l.people[0].height = 1.75 * first;
+        REQUIRE(l.lock(0));
+        for (int i = 0; i < 1000; ++i) {
+            l.people[0].height = 1.75 * (l.t < 0.8 ? first + (1 - first) * l.t / 0.8 : 1.0);
+            l.tick();
+            if (i > 5) REQUIRE(std::fabs(wrap(l.subject.course - kPi)) < 0.05);     // still towards the vehicle
+        }
+        l.people[0].vel = {0.4, 0.9, 0};
+        l.run(3);
+        CHECK(std::fabs(wrap(l.subject.course - std::atan2(0.9, 0.4))) < deg(20));
+    }
 }
 
 TEST_CASE("course follows the walk and freezes at a stop") {

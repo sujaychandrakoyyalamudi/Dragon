@@ -28,6 +28,7 @@ struct dr_core {
 namespace {
 
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
+constexpr double kNear = 20, kUnsure = 0.015;  // m, and m per m farther away that the height of their feet counts less (0.9 deg of error)
 
 bool sane(const dr_vec3& v, double limit) { return dragon::sane(v.x, limit) && dragon::sane(v.y, limit) && dragon::sane(v.z, limit); }
 
@@ -87,12 +88,19 @@ dr_config checked(const dr_config* in) {
     fix(c.stuck_time, 0.5, 120, def.stuck_time);
     fix(c.scan_range, 0, 200, def.scan_range);
     fix(c.obstacle_react, 0, 5, def.obstacle_react);
+    fix(c.careful_ceiling, 0, 1000, def.careful_ceiling);
+    fix(c.scan_height, 0, 2, def.scan_height);
+    fix(c.scan_lean, 0, 0.2, def.scan_lean);
+    if (c.careful) {
+        l.max_height = std::min(l.max_height, std::max(c.careful_ceiling, l.min_height));
+        c.return_height = std::min(c.return_height, l.max_height);
+    }
     return c;
 }
 
 double ground_z(const dr_core& c, double t) {
     dr_vehicle_state s;
-    return c.history.vehicle_at(t, kMaxExtrapolation, s) && std::isfinite(s.agl) ? s.pos.z + s.agl : 0.0;
+    return c.history.vehicle_at(t, kMaxExtrapolation, s) ? s.pos.z + s.agl : kNaN;      // NaN if unknown
 }
 
 void publish(dr_core& c, const Track& k, int status, double t) {
@@ -103,7 +111,7 @@ void publish(dr_core& c, const Track& k, int status, double t) {
     if (status == DR_TRACK_IDLE) return;
     s.pos = k.pos();
     s.vel = k.vel();
-    s.pos_sigma = std::sqrt(0.5 * (k.P[0][0] + k.P[1][1]) + std::hypot(0.5 * (k.P[0][0] - k.P[1][1]), k.P[0][1]));
+    s.pos_sigma = worst_sigma(k.P[0][0], k.P[0][1], k.P[1][1]);
     if (c.history.has_vehicle())
         s.range = norm(s.pos - Vec3{0, 0, 0.5 * c.tracker.body_height(k)} - c.history.newest_vehicle().pos);
     s.course = c.tracker.course();
@@ -152,7 +160,7 @@ dr_config dr_vehicle_config(int32_t vehicle) {
     l.max_distance = large ? 60.0 : 12.0;
     l.min_height = large ? 2.0 : 1.0;
     l.max_height = large ? 60.0 : 8.0;
-    l.max_alt_above_home = 100.0;
+    l.max_alt_above_home = large ? 105.0 : 55.0;  // the flight controller's fences: 110 and 60
     l.max_radius_from_home = large ? 140.0 : 50.0;
     l.max_speed_xy = large ? 12.0 : 4.0;
     l.max_speed_up = large ? 3.0 : 2.0;
@@ -161,10 +169,10 @@ dr_config dr_vehicle_config(int32_t vehicle) {
     l.max_accel = large ? 2.5 : 2.0;
     l.max_accel_z = 1.0;
     l.max_yaw_rate = large ? 1.2 : 1.6;
-    l.cam_elevation_min = deg(-90);
-    l.cam_elevation_max = deg(30);
+    l.cam_elevation_min = deg(-70);
+    l.cam_elevation_max = deg(50);
     l.max_cam_rate = 1.5;
-    l.max_tilt = deg(large ? 55 : 40);
+    l.max_tilt = deg(large ? 55 : 35);            // both 25 in first flights, as set in the flight controller
     c.vehicle_radius = large ? 0.27 : 0.20;
     c.obstacle_margin = large ? 2.03 : 1.10;
     c.obstacle_radius = 0.1;
@@ -172,16 +180,20 @@ dr_config dr_vehicle_config(int32_t vehicle) {
     c.obstacle_memory = 15.0;
     c.obstacle_brake = large ? 4.0 : 1.9;
     c.obstacle_ground = large ? 1.0 : 0.5;
-    c.sense_range = 2.5;
-    c.depth_range = 5.0;
-    c.depth_half_fov = deg(30);
-    c.return_distance = large ? 9.0 : 4.0;
+    c.sense_range = 0;                            // an option; 0.3 by day, 0.8 in dim light
+    c.depth_range = 4.0;
+    c.depth_half_fov = deg(25);                   // of 27 up and down, 36 to the sides
+    c.return_distance = large ? 9.0 : 5.0;
     c.return_height = large ? 4.0 : 2.0;
     c.return_speed = large ? 6.0 : 2.5;
     c.search_time = 25.0;
     c.stuck_time = 4.0;
-    c.scan_range = large ? 10.0 : 0.0;
-    c.obstacle_react = large ? 0.65 : 0.25;
+    c.scan_range = 6.0;                           // by day; 10 in dim light
+    c.obstacle_react = large ? 0.95 : 0.55;
+    c.careful = 1;
+    c.careful_ceiling = large ? 5.0 : 3.0;        // take-offs go up to 5.0 and 2.5
+    c.scan_height = 0.22;                         // of both
+    c.scan_lean = deg(2);
     return c;
 }
 
@@ -210,6 +222,7 @@ void dr_core_set_vehicle(dr_core* c, const dr_vehicle_state* in) {
         c->tracker.rebase(pivot, shift, turn);
         c->map.rebase(pivot, shift, turn);
         c->mission.rebase(pivot, shift, turn);
+        c->planner.rebase();
     }
     c->history.add_vehicle(s);
 }
@@ -288,6 +301,9 @@ dr_command dr_core_step(dr_core* c, double t) {
     c->tracker.update_course(k, in.status == DR_TRACK_TRACKING, dt);
     in.pos = k.pos();
     in.vel = k.vel();
+    const double climb = Tracker::kSlope * std::hypot(in.vel.x, in.vel.y);
+    in.vel.z = clamp(in.vel.z, -climb, climb);      // they only climb when they walk
+    in.level = c->tracker.level() + kUnsure * std::max(std::hypot(in.pos.x - in.veh.pos.x, in.pos.y - in.veh.pos.y) - kNear, 0.0);
     in.body_height = c->tracker.body_height(k);
     in.pos_var[0] = k.P[0][0];
     in.pos_var[1] = k.P[0][1];
@@ -295,8 +311,13 @@ dr_command dr_core_step(dr_core* c, double t) {
     in.course = c->tracker.course();
     in.course_valid = c->tracker.course_valid();
 
-    c->map.forget(t, c->cfg.obstacle_memory);
-    const Task task = c->mission.begin(in, c->cfg, t, dt);
+    if (in.have_vehicle && !in.veh.armed) c->map.flown.clear();  // another flight may begin somewhere else
+    else if (in.have_vehicle) c->map.flown.visit(in.veh.pos, 2.5 * c->cfg.vehicle_radius);
+    // What the vehicle has flown over is out of view when it comes down on the other side.
+    // Somebody who walks by is soon forgotten.  But a hedge, too, is in view for a moment only when it takes a nod to see it.
+    const double brief = c->cfg.careful ? Planner::kLooked + 0.5 : 3.0, memory = c->cfg.careful ? std::max(c->cfg.obstacle_memory, brief) : c->cfg.obstacle_memory;
+    c->map.forget(t, c->planner.above() ? std::max(memory, 60.0) : memory, brief);
+    const Task task = c->mission.begin(in, c->map, c->cfg, t, dt);
     dr_command cmd = c->planner.step(in, task, c->map, c->cfg, t, dt);
     c->mission.finish(in, c->planner, c->map, c->cfg, dt, cmd);
     c->tracker.look_for_lost(c->mission.returning());
@@ -324,7 +345,7 @@ void dr_core_obstacles(dr_core* c, int32_t source, int32_t frame, double t, cons
     const Track k = c->tracker.predicted(t);
     const int status = c->tracker.update_status(t);
     const bool person = status == DR_TRACK_TRACKING || status == DR_TRACK_COASTING;
-    const Space space{c->map, 0, person, k.pos(), c->tracker.body_height(k), 0, 0, 0};
+    const Space space{c->map, 0, person, k.pos(), c->tracker.body_height(k), 0, 0, 0, worst_sigma(k.P[0][0], k.P[0][1], k.P[1][1])};
     const Ground ground(veh, person, k.pos(), c->cfg.obstacle_ground);
     const Axes body(veh.roll, veh.pitch, veh.yaw);
     count = points ? std::min(count, 4096) : 0;
@@ -336,7 +357,9 @@ void dr_core_obstacles(dr_core* c, int32_t source, int32_t frame, double t, cons
         const double far = norm(at - veh.pos);
         if (far < c->cfg.obstacle_self_radius || far > 200) continue;
         c->map.look_through(frame == DR_FRAME_CAMERA ? cam.pos : veh.pos, at, r, t);
-        if (!ground.is_ground(at) && !space.on_person(at, r)) c->map.add(at, r, t, veh.pos);
+        // Above bushes next to the person everything behind them looks like a hillside, but what it has known as an obstacle stays one.
+        if (ground.is_ground(at)) c->map.confirm(at, t);
+        else if (!space.on_person(at, r)) c->map.add(at, r, t, veh.pos);
     }
 }
 

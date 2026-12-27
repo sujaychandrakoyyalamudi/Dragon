@@ -63,7 +63,8 @@ typedef struct {
     double t;
     double elevation;     /* optical axis above the horizon, rad (down is negative) */
     double roll;          /* rotation about the optical axis, rad (+ clockwise seen from behind) */
-    double yaw;           /* optical axis azimuth, rad from north; NaN = derive from the vehicle attitude */
+    double yaw;           /* optical axis azimuth, rad from north; NaN = derive from the vehicle's yaw and the roll above, which is
+                             what a cradle that only tilts allows.  Looking down steeply the roll decides about it: always pass it */
 } dr_camera_attitude;
 
 /* One person detection in one video frame. */
@@ -98,7 +99,8 @@ typedef struct {
     int32_t azimuth_ref;      /* dr_azimuth_ref */
     int32_t hold_position;    /* non-zero: do not translate, only aim (but still back off at min_distance) */
     double  distance;         /* horizontal distance to subject, m (NaN = keep current).  Flown wider, with DR_LIM_MIN_DISTANCE
-                                 set, while the subject moves away fast (room to stop) or gusts could push the drone closer. */
+                                 set, while the subject moves away fast (room to stop) or gusts could push the drone closer, and with
+                                 DR_LIM_CAM_RANGE set where the cradle could not look down steeply enough to have them in the picture. */
     double  height;           /* vehicle height above the subject's feet, m (NaN = keep current) */
     double  azimuth;          /* rad (NaN = keep current) */
     double  distance_rate;    /* m/s */
@@ -116,7 +118,8 @@ typedef struct {
     double max_distance;          /* m */
     double min_height;            /* above the subject's feet, m */
     double max_height;            /* above the subject's feet, m */
-    double max_alt_above_home;    /* hard ceiling, m (legal limit minus margin) */
+    double max_alt_above_home;    /* hard ceiling, m.  The defaults (S 55, L 105) stay 5 m below the flight controller's own fence:
+                                     the app may lower this, but must never raise it */
     double max_radius_from_home;  /* geofence radius, m */
     double max_speed_xy;          /* m/s */
     double max_speed_up;          /* m/s */
@@ -126,8 +129,9 @@ typedef struct {
                                      PSC_NE_JERK >= 3 * WP_ACC or the vehicle answers late */
     double max_accel_z;           /* m/s^2, vertical; at most WP_ACC_Z */
     double max_yaw_rate;          /* rad/s */
-    double cam_elevation_min;     /* rad, most downward tilt the cradle allows, relative to the airframe */
-    double cam_elevation_max;     /* rad, most upward tilt, relative to the airframe */
+    double cam_elevation_min;     /* rad, most downward tilt the cradle allows, relative to the airframe.  Default -70 deg; set what the
+                                     bench test confirmed.  Steep shots stand off as far as this asks for */
+    double cam_elevation_max;     /* rad, most upward tilt, relative to the airframe; default +50 deg */
     double max_cam_rate;          /* rad/s */
     double max_tilt;              /* rad, lean limit set in the autopilot (ATC_ANGLE_MAX) */
 } dr_limits;
@@ -154,13 +158,13 @@ typedef struct {
     double obstacle_margin;       /* m, clearance kept between the vehicle's radius and any obstacle point */
     double obstacle_radius;       /* m, default half-width of an obstacle point */
     double obstacle_self_radius;  /* m, ignore points closer than this to the vehicle centre (own airframe) */
-    double obstacle_memory;       /* s a point is remembered after it was last seen */
+    double obstacle_memory;       /* s a point is remembered after it was last seen; at least 60 s while the vehicle is above something
+                                     that it flies over */
     double obstacle_brake;        /* m/s^2, braking for an obstacle.  From speed v the vehicle needs v * obstacle_react +
                                      v^2 / (2 * obstacle_brake) m to stop; measured, so not to be confused with max_accel (comfort) */
     double obstacle_ground;       /* m, points lower than this above the ground under the vehicle are ground, not obstacles */
-    double sense_range;           /* m, how far the all-round ring reaches (source 0).  The speed is capped so that the vehicle can stop
-                                     within the reach of its sensors, vehicle_radius + obstacle_margin short of what they may see; where
-                                     that is impossible it holds.  0 = no cap at all ("open field" mode) */
+    double sense_range;           /* m, reach of the all-round ring of distance sensors (source 0); 0 (default) = not fitted.  By day it is
+                                     0.3 m, less than the clearance: nothing that is planned rests on it then */
     double depth_range;           /* m, reach of the forward depth sensor along the camera axis (source 1); 0 = none */
     double depth_half_fov;        /* rad, half field of view of that sensor */
     /* coming back */
@@ -169,8 +173,22 @@ typedef struct {
     double return_speed;          /* m/s */
     double search_time;           /* s to look around before giving up */
     double stuck_time;            /* s without progress before trying the next way round */
-    double scan_range;            /* m, reach of the 360-degree planar scanner (source 3); 0 = none */
-    double obstacle_react;        /* s from the first sight of an obstacle until the vehicle brakes with obstacle_brake */
+    double scan_range;            /* m, reach of the 360-degree planar scanner (source 3); 0 = none.  Its plane is fixed to the airframe and
+                                     lies above the rest of the vehicle, see scan_height: a hedge or a fence that ends between the two is
+                                     seen only while the vehicle leans the way it flies.  Where the wind keeps it from that it nods */
+    double obstacle_react;        /* s from the moment a sensor sees something until the vehicle brakes with obstacle_brake: the age of
+                                     the reading, the link and the flight controller together */
+    int32_t careful;              /* non-zero (default): anything may stand anywhere.  The vehicle flies no faster than it can stop within the
+                                     reach of the sensors that see that way, vehicle_radius + obstacle_margin short of what they may see,
+                                     or within the space where it has already been; where neither helps it holds, with DR_LIM_OBSTACLE.
+                                     0 = "open field": the owner declares the space free.  What the sensors report is avoided all the same */
+    double careful_ceiling;       /* m above the person's feet.  Nothing on the vehicle looks up: when careful it climbs at its usual speed
+                                     up to here and no higher, with DR_LIM_CAREFUL_CEILING, until the owner releases more height by a
+                                     larger number.  Way-points count from the person's feet or the ground below, whichever is higher.
+                                     Default: S 3 m, L 5 m, not less than the height of the take-off, which must not go beyond it either.
+                                     max_height and max_alt_above_home hold all the same */
+    double scan_height;           /* m, of the scanner's plane above the lowest point of the vehicle */
+    double scan_lean;             /* rad by which the scanner's beam may rise above that plane, all round; its data sheet allows 0.5 to 2 deg */
 } dr_config;
 
 /* ---------------------------------------------------------------- outputs */
@@ -184,7 +202,7 @@ typedef enum {
 } dr_track_status;
 
 enum {  /* bits of dr_command.limit_flags: which limits are shaping the command */
-    DR_LIM_MIN_DISTANCE = 1 << 0,
+    DR_LIM_MIN_DISTANCE = 1 << 0,   /* the circle around the person: not into it, and inside it never down on to them */
     DR_LIM_MAX_DISTANCE = 1 << 1,
     DR_LIM_HEIGHT       = 1 << 2,
     DR_LIM_CEILING      = 1 << 3,
@@ -192,10 +210,14 @@ enum {  /* bits of dr_command.limit_flags: which limits are shaping the command 
     DR_LIM_SPEED        = 1 << 5,
     DR_LIM_ACCEL        = 1 << 6,
     DR_LIM_YAW_RATE     = 1 << 7,
-    DR_LIM_CAM_RANGE    = 1 << 8,
+    DR_LIM_CAM_RANGE    = 1 << 8,   /* the cradle is at its stop, or a steep shot stands off because of it */
     DR_LIM_GROUND       = 1 << 9,
-    DR_LIM_OBSTACLE     = 1 << 10,  /* an obstacle, or not being able to see far enough */
-    DR_LIM_TILT         = 1 << 11   /* wind uses up the lean limit: slower */
+    DR_LIM_OBSTACLE     = 1 << 10,  /* an obstacle, or it goes no faster along its way than it can see */
+    DR_LIM_TILT         = 1 << 11,  /* wind uses up the lean limit: slower */
+    DR_LIM_CAREFUL_CEILING = 1 << 12, /* set together with DR_LIM_HEIGHT, or with DR_EVT_BLOCKED: only careful_ceiling keeps the vehicle from
+                                       going higher, for a shot, a way-point or over an obstacle.  Tell the owner how to release more */
+    DR_LIM_CAREFUL_SINK = 1 << 13,  /* careful: it goes down more slowly than asked, because only the rangefinder looks there.  No reason to worry */
+    DR_LIM_NOD          = 1 << 14   /* careful: it speeds up and slows down for a moment so that the scanner sees the whole height of its way */
 };
 
 enum {  /* bits of dr_command.events: raised for one step only */
@@ -309,7 +331,8 @@ typedef struct {
     double  item_elapsed; /* s */
     double  item_progress; /* 0..1 (time for SHOT/WAIT, distance for PATH) */
     int32_t return_phase; /* dr_return_phase */
-    double  return_eta;   /* s, estimated time to get back to the person from here; NaN = unknown */
+    double  return_eta;   /* s, estimated time to get back to the person from here, with the speed that the sensors allow in this wind;
+                             NaN = unknown */
     int32_t home_valid;   /* non-zero when home_point may be sent to the flight controller */
     dr_vec3 home_point;   /* NED: where the flight controller should return to on its own if the phone dies:
                              cfg.return_distance from the person, on the vehicle's side */
@@ -356,8 +379,7 @@ void       dr_core_set_shot(dr_core *c, double t, const dr_shot *shot);
  * also tells the core that the sensor is alive.  Points nearer than cfg.obstacle_self_radius to the vehicle centre, on
  * the ground, or inside the subject's cylinder are ignored (the person is not an obstacle; the keep-out radius handles
  * them).  Send at most a few hundred points per call: from a depth map, the nearest point of each tile of a coarse grid.
- * The first call also arms the speed cap of cfg.sense_range: from then on the vehicle holds, with DR_LIM_OBSTACLE set, while
- * no sensor that looks its way has reported within the last 0.5 s. */
+ * A sensor that has not reported within the last 0.5 s counts as blind; see cfg.careful. */
 void       dr_core_obstacles(dr_core *c, int32_t source, int32_t frame, double t, const dr_obstacle *points, int32_t count);
 
 /* DR_MODE_SHOT continues the current shot, DR_MODE_PLAN an interrupted plan (without a plan: DR_MODE_HOLD). */

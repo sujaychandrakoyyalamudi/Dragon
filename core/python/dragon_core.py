@@ -22,7 +22,7 @@ IDLE, TRACKING, COASTING, SEARCHING, LOST = range(5)
 STATUS = ("IDLE", "TRACKING", "COASTING", "SEARCHING", "LOST")
 VEHICLE_S, VEHICLE_L = 0, 1
 LIMITS = ("MIN_DISTANCE", "MAX_DISTANCE", "HEIGHT", "CEILING", "GEOFENCE", "SPEED", "ACCEL", "YAW_RATE", "CAM_RANGE", "GROUND",
-          "OBSTACLE", "TILT")
+          "OBSTACLE", "TILT", "CAREFUL_CEILING", "CAREFUL_SINK", "NOD")
 EVT_ITEM_CHANGED, EVT_PLAN_DONE, EVT_ARRIVED, EVT_RETURN_FAILED, EVT_BLOCKED, EVT_WIND_LIMIT = (1 << i for i in range(6))
 FRAME_NED, FRAME_BODY, FRAME_CAMERA = range(3)
 MODE_SHOT, MODE_PLAN, MODE_RETURN, MODE_HOLD = range(4)
@@ -78,7 +78,8 @@ class Config(Struct):
                           "appearance_min coast_time lost_time pos_gain vel_feedforward yaw_gain cam_gain course_min_speed"),
                 ("limits", Limits),
                 *_doubles("vehicle_radius obstacle_margin obstacle_radius obstacle_self_radius obstacle_memory obstacle_brake obstacle_ground "
-                          "sense_range depth_range depth_half_fov return_distance return_height return_speed search_time stuck_time scan_range obstacle_react")]
+                          "sense_range depth_range depth_half_fov return_distance return_height return_speed search_time stuck_time scan_range obstacle_react"),
+                ("careful", C.c_int32), ("careful_ceiling", C.c_double), ("scan_height", C.c_double), ("scan_lean", C.c_double)]
 
 
 class Subject(Struct):

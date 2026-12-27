@@ -3,6 +3,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <limits>
 #include <random>
@@ -80,10 +81,37 @@ inline dr_detection look(const View& v, const Person& p) {
     return d;
 }
 
+// The same for a body with a head, shoulders, hands, hips and shoes, which from above looks quite different from that, and in a
+// picture that ends 36 degrees to the sides and 22 degrees above and below its middle.  False: not enough of them is in it.
+inline bool look_framed(const View& v, const Person& p, dr_detection& d) {
+    const Mat3 r = camera_axes(v.az, v.el, v.roll);
+    const double h = p.height, w = std::tan(deg(36)), e = std::tan(deg(22));
+    const double balls[][4] = {{0.02, 0, 0.935 * h, 0.11}, {0, 0.19, 0.81 * h, 0.06}, {0, -0.19, 0.81 * h, 0.06}, {0, 0.27, 0.48 * h, 0.05}, {0, -0.27, 0.48 * h, 0.05},
+                               {0, 0.12, 0.52 * h, 0.1}, {0, -0.12, 0.52 * h, 0.1}, {0.18, 0.1, 0.04, 0.04}, {-0.08, 0.1, 0.04, 0.04}, {0.18, -0.1, 0.04, 0.04}, {-0.08, -0.1, 0.04, 0.04}};
+    double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const auto& b : balls) {
+        const Vec3 q = p.pos + Vec3{b[0], b[1], -b[2]} - v.pos;
+        const double z = dragon::dot(column(r, 0), q), x = dragon::dot(column(r, 1), q) / z, y = dragon::dot(column(r, 2), q) / z;
+        if (z < 0.2) return false;
+        x0 = std::min(x0, x - b[3] / z), x1 = std::max(x1, x + b[3] / z), y0 = std::min(y0, y - b[3] / z), y1 = std::max(y1, y + b[3] / z);
+    }
+    d = box(std::max(x0, -w), std::max(y0, -e), std::min(x1, w), std::min(y1, e));
+    d.appearance = p.appearance;
+    d.truncated = (x0 < -w ? 1 : 0) | (y0 < -e ? 2 : 0) | (x1 > w ? 4 : 0) | (y1 > e ? 8 : 0);
+    return d.xn_max - d.xn_min > 0.3 * (x1 - x0) && d.yn_max - d.yn_min > 0.3 * (y1 - y0);
+}
+
 inline dr_detection noisy(dr_detection d, Rng& rng, double share) {
     const double h = d.yn_max - d.yn_min;
     for (double* e : {&d.xn_min, &d.yn_min, &d.xn_max, &d.yn_max}) *e += rng.gauss(share * h);
     return d;
+}
+
+// The presets for a flight in the open, where the speed is not limited by what the sensors see.
+inline dr_config open_field(int vehicle) {
+    dr_config c = dr_vehicle_config(vehicle);
+    c.careful = 0;
+    return c;
 }
 
 // Vehicle, camera and core in a closed loop: 100 Hz physics, 20 Hz video and control.
@@ -96,7 +124,7 @@ struct Loop {
     Vec3 pos, vel{0, 0, 0};
     double yaw = 0, el = -0.2, t = 0, noise = 0;
     int armed = 1, guided = 1, ticks = 0;
-    double roll = 0, pitch = 0, agl = kNaN;
+    double roll = 0, pitch = 0, agl = kNaN;     // the lean that the wind asks for; the vehicle adds that of its own acceleration
     int seen = -1;              // person the core matched in the last frame
     dr_command cmd{};
     dr_subject subject{};
@@ -105,22 +133,51 @@ struct Loop {
     std::vector<News> news;     // every event since the start
     struct Trunk { double x, y, r, top; };
     std::vector<Trunk> trunks;  // endless in depth; top = height above the datum
-    double reach = 0;           // of the ring of distance sensors; 0 = none fitted
-    bool silent = false;        // the ring has stopped reporting
+    double reach = 0;           // of the scanner; 0 = none fitted
+    bool silent = false;        // it has stopped reporting
+    bool depth = false;         // the camera's depth reports, and sees nothing
+    bool stiff = false;                 // it does not lean for its own acceleration: a nod shows it nothing
+    bool framed = false;                // people look and are cut off as in look_framed()
+    bool landing = false;               // the flight controller lands it, whatever the core says
+    dragon::Vec2 drift{0, 0};           // m/s, of the vehicle's position: everything else moves this way for it
     double clearance = 1e9;     // m, smallest distance between the vehicle's centre and a trunk so far
 
-    explicit Loop(Vec3 start, int vehicle = DR_VEHICLE_S) : cfg(dr_vehicle_config(vehicle)), core(dr_core_create(&cfg)), pos(start) {}
+    explicit Loop(Vec3 start, int vehicle = DR_VEHICLE_S) : cfg(open_field(vehicle)), core(dr_core_create(&cfg)), pos(start) {}
     ~Loop() { dr_core_destroy(core); }
     Loop(const Loop&) = delete;
     Loop& operator=(const Loop&) = delete;
 
     void configure(const dr_config& c) { cfg = c; dr_core_set_config(core, &c); }
+    // From now on careful, with a scanner that sees so far, and with so much height released.
+    void careful(double far, double ceiling = 100) {
+        reach = cfg.scan_range = far;
+        cfg.careful = 1;
+        cfg.careful_ceiling = ceiling;
+        configure(cfg);
+    }
     int add(Person p) { people.push_back(p); hidden.push_back(false); return static_cast<int>(people.size()) - 1; }
 
+    // Roll and pitch: the vehicle leans for its own acceleration as well.
+    std::array<double, 2> lean() const {
+        const Vec3 push = (stiff ? 0 : 1 / (0.3 * 9.81)) * ((cmd.valid ? cmd.vel : Vec3{0, 0, 0}) - vel);
+        const double forward = push.x * std::cos(yaw) + push.y * std::sin(yaw), right = push.y * std::cos(yaw) - push.x * std::sin(yaw);
+        return {roll + std::atan(right), pitch - std::atan(forward)};
+    }
+    // The cradle holds the elevation and nothing else: the picture rolls with the vehicle, and a steep one turns aside.
+    View camera() const {
+        const auto [r, p] = lean();
+        const Mat3 body = rot_z(yaw) * rot_y(p) * rot_x(r);
+        double tilt = el - p;
+        for (int i = 0; i < 6; ++i) tilt += el - std::asin(-column(body * rot_y(tilt), 0).z);
+        const Mat3 c = body * rot_y(tilt);
+        const Vec3 axis = column(c, 0);
+        return {pos, std::atan2(axis.y, axis.x), el, std::asin(column(c, 1).z / std::hypot(axis.x, axis.y))};
+    }
     void telemetry() {
-        const dr_vehicle_state s{t, pos, vel, roll, pitch, yaw, agl, armed, guided};
+        const auto [r, p] = lean();
+        const dr_vehicle_state s{t, pos, vel, r, p, yaw, agl, armed, guided};
         dr_core_set_vehicle(core, &s);
-        const dr_camera_attitude a{t, el, 0, kNaN};
+        const dr_camera_attitude a{t, el, camera().roll, kNaN};
         dr_core_set_camera(core, &a);
     }
     // Detections of everybody in view, in random order; who[i] is the person behind detection i.
@@ -130,9 +187,11 @@ struct Loop {
         for (size_t i = 0; i < people.size(); ++i) {
             const Vec3 d = people[i].pos - pos;
             const double off = dragon::wrap(std::atan2(d.y, d.x) - yaw);
-            if (hidden[i] || std::fabs(off) > deg(50)) continue;
+            dr_detection seen_as{};
+            if (hidden[i] || (framed ? !look_framed(camera(), people[i], seen_as) : std::fabs(off) > deg(50))) continue;
+            if (!framed) seen_as = look(camera(), people[i]);
             const size_t at = static_cast<size_t>(rng.below(static_cast<int>(out.size()) + 1));
-            out.insert(out.begin() + static_cast<long>(at), noisy(look({pos, yaw, el}, people[i]), rng, noise));
+            out.insert(out.begin() + static_cast<long>(at), noisy(seen_as, rng, noise));
             who.insert(who.begin() + static_cast<long>(at), static_cast<int>(i));
         }
         return out;
@@ -158,7 +217,7 @@ struct Loop {
             for (double z = pos.z - 1; far < reach && z <= pos.z + 1; z += 0.5)
                 if (-z < k.top) out.push_back({{pos.x + dx * far / d, pos.y + dy * far / d, z}, 0.1});
         }
-        dr_core_obstacles(core, 0, DR_FRAME_NED, t, out.data(), static_cast<int>(out.size()));
+        dr_core_obstacles(core, 3, DR_FRAME_NED, t, out.data(), static_cast<int>(out.size()));
     }
     int count(int event) const { return static_cast<int>(std::count_if(news.begin(), news.end(), [&](const News& n) { return n.event == event; })); }
     double when(int event) const {      // time of the first one, or infinity
@@ -171,8 +230,9 @@ struct Loop {
     void tick() {
         constexpr double dt = 0.01;
         t += dt;
-        for (Person& p : people) p.pos = p.pos + dt * p.vel;
-        const Vec3 want = cmd.valid ? cmd.vel : Vec3{0, 0, 0};
+        for (Person& p : people) p.pos = p.pos + dt * (p.vel + Vec3{drift.x, drift.y, 0});
+        for (Trunk& k : trunks) { k.x += dt * drift.x; k.y += dt * drift.y; }
+        const Vec3 want = landing ? Vec3{0, 0, pos.z < -0.1 ? 0.5 : 0.0} : cmd.valid ? cmd.vel : Vec3{0, 0, 0};
         vel = vel + (dt / 0.3) * (want - vel);
         pos = pos + dt * vel;
         yaw = dragon::wrap(yaw + dt * cmd.yaw_rate);
@@ -182,6 +242,7 @@ struct Loop {
         ++ticks;
         if (ticks % 2 == 0) telemetry();
         if (reach > 0 && !silent && ticks % 10 == 0) look_around();
+        if (depth && ticks % 10 == 0) dr_core_obstacles(core, 1, DR_FRAME_NED, t, nullptr, 0);
         if (ticks % 5 == 0) {
             std::vector<int> who;
             const std::vector<dr_detection> d = detections(who);

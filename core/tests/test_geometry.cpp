@@ -34,15 +34,30 @@ TEST_CASE("cradle tilt and optical azimuth agree with the rotation of a banked a
     Rng rng(2);
     for (int i = 0; i < 5000; ++i) {
         const double roll = rng.uniform(-0.9, 0.9), pitch = rng.uniform(-0.9, 0.9), yaw = rng.uniform(-kPi, kPi), tilt = rng.uniform(-1.4, 0.7);
-        const Vec3 f = column(rot_z(yaw) * rot_y(pitch) * rot_x(roll) * rot_y(tilt), 0);
-        const double el = std::asin(-f.z);
+        const Mat3 camera = rot_z(yaw) * rot_y(pitch) * rot_x(roll) * rot_y(tilt);
+        const Vec3 f = column(camera, 0);
+        const double el = std::asin(-f.z), camera_roll = std::atan2(column(camera, 1).z, column(camera, 2).z);
+        CHECK(near(wrap(camera_azimuth(roll, pitch, yaw, el, camera_roll) - std::atan2(f.y, f.x)), 0, 1e-6));
         const double a = std::sin(pitch), b = std::cos(pitch) * std::cos(roll);
         if (std::fabs(tilt + std::atan2(a, b)) > 1.5) continue;  // beyond the zenith or nadir there are two solutions
         CHECK(near(cradle_tilt(roll, pitch, el), tilt, 1e-7));
-        CHECK(near(wrap(camera_azimuth(roll, pitch, yaw, el) - std::atan2(f.y, f.x)), 0, 1e-6));
     }
-    // The vehicle's yaw alone would be wrong by this much at 25 deg bank and 40 deg look-down.
-    CHECK(std::fabs(camera_azimuth(deg(25), 0, 0, deg(-40))) > deg(20));
+}
+
+TEST_CASE("a late vehicle attitude turns the derived azimuth of the camera by little") {
+    Rng rng(3);
+    double largest = 0, yaw_alone = 0;
+    for (int i = 0; i < 5000; ++i) {
+        const double roll = rng.uniform(deg(-20), deg(20)), pitch = rng.uniform(deg(-15), deg(15)), tilt = rng.uniform(deg(-65), 0);
+        const Mat3 camera = rot_y(pitch) * rot_x(roll) * rot_y(tilt);
+        const Vec3 f = column(camera, 0);
+        const double el = std::asin(-f.z), camera_roll = std::atan2(column(camera, 1).z, column(camera, 2).z), late = deg(1.5);
+        const double az = camera_azimuth(roll + (rng.below(2) ? late : -late), pitch + (rng.below(2) ? late : -late), 0, el, camera_roll);
+        largest = std::max(largest, std::fabs(wrap(az - std::atan2(f.y, f.x))));
+        yaw_alone = std::max(yaw_alone, std::fabs(std::atan2(f.y, f.x)));
+    }
+    CHECK(largest < deg(1.1));
+    CHECK(yaw_alone > deg(30));
 }
 
 TEST_CASE("aiming puts the target where it was asked for") {

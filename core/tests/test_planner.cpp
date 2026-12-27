@@ -72,7 +72,7 @@ TEST_CASE("closest_allowed finds the closest velocity that keeps all limits") {
 // ------------------------------------------------------------------------------------- limits under random input
 
 static dr_config random_config(Rng& rng) {
-    dr_config c = dr_vehicle_config(rng.below(2));
+    dr_config c = open_field(rng.below(2));     // there are no sensors here
     dr_limits& l = c.limits;
     if (rng.below(2)) {
         l.min_distance = rng.uniform(1, 15);
@@ -102,7 +102,7 @@ static dr_shot random_shot(Rng& rng) {
 
 TEST_CASE("every safety limit holds for random states") {
     Rng rng(21);
-    long steps = 0, keep_out_active = 0, fence_active = 0, ceiling_active = 0, ground_active = 0, given_up = 0;
+    long steps = 0, keep_out_active = 0, fence_active = 0, ceiling_active = 0, ground_active = 0, given_up = 0, inside = 0;
     for (int run = 0; run < 6000; ++run) {
         const dr_config cfg = random_config(rng);
         const dr_limits& l = cfg.limits;
@@ -188,7 +188,7 @@ TEST_CASE("every safety limit holds for random states") {
             }
             double floor = -kInf;
             if (std::isfinite(in.veh.agl)) {
-                const double rise = std::max(in.terrain_rate, 0.0);
+                const double rise = clamp(in.terrain_rate, 0.0, norm(moving));     // no slope is steeper than 45 deg
                 floor = rise - allowed_speed(in.veh.agl - l.min_agl, rise + in.veh.vel.z, brake_z);
                 CHECK(up >= std::min(floor, l.max_speed_up) - eps);
                 ground_active += up < floor + 1e-3;
@@ -196,10 +196,13 @@ TEST_CASE("every safety limit holds for random states") {
             const double top = allowed_speed(l.max_alt_above_home + in.veh.pos.z, -in.veh.vel.z, brake_z);
             CHECK(up <= std::max({top, floor, -l.max_speed_down}) + eps);
             ceiling_active += up > top - 1e-3;
+            const bool above_them = (tracked || in.status == DR_TRACK_SEARCHING) && std::hypot(here.x - in.pos.x, here.y - in.pos.y) < l.min_distance;
+            if (above_them) CHECK(up >= std::min(top, 0.0) - eps);      // never down on to the person
+            inside += above_them;
 
             if (step > 0) {
                 if (!(c.limit_flags & (DR_LIM_MIN_DISTANCE | DR_LIM_GEOFENCE))) CHECK(norm(v - last) <= l.max_accel * dt + eps);
-                if (!(c.limit_flags & (DR_LIM_HEIGHT | DR_LIM_CEILING | DR_LIM_GROUND))) CHECK(std::fabs(up - last_up) <= l.max_accel_z * dt + eps);
+                if (!above_them && !(c.limit_flags & (DR_LIM_HEIGHT | DR_LIM_CEILING | DR_LIM_GROUND))) CHECK(std::fabs(up - last_up) <= l.max_accel_z * dt + eps);
             }
             last = v;
             last_up = up;
@@ -211,7 +214,8 @@ TEST_CASE("every safety limit holds for random states") {
         }
     }
     MESSAGE(steps << " steps; at the limit: keep-out " << keep_out_active << ", geofence " << fence_active << ", ceiling " << ceiling_active << ", ground "
-                  << ground_active << "; geofence given up for the keep-out " << given_up);
+                  << ground_active << "; geofence given up for the keep-out " << given_up << "; inside the person's circle " << inside);
+    CHECK(inside > 1000);
     CHECK(keep_out_active > 1000);
     CHECK(fence_active > 1000);
     CHECK(ceiling_active > 1000);
@@ -376,8 +380,85 @@ TEST_CASE("the cradle trim removes a servo offset") {
     CHECK(std::fabs(0.5 * (d.yn_min + d.yn_max)) < 0.02);
 }
 
+TEST_CASE("without a target the cradle does not creep, and it starts from where somebody else has turned it") {
+    Loop l({-6, 0, 0});
+    l.armed = 0;
+    l.add({{0, 0, 0}});
+    l.el = 0.1;
+    l.telemetry();
+    const auto stand = [&](double seconds, bool obeys) {
+        for (int i = 0; i < seconds * 20; ++i) {
+            l.t += 0.05;
+            l.telemetry();
+            l.cmd = dr_core_step(l.core, l.t);
+            if (obeys) l.el = l.cmd.cam_elevation + 0.03;       // the servo stops 2 deg too high
+        }
+    };
+    stand(20, true);
+    CHECK(l.el == doctest::Approx(0.13).epsilon(0.001));
+    l.el = -0.4;
+    stand(5, false);
+    l.el = 0.3;                                                 // by the app, before the user taps on himself
+    stand(0.1, false);
+    REQUIRE(l.lock(0));
+    l.t += 0.05;
+    l.telemetry();
+    CHECK(dr_core_step(l.core, l.t).cam_elevation == doctest::Approx(0.3).epsilon(0.2));
+}
+
+TEST_CASE("a shot from above stands off as far as the cradle's travel asks for") {
+    // The shot "from above" of the app; `lean` is nose up, with the wind from behind the drone.
+    const auto distance = [](int vehicle, double lowest, double lean, double frame_y) {
+        const bool small = vehicle == DR_VEHICLE_S;
+        dr_config cfg = open_field(vehicle);
+        cfg.limits.cam_elevation_min = lowest;
+        dr_shot shot = station(DR_AZ_FREE, small ? 3.6 : 9.0, small ? 7.5 : 30.0, kNaN);
+        shot.frame_y = frame_y;
+        Flyer p(shot);
+        PlanInput in{};
+        in.speed_share = 1;
+        in.have_vehicle = in.have_camera = true;
+        in.status = DR_TRACK_TRACKING;
+        in.veh.armed = in.veh.guided = 1;
+        in.veh.agl = kNaN;
+        in.veh.pitch = lean;
+        in.veh.pos = {small ? -5.0 : -13.0, 0, small ? -2.4 : -6.0};
+        in.body_height = 1.75;
+        dr_command c{};
+        for (int i = 0; i < 1600; ++i) {
+            c = p.step(in, cfg, 0.05 * i, 0.05);
+            in.veh.vel = c.vel;
+            in.veh.pos = in.veh.pos + 0.05 * c.vel;
+            in.cam.pos = in.veh.pos;
+            in.cam.el += 0.4 * (c.cam_elevation - in.cam.el);
+            in.cam.set_axes();
+        }
+        const double far = -in.veh.pos.x, down = std::atan2(-in.veh.pos.z - 0.5 * in.body_height, far);
+        CHECK(-in.veh.pos.z == doctest::Approx(shot.height).epsilon(0.01));
+        // The camera can point where the shot wants it: nothing is left to the edge of the picture.
+        CHECK(cradle_tilt(0, lean, -down + std::atan(frame_y)) > lowest - deg(0.5));
+        CHECK(((c.limit_flags & DR_LIM_CAM_RANGE) != 0) == (far > shot.distance + 0.1));
+        return far;
+    };
+    CHECK(dr_vehicle_config(DR_VEHICLE_S).limits.cam_elevation_min == doctest::Approx(deg(-70)));
+    CHECK(dr_vehicle_config(DR_VEHICLE_L).limits.cam_elevation_min == doctest::Approx(deg(-70)));
+    CHECK(dr_vehicle_config(DR_VEHICLE_S).limits.cam_elevation_max == doctest::Approx(deg(50)));
+    CHECK(dr_vehicle_config(DR_VEHICLE_L).limits.cam_elevation_max == doctest::Approx(deg(50)));
+    for (double travel : {70.0, 80.0, 90.0}) {
+        const auto needed = [&](double above, double lean) { return above / std::tan(deg(std::min(travel - lean, 89.9))); };
+        for (double lean : {-10.0, 0.0, 15.0, 30.0}) {
+            INFO("travel ", travel, " lean ", lean);
+            CHECK(distance(DR_VEHICLE_L, deg(-travel), deg(lean), 0) == doctest::Approx(std::max(9.0, needed(29.125, lean))).epsilon(0.01));
+            if (lean < 20) CHECK(distance(DR_VEHICLE_S, deg(-travel), deg(lean), 0) == doctest::Approx(std::max(3.6, needed(6.625, lean))).epsilon(0.01));
+        }
+    }
+    // A person who is to be higher in the picture asks for more travel, one lower in it for less.
+    CHECK(distance(DR_VEHICLE_L, deg(-70), 0, -0.1) == doctest::Approx(29.125 / std::tan(deg(70) - std::atan(0.1))).epsilon(0.01));
+    CHECK(distance(DR_VEHICLE_L, deg(-70), deg(15), 0.1) == doctest::Approx(29.125 / std::tan(deg(55) + std::atan(0.1))).epsilon(0.01));
+}
+
 TEST_CASE("the distance grows with the speed of the subject and in strong wind from behind the drone") {
-    dr_config cfg = dr_vehicle_config(DR_VEHICLE_S);
+    dr_config cfg = open_field(DR_VEHICLE_S);
     const auto pull_back = [&](double speed, double lean) {
         Flyer p(station(DR_AZ_FREE, 4, 2, kNaN));
         PlanInput in{};

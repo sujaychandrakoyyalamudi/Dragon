@@ -74,12 +74,18 @@ inline double cradle_tilt(double roll, double pitch, double el) {
     return n < 1e-6 ? 0.0 : std::asin(clamp(std::sin(el) / n, -1, 1)) - std::atan2(a, b);
 }
 
-// Azimuth of the optical axis of a tilt-only cradle.  Equals the vehicle yaw only while the vehicle does not bank.
-inline double camera_azimuth(double roll, double pitch, double yaw, double el) {
-    const double tau = cradle_tilt(roll, pitch, el);
-    const double x = std::cos(tau) * std::cos(pitch) - std::sin(tau) * std::cos(roll) * std::sin(pitch);
-    const double y = std::sin(tau) * std::sin(roll);
-    return std::hypot(x, y) < 1e-6 ? wrap(yaw) : wrap(yaw + std::atan2(y, x));
+// The other way round: world elevation that a tilt of the cradle gives.
+inline double cradle_elevation(double roll, double pitch, double tilt) {
+    const double a = std::sin(pitch), b = std::cos(pitch) * std::cos(roll);
+    return std::asin(clamp(std::hypot(a, b) * std::sin(clamp(tilt + std::atan2(a, b), -kPi / 2, kPi / 2)), -1, 1));
+}
+
+// Azimuth of the optical axis of a tilt-only cradle.  Equals the vehicle yaw only while the vehicle does not bank.  The camera's right-hand
+// axis is that of the vehicle, and the camera's own roll says how it lies when the picture is taken.  The vehicle's attitude, which comes
+// late and from another clock, has only a small part in it; without the camera's roll its errors would come out 2 to 3 times as large
+// when the camera looks down steeply.
+inline double camera_azimuth(double roll, double pitch, double yaw, double el, double camera_roll) {
+    return wrap(yaw - std::atan2(std::sin(pitch) * std::sin(roll), std::cos(roll)) + std::atan2(std::sin(el) * std::sin(camera_roll), std::cos(camera_roll)));
 }
 
 // Level camera attitude that puts a target (bearing, elevation) at tangent coordinates (fx, fy) in the image.
@@ -89,6 +95,9 @@ inline Aim aim_for(double bearing, double target_el, double fx, double fy) {
     const double el = std::asin(clamp(s, -1, 1)) + std::atan(fy);
     return {wrap(bearing - std::atan2(fx, std::cos(el) + fy * std::sin(el))), el};
 }
+
+// 1-sigma in the worst direction, from a covariance in two dimensions.
+inline double worst_sigma(double xx, double xy, double yy) { return std::sqrt(0.5 * (xx + yy) + std::hypot(0.5 * (xx - yy), xy)); }
 
 // Proportional law whose braking demand never exceeds accel: speed at which an error may be closed.
 inline double braking_speed(double error, double gain, double accel) {
@@ -102,5 +111,7 @@ inline double steady_turn(double error, int& direction) {
     direction = std::fabs(error) > deg(90) ? static_cast<int>(sign(error)) : 0;
     return error;
 }
+
+constexpr double kUnderneath = 0.8;     // m, whoever is this near to the point below the vehicle may stand in the beam of the rangefinder
 
 }  // namespace dragon

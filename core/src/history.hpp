@@ -110,7 +110,7 @@ public:
         c.roll = a->roll + w * wrap(b->roll - a->roll);
         c.el_rate = span > 0.004 && span < 0.3 ? clamp((b->elevation - a->elevation) / span, -5, 5) : 0.0;
         const double yaw = a->yaw + w * wrap(b->yaw - a->yaw);
-        c.az = std::isfinite(yaw) ? wrap(yaw) : camera_azimuth(s.roll, s.pitch, s.yaw, c.el);
+        c.az = std::isfinite(yaw) ? wrap(yaw) : camera_azimuth(s.roll, s.pitch, s.yaw, c.el, c.roll);
         c.az_rate = yaw_rate;
         c.set_axes();
         return true;

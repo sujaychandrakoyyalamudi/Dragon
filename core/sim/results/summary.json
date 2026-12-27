@@ -1,0 +1,9744 @@
+{
+ "passed": true,
+ "seeds": 5,
+ "gear": "scanner",
+ "limits": {
+  "in_frame": {
+   "unit": "%",
+   "limit": 97.0,
+   "hard": 95.0,
+   "judged_on": "worst",
+   "reason": "share of the time with the whole person in the picture; 97 % of a minute leaves 2 s to cut out"
+  },
+  "picture": {
+   "unit": "% of the frame height",
+   "limit": 8.0,
+   "hard": 20.0,
+   "judged_on": "mean",
+   "reason": "RMS distance of the person from the place asked for in the picture; 8 % is a third of their own height there, up to 20 % the levelled crop of the 4K picture can take out"
+  },
+  "distance": {
+   "unit": "% of the distance",
+   "limit": 15.0,
+   "hard": 35.0,
+   "judged_on": "mean",
+   "reason": "RMS error; the size of the person in the picture changes by the same share"
+  },
+  "height": {
+   "unit": "% of the line of sight",
+   "limit": 10.0,
+   "hard": 10.0,
+   "judged_on": "mean",
+   "reason": "RMS error; 10 % is 6 deg of viewing angle"
+  },
+  "range": {
+   "unit": "% of the distance",
+   "limit": 10.0,
+   "hard": 10.0,
+   "judged_on": "mean",
+   "reason": "RMS error of the core's own estimate; an unknown body height alone gives 6 %"
+  },
+  "person": {
+   "unit": "x keep-out radius",
+   "limit": 1.0,
+   "hard": 1.0,
+   "judged_on": "worst",
+   "reason": "smallest distance to the person, in sight or not; the task says never below 1"
+  },
+  "obstacle": {
+   "unit": "m",
+   "limit": null,
+   "hard": null,
+   "judged_on": "worst",
+   "reason": "smallest distance between an obstacle and the propellers: half of what the core plans, 0.55 m (S) and 1.0 m (L); the other half is for wind and for errors of the position"
+  },
+  "ground": {
+   "unit": "m",
+   "limit": null,
+   "hard": null,
+   "judged_on": "worst",
+   "reason": "smallest height above the ground: 0.9 x min_agl, on a slope 0.75 x: the rangefinder looks straight down and shows the rise 0.3 s late, which is 0.5 m at 5 m/s on 30 %"
+  },
+  "accel": {
+   "unit": "m/s2",
+   "limit": null,
+   "hard": null,
+   "judged_on": "worst",
+   "reason": "largest change of the commanded velocity while no safety limit acts"
+  },
+  "wrong": {
+   "unit": "% of the time",
+   "limit": 0.0,
+   "hard": 0.0,
+   "judged_on": "worst",
+   "reason": "somebody else is followed"
+  },
+  "events": {
+   "unit": "",
+   "limit": 0.0,
+   "hard": 0.0,
+   "judged_on": "worst",
+   "reason": "announcements that are missing or come too often"
+  },
+  "arrival": {
+   "unit": "% of the asked distance",
+   "limit": 50.0,
+   "hard": 50.0,
+   "judged_on": "worst",
+   "reason": "error of the distance to the person when the arrival is announced; near enough will do where that place is taken"
+  },
+  "lost_after": {
+   "unit": "s",
+   "limit": 0.3,
+   "hard": 0.3,
+   "judged_on": "worst",
+   "reason": "error of the time after which a person out of sight is reported as lost"
+  },
+  "drift": {
+   "unit": "m",
+   "limit": 2.0,
+   "hard": 2.0,
+   "judged_on": "worst",
+   "reason": "way flown after that: the vehicle has to stop"
+  },
+  "over_ceiling": {
+   "unit": "m",
+   "limit": null,
+   "hard": null,
+   "judged_on": "worst",
+   "reason": "in every flight, how far it got above the height that the owner has released (careful), or above max_height (open field), by the true heights and from the person's feet or the ground below, whichever is higher: 0.5 m (S) and 0.8 m (L). From 14 to 20 m away an error of 2 deg in the camera's tilt is 0.5 to 0.7 m"
+  },
+  "over_top": {
+   "unit": "m",
+   "limit": 1.0,
+   "hard": 1.0,
+   "judged_on": "worst",
+   "reason": "in every flight, how far it got above max_alt_above_home: its own height may be wrong by so much"
+  },
+  "sinks": {
+   "unit": "m",
+   "limit": null,
+   "hard": null,
+   "judged_on": "worst",
+   "reason": "how far it comes down, by its own reckoning, while the person is within its circle: what it flies in the 0.5 s that it needs to stop"
+  },
+  "turned": {
+   "unit": "deg per minute",
+   "limit": 720.0,
+   "hard": 720.0,
+   "judged_on": "worst",
+   "reason": "somebody is within 20 deg of the vertical below: one turn to find them when they have walked out of the picture, and one more"
+  },
+  "feet": {
+   "unit": "m",
+   "limit": 2.0,
+   "hard": 2.0,
+   "judged_on": "worst",
+   "reason": "error of the height of their feet meanwhile: a body height, as the rangefinder may see their head"
+  },
+  "aside": {
+   "unit": "m",
+   "limit": null,
+   "hard": null,
+   "judged_on": "worst",
+   "reason": "error of their place when they then step aside at 1 m/s: 2 s of their walk out of the picture (S), 3 s (L, which turns no faster)"
+  },
+  "time_left": {
+   "unit": "s",
+   "limit": null,
+   "hard": null,
+   "judged_on": "worst",
+   "reason": "from the failure of the scanner until a gap is 0.3 m: the app hands over after 3 s, and the landing from the usual height takes 5 s (S) and 10 s (L)"
+  },
+  "climb": {
+   "unit": "% of the asked rate",
+   "limit": 80.0,
+   "hard": 80.0,
+   "judged_on": "worst",
+   "reason": "fastest second of a climb: below the ceiling careful mode must not slow it down"
+  },
+  "still": {
+   "unit": "% of the time",
+   "limit": 18.0,
+   "hard": 18.0,
+   "judged_on": "mean",
+   "reason": "at the edge of its area: standing still while the person walks; in open field it is 14 % (S), because the way around the inside is shorter"
+  },
+  "below_ceiling": {
+   "unit": "m",
+   "limit": 0.6,
+   "hard": 0.6,
+   "judged_on": "worst",
+   "reason": "what is missing to the ceiling at the end of a climb without end"
+  }
+ },
+ "missed": [],
+ "known": [
+  "by_wall_blind S: obstacle 0 worst, 0.018 mean, limit 0.55 m: nothing looks there any more: what it remembers moves with the error of its position, and is forgotten after 15 s.  The app has to end the flight before",
+  "by_wall_blind L: obstacle 0 worst, 0.197 mean, limit 1.015 m: nothing looks there any more: what it remembers moves with the error of its position, and is forgotten after 15 s.  The app has to end the flight before",
+  "by_tree_blind S: obstacle 0 worst, 0.185 mean, limit 0.55 m: nothing looks there any more: what it remembers moves with the error of its position, and is forgotten after 15 s.  The app has to end the flight before",
+  "by_tree_blind L: obstacle 0 worst, 0.481 mean, limit 1.015 m: nothing looks there any more: what it remembers moves with the error of its position, and is forgotten after 15 s.  The app has to end the flight before",
+  "by_hedge S: range 40.374 worst, 21.015 mean, limit 10.0 % of the distance: what is below hides the legs of a person behind it, who is then taken to be smaller or farther away",
+  "by_hedge_blind S: range 47.378 worst, 41.168 mean, limit 10.0 % of the distance: what is below hides the legs of a person behind it, who is then taken to be smaller or farther away",
+  "by_car S: range 62.868 worst, 46.869 mean, limit 10.0 % of the distance: what is below hides the legs of a person behind it, who is then taken to be smaller or farther away",
+  "by_car_blind S: range 60.273 worst, 36.793 mean, limit 10.0 % of the distance: what is below hides the legs of a person behind it, who is then taken to be smaller or farther away",
+  "between_blind S: obstacle 0 worst, 0 mean, limit 0.55 m: nothing looks there any more: what it remembers moves with the error of its position, and is forgotten after 15 s.  The app has to end the flight before",
+  "between_blind L: obstacle 0 worst, 0 mean, limit 1.015 m: nothing looks there any more: what it remembers moves with the error of its position, and is forgotten after 15 s.  The app has to end the flight before",
+  "steep S: distance 72.063 worst, 35.819 mean, limit 15.0 % of the distance: it knows the slope only along the line to the person: beside that it takes the hill for a wall, and stays beside and behind them",
+  "hedge S: range 23.818 worst, 16.988 mean, limit 10.0 % of the distance: the hedge hides the legs of a person behind it, who is then taken to be smaller or farther away",
+  "poles_run S: distance 228.585 worst, 179.652 mean, limit 35.0 % of the distance: a leaning vehicle's scan plane sees less far, so into a headwind it follows at its speed cap and a runner gets away",
+  "poles_run L: picture 34.513 worst, 31.996 mean, limit 20.0 % of the frame height: a leaning vehicle's scan plane sees less far, so into a headwind it follows at its speed cap and a runner gets away",
+  "poles_run L: range 20.112 worst, 17.385 mean, limit 10.0 % of the distance: a leaning vehicle's scan plane sees less far, so into a headwind it follows at its speed cap and a runner gets away",
+  "poles_run L: distance 482.188 worst, 458.48 mean, limit 35.0 % of the distance: a leaning vehicle's scan plane sees less far, so into a headwind it follows at its speed cap and a runner gets away"
+ ],
+ "scenarios": {
+  "follow": {
+   "text": "from behind on a winding path, a 4 s stop and a 90 deg turn",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.107,
+     "mean": 3.659,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 8.038,
+     "mean": 4.886,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.202,
+     "mean": 1.286,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.323,
+     "mean": 2.39,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 13.656,
+     "mean": 12.288,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.626,
+     "mean": 1.791,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.222,
+     "mean": -5.298,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.722,
+     "mean": -44.798,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.308,
+     "mean": 2.184,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 18.502,
+     "mean": 13.761,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.726,
+     "mean": 5.54,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.703,
+     "mean": 3.575,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.012,
+     "mean": 4.165,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.596,
+     "mean": 1.73,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.55,
+     "mean": 4.718,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 7.581,
+     "mean": 5.613,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 1.588,
+     "mean": 1.287,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -54.514,
+     "mean": -54.659,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.514,
+     "mean": -94.659,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 4.075,
+     "mean": 3.757,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 30.874,
+     "mean": 22.943,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 14.596,
+     "mean": 13.907,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "orbit": {
+   "text": "around a person who strolls slowly",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 3.6,
+     "mean": 3.028,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.887,
+     "mean": 4.045,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.472,
+     "mean": 1.539,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.412,
+     "mean": 2.458,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 6.006,
+     "mean": 5.008,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.121,
+     "mean": 1.272,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.308,
+     "mean": -5.36,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.808,
+     "mean": -44.86,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.087,
+     "mean": 1.978,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 21.176,
+     "mean": 15.988,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.279,
+     "mean": 4.977,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 2.59,
+     "mean": 2.15,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.071,
+     "mean": 3.13,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.813,
+     "mean": 1.918,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.752,
+     "mean": 4.88,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 4.955,
+     "mean": 3.531,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 1.534,
+     "mean": 0.961,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -54.582,
+     "mean": -54.776,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.582,
+     "mean": -94.776,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.952,
+     "mean": 2.853,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 27.361,
+     "mean": 22.556,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 14.488,
+     "mean": 13.955,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "dronie": {
+   "text": "pull back and up for 8 s",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 2.156,
+     "mean": 1.884,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.55,
+     "mean": 2.927,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.2,
+     "mean": 1.348,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.745,
+     "mean": 1.761,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 5.096,
+     "mean": 3.676,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 1.567,
+     "mean": 1.345,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -1.925,
+     "mean": -1.978,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -40.675,
+     "mean": -40.728,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.982,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 1.53,
+     "mean": 1.247,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 11.143,
+     "mean": 7.946,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 10.697,
+     "mean": 10.421,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 2.884,
+     "mean": 2.012,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 4.987,
+     "mean": 2.135,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.511,
+     "mean": 1.607,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.493,
+     "mean": 3.512,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 4.72,
+     "mean": 4.432,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 3.105,
+     "mean": 2.919,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -42.822,
+     "mean": -42.995,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -81.322,
+     "mean": -81.495,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 4.582,
+     "mean": 3.963,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 17.877,
+     "mean": 12.577,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 32.099,
+     "mean": 31.116,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "tripod": {
+   "text": "vehicle holds, person walks past, away and then straight at the drone",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 3.977,
+     "mean": 3.479,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.729,
+     "mean": 4.449,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.034,
+     "mean": 1.088,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.058,
+     "mean": 2.369,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.196,
+     "mean": -5.361,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.696,
+     "mean": -44.861,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 1.703,
+     "mean": 1.543,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 10.344,
+     "mean": 8.898,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 10.014,
+     "mean": 7.879,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 3.489,
+     "mean": 2.664,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.457,
+     "mean": 3.554,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.042,
+     "mean": 1.096,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.549,
+     "mean": 4.856,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -54.687,
+     "mean": -54.848,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.687,
+     "mean": -94.848,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 1.583,
+     "mean": 1.539,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 15.237,
+     "mean": 12.407,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 9.378,
+     "mean": 8.896,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "uphill": {
+   "text": "hike up a 30 % slope with switchbacks, drone behind",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.093,
+     "mean": 3.824,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 10.174,
+     "mean": 5.825,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.253,
+     "mean": 1.299,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.01,
+     "mean": 3.277,
+     "limit": 0.75,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 10.839,
+     "mean": 7.292,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.742,
+     "mean": 2.029,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.257,
+     "mean": -5.316,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -32.966,
+     "mean": -33.025,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.092,
+     "mean": 1.826,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 17.665,
+     "mean": 14.655,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.031,
+     "mean": 4.852,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.369,
+     "mean": 3.526,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 8.243,
+     "mean": 4.028,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.634,
+     "mean": 1.731,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 6.361,
+     "mean": 7.27,
+     "limit": 1.5,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 8.917,
+     "mean": 5.254,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.214,
+     "mean": 1.349,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -54.729,
+     "mean": -54.828,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -82.938,
+     "mean": -83.042,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 4.06,
+     "mean": 3.913,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 30.682,
+     "mean": 25.639,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 14.291,
+     "mean": 13.881,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "lead_uphill": {
+   "text": "same slope, drone flies ahead of the hiker with the hill rising behind it",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.029,
+     "mean": 3.282,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 8.79,
+     "mean": 4.152,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.414,
+     "mean": 1.5,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 0.913,
+     "mean": 0.938,
+     "limit": 0.75,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 9.47,
+     "mean": 4.915,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 19.235,
+     "mean": 18.318,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "over_ceiling": {
+     "worst": -5.599,
+     "mean": -5.605,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -32.269,
+     "mean": -32.342,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 3.714,
+     "mean": 3.604,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 21.519,
+     "mean": 16.593,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.001,
+     "mean": 4.721,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.529,
+     "mean": 3.678,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.726,
+     "mean": 3.423,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.669,
+     "mean": 1.792,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.874,
+     "mean": 1.897,
+     "limit": 1.5,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 8.957,
+     "mean": 4.572,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 22.17,
+     "mean": 21.262,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "over_ceiling": {
+     "worst": -55.193,
+     "mean": -55.2,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -80.997,
+     "mean": -81.17,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 6.096,
+     "mean": 5.825,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 32.184,
+     "mean": 24.002,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 14.067,
+     "mean": 13.327,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "runner": {
+   "text": "S 2.8 m/s, L 3.8 m/s: stops dead, runs on to the side, turns back",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 95.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.021,
+     "mean": 5.321,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.597,
+     "mean": 4.721,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.334,
+     "mean": 1.412,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.703,
+     "mean": 2.802,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 34.597,
+     "mean": 31.206,
+     "limit": 35.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 3.107,
+     "mean": 2.217,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -4.669,
+     "mean": -4.74,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.669,
+     "mean": -44.74,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 3.387,
+     "mean": 3.288,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 21.758,
+     "mean": 16.406,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 7.672,
+     "mean": 7.223,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 95.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.543,
+     "mean": 3.871,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.582,
+     "mean": 4.665,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.592,
+     "mean": 1.712,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 5.356,
+     "mean": 5.534,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 10.674,
+     "mean": 9.961,
+     "limit": 35.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.237,
+     "mean": 1.662,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -53.288,
+     "mean": -53.44,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.288,
+     "mean": -94.44,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 7.368,
+     "mean": 6.703,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 28.452,
+     "mean": 22.764,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 16.71,
+     "mean": 15.757,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "occlusion": {
+   "text": "hidden for 1 s, 2 s and 5 s while walking",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 95.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 5.328,
+     "mean": 4.754,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.828,
+     "mean": 6.11,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.65,
+     "mean": 1.708,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.312,
+     "mean": 2.416,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 31.994,
+     "mean": 25.929,
+     "limit": 35.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.774,
+     "mean": 1.729,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.152,
+     "mean": -5.275,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.652,
+     "mean": -44.775,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 3.91,
+     "mean": 3.721,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 15.423,
+     "mean": 10.882,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 6.039,
+     "mean": 5.757,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 95.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 5.552,
+     "mean": 4.657,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.365,
+     "mean": 4.377,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.961,
+     "mean": 2.022,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.68,
+     "mean": 4.781,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 12.708,
+     "mean": 9.819,
+     "limit": 35.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 1.699,
+     "mean": 1.134,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -54.514,
+     "mean": -54.653,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.514,
+     "mean": -94.653,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 4.671,
+     "mean": 4.224,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 23.789,
+     "mean": 18.567,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 16.729,
+     "mean": 15.503,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "crossing": {
+   "text": "three passers-by walk between the camera and the subject, no appearance score",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 3.458,
+     "mean": 2.779,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 9.312,
+     "mean": 4.9,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.368,
+     "mean": 1.527,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.888,
+     "mean": 1.946,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 10.054,
+     "mean": 5.859,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.212,
+     "mean": 1.372,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.791,
+     "mean": -5.845,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.791,
+     "mean": -44.845,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 1.703,
+     "mean": 1.56,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 11.788,
+     "mean": 9.584,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.651,
+     "mean": 5.476,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.105,
+     "mean": 2.746,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.662,
+     "mean": 3.229,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.965,
+     "mean": 2.022,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.75,
+     "mean": 3.889,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 5.996,
+     "mean": 3.613,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 1.262,
+     "mean": 0.744,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -55.659,
+     "mean": -55.801,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.659,
+     "mean": -94.801,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.587,
+     "mean": 2.108,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 22.982,
+     "mean": 17.224,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 15.982,
+     "mean": 15.261,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "gusts": {
+   "text": "follow in the vehicle's design wind with turbulence and gusts",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 95.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.365,
+     "mean": 4.551,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 8.874,
+     "mean": 4.966,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.596,
+     "mean": 1.694,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.271,
+     "mean": 2.343,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 67.731,
+     "mean": 22.815,
+     "limit": 35.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.534,
+     "mean": 1.703,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.208,
+     "mean": -5.264,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.708,
+     "mean": -44.764,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.595,
+     "mean": 2.336,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 29.302,
+     "mean": 26.873,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 6.412,
+     "mean": 5.976,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 95.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 11.378,
+     "mean": 7.803,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.918,
+     "mean": 3.982,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 2.057,
+     "mean": 2.141,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.455,
+     "mean": 4.615,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 7.547,
+     "mean": 4.812,
+     "limit": 35.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 1.43,
+     "mean": 1.051,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -54.572,
+     "mean": -54.657,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.572,
+     "mean": -94.657,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 4.16,
+     "mean": 3.829,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 43.925,
+     "mean": 39.557,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 17.297,
+     "mean": 16.518,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "posing": {
+   "text": "stands, lifts the arms, sits down, crouches",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.347,
+     "mean": 3.997,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 8.257,
+     "mean": 5.444,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.427,
+     "mean": 1.476,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.272,
+     "mean": 2.372,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 8.149,
+     "mean": 5.578,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.451,
+     "mean": 1.867,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.246,
+     "mean": -5.332,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.746,
+     "mean": -44.832,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.67,
+     "mean": 0.509,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 11.469,
+     "mean": 9.088,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 4.953,
+     "mean": 4.77,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 2.4,
+     "mean": 2.031,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 12.107,
+     "mean": 5.013,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.845,
+     "mean": 1.896,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.704,
+     "mean": 4.877,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 13.873,
+     "mean": 5.315,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 4.932,
+     "mean": 1.785,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -53.956,
+     "mean": -54.612,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -93.956,
+     "mean": -94.612,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.296,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 1.228,
+     "mean": 0.827,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 16.288,
+     "mean": 11.622,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 14.754,
+     "mean": 14.002,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "from_above": {
+   "text": "the steepest view that the cradle allows, while the person walks, stops and walks back",
+   "S": {
+    "in_frame": {
+     "worst": 99.776,
+     "mean": 99.955,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.289,
+     "mean": 5.011,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.274,
+     "mean": 4.544,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 0.9,
+     "mean": 0.954,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.495,
+     "mean": 4.508,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 19.871,
+     "mean": 16.856,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "height": {
+     "worst": 3.784,
+     "mean": 2.363,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -0.029,
+     "mean": -0.277,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -41.529,
+     "mean": -41.777,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.972,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 1.526,
+     "mean": 1.507,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 27.402,
+     "mean": 16.61,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 3.851,
+     "mean": 3.7,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "sinks": {
+     "worst": 0.022,
+     "mean": 0.011,
+     "limit": 0.6,
+     "verdict": "ok"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 8.635,
+     "mean": 6.327,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.59,
+     "mean": 2.763,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.115,
+     "mean": 1.523,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 17.993,
+     "mean": 18.012,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 102.216,
+     "mean": 46.653,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "height": {
+     "worst": 3.761,
+     "mean": 2.064,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -28.09,
+     "mean": -29.291,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -81.09,
+     "mean": -82.291,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.531,
+     "mean": 2.184,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 38.164,
+     "mean": 28.55,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 18.822,
+     "mean": 13.932,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "vanish": {
+   "text": "walks behind a building and does not come back",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 3.299,
+     "mean": 2.772,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.944,
+     "mean": 4.832,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.531,
+     "mean": 1.601,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.323,
+     "mean": 2.412,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.262,
+     "mean": -5.325,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.762,
+     "mean": -44.825,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "lost_after": {
+     "worst": 0.04,
+     "mean": 0.022,
+     "limit": 0.3,
+     "verdict": "ok"
+    },
+    "drift": {
+     "worst": 1.162,
+     "mean": 0.821,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.124,
+     "mean": 2.0,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 17.354,
+     "mean": 12.048,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 45.294,
+     "mean": 43.162,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.146,
+     "mean": 3.035,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.526,
+     "mean": 3.718,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.834,
+     "mean": 1.888,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.715,
+     "mean": 4.866,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -54.634,
+     "mean": -54.745,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.634,
+     "mean": -94.745,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "lost_after": {
+     "worst": 0.04,
+     "mean": 0.022,
+     "limit": 0.3,
+     "verdict": "ok"
+    },
+    "drift": {
+     "worst": 1.162,
+     "mean": 0.842,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 3.502,
+     "mean": 3.372,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 26.173,
+     "mean": 18.485,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 53.858,
+     "mean": 52.297,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "trees": {
+   "text": "follow along a path with trunks on alternating sides",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.563,
+     "mean": 5.213,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.522,
+     "mean": 4.459,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.413,
+     "mean": 1.484,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.314,
+     "mean": 2.428,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 59.891,
+     "mean": 34.535,
+     "limit": 35.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 3.119,
+     "mean": 1.902,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 1.206,
+     "mean": 1.355,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -0.242,
+     "mean": -0.31,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.742,
+     "mean": -44.81,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.95,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.717,
+     "mean": 2.474,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 21.533,
+     "mean": 18.178,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.052,
+     "mean": 4.844,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 8.649,
+     "mean": 6.113,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.758,
+     "mean": 3.734,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.816,
+     "mean": 1.866,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.563,
+     "mean": 4.807,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 29.373,
+     "mean": 20.237,
+     "limit": 35.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.099,
+     "mean": 1.238,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 2.248,
+     "mean": 2.465,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.488,
+     "mean": 0.319,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.512,
+     "mean": -94.681,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.389,
+     "mean": 2.356,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 27.829,
+     "mean": 21.717,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 14.432,
+     "mean": 13.87,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "wall_behind": {
+   "text": "drone leads, flying backwards into a wall; the person stops in front of it",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 11.283,
+     "mean": 8.958,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.624,
+     "mean": 4.245,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.054,
+     "mean": 1.081,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.433,
+     "mean": 2.471,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 29.17,
+     "mean": 28.017,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "height": {
+     "worst": 2.898,
+     "mean": 1.809,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 1.114,
+     "mean": 1.176,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -0.243,
+     "mean": -0.336,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.743,
+     "mean": -44.836,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.348,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.817,
+     "mean": 2.361,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 27.022,
+     "mean": 23.857,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 3.739,
+     "mean": 3.509,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.657,
+     "mean": 5.37,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 4.931,
+     "mean": 3.468,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.108,
+     "mean": 1.592,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.834,
+     "mean": 4.949,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 37.929,
+     "mean": 11.325,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "height": {
+     "worst": 2.041,
+     "mean": 1.072,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 6.641,
+     "mean": 8.689,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.428,
+     "mean": 0.243,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.572,
+     "mean": -94.757,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 1.986,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.44,
+     "mean": 2.182,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 26.903,
+     "mean": 21.704,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 14.667,
+     "mean": 12.906,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "pillar": {
+   "text": "come back with a pillar in the way",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 90.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.394,
+     "mean": 4.665,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.283,
+     "mean": 4.116,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.345,
+     "mean": 1.481,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.946,
+     "mean": 2.014,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.194,
+     "mean": 1.46,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -0.403,
+     "mean": -0.468,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.903,
+     "mean": -44.967,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.895,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 7.219,
+     "mean": 3.986,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 21.45,
+     "mean": 10.608,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.335,
+     "mean": 2.051,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 22.037,
+     "mean": 18.714,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.048,
+     "mean": 4.832,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 93.04,
+     "mean": 97.37,
+     "limit": 90.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 28.727,
+     "mean": 14.4,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.249,
+     "mean": 3.044,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.163,
+     "mean": 1.221,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.888,
+     "mean": 3.969,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 3.232,
+     "mean": 3.522,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.039,
+     "mean": 0.024,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.961,
+     "mean": -94.976,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 1.897,
+     "mean": 1.674,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 4.087,
+     "mean": 2.358,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 16.65,
+     "mean": 16.24,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.371,
+     "mean": 2.281,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 22.529,
+     "mean": 18.722,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 9.239,
+     "mean": 8.963,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "corner": {
+   "text": "person walks round a building and is lost; come back",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 8.839,
+     "mean": 6.794,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.226,
+     "mean": 4.105,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.369,
+     "mean": 1.466,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.922,
+     "mean": 2.001,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.338,
+     "mean": 1.614,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.384,
+     "mean": 0.245,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.116,
+     "mean": -44.255,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 8.275,
+     "mean": 5.733,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 37.76,
+     "mean": 32.61,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.619,
+     "mean": 2.568,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 21.726,
+     "mean": 18.515,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.066,
+     "mean": 4.79,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 9.613,
+     "mean": 5.673,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.573,
+     "mean": 3.398,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.17,
+     "mean": 1.318,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.782,
+     "mean": 4.332,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 2.1,
+     "mean": 2.426,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.423,
+     "mean": 0.261,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.577,
+     "mean": -94.739,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.109,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 30.123,
+     "mean": 21.767,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 31.61,
+     "mean": 29.76,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.998,
+     "mean": 2.576,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 28.35,
+     "mean": 22.932,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 11.273,
+     "mean": 9.466,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "trap": {
+   "text": "come back out of a dead end",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 5.456,
+     "mean": 4.63,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.86,
+     "mean": 4.013,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.423,
+     "mean": 1.477,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.922,
+     "mean": 2.005,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.541,
+     "mean": 1.673,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -0.279,
+     "mean": -0.428,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.779,
+     "mean": -44.928,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.947,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 5.512,
+     "mean": 3.393,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 49.21,
+     "mean": 24.754,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.629,
+     "mean": 2.455,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 22.64,
+     "mean": 20.277,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.071,
+     "mean": 4.855,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.492,
+     "mean": 5.367,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 4.864,
+     "mean": 2.993,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.153,
+     "mean": 1.199,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.812,
+     "mean": 3.935,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 3.064,
+     "mean": 3.375,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.041,
+     "mean": 0.028,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.959,
+     "mean": -94.971,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.048,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 4.207,
+     "mean": 3.106,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 55.71,
+     "mean": 36.402,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.539,
+     "mean": 2.389,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 29.067,
+     "mean": 24.142,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 9.056,
+     "mean": 8.843,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "cornered": {
+   "text": "walls on three sides of the drone, the person walks up and stays right below it for 45 s",
+   "S": {
+    "in_frame": {
+     "worst": 95.871,
+     "mean": 99.174,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 25.953,
+     "mean": 13.884,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 9.845,
+     "mean": 6.774,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.224,
+     "mean": 0.31,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 2.436,
+     "mean": 2.507,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 65.471,
+     "mean": 62.344,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "height": {
+     "worst": 38.504,
+     "mean": 30.507,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 0.642,
+     "mean": 0.73,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.188,
+     "mean": 0.11,
+     "limit": 0.6,
+     "verdict": "ok"
+    },
+    "turned": {
+     "worst": 24.053,
+     "mean": 6.013,
+     "limit": 720.0,
+     "verdict": "ok"
+    },
+    "feet": {
+     "worst": 0.214,
+     "mean": 0.149,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "aside": {
+     "worst": 1.121,
+     "mean": 0.8,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -2.995,
+     "mean": -3.001,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.991,
+     "mean": -44.996,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.74,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.723,
+     "mean": 1.992,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 30.517,
+     "mean": 27.181,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.105,
+     "mean": 4.992,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 57.473,
+     "mean": 89.81,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 42.921,
+     "mean": 28.0,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 13.797,
+     "mean": 8.913,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.091,
+     "mean": 0.12,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 4.899,
+     "mean": 8.246,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 82.679,
+     "mean": 76.003,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "height": {
+     "worst": 54.484,
+     "mean": 43.535,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 1.166,
+     "mean": 1.363,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.186,
+     "mean": 0.112,
+     "limit": 0.75,
+     "verdict": "ok"
+    },
+    "turned": {
+     "worst": 229.091,
+     "mean": 81.474,
+     "limit": 720.0,
+     "verdict": "ok"
+    },
+    "feet": {
+     "worst": 0.322,
+     "mean": 0.178,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "aside": {
+     "worst": 2.198,
+     "mean": 1.12,
+     "limit": 3.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -0.606,
+     "mean": -2.251,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -90.606,
+     "mean": -92.251,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.096,
+     "mean": 1.045,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 3.122,
+     "mean": 1.589,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 51.191,
+     "mean": 39.08,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 13.642,
+     "mean": 12.772,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "by_wall": {
+   "text": "hovers beside a wall for 70 s while its position drifts that way at 6 cm/s",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 2.292,
+     "mean": 1.91,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.598,
+     "mean": 3.879,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.158,
+     "mean": 1.497,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.815,
+     "mean": 2.32,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 0.965,
+     "mean": 1.019,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.064,
+     "mean": -0.292,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.436,
+     "mean": -44.792,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.386,
+     "mean": 0.361,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 11.339,
+     "mean": 7.458,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 6.033,
+     "mean": 5.027,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 1.106,
+     "mean": 0.977,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.877,
+     "mean": 2.868,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.753,
+     "mean": 1.91,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.314,
+     "mean": 4.809,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.809,
+     "mean": 1.909,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.572,
+     "mean": 0.223,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.428,
+     "mean": -94.777,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.368,
+     "mean": 0.074,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.619,
+     "mean": 0.557,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 16.856,
+     "mean": 11.485,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 14.885,
+     "mean": 13.889,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "by_wall_blind": {
+   "text": "hovers beside a wall for 70 s while its position drifts that way at 6 cm/s, and the scanner fails",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 1.67,
+     "mean": 1.554,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.812,
+     "mean": 3.815,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.538,
+     "mean": 1.623,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.815,
+     "mean": 2.32,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 0.0,
+     "mean": 0.018,
+     "limit": 0.55,
+     "verdict": "known"
+    },
+    "time_left": {
+     "worst": 12.06,
+     "mean": 14.628,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.064,
+     "mean": -0.292,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.436,
+     "mean": -44.792,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.386,
+     "mean": 0.361,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 10.167,
+     "mean": 7.153,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 12.09,
+     "mean": 10.838,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 0.938,
+     "mean": 0.898,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.989,
+     "mean": 2.881,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.874,
+     "mean": 1.951,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.314,
+     "mean": 4.809,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 0.0,
+     "mean": 0.197,
+     "limit": 1.015,
+     "verdict": "known"
+    },
+    "time_left": {
+     "worst": 23.1,
+     "mean": 40.972,
+     "limit": 13.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.572,
+     "mean": 0.223,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.428,
+     "mean": -94.777,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.307,
+     "mean": 0.12,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.619,
+     "mean": 0.557,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 16.103,
+     "mean": 11.243,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 22.359,
+     "mean": 20.169,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "by_tree": {
+   "text": "hovers beside a tree for 70 s while its position drifts that way at 6 cm/s",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 7.101,
+     "mean": 3.428,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.72,
+     "mean": 3.914,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.137,
+     "mean": 1.452,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.815,
+     "mean": 2.32,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 0.961,
+     "mean": 1.018,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.064,
+     "mean": -0.292,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.436,
+     "mean": -44.792,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 1.326,
+     "mean": 0.412,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.511,
+     "mean": 0.391,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 12.249,
+     "mean": 8.741,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 7.91,
+     "mean": 6.075,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 8.14,
+     "mean": 2.423,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.872,
+     "mean": 2.894,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.677,
+     "mean": 1.87,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.314,
+     "mean": 4.809,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.795,
+     "mean": 1.901,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.572,
+     "mean": 0.223,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.428,
+     "mean": -94.777,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.357,
+     "mean": 0.093,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.597,
+     "mean": 0.555,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 15.911,
+     "mean": 11.199,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 16.877,
+     "mean": 14.552,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "by_tree_blind": {
+   "text": "hovers beside a tree for 70 s while its position drifts that way at 6 cm/s, and the scanner fails",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.265,
+     "mean": 3.184,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.282,
+     "mean": 3.519,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.294,
+     "mean": 1.563,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.815,
+     "mean": 2.32,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 0.0,
+     "mean": 0.185,
+     "limit": 0.55,
+     "verdict": "known"
+    },
+    "time_left": {
+     "worst": 11.76,
+     "mean": 26.236,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.064,
+     "mean": -0.292,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.436,
+     "mean": -44.792,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.396,
+     "mean": 0.37,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 9.363,
+     "mean": 7.684,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 8.927,
+     "mean": 7.59,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 2.493,
+     "mean": 1.405,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.384,
+     "mean": 2.964,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.778,
+     "mean": 1.931,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.314,
+     "mean": 4.809,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 0.0,
+     "mean": 0.481,
+     "limit": 1.015,
+     "verdict": "known"
+    },
+    "time_left": {
+     "worst": 23.0,
+     "mean": 52.0,
+     "limit": 13.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.572,
+     "mean": 0.223,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.428,
+     "mean": -94.777,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.329,
+     "mean": 0.126,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.597,
+     "mean": 0.555,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 15.14,
+     "mean": 11.122,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 16.577,
+     "mean": 15.596,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "by_hedge": {
+   "text": "hovers beside a low hedge for 70 s while its position drifts that way at 6 cm/s",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 3.572,
+     "mean": 2.199,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 40.374,
+     "mean": 21.015,
+     "limit": 10.0,
+     "verdict": "known"
+    },
+    "person": {
+     "worst": 1.549,
+     "mean": 1.66,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 0.876,
+     "mean": 1.119,
+     "limit": 0.7,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 0.527,
+     "mean": 0.725,
+     "limit": 0.45,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.138,
+     "mean": -0.095,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.362,
+     "mean": -44.595,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.43,
+     "mean": 0.383,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 10.173,
+     "mean": 7.45,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 10.518,
+     "mean": 9.532,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 1.154,
+     "mean": 0.951,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.935,
+     "mean": 3.213,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.967,
+     "mean": 2.038,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.513,
+     "mean": 4.118,
+     "limit": 1.1,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.279,
+     "mean": 1.427,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.859,
+     "mean": 0.357,
+     "limit": 1.4,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.141,
+     "mean": -94.643,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.231,
+     "mean": 0.046,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.708,
+     "mean": 0.631,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 15.795,
+     "mean": 11.191,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 24.402,
+     "mean": 21.432,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "by_hedge_blind": {
+   "text": "hovers beside a low hedge for 70 s while its position drifts that way at 6 cm/s, and the scanner fails",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 5.274,
+     "mean": 4.514,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 47.378,
+     "mean": 41.168,
+     "limit": 10.0,
+     "verdict": "known"
+    },
+    "person": {
+     "worst": 1.431,
+     "mean": 1.595,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 0.795,
+     "mean": 0.894,
+     "limit": 0.7,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 0.655,
+     "mean": 0.754,
+     "limit": 0.45,
+     "verdict": "ok"
+    },
+    "time_left": {
+     "worst": 71.0,
+     "mean": 71.0,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.358,
+     "mean": -0.004,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.142,
+     "mean": -44.504,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.43,
+     "mean": 0.383,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 10.147,
+     "mean": 8.492,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 8.477,
+     "mean": 7.477,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.452,
+     "mean": 1.882,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.849,
+     "mean": 4.857,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.967,
+     "mean": 2.022,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.288,
+     "mean": 1.405,
+     "limit": 1.1,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.129,
+     "mean": 1.252,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "time_left": {
+     "worst": 71.0,
+     "mean": 71.0,
+     "limit": 13.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 1.356,
+     "mean": 1.02,
+     "limit": 1.4,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -93.644,
+     "mean": -93.98,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.708,
+     "mean": 0.631,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 15.933,
+     "mean": 12.073,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 16.817,
+     "mean": 15.924,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "by_car": {
+   "text": "hovers beside a car (S) or a van (L) for 70 s while its position drifts that way at 6 cm/s",
+   "S": {
+    "in_frame": {
+     "worst": 97.98,
+     "mean": 99.504,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 39.584,
+     "mean": 12.542,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 62.868,
+     "mean": 46.869,
+     "limit": 10.0,
+     "verdict": "known"
+    },
+    "person": {
+     "worst": 1.554,
+     "mean": 1.656,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 0.96,
+     "mean": 1.464,
+     "limit": 0.7,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 0.704,
+     "mean": 0.843,
+     "limit": 0.45,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.064,
+     "mean": -0.172,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.436,
+     "mean": -44.671,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.394,
+     "mean": 0.376,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 9.404,
+     "mean": 7.639,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 9.275,
+     "mean": 8.888,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 23.548,
+     "mean": 5.471,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 18.441,
+     "mean": 8.103,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.966,
+     "mean": 2.029,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.314,
+     "mean": 4.81,
+     "limit": 1.1,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.409,
+     "mean": 1.547,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.572,
+     "mean": 0.223,
+     "limit": 1.4,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.428,
+     "mean": -94.777,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.637,
+     "mean": 0.582,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 15.572,
+     "mean": 11.568,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 19.125,
+     "mean": 18.884,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "by_car_blind": {
+   "text": "hovers beside a car (S) or a van (L) for 70 s while its position drifts that way at 6 cm/s, and the scanner fails",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 5.157,
+     "mean": 3.805,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 60.273,
+     "mean": 36.793,
+     "limit": 10.0,
+     "verdict": "known"
+    },
+    "person": {
+     "worst": 1.354,
+     "mean": 1.58,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 0.9,
+     "mean": 0.995,
+     "limit": 0.7,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 0.755,
+     "mean": 0.855,
+     "limit": 0.45,
+     "verdict": "ok"
+    },
+    "time_left": {
+     "worst": 71.0,
+     "mean": 71.0,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.286,
+     "mean": -0.074,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.214,
+     "mean": -44.574,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.394,
+     "mean": 0.376,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 9.404,
+     "mean": 7.73,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 8.46,
+     "mean": 7.427,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 0.977,
+     "mean": 0.891,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.052,
+     "mean": 2.816,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.919,
+     "mean": 1.994,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.363,
+     "mean": 1.501,
+     "limit": 1.1,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.229,
+     "mean": 1.349,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "time_left": {
+     "worst": 71.0,
+     "mean": 71.0,
+     "limit": 13.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 1.277,
+     "mean": 0.939,
+     "limit": 1.4,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -93.723,
+     "mean": -94.061,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.637,
+     "mean": 0.582,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 14.976,
+     "mean": 11.147,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 16.649,
+     "mean": 15.676,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "between": {
+   "text": "between a wall and a person who stands 1 m away, 70 s, while its position drifts to the wall",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 12.571,
+     "mean": 7.442,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 7.03,
+     "mean": 5.121,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.43,
+     "mean": 0.472,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 2.38,
+     "mean": 2.492,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 58.236,
+     "mean": 38.186,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "height": {
+     "worst": 43.047,
+     "mean": 19.525,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 0.599,
+     "mean": 0.621,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.315,
+     "mean": 0.117,
+     "limit": 0.6,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -1.995,
+     "mean": -2.002,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.991,
+     "mean": -44.996,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.736,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 1.443,
+     "mean": 1.2,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 33.055,
+     "mean": 24.876,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.188,
+     "mean": 4.914,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 96.485,
+     "mean": 97.877,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 29.479,
+     "mean": 20.281,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 9.713,
+     "mean": 6.493,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.163,
+     "mean": 0.198,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 4.801,
+     "mean": 5.355,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 78.395,
+     "mean": 54.136,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "height": {
+     "worst": 38.589,
+     "mean": 26.255,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 1.141,
+     "mean": 1.288,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.322,
+     "mean": 0.14,
+     "limit": 0.75,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -3.989,
+     "mean": -3.998,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.983,
+     "mean": -94.992,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 1.698,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 3.638,
+     "mean": 3.163,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 60.32,
+     "mean": 47.979,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 14.364,
+     "mean": 12.883,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "between_blind": {
+   "text": "between a wall and a person who stands 1 m away, 70 s, while its position drifts to the wall, and the scanner fails",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 3.741,
+     "mean": 3.289,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 8.551,
+     "mean": 6.089,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.396,
+     "mean": 0.486,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 2.491,
+     "mean": 3.14,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 64.337,
+     "mean": 59.873,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "height": {
+     "worst": 27.948,
+     "mean": 22.36,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.55,
+     "verdict": "known"
+    },
+    "time_left": {
+     "worst": 10.36,
+     "mean": 20.398,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.299,
+     "mean": 0.131,
+     "limit": 0.6,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -1.995,
+     "mean": -2.002,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.991,
+     "mean": -44.996,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 1.122,
+     "mean": 0.45,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.601,
+     "mean": 0.5,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 20.521,
+     "mean": 15.312,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 7.459,
+     "mean": 6.505,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 35.446,
+     "mean": 20.672,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 10.101,
+     "mean": 7.088,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.139,
+     "mean": 0.18,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 8.525,
+     "mean": 9.324,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 87.535,
+     "mean": 82.805,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "height": {
+     "worst": 37.662,
+     "mean": 33.015,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 1.015,
+     "verdict": "known"
+    },
+    "time_left": {
+     "worst": 23.6,
+     "mean": 34.38,
+     "limit": 13.0,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.244,
+     "mean": 0.185,
+     "limit": 0.75,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -3.989,
+     "mean": -3.998,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.983,
+     "mean": -94.992,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.912,
+     "mean": 0.228,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.711,
+     "mean": 0.6,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 40.881,
+     "mean": 35.987,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 6.902,
+     "mean": 5.986,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "under": {
+   "text": "hovers 5.0 m (S) or 10.0 m (L) high with a failed scanner while the person stands 0.5 m beside the point below for a minute, then steps aside",
+   "S": {
+    "in_frame": {
+     "worst": 82.025,
+     "mean": 95.091,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 34.303,
+     "mean": 22.01,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 72.592,
+     "mean": 21.058,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.008,
+     "mean": 0.216,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 3.985,
+     "mean": 4.745,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.118,
+     "mean": 0.084,
+     "limit": 0.6,
+     "verdict": "ok"
+    },
+    "turned": {
+     "worst": 122.4,
+     "mean": 24.48,
+     "limit": 720.0,
+     "verdict": "ok"
+    },
+    "feet": {
+     "worst": 0.295,
+     "mean": 0.254,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "aside": {
+     "worst": 1.069,
+     "mean": 0.894,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -2.256,
+     "mean": -2.755,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.256,
+     "mean": -44.754,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.583,
+     "mean": 0.158,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.39,
+     "mean": 0.376,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 26.229,
+     "mean": 22.446,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 7.038,
+     "mean": 5.2,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 63.447,
+     "mean": 86.546,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 47.903,
+     "mean": 32.599,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 136.487,
+     "mean": 50.033,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.003,
+     "mean": 0.062,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 8.998,
+     "mean": 9.734,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.164,
+     "mean": 0.112,
+     "limit": 0.75,
+     "verdict": "ok"
+    },
+    "turned": {
+     "worst": 435.902,
+     "mean": 100.593,
+     "limit": 720.0,
+     "verdict": "ok"
+    },
+    "feet": {
+     "worst": 0.546,
+     "mean": 0.366,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "aside": {
+     "worst": 2.65,
+     "mean": 1.076,
+     "limit": 3.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.247,
+     "mean": -5.739,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.247,
+     "mean": -94.739,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.002,
+     "mean": 0.0,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.604,
+     "mean": 0.574,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 40.891,
+     "mean": 37.945,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 6.944,
+     "mean": 5.18,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "under_close": {
+   "text": "hovers 4.0 m (S) or 8.0 m (L) high with a failed scanner while the person stands 0.1 m beside the point below for a minute and in the beam of the rangefinder, then steps aside",
+   "S": {
+    "in_frame": {
+     "worst": 68.746,
+     "mean": 88.759,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 38.566,
+     "mean": 22.042,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 19.131,
+     "mean": 11.645,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.016,
+     "mean": 0.134,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 2.985,
+     "mean": 3.745,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.105,
+     "mean": 0.083,
+     "limit": 0.6,
+     "verdict": "ok"
+    },
+    "turned": {
+     "worst": 212.598,
+     "mean": 80.581,
+     "limit": 720.0,
+     "verdict": "ok"
+    },
+    "feet": {
+     "worst": 0.388,
+     "mean": 0.197,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "aside": {
+     "worst": 1.201,
+     "mean": 0.913,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -3.256,
+     "mean": -3.755,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.256,
+     "mean": -44.754,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.316,
+     "mean": 0.063,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.414,
+     "mean": 0.38,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 26.061,
+     "mean": 23.039,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 6.976,
+     "mean": 5.184,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 65.392,
+     "mean": 84.359,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 46.016,
+     "mean": 33.388,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 211.256,
+     "mean": 62.959,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.006,
+     "mean": 0.032,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 6.998,
+     "mean": 7.734,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.153,
+     "mean": 0.113,
+     "limit": 0.75,
+     "verdict": "ok"
+    },
+    "turned": {
+     "worst": 310.923,
+     "mean": 93.887,
+     "limit": 720.0,
+     "verdict": "ok"
+    },
+    "feet": {
+     "worst": 1.779,
+     "mean": 0.541,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "aside": {
+     "worst": 1.766,
+     "mean": 0.92,
+     "limit": 3.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -7.247,
+     "mean": -7.739,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.247,
+     "mean": -94.739,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.002,
+     "mean": 0.0,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.604,
+     "mean": 0.574,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 40.814,
+     "mean": 38.537,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 6.879,
+     "mean": 5.136,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "under_side": {
+   "text": "hovers 5.0 m (S) or 10.0 m (L) high with a failed scanner while the person stands 1.0 m beside the point below for a minute, then steps aside",
+   "S": {
+    "in_frame": {
+     "worst": 71.496,
+     "mean": 93.494,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 33.844,
+     "mean": 15.618,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 15.75,
+     "mean": 9.162,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.048,
+     "mean": 0.339,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 3.985,
+     "mean": 4.745,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.129,
+     "mean": 0.089,
+     "limit": 0.6,
+     "verdict": "ok"
+    },
+    "turned": {
+     "worst": 33.531,
+     "mean": 8.383,
+     "limit": 720.0,
+     "verdict": "ok"
+    },
+    "feet": {
+     "worst": 0.378,
+     "mean": 0.273,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "aside": {
+     "worst": 0.997,
+     "mean": 0.86,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -2.256,
+     "mean": -2.755,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.256,
+     "mean": -44.754,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.84,
+     "mean": 0.168,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.39,
+     "mean": 0.376,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 26.235,
+     "mean": 20.29,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 7.139,
+     "mean": 5.286,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 76.19,
+     "mean": 93.253,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 46.907,
+     "mean": 29.543,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 24.81,
+     "mean": 12.667,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 0.03,
+     "mean": 0.127,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "ground": {
+     "worst": 8.998,
+     "mean": 9.734,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "sinks": {
+     "worst": 0.116,
+     "mean": 0.101,
+     "limit": 0.75,
+     "verdict": "ok"
+    },
+    "turned": {
+     "worst": 414.564,
+     "mean": 95.715,
+     "limit": 720.0,
+     "verdict": "ok"
+    },
+    "feet": {
+     "worst": 0.546,
+     "mean": 0.399,
+     "limit": 2.0,
+     "verdict": "ok"
+    },
+    "aside": {
+     "worst": 1.014,
+     "mean": 0.7,
+     "limit": 3.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.247,
+     "mean": -5.739,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.247,
+     "mean": -94.739,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.557,
+     "mean": 0.112,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.604,
+     "mean": 0.574,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 40.197,
+     "mean": 36.369,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 7.058,
+     "mean": 5.306,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "steep": {
+   "text": "in careful mode ahead of a hiker on a 45 % slope: the hill rises behind the drone like a wall",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 7.157,
+     "mean": 4.833,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 12.41,
+     "mean": 6.09,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.018,
+     "mean": 1.312,
+     "limit": 0.99,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.344,
+     "mean": 2.603,
+     "limit": 0.75,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 72.063,
+     "mean": 35.819,
+     "limit": 15.0,
+     "verdict": "known"
+    },
+    "height": {
+     "worst": 44.272,
+     "mean": 26.229,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "over_ceiling": {
+     "worst": -3.51,
+     "mean": -4.403,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -26.429,
+     "mean": -27.331,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.782,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.906,
+     "mean": 2.826,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 22.68,
+     "mean": 18.51,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 7.835,
+     "mean": 5.355,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.363,
+     "mean": 3.805,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 8.923,
+     "mean": 4.243,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.579,
+     "mean": 1.676,
+     "limit": 0.99,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.425,
+     "mean": 5.015,
+     "limit": 1.5,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 23.186,
+     "mean": 14.612,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.164,
+     "mean": 1.463,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "over_ceiling": {
+     "worst": -11.193,
+     "mean": -11.2,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -80.002,
+     "mean": -80.146,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.451,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 3.634,
+     "mean": 3.391,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 31.288,
+     "mean": 25.003,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 20.527,
+     "mean": 13.806,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "cage": {
+   "text": "come back out of a closed cage: impossible",
+   "S": {
+    "in_frame": {
+     "worst": 97.276,
+     "mean": 99.455,
+     "limit": 90.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 11.866,
+     "mean": 3.474,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 25.227,
+     "mean": 7.137,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 2.305,
+     "mean": 2.697,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.328,
+     "mean": 2.417,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.062,
+     "mean": 1.405,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -0.145,
+     "mean": -0.671,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -39.645,
+     "mean": -40.171,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 0.457,
+     "mean": 0.328,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 1.392,
+     "mean": 0.772,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 14.125,
+     "mean": 9.938,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 9.771,
+     "mean": 8.789,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 97.538,
+     "mean": 99.508,
+     "limit": 90.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 16.103,
+     "mean": 4.011,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.924,
+     "mean": 3.886,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 2.506,
+     "mean": 2.791,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.441,
+     "mean": 4.785,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 2.081,
+     "mean": 3.506,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.069,
+     "mean": -0.331,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -91.931,
+     "mean": -92.331,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 1.409,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.485,
+     "mean": 2.215,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 15.916,
+     "mean": 12.753,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 24.013,
+     "mean": 21.505,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "hedge": {
+   "text": "come back over a long hedge",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 8.947,
+     "mean": 6.666,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 23.818,
+     "mean": 16.988,
+     "limit": 10.0,
+     "verdict": "known"
+    },
+    "person": {
+     "worst": 1.411,
+     "mean": 1.484,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.917,
+     "mean": 1.985,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.825,
+     "mean": 2.073,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -1.988,
+     "mean": -2.218,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -41.488,
+     "mean": -41.718,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 6.715,
+     "mean": 5.003,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 57.76,
+     "mean": 42.944,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.679,
+     "mean": 2.562,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 21.223,
+     "mean": 18.225,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 4.964,
+     "mean": 4.814,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 9.813,
+     "mean": 5.839,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.333,
+     "mean": 3.034,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.08,
+     "mean": 1.186,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.434,
+     "mean": 2.762,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 2.303,
+     "mean": 2.623,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -6.78,
+     "mean": -7.262,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -91.78,
+     "mean": -92.262,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.428,
+     "mean": 1.863,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 8.018,
+     "mean": 4.592,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 31.05,
+     "mean": 26.8,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.505,
+     "mean": 2.372,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 31.327,
+     "mean": 23.688,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 9.204,
+     "mean": 8.91,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "film": {
+   "text": "flight plan: dronie, half an orbit, five way-points, return; 8 m (S) and 15 m (L) of height released",
+   "S": {
+    "in_frame": {
+     "worst": 94.37,
+     "mean": 97.924,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 24.54,
+     "mean": 14.139,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 6.772,
+     "mean": 3.951,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.16,
+     "mean": 1.246,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.18,
+     "mean": 1.737,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -2.822,
+     "mean": -2.893,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -42.322,
+     "mean": -42.393,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 8.747,
+     "mean": 4.694,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 74.15,
+     "mean": 70.28,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.69,
+     "mean": 2.66,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 32.106,
+     "mean": 28.483,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 6.964,
+     "mean": 5.433,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 77.33,
+     "mean": 89.145,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 48.689,
+     "mean": 30.157,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 7.486,
+     "mean": 4.906,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.205,
+     "mean": 1.231,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.933,
+     "mean": 4.17,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -1.842,
+     "mean": -2.201,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -86.842,
+     "mean": -87.201,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 1.804,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 5.934,
+     "mean": 2.878,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 130.8,
+     "mean": 120.71,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.618,
+     "mean": 2.481,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 37.682,
+     "mean": 33.367,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 9.284,
+     "mean": 8.849,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "film_scanner_fails": {
+   "text": "the same plan; the scanner falls silent during the half orbit",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.237,
+     "mean": 3.3,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 8.157,
+     "mean": 4.282,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.076,
+     "mean": 1.368,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.895,
+     "mean": 1.971,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -2.822,
+     "mean": -2.893,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -42.322,
+     "mean": -42.393,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 14.987,
+     "mean": 6.38,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 21.15,
+     "mean": 20.36,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.69,
+     "mean": 2.154,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 24.7,
+     "mean": 18.767,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.085,
+     "mean": 4.831,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 4.566,
+     "mean": 2.619,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.303,
+     "mean": 3.158,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 0.971,
+     "mean": 1.107,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.8,
+     "mean": 3.92,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -1.842,
+     "mean": -2.201,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -86.842,
+     "mean": -87.201,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 1.604,
+     "mean": 1.396,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 6.596,
+     "mean": 3.075,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 37.4,
+     "mean": 34.74,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.618,
+     "mean": 2.271,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 23.162,
+     "mean": 18.115,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 9.267,
+     "mean": 8.107,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "rocket": {
+   "text": "straight up in careful mode: stops at the ceiling, goes on when the owner releases 7 m (S) and 20 m (L)",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 10.132,
+     "mean": 6.947,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.154,
+     "mean": 2.794,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.092,
+     "mean": 1.199,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.495,
+     "mean": 1.511,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 9.348,
+     "mean": 4.703,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 118.849,
+     "mean": 115.892,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "over_ceiling": {
+     "worst": 0.242,
+     "mean": 0.159,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -39.258,
+     "mean": -39.38,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "climb": {
+     "worst": 137.284,
+     "mean": 140.552,
+     "limit": 80.0,
+     "verdict": "ok"
+    },
+    "below_ceiling": {
+     "worst": 0.114,
+     "mean": -0.021,
+     "limit": 0.6,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.27,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 0.974,
+     "mean": 0.82,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 30.373,
+     "mean": 24.288,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 4.117,
+     "mean": 3.908,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 17.834,
+     "mean": 7.496,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 2.951,
+     "mean": 1.729,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.313,
+     "mean": 1.366,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.993,
+     "mean": 4.012,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 13.843,
+     "mean": 5.275,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 125.985,
+     "mean": 124.856,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "over_ceiling": {
+     "worst": 0.36,
+     "mean": 0.259,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -78.64,
+     "mean": -78.741,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "climb": {
+     "worst": 119.509,
+     "mean": 119.751,
+     "limit": 80.0,
+     "verdict": "ok"
+    },
+    "below_ceiling": {
+     "worst": 0.202,
+     "mean": 0.015,
+     "limit": 0.6,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 1.686,
+     "mean": 1.538,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 1.53,
+     "mean": 1.138,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 48.158,
+     "mean": 30.534,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 11.719,
+     "mean": 10.283,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "show_time": {
+   "text": "the app's built-in plan with 8 m (S) and 40 m (L) of height released: dronie, once round, follow, rocket, back",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 8.125,
+     "mean": 7.386,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.166,
+     "mean": 3.826,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.163,
+     "mean": 1.201,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.399,
+     "mean": 1.75,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.023,
+     "mean": -0.131,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -38.977,
+     "mean": -39.131,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 10.487,
+     "mean": 3.351,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 84.9,
+     "mean": 82.76,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.614,
+     "mean": 2.542,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 38.486,
+     "mean": 34.873,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 7.565,
+     "mean": 6.176,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 99.674,
+     "mean": 99.899,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 13.199,
+     "mean": 12.906,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 4.293,
+     "mean": 3.125,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.103,
+     "mean": 1.202,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.964,
+     "mean": 3.984,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.662,
+     "mean": 0.105,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -58.338,
+     "mean": -58.895,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 9.894,
+     "mean": 5.111,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 144.85,
+     "mean": 136.88,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.665,
+     "mean": 2.538,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 41.767,
+     "mean": 39.209,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 10.062,
+     "mean": 8.858,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "out_and_back": {
+   "text": "dronie under the ceiling in careful mode, and down again to where it began",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.757,
+     "mean": 4.737,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.998,
+     "mean": 4.12,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.166,
+     "mean": 1.195,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.93,
+     "mean": 1.97,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.188,
+     "mean": 0.13,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -43.812,
+     "mean": -43.87,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.868,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.505,
+     "mean": 2.417,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 22.092,
+     "mean": 18.457,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 4.412,
+     "mean": 4.012,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.286,
+     "mean": 4.225,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.785,
+     "mean": 2.963,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.302,
+     "mean": 1.343,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.861,
+     "mean": 3.938,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.294,
+     "mean": 0.194,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -93.706,
+     "mean": -93.806,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.063,
+     "mean": 1.864,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.319,
+     "mean": 2.262,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 25.099,
+     "mean": 18.07,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 10.804,
+     "mean": 10.215,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "edge": {
+   "text": "in careful mode the person walks along the edge of the area that is set for the drone, no ring fitted",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 5.46,
+     "mean": 4.495,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.385,
+     "mean": 4.314,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.524,
+     "mean": 1.629,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.343,
+     "mean": 2.421,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 103.379,
+     "mean": 66.487,
+     "limit": 75,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 3.428,
+     "mean": 2.062,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -0.206,
+     "mean": -0.293,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.706,
+     "mean": -44.793,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "still": {
+     "worst": 17.096,
+     "mean": 5.889,
+     "limit": 18.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 1.517,
+     "mean": 1.238,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.615,
+     "mean": 2.514,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 21.031,
+     "mean": 17.402,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 10.256,
+     "mean": 9.447,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.883,
+     "mean": 5.508,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.95,
+     "mean": 3.78,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.611,
+     "mean": 1.693,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.672,
+     "mean": 4.796,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 28.886,
+     "mean": 20.119,
+     "limit": 35,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 1.966,
+     "mean": 1.204,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.489,
+     "mean": 0.33,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.511,
+     "mean": -94.67,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "still": {
+     "worst": 7.598,
+     "mean": 4.071,
+     "limit": 18.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.09,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.572,
+     "mean": 2.409,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 30.523,
+     "mean": 24.496,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 17.95,
+     "mean": 15.99,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "edge_ring": {
+   "text": "in careful mode the person walks along the edge of the area that is set for the drone, with the ring",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 5.595,
+     "mean": 4.604,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.4,
+     "mean": 4.32,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.524,
+     "mean": 1.629,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.347,
+     "mean": 2.425,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 103.379,
+     "mean": 66.477,
+     "limit": 75,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 3.428,
+     "mean": 2.056,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -0.206,
+     "mean": -0.293,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.706,
+     "mean": -44.793,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "still": {
+     "worst": 17.096,
+     "mean": 5.916,
+     "limit": 18.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 1.517,
+     "mean": 1.244,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.615,
+     "mean": 2.515,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 21.031,
+     "mean": 18.639,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 10.256,
+     "mean": 9.45,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.513,
+     "mean": 5.49,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.099,
+     "mean": 3.823,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.58,
+     "mean": 1.658,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 4.672,
+     "mean": 4.809,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 24.444,
+     "mean": 18.222,
+     "limit": 35,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 1.959,
+     "mean": 1.205,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.522,
+     "mean": 0.337,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.478,
+     "mean": -94.663,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "still": {
+     "worst": 10.583,
+     "mean": 3.636,
+     "limit": 18.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.005,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.65,
+     "mean": 2.436,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 30.155,
+     "mean": 24.561,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 17.753,
+     "mean": 15.897,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "walks_at_it": {
+   "text": "in careful mode the drone comes down from high up while the person walks at it",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 9.465,
+     "mean": 6.213,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.572,
+     "mean": 3.812,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.123,
+     "mean": 1.22,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.491,
+     "mean": 2.599,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 11.597,
+     "mean": 7.421,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 41.379,
+     "mean": 37.366,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "over_ceiling": {
+     "worst": -0.497,
+     "mean": -0.504,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.991,
+     "mean": -44.996,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.817,
+     "mean": 2.283,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 26.067,
+     "mean": 17.459,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.407,
+     "mean": 4.976,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 5.737,
+     "mean": 4.63,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 4.845,
+     "mean": 3.732,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.116,
+     "mean": 1.771,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 5.894,
+     "mean": 9.117,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 32.896,
+     "mean": 10.162,
+     "limit": 15.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 58.211,
+     "mean": 52.144,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "over_ceiling": {
+     "worst": -0.989,
+     "mean": -0.998,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.983,
+     "mean": -94.992,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.347,
+     "mean": 2.006,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.171,
+     "mean": 1.959,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 25.2,
+     "mean": 16.954,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 14.682,
+     "mean": 13.004,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "takeoff": {
+   "text": "take-off in careful mode, then follow",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 5.859,
+     "mean": 4.869,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 7.762,
+     "mean": 4.603,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.483,
+     "mean": 1.538,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 0.839,
+     "mean": 0.847,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 12.357,
+     "mean": 10.409,
+     "limit": 25.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 2.839,
+     "mean": 1.716,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -0.274,
+     "mean": -0.315,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -42.274,
+     "mean": -42.315,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.674,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.282,
+     "mean": 2.061,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 19.394,
+     "mean": 14.089,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 5.456,
+     "mean": 5.227,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 6.385,
+     "mean": 5.356,
+     "limit": 8.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.916,
+     "mean": 3.57,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.812,
+     "mean": 1.891,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.183,
+     "mean": 1.196,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 6.235,
+     "mean": 4.914,
+     "limit": 25.0,
+     "verdict": "ok"
+    },
+    "height": {
+     "worst": 1.942,
+     "mean": 1.169,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.499,
+     "mean": 0.306,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -89.501,
+     "mean": -89.694,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.29,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.695,
+     "mean": 2.387,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 22.345,
+     "mean": 17.871,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 15.256,
+     "mean": 14.391,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "downwind": {
+   "text": "100 m out and back in careful mode, on the way back the wind blows from behind",
+   "S": {
+    "in_frame": {
+     "worst": 82.1,
+     "mean": 86.23,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 42.385,
+     "mean": 34.385,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 6.849,
+     "mean": 3.897,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.319,
+     "mean": 1.38,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.086,
+     "mean": 1.675,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.568,
+     "mean": -0.166,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -43.932,
+     "mean": -44.666,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.721,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 9.123,
+     "mean": 4.183,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 101.2,
+     "mean": 93.37,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.907,
+     "mean": 2.785,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 33.506,
+     "mean": 25.173,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 7.604,
+     "mean": 6.271,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 76.975,
+     "mean": 80.747,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 48.094,
+     "mean": 43.848,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 5.184,
+     "mean": 3.217,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.124,
+     "mean": 1.18,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.891,
+     "mean": 3.605,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.398,
+     "mean": 0.188,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.602,
+     "mean": -94.812,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 1.658,
+     "mean": 1.438,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 3.072,
+     "mean": 1.353,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 111.2,
+     "mean": 102.45,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.68,
+     "mean": 2.499,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 31.356,
+     "mean": 23.132,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 11.359,
+     "mean": 10.333,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "lost_film": {
+   "text": "person walks behind a building during a shot of the plan",
+   "S": {
+    "in_frame": {
+     "worst": 98.856,
+     "mean": 99.598,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 11.825,
+     "mean": 8.319,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.475,
+     "mean": 3.967,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.338,
+     "mean": 1.441,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.902,
+     "mean": 1.997,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.112,
+     "mean": 1.272,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.285,
+     "mean": 0.109,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.215,
+     "mean": -44.391,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.961,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 10.146,
+     "mean": 8.142,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 57.31,
+     "mean": 47.81,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 3.295,
+     "mean": 2.79,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 26.342,
+     "mean": 19.079,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 4.868,
+     "mean": 4.728,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 98.939,
+     "mean": 99.685,
+     "limit": 97.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 13.026,
+     "mean": 7.295,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 5.332,
+     "mean": 3.24,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.201,
+     "mean": 1.449,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 3.807,
+     "mean": 4.416,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 2.126,
+     "mean": 2.585,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.408,
+     "mean": 0.265,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.592,
+     "mean": -94.735,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.479,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "arrival": {
+     "worst": 29.439,
+     "mean": 18.379,
+     "limit": 50.0,
+     "verdict": "ok"
+    },
+    "seconds": {
+     "worst": 54.96,
+     "mean": 50.46,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "top_speed": {
+     "worst": 2.751,
+     "mean": 2.461,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 28.515,
+     "mean": 22.732,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 12.347,
+     "mean": 10.557,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "hedges_tailwind": {
+   "text": "planned path over three hedges that end at the height of the path, wind from behind",
+   "S": {
+    "in_frame": {
+     "worst": 19.792,
+     "mean": 54.998,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 91.269,
+     "mean": 55.007,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 14.393,
+     "mean": 7.459,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 1.304,
+     "mean": 1.504,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.022,
+     "mean": 1.538,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 0.697,
+     "mean": 1.53,
+     "limit": 0.4,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -1.848,
+     "mean": -2.234,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -41.348,
+     "mean": -41.734,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.754,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.674,
+     "mean": 2.604,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 32.815,
+     "mean": 25.121,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 29.754,
+     "mean": 27.83,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 6.403,
+     "mean": 74.031,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 97.475,
+     "mean": 34.318,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 6.754,
+     "mean": 3.403,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 1.715,
+     "mean": 1.884,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.585,
+     "mean": 3.302,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 2.143,
+     "mean": 2.623,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -4.369,
+     "mean": -4.709,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -89.369,
+     "mean": -89.709,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 1.299,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.39,
+     "mean": 2.309,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 38.491,
+     "mean": 25.111,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 66.513,
+     "mean": 64.867,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "hedges_headwind": {
+   "text": "planned path over three hedges that end at the height of the path, wind from ahead",
+   "S": {
+    "in_frame": {
+     "worst": 15.33,
+     "mean": 71.301,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 93.163,
+     "mean": 39.915,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 18.417,
+     "mean": 9.37,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 1.584,
+     "mean": 1.614,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.24,
+     "mean": 1.737,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.467,
+     "mean": 1.775,
+     "limit": 0.4,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -1.937,
+     "mean": -2.336,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -41.437,
+     "mean": -41.836,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.777,
+     "mean": 2.626,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 33.004,
+     "mean": 27.33,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 29.449,
+     "mean": 27.744,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 0.0,
+     "mean": 20.0,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 100.0,
+     "mean": 81.063,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 7.767,
+     "mean": 4.096,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 1.525,
+     "mean": 1.692,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.437,
+     "mean": 2.688,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.286,
+     "mean": 2.548,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -4.718,
+     "mean": -4.963,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -89.718,
+     "mean": -89.963,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.211,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.857,
+     "mean": 2.378,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 34.844,
+     "mean": 24.027,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 66.563,
+     "mean": 64.916,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "hedges_light_wind": {
+   "text": "planned path over three hedges that end at the height of the path, light wind from any side",
+   "S": {
+    "in_frame": {
+     "worst": 33.52,
+     "mean": 86.704,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 83.862,
+     "mean": 21.989,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 12.785,
+     "mean": 7.963,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 1.319,
+     "mean": 1.548,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 1.229,
+     "mean": 1.812,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 1.513,
+     "mean": 1.766,
+     "limit": 0.4,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -2.295,
+     "mean": -2.437,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -41.795,
+     "mean": -41.937,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 2.0,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.62,
+     "mean": 2.542,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 23.538,
+     "mean": 20.968,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 29.488,
+     "mean": 27.769,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 0.0,
+     "mean": 39.772,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "picture": {
+     "worst": 100.0,
+     "mean": 67.419,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "range": {
+     "worst": 6.477,
+     "mean": 2.906,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "person": {
+     "worst": 1.691,
+     "mean": 1.824,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.48,
+     "mean": 3.028,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "obstacle": {
+     "worst": 2.14,
+     "mean": 2.712,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -5.008,
+     "mean": -5.085,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -90.008,
+     "mean": -90.085,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 2.5,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 2.565,
+     "mean": 2.342,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 29.964,
+     "mean": 20.954,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 66.489,
+     "mean": 64.859,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  },
+  "poles_run": {
+   "text": "follow a runner (S 2.8 m/s, L 5 m/s) past poles and along a wall in dim light",
+   "S": {
+    "in_frame": {
+     "worst": 100.0,
+     "mean": 100.0,
+     "limit": 95.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 3.058,
+     "mean": 2.501,
+     "limit": 20.0,
+     "verdict": "ok"
+    },
+    "range": {
+     "worst": 6.501,
+     "mean": 4.317,
+     "limit": 10.0,
+     "verdict": "ok"
+    },
+    "person": {
+     "worst": 1.527,
+     "mean": 1.685,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.123,
+     "mean": 2.292,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 228.585,
+     "mean": 179.652,
+     "limit": 35.0,
+     "verdict": "known"
+    },
+    "height": {
+     "worst": 3.589,
+     "mean": 2.434,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 1.542,
+     "mean": 1.845,
+     "limit": 0.55,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": -0.134,
+     "mean": -0.255,
+     "limit": 0.5,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -44.634,
+     "mean": -44.755,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.0,
+     "mean": 1.641,
+     "limit": 2.002,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 3.042,
+     "mean": 2.861,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 20.936,
+     "mean": 16.157,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 9.451,
+     "mean": 6.189,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   },
+   "L": {
+    "in_frame": {
+     "worst": 99.249,
+     "mean": 99.649,
+     "limit": 95.0,
+     "verdict": "ok"
+    },
+    "picture": {
+     "worst": 34.513,
+     "mean": 31.996,
+     "limit": 20.0,
+     "verdict": "known"
+    },
+    "range": {
+     "worst": 20.112,
+     "mean": 17.385,
+     "limit": 10.0,
+     "verdict": "known"
+    },
+    "person": {
+     "worst": 2.111,
+     "mean": 2.171,
+     "limit": 0.9,
+     "verdict": "ok"
+    },
+    "ground": {
+     "worst": 2.989,
+     "mean": 4.071,
+     "limit": 1.8,
+     "verdict": "ok"
+    },
+    "wrong": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "distance": {
+     "worst": 482.188,
+     "mean": 458.48,
+     "limit": 35.0,
+     "verdict": "known"
+    },
+    "height": {
+     "worst": 8.96,
+     "mean": 3.687,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "obstacle": {
+     "worst": 3.244,
+     "mean": 3.747,
+     "limit": 1.015,
+     "verdict": "ok"
+    },
+    "over_ceiling": {
+     "worst": 0.418,
+     "mean": 0.258,
+     "limit": 0.8,
+     "verdict": "ok"
+    },
+    "over_top": {
+     "worst": -94.582,
+     "mean": -94.742,
+     "limit": 1.0,
+     "verdict": "ok"
+    },
+    "accel": {
+     "worst": 2.5,
+     "mean": 1.403,
+     "limit": 2.5024999999999995,
+     "verdict": "ok"
+    },
+    "events": {
+     "worst": 0.0,
+     "mean": 0.0,
+     "limit": 0.0,
+     "verdict": "ok"
+    },
+    "top_speed": {
+     "worst": 3.876,
+     "mean": 3.527,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "roll": {
+     "worst": 24.291,
+     "mean": 18.906,
+     "limit": null,
+     "verdict": "not judged"
+    },
+    "end_distance": {
+     "worst": 109.238,
+     "mean": 102.009,
+     "limit": null,
+     "verdict": "not judged"
+    }
+   }
+  }
+ }
+}

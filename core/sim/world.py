@@ -121,14 +121,14 @@ class Pose:
         return ((self.r[0] * a + self.r[1] * b + self.r[2] * c) / z, (self.d[0] * a + self.d[1] * b + self.d[2] * c) / z, z)
 
 
-def camera_pose(pos, roll: float, pitch: float, yaw: float, tilt: float, lever: float = 0.1) -> Pose:
-    """Camera on a tilt-only cradle `lever` metres ahead of the vehicle's position."""
+def camera_pose(pos, roll: float, pitch: float, yaw: float, tilt: float, lens=(0.0, 0.0, 0.0)) -> Pose:
+    """Camera on a tilt-only cradle, `lens` metres ahead, to the right and below the vehicle's position."""
     cr, sr, cp, sp, cy, sy = (g(x) for x in (roll, pitch, yaw) for g in (math.cos, math.sin))
     ax = (cp * cy, cp * sy, -sp)
     ay = (sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, sr * cp)
     az = (cr * sp * cy + sr * sy, cr * sp * sy - sr * cy, cr * cp)
     c, s = math.cos(tilt), math.sin(tilt)
-    return Pose(tuple(p + lever * a for p, a in zip(pos, ax)), tuple(c * a - s * b for a, b in zip(ax, az)), ay,
+    return Pose(tuple(p + lens[0] * x + lens[1] * y + lens[2] * z for p, x, y, z in zip(pos, ax, ay, az)), tuple(c * a - s * b for a, b in zip(ax, az)), ay,
                 tuple(s * a + c * b for a, b in zip(ax, az)))
 
 
@@ -305,17 +305,16 @@ class Obstacles:
                 best = np.minimum(best, np.where(t > 0, t, np.inf))
         return np.where(best < reach, best, np.inf)
 
-    def clearance(self, pos) -> float:
-        """Distance from a point to the nearest surface, 0 inside."""
+    def clearance(self, pos, radius: float, low: float, high: float) -> float:
+        """Distance to the nearest surface from an upright cylinder around a point, from `low` m below it to `high` m above; 0 = contact."""
         best = math.inf
         up = -pos[2]
+        gap = lambda flat, bottom, top: np.hypot(np.maximum(flat - radius, 0), np.maximum(np.maximum(bottom - up - high, up - low - top), 0)).min()  # noqa: E731
         if len(c := self.cylinders):
-            flat = np.maximum(np.hypot(c[:, 0] - pos[0], c[:, 1] - pos[1]) - c[:, 2], 0)
-            best = np.hypot(flat, np.maximum(np.maximum(c[:, 3] - up, up - c[:, 4]), 0)).min()
+            best = gap(np.maximum(np.hypot(c[:, 0] - pos[0], c[:, 1] - pos[1]) - c[:, 2], 0), c[:, 3], c[:, 4])
         if len(b := self.boxes):
-            q = np.abs(self._local(np.array([[pos[0], pos[1], up]]))[0])
-            side = np.maximum(q - b[:, 2:4] / 2, 0)
-            best = min(best, np.sqrt((side ** 2).sum(-1) + np.maximum(np.maximum(b[:, 5] - up, up - b[:, 6]), 0) ** 2).min())
+            side = np.maximum(np.abs(self._local(np.array([[pos[0], pos[1], up]]))[0]) - b[:, 2:4] / 2, 0)
+            best = min(best, gap(np.hypot(side[:, 0], side[:, 1]), b[:, 5], b[:, 6]))
         return float(best)
 
 
@@ -326,18 +325,19 @@ def attitude(roll: float, pitch: float, yaw: float):
 
 
 class Ring:
-    """Six 8 x 8 zone distance sensors of 60 x 60 deg around the vehicle and one that looks up (VL53L7CX), 10 Hz."""
+    """Six 8 x 8 zone distance sensors of 60 x 60 deg around the vehicle, `out` m from its centre, and one that looks up (VL53L7CX),
+    10 Hz.  Reach by the data sheet (DS13865, page 22, 90 % detection): 0.35 to 0.5 m at 5 klx, a dull day, and 0.8 to 2 m in the dark."""
     PERIOD = 0.1
 
-    def __init__(self, rng: np.random.Generator, reach: float):
-        self.rng, self.reach = rng, reach       # 3.5 m in the shade, about 2.5 m in sunlight
+    def __init__(self, rng: np.random.Generator, reach: float, out: float):
+        self.rng, self.reach, self.out = rng, reach, out
         tan = lambda i: np.tan(np.radians((i - 3.5) * 7.5))  # noqa: E731
         row, col = (x.ravel() for x in np.mgrid[0:8, 0:8])
         sub = [(-0.25, -0.25), (-0.25, 0.25), (0.25, -0.25), (0.25, 0.25)]
         centre = np.stack([np.ones(64), tan(col), tan(row)], -1)                                    # sensor frame: ahead, right, down
         rays = np.stack([np.stack([np.ones(64), tan(col + b), tan(row + a)], -1) for a, b in sub], 1)
         turns = [attitude(0, 0, math.radians(60 * k)) for k in range(6)] + [attitude(0, math.pi / 2, 0)]
-        self.at = np.vstack([np.tile(m @ (0.08, 0, 0), (64, 1)) for m in turns])
+        self.at = np.vstack([np.tile(m @ (out, 0, 0), (64, 1)) for m in turns])
         self.centre = np.vstack([centre @ m.T for m in turns])
         length = np.linalg.norm(rays, axis=-1)
         self.slant = np.tile(1 / length, (7, 1))
@@ -346,7 +346,7 @@ class Ring:
     def scan(self, s, world: Obstacles, people):
         """(points in the body frame, radii) as rows x, y, z, r."""
         m = attitude(s.t_roll, s.t_pitch, s.t_yaw)
-        t = world.cast((s.t_n, s.t_e, s.t_d), self.rays.reshape(-1, 3) @ m.T, self.reach + 0.08, people, ground=True).reshape(-1, 4)
+        t = world.cast((s.t_n, s.t_e, s.t_d), self.rays.reshape(-1, 3) @ m.T, self.reach + self.out, people, ground=True).reshape(-1, 4)
         hits = np.isfinite(t).sum(1)
         ok = self.rng.random(len(t)) > 0.5 ** hits              # part of a zone gives a weak signal
         d = np.where(np.isfinite(t), t * self.slant, np.inf)[ok].min(1)
@@ -358,8 +358,10 @@ class Scanner:
     """Rotating LiDAR above the vehicle's centre (LDROBOT STL-27L): 10 turns a second in the vehicle's own plane, 2 deg bins.
     The app hands each quarter of a turn to the core with its own time."""
 
-    def __init__(self, rng: np.random.Generator, reach: float = 10.0):
-        self.rng, self.reach, self.bin, self.rows, self.began = rng, reach, 0, [], 0.0
+    def __init__(self, rng: np.random.Generator, reach: float, above: float):
+        """Sees reliably up to `reach` and less and less up to 4 m more; `above`: m from the vehicle's centre up to the beam."""
+        self.rng, self.reach, self.above, self.bin, self.rows, self.began = rng, reach, above, 0, [], 0.0
+        self.rise = math.tan(math.radians(rng.uniform(0.5, 2)))     # the beam's own error by the data sheet; nobody has measured it
 
     def step(self, t: float, dt: float, s, world: Obstacles, people):
         """Call every physics step.  Returns (time, rows) when a quarter is complete."""
@@ -368,15 +370,15 @@ class Scanner:
             self.began = t
         a = np.radians(2 * (self.bin + np.arange(n)))
         sub = np.radians((-0.67, 0.0, 0.67))
-        at = np.array((0.0, 0.0, -0.06))
+        at = np.array((0.0, 0.0, -self.above))
         angle = (a[:, None] + sub).ravel()
         m = attitude(s.t_roll, s.t_pitch, s.t_yaw)
-        rays = np.stack([np.cos(angle), np.sin(angle), np.zeros(len(angle))], -1) @ m.T
-        d = world.cast(np.array((s.t_n, s.t_e, s.t_d)) + m @ at, rays, self.reach + 2, people, ground=True).reshape(-1, 3).min(1)
+        rays = np.stack([np.cos(angle), np.sin(angle), np.full(len(angle), -self.rise)], -1) @ m.T
+        d = world.cast(np.array((s.t_n, s.t_e, s.t_d)) + m @ at, rays, self.reach + 4, people, ground=True).reshape(-1, 3).min(1)
         # Dark surfaces are lost first when it gets far.
-        ok = np.isfinite(d) & (d > 0.2) & (self.rng.random(n) < 0.95 * np.clip((self.reach + 2 - np.where(np.isfinite(d), d, 99)) / 4, 0, 1))
+        ok = np.isfinite(d) & (d > 0.2) & (self.rng.random(n) < 0.95 * np.clip((self.reach + 4 - np.where(np.isfinite(d), d, 99)) / 4, 0, 1))
         d = d[ok] + self.rng.normal(0, 0.02, ok.sum())
-        self.rows.append(np.column_stack([d * np.cos(a[ok]), d * np.sin(a[ok]), np.full(len(d), -0.06), np.maximum(d * math.tan(math.radians(1)), 0.05)]))
+        self.rows.append(np.column_stack([d * np.cos(a[ok]), d * np.sin(a[ok]), np.full(len(d), -self.above), np.maximum(d * math.tan(math.radians(1)), 0.05)]))
         self.bin += n
         if self.bin % 45 >= n and self.bin < 180:
             return None

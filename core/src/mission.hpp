@@ -30,24 +30,25 @@ public:
     bool returning() const { return mode_ == DR_MODE_RETURN || (mode_ == DR_MODE_PLAN && item_ >= 0 && items_[item_].kind == DR_ITEM_RETURN); }
 
     // One step: begin() says what to do, finish() draws the conclusions from what the planner made of it.
-    Task begin(PlanInput& in, const dr_config& cfg, double t, double dt);
-    void finish(const PlanInput& in, const Planner& planner, const ObstacleMap& map, const dr_config& cfg, double dt, dr_command& cmd);
+    Task begin(PlanInput& in, const ObstacleMap& map, const dr_config& cfg, double t, double dt);
+    void finish(const PlanInput& in, const Planner& planner, ObstacleMap& map, const dr_config& cfg, double dt, dr_command& cmd);
     void report(dr_mission_status& out) const;
 
 private:
-    static constexpr int kTrail = 512;
+    static constexpr int kTrail = 512, kOwn = 512;
 
     void stop_plan(int mode);
     void begin_item(const PlanInput& in, double t);
-    Task run_item(const PlanInput& in, const dr_config& cfg, double t, double dt);
-    Task come_back(const PlanInput& in, const dr_config& cfg, double t, double dt);
+    Task run_item(const PlanInput& in, const ObstacleMap& map, const dr_config& cfg, double t, double dt);
+    Task come_back(const PlanInput& in, const ObstacleMap& map, const dr_config& cfg, double t, double dt);
     void set_phase(int phase);
     double look_down(const PlanInput& in, double far) const;
     template <class Point>
     bool along(Line& line, int n, const Point& point, double exact, double speed, const PlanInput& in, const dr_config& cfg, double dt, Task& task);
     void watch_wind(PlanInput& in, const dr_config& cfg, double dt);
     void update_home(const PlanInput& in, const ObstacleMap& map, const dr_config& cfg);
-    double way_back(const PlanInput& in, const Planner& planner, const dr_config& cfg) const;
+    double way_back(const PlanInput& in, const Planner& planner, const ObstacleMap& map, const dr_config& cfg, double t) const;
+    void weigh_own_way(const PlanInput& in, const Planner& planner, ObstacleMap& map, const dr_config& cfg, double t);
 
     int oldest_step() const { return std::max(0, trail_n_ - kTrail); }
     const Vec3& step_at(int i) const { return trail_[i % kTrail]; }
@@ -59,7 +60,12 @@ private:
     int mode_ = DR_MODE_SHOT;
     int events_ = 0;
     bool fresh_ = true;                  // the goal is another one than in the last step
+    bool replan_ = false;                // the same, with a new phase of the return
     bool nearest_ = false, blocked_ = false, direct_ = true, blind_ = false;  // what the planner found in the last step
+    double aside_ = 0;                   // rad, from the way that was asked for to the one that the limits leave
+    double blind_t_ = 0;                 // s that the vehicle has held because it does not see the way, without going down
+    double silent_ = 0;                  // s that the scanner has not reported
+    bool low_ = false;                   // a way-point was higher than allowed
     Station shot_, item_shot_, back_;
 
     dr_plan_item items_[DR_PLAN_MAX_ITEMS]{};
@@ -71,9 +77,11 @@ private:
     double clock_ = 0, progress_ = 0;
     Vec3 origin_{};                      // of the way-points
     Line path_;
+    int ahead_ = -1;                     // way-point on the way to which the camera looks ahead, because nothing else does; on the way back: any
 
     int phase_ = DR_RET_IDLE;
     double phase_t_ = 0;                 // s in this phase
+    bool given_up_ = false;              // because nothing sees the way, although the person may be in view
     double settled_ = 0;                 // s at the goal
     Vec2 slow_{}, slow_rel_{};           // m/s, velocity averaged over a second: over ground, and relative to the person
     Line way_;
@@ -82,6 +90,16 @@ private:
     double last_course_ = 0;
     double look_az_ = 0;
     int turn_ = 1;
+
+    // Back along the way that the vehicle has flown itself.
+    bool own_ = false, own_pays_ = false;  // on it; it is a good deal faster than the direct way
+    Vec3 own_way_[kOwn]{};
+    int own_n_ = 0;
+    double own_eta_ = kFar;                // s
+    double own_new_ = kFar, own_least_ = kFar;  // s from here to the end now and when it was last taken, for a person who stands at ...
+    Vec3 own_for_{};
+    double own_closed_ = -kFar, held_ = -kFar, weighed_ = -kFar;  // times when something stood in it, when the direct way was closed, and
+                                                                  // when they were compared
 
     double share_ = 1, leaning_ = 0;     // of the speed limit; s of leaning too much
     bool home_valid_ = false;

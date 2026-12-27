@@ -21,7 +21,8 @@ struct Posture {
     double past[kPast];    // mid during the last 2 s, newest first; stands still during a change of posture
     Vec3 view[kPast];      // how it depended on the person's place at that time, 1/m
     bool begun;
-    double age;            // s since past[0]
+    double seen;           // time of the last one
+    double age;            // s since past[0]; negative in the first second
     double changing;       // s since a sudden change, 0 = none
     double learning;       // s left to average the height in the new posture
     double before() const { return past[kPast - 1]; }
@@ -78,6 +79,8 @@ struct Innovation {
     Vec3 view;          // its derivative for the person's place
     double step_limit;  // change of size_error in 2 s that neither noise nor a wrong place can explain
     bool ranged;   // the last row is a measured range
+    bool level;    // seen from above: says nothing about the height of the ground they stand on
+    bool across;   // the bearing (first row) moves them across the line of sight only
 };
 
 class Tracker {
@@ -96,6 +99,10 @@ public:
     void rebase(Vec3 pivot, Vec3 shift, double turn);
 
     bool locked() const { return locked_; }
+    // NED z of the ground at the subject's feet, for the heights of the flight and the ceiling.  It follows the estimate no faster than
+    // people climb, and not at all while they stand right below.
+    double level() const { return level_; }
+    static constexpr double kSlope = 0.5;     // m that people climb at most per m that they walk
     double course() const { return course_; }
     bool course_valid() const { return course_valid_; }
     double body_height(const Track& k) const { return cfg_.subject_height * std::exp(k.x[6]); }
@@ -111,6 +118,8 @@ public:
 private:
     void propagate(Track& k, double dt, bool coasting) const;
     void watch_posture(Track& k, const Innovation& in, double dt) const;
+    void stand_on(Track& k, const CameraPose& cam, double ground_z, double dt) const;
+    void follow_level(const CameraPose& cam, double dt);
     void assign(int n, bool known_people);
     void settle_hidden(double t, const CameraPose& cam);
     int reacquire(double t, const CameraPose& cam, int n);
@@ -119,8 +128,10 @@ private:
     Track subject_{};
     Track others_[kMaxOthers]{};
     bool locked_ = false, lost_ = false, looking_ = false;
+    double locked_t_ = 0;
     double frame_t_ = 0;
-    double course_ = 0;
+    double course_ = 0, level_ = 0;
+    Vec3 seen_from_{}, own_{};  // of the camera: last place, and velocity averaged over a second
     bool course_valid_ = false;
     int turn_dir_ = 0;
 

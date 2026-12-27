@@ -1,5 +1,8 @@
 # Review of the core contract and design
 
+> This is the review of version 1 and 2. What was found and changed while version 3 (obstacles, return, plans) was built is in
+> `SPEC-v3.md`, section 2; the state of today with all limits is in `README.md`.
+
 Written before coding, from the header (ABI 1) and DESIGN.md as delivered. The last section was added after the tests.
 Numbers come from small calculations, or from ArduCopter SITL step responses recorded for this review with the project's own rig
 (copied elsewhere, not edited).
@@ -58,7 +61,7 @@ Numbers come from small calculations, or from ArduCopter SITL step responses rec
 ## For the hardware and the lead (not solvable in this library)
 
 1. **Tilt-only leaves the full bank in the picture.** SITL lean: Dragon-S 25° at 8 m/s, Dragon-L about 30° at 15 m/s. A levelled 16:9 crop keeps 65 % (20° bank) or 57 % (30°) of the frame width. Add a roll servo on Dragon-L, or film at 0.5x in wind.
-2. **Cradle travel: at least +45° up and −90° down relative to the airframe.** With +20°, the camera cannot look level in a strong headwind.
+2. ~~Cradle travel: at least +45° up and −90° down relative to the airframe.~~ Decided: −70° to +50°, because Dragon-L leans up to 50° in wind. For a shot from straight above the drone stands off as far as the camera can look down (Dragon-L 10.6 m instead of 9 m in calm air).
 3. With bank φ, no tilt-only cradle can look further down than 90° − φ.
 4. The legal ceiling is above the *ground under the drone*. `max_alt_above_home` is stricter uphill (the drone stops climbing) and not enough downhill.
-5. The core has no obstacle sensing. Every shot can hit a tree, and most shots fly backwards or sideways.
+5. ~~The core has no obstacle sensing.~~ Solved in version 3 (ring, scanner, depth sensor, obstacle memory).

@@ -12,6 +12,7 @@ constexpr double kCoastDecay = 2.0;       // s, velocity of an unseen subject di
 // Motion.  Tuned with sim/, see REVIEW.md.
 constexpr double kPaceTime = 1.0;         // s, average of the velocity that tells walking from standing
 constexpr double kStill = 0.5;            // m/s, slower than this is standing
+constexpr double kSettleTime = 2.0;       // s after the lock before a walking direction is believed
 constexpr double kVerticalSigma = 0.3;    // m/s change of vertical velocity in one second at 1 m/s walking speed
 constexpr double kVerticalRest = 0.05;    // the same for a person who stands: only the vehicle's altitude estimate drifts
 constexpr double kVerticalDecay = 4.0;    // s, how long a slope lasts for a walking person
@@ -28,6 +29,13 @@ constexpr double kStepMemory = 0.3;       // s, the same for the feet edge (step
 constexpr double kTimingSigma = 0.02;     // s, jitter between video and telemetry time stamps
 constexpr double kDropHeadCost = 2.0;     // price of ignoring an edge of the box, in -2 log likelihood
 constexpr double kDropFeetCost = 6.0;     // feet are hidden less often than people move their heads
+constexpr double kSteep = deg(60);          // from here on the height of the box says little about the distance
+constexpr double kBelow = deg(70);          // and from here on nothing, above all where the edge of the picture cuts the feet off
+constexpr double kLengthShare = 0.7;        // of the height of the box, below which the same holds
+constexpr double kParallax = 0.5;           // m/s: slower than this the vehicle's own movement says nothing about distances, see update()
+constexpr double kLevelRate = 0.3, kSettle = 3.0;     // m/s with which the ground at their feet follows a better estimate, and s after a lock without this limit
+constexpr double kReliefSigma = 0.3, kRelief = 0.4;   // m, and m per m: the ground at their feet against that below the vehicle
+constexpr double kReliefLength = 3.0, kReliefTime = 30.0;     // m walked or s after which that difference is a new one
 constexpr double kLeastShare = 0.35;      // of the height when standing: head and chest above a wall
 constexpr double kMostShare = 1.5;        // raised arms
 
@@ -181,11 +189,13 @@ bool Tracker::outline(const Track& k, const CameraPose& cam, Outline& o) const {
 //
 // The feet edge with the slowly changing ground height gives range quickly.  The height of the box gives it slowly,
 // because its errors persist: they are not new information in every frame.  If one edge contradicts everything else
-// it is ignored: the head edge when the person sits down, the feet edge behind a low wall.
+// it is ignored: the head edge when the person sits down, the feet edge behind a low wall.  Where the frame cuts the
+// person off, they reach at least that far: this counts only when the predicted box ends before it.
 bool Tracker::innovate(const Track& k, const Measurement& z, const CameraPose& cam, Innovation& best) const {
     Outline o;
     if (!outline(k, cam, o)) return false;
     const double height = body_height(k), range = o.range, u = o.u, top = o.top, bottom = o.bottom, el = elevation_of(o.mid);
+    const bool whole = z.has_top && z.has_bottom, has_top = z.has_top || z.top < top, has_bottom = z.has_bottom || z.bottom > bottom;
     const double box = std::max(bottom - top, 1e-3), size_error = std::log((z.bottom - z.top) / box);
 
     const double share = (z.bottom - z.top) / box * std::exp(k.x[6] - k.upright);  // of the height when standing
@@ -216,13 +226,15 @@ bool Tracker::innovate(const Track& k, const Measurement& z, const CameraPose& c
     const double size = cfg_.size_sigma_rel * (1 + sq(el / deg(45)));
     const double since = std::max(k.t - k.last_seen, 0.01), slow = std::max(1.0, kSizeMemory / since), steps = std::max(1.0, kStepMemory / since);
     const double var_head = sq(kHeadShare * size * box) + sq(kEdgeSigma), var_feet = sq(kFeetShare * size * box) + sq(kEdgeSigma);
-    const bool steep = std::fabs(el) > deg(60);
+    // The length of the body in the picture: little of the box from right above, or for somebody at the side of the picture.
+    const double length = dot(cam.d, o.feet) / dot(cam.f, o.feet) - dot(cam.d, o.head) / dot(cam.f, o.head);
+    const bool steep = std::fabs(el) > kSteep, below = std::fabs(el) > kBelow || (steep && length < kLengthShare * box);
     // Somebody who stands still and changes his height changes his posture, not his distance.
-    const bool stepped = !steep && norm(k.pace) < kStill && (k.posture.busy() || std::fabs(size_error - k.posture.before()) > step_limit);
+    const bool stepped = whole && !steep && norm(k.pace) < kStill && (k.posture.busy() || std::fabs(size_error - k.posture.before()) > step_limit);
 
     best.cost = kInf;
     for (int use = 3; use >= 0; --use) {  // bit 0 = head edge, bit 1 = feet edge
-        const int seen = (z.has_top ? 1 : 0) | (z.has_bottom ? 2 : 0);
+        const int seen = (has_top ? 1 : 0) | (has_bottom ? 2 : 0);
         if ((use & ~seen) || (use == 0 && seen != 0) || (steep && use != seen) || (use == 3 && stepped)) continue;
         if (use != seen && !(share > kLeastShare && share < kMostShare)) continue;
         Innovation in{};
@@ -236,9 +248,17 @@ bool Tracker::innovate(const Track& k, const Measurement& z, const CameraPose& c
         };
         add(z.u - u, var_u, var_u, hu);
         double density = 0;
-        if (use & 2) add(z.bottom - bottom, var_v + var_feet, var_v + steps * var_feet, hb);
+        in.level = below && !std::isfinite(z.range);
+        if (use == 3 && below) {    // the edges are those of the shoulders as much as those of the shoes
+            double hm[4];
+            for (int i = 0; i < 4; ++i) hm[i] = 0.5 * (hb[i] + ht[i]);
+            const double var = 0.25 * (var_head + var_feet);
+            add(0.5 * (z.top + z.bottom - top - bottom), var_v + var, var_v + steps * var, hm);
+        } else if (use & 2) {
+            add(z.bottom - bottom, var_v + var_feet, var_v + steps * var_feet, hb);
+        }
         if (use == 1) add(z.top - top, var_v + var_head, var_v + steps * var_head, ht);
-        if (use == 3 && !steep) {
+        if (use == 3 && !below) {
             double hs[4];
             for (int i = 0; i < 4; ++i) hs[i] = hb[i] - ht[i];
             const double pixels = 2 * sq(kEdgeSigma / box);
@@ -259,8 +279,9 @@ bool Tracker::innovate(const Track& k, const Measurement& z, const CameraPose& c
         }
         in.use = use;
         in.view = view;
+        in.across = norm(k.pace) < kStill && norm(own_) < kParallax;
         in.step_limit = step_limit;
-        in.size_error = seen == 3 && (use & 2) && !steep ? size_error : kNaN;
+        in.size_error = whole && (use & 2) && !steep ? size_error : kNaN;
         if (in.cost < best.cost) best = in;
     }
     return best.cost < kInf;
@@ -269,6 +290,9 @@ bool Tracker::innovate(const Track& k, const Measurement& z, const CameraPose& c
 // Sequential scalar updates, Joseph form.  The height scale is not estimated from boxes alone, only its uncertainty is
 // carried along (Schmidt filter): size, range and ground height trade off against each other along the line of sight,
 // and learning the scale there turned small systematic errors into a drift.  With a measured range it is learned.
+//
+// The bearing (first row) also tells the distance of somebody whom the vehicle flies past.  But a vehicle that keeps its place beside
+// somebody who stands only thinks that it moves, with the wander of its own position, and would take them for further and further away.
 void Tracker::update(Track& k, const Innovation& in) {
     double dx[kStates] = {};
     for (int r = 0; r < in.n; ++r) {
@@ -279,9 +303,16 @@ void Tracker::update(Track& k, const Innovation& in) {
         const double nu = in.nu[r] - (h[0] * dx[0] + h[1] * dx[1] + h[2] * dx[2] + h[3] * dx[6]);
         double K[kStates];
         for (int i = 0; i < kStates; ++i) {
-            K[i] = i == 6 && !in.ranged ? 0.0 : Ph[i] / s;
-            dx[i] += K[i] * nu;
+            K[i] = (i == 6 && !in.ranged) || (in.level && (i == 2 || i == 5)) ? 0.0 : Ph[i] / s;
         }
+        if (r == 0 && in.across) {
+            const Vec3 g{h[0], h[1], in.level ? 0.0 : h[2]};
+            const double gain = (K[0] * g.x + K[1] * g.y + K[2] * g.z) / std::max(dot(g, g), 1e-9);
+            K[0] = gain * g.x;
+            K[1] = gain * g.y;
+            K[2] = gain * g.z;
+        }
+        for (int i = 0; i < kStates; ++i) dx[i] += K[i] * nu;
         for (int i = 0; i < kStates; ++i)
             for (int j = i; j < kStates; ++j)
                 k.P[i][j] = k.P[j][i] = k.P[i][j] - K[i] * Ph[j] - Ph[i] * K[j] + s * K[i] * K[j];
@@ -295,17 +326,55 @@ void Tracker::update(Track& k, const Innovation& in) {
     }
 }
 
+// From above the picture does not show how far away somebody is.  They stand on the ground that the rangefinder sees, or a
+// little higher or lower the further away they are, and otherwise on that where they were before.  But whoever is right
+// below may stand in its beam: then it sees their head.
+void Tracker::stand_on(Track& k, const CameraPose& cam, double ground_z, double dt) const {
+    const Vec3 to = k.pos() - Vec3{0, 0, 0.5 * body_height(k)} - cam.pos;
+    const double aside = std::hypot(to.x, to.y), deeper = ground_z - k.x[2], sigma = kReliefSigma + kRelief * aside;
+    if (!std::isfinite(ground_z) || std::fabs(elevation_of(to)) < kSteep || (deeper < 0 && aside < kUnderneath)) return;
+    const double news = std::min(1.0, dt * (1 / kReliefTime + norm(k.pace) / kReliefLength));
+    Innovation in{};
+    in.n = 1;
+    in.nu[0] = deeper;
+    in.H[0][2] = 1;
+    in.var[0] = sq(sigma) / news * std::max(1.0, std::fabs(deeper) / (2 * sigma));     // a roof or a hedge pulls no harder than a slope
+    update(k, in);
+}
+
+// The ground at the subject's feet rises and falls half a metre per metre that they walk, and with 0.3 m/s for a better estimate, but
+// not for one from right above them, and not upwards for one from steeply above: that would raise the ceiling with it.  After a lock it
+// takes some seconds until there is a good one.
+void Tracker::follow_level(const CameraPose& cam, double dt) {
+    const double steep = std::fabs(elevation_of(subject_.pos() - Vec3{0, 0, 0.5 * body_height(subject_)} - cam.pos));
+    const double pace = norm(subject_.pace), climbs = pace > kStill ? kSlope * pace : 0.0;
+    const auto most = [&](double limit) { return frame_t_ - locked_t_ < kSettle ? kInf : dt * std::max(steep < limit ? kLevelRate : 0.0, climbs); };
+    level_ += clamp(subject_.x[2] - level_, -most(kSteep), most(kBelow));
+}
+
 // A person who stands still and suddenly has a different box height sat down, crouched, stood up or raised his arms.  The
 // height scale then explains the new height, so that the drone does not take it for a different distance.
 void Tracker::watch_posture(Track& k, const Innovation& in, double dt) const {
     Posture& p = k.posture;
     const bool still = norm(k.pace) < kStill;
-    if (!p.begun) {
+    if (!p.begun || k.t - p.seen > 1.0) {
+        p = Posture{};
         p.begun = true;
-        for (Vec3& v : p.view) v = in.view;
+        p.now = in.size_error;
+        p.age = -1.0;
     }
+    p.seen = k.t;
     p.now += (in.size_error - p.now) * std::min(1.0, dt / 0.15);
     p.mid += (in.size_error - p.mid) * std::min(1.0, dt / 0.6);
+    if (p.age < 0) {
+        // The first second, or the first for a while.  What does not fit now, maybe after a box that the frame had cut off, is an error
+        // of the place and on its way to be put right.
+        p.age += dt;
+        p.mid = p.now;
+        for (double& v : p.past) v = p.now;
+        for (Vec3& v : p.view) v = in.view;
+        return;
+    }
     const auto rescale = [&](double change) {
         k.x[6] += change;
         p.now -= change;
@@ -363,7 +432,11 @@ bool Tracker::start(Track& k, const Measurement& z, const CameraPose& cam, doubl
     const Vec3 mid = ray(v0);
     const double flat = std::max(std::hypot(mid.x, mid.y), 1e-3), el = elevation_of(mid);
     const Vec3 dir{mid.x / flat, mid.y / flat, 0};
-    const double above = ground_z - cam.pos.z;  // camera height above the ground plane
+    const double above = (std::isfinite(ground_z) ? ground_z : 0.0) - cam.pos.z;  // camera height above the ground plane
+    // Where the ground rises or falls towards the person, its height below the vehicle misleads.  But what the picture shows
+    // of somebody is not longer than they are, toes and all.
+    const double shown = slope(ray(z.top)) - slope(ray(z.bottom));
+    const double most = std::fabs(el) < deg(60) && shown > 1e-3 ? (1.1 * H + 2 * kFootReach * std::fabs(std::tan(el))) / shown : kInf;
     double dist = 0, along = 0.25;              // horizontal distance and its relative sigma
     Vec3 feet{};
     bool found = false;
@@ -372,7 +445,7 @@ bool Tracker::start(Track& k, const Measurement& z, const CameraPose& cam, doubl
         feet = cam.pos + (z.range / norm(mid)) * mid + Vec3{0, 0, 0.5 * H};
         along = std::max(std::sqrt(z.range_var) / z.range, 0.03);
         found = true;
-    } else if (z.has_top && z.has_bottom && std::fabs(el) < deg(75)) {
+    } else if (z.has_top && z.has_bottom && std::fabs(el) < (std::isfinite(ground_z) ? kBelow : deg(75))) {
         // Move the edges from the outline to the body axis, see innovate().
         const double crown = kHeadRadius * (1 - std::cos(el)), toes = kFootReach * (std::fabs(std::sin(el)) + std::fabs(std::sin(cam.roll)));
         double unit = 0;  // tangent units per metre
@@ -382,25 +455,25 @@ bool Tracker::start(Track& k, const Measurement& z, const CameraPose& cam, doubl
             feet = cam.pos + dist * dir + Vec3{0, 0, -dist * foot};
             unit = std::min(flat / dist, 0.6 * (z.bottom - z.top) / std::max(crown + toes, 1e-3));
         }
-        if (std::fabs(el) > deg(60)) along = 0.4;
+        if (std::fabs(el) > kSteep) along = 0.4;
         found = true;
     }
     if (!found && z.has_bottom && above > 0.5 && slope(ray(z.bottom)) < -std::tan(deg(5))) {  // feet on the ground
-        dist = -above / slope(ray(z.bottom));
-        feet = cam.pos + dist * dir + Vec3{0, 0, above};
+        dist = std::min(-above / slope(ray(z.bottom)), most);
+        feet = cam.pos + dist * dir + Vec3{0, 0, -dist * slope(ray(z.bottom))};
         along = 0.3;
         found = true;
     }
     if (!found && z.has_top && above - H > 0.5 && slope(ray(z.top)) < -std::tan(deg(5))) {  // head one body height above it
-        dist = -(above - H) / slope(ray(z.top));
-        feet = cam.pos + dist * dir + Vec3{0, 0, above};
+        dist = std::min(-(above - H) / slope(ray(z.top)), most);
+        feet = cam.pos + dist * dir + Vec3{0, 0, H - dist * slope(ray(z.top))};
         along = 0.3;
         found = true;
     }
     if (!found) {  // too close to see all of the person: judge by the width of the box, about half a metre
-        const double r = z.width > 0 ? clamp(0.5 / z.width, 1.5, 15.0) : 5.0;
         const double v = z.has_top ? z.top : z.has_bottom ? z.bottom : v0;
         const Vec3 q = ray(v);
+        const double r = std::min(z.width > 0 ? clamp(0.5 / z.width, 1.5, 15.0) : 5.0, most * norm(q) / std::max(std::hypot(q.x, q.y), 1e-3));
         feet = cam.pos + (r / norm(q)) * q + Vec3{0, 0, z.has_top ? H : z.has_bottom ? 0.0 : 0.5 * H};
         along = 0.4;
     }
@@ -432,7 +505,11 @@ int Tracker::lock(double t, const CameraPose& cam, double ground_z, const dr_det
     const Measurement z = measure(det[index]);
     if (!z.ok || !start(k, z, cam, t, ground_z)) return -1;
     subject_ = k;
+    level_ = k.x[2];
+    seen_from_ = cam.pos;
+    own_ = {};
     locked_ = true;
+    locked_t_ = t;
     lost_ = false;
     course_valid_ = false;
     turn_dir_ = 0;
@@ -492,6 +569,8 @@ int Tracker::frame(double t, const CameraPose& cam, double ground_z, const dr_de
     const bool searching = unseen > cfg_.coast_time;
     n = std::min(n, kMaxDetections);
     frame_t_ = t;
+    own_ = own_ + (1 - std::exp(-dt / kPaceTime)) * ((1 / dt) * (cam.pos - seen_from_) - own_);
+    seen_from_ = cam.pos;
 
     predict(subject_, t);
     for (Track& o : others_)
@@ -523,6 +602,7 @@ int Tracker::frame(double t, const CameraPose& cam, double ground_z, const dr_de
         Track& k = i ? others_[i - 1] : subject_;
         if (det_of_[i] < 0 || !innovate(k, z_[det_of_[i]], cam, in)) continue;
         update(k, in);
+        if (!in.ranged) stand_on(k, cam, ground_z, dt);
         k.last_seen = t;
         ++k.hits;
         // Innovations that keep pointing the same way mean that the person changes speed.
@@ -534,6 +614,8 @@ int Tracker::frame(double t, const CameraPose& cam, double ground_z, const dr_de
         if (std::isfinite(in.size_error)) watch_posture(k, in, dt);
         if (i && result >= 0) ++k.together;
     }
+
+    if (result >= 0) follow_level(cam, dt);
 
     // Forget people who left; start following new ones, but not a second box on somebody already matched.
     for (Track& o : others_)
@@ -597,9 +679,11 @@ int Tracker::update_status(double t) {
     return unseen <= kTrackingTime ? DR_TRACK_TRACKING : unseen <= cfg_.coast_time ? DR_TRACK_COASTING : DR_TRACK_SEARCHING;
 }
 
-// Direction of travel: follows the heading of the velocity while the subject walks, at most 60 deg/s.
+// Direction of travel: follows the heading of the velocity while the subject walks, at most 60 deg/s.  In the first moments
+// after the lock the estimate of the range settles, which looks like walking.
 void Tracker::update_course(const Track& now, bool tracking, double dt) {
     if (!tracking || std::hypot(now.x[3], now.x[4]) < cfg_.course_min_speed) return;
+    if (!course_valid_ && (now.t < locked_t_ + kSettleTime || norm(now.pace) < cfg_.course_min_speed)) return;
     const double heading = std::atan2(now.x[4], now.x[3]);
     if (!course_valid_) course_ = heading;
     course_valid_ = true;
@@ -609,15 +693,17 @@ void Tracker::update_course(const Track& now, bool tracking, double dt) {
 
 void Tracker::rebase(Vec3 pivot, Vec3 shift, double turn) {
     const double c = std::cos(turn), s = std::sin(turn);
-    const auto move = [&](Track& k) {
-        const double dx = k.x[0] - pivot.x, dy = k.x[1] - pivot.y;
-        k.x[0] = pivot.x + c * dx - s * dy + shift.x;
-        k.x[1] = pivot.y + s * dx + c * dy + shift.y;
-        k.x[2] += shift.z;
+    const auto move = [&](double& x, double& y, double& z) {
+        const double dx = x - pivot.x, dy = y - pivot.y;
+        x = pivot.x + c * dx - s * dy + shift.x;
+        y = pivot.y + s * dx + c * dy + shift.y;
+        z += shift.z;
     };
-    move(subject_);
-    for (Track& o : others_) move(o);
+    move(subject_.x[0], subject_.x[1], subject_.x[2]);
+    for (Track& o : others_) move(o.x[0], o.x[1], o.x[2]);
+    move(seen_from_.x, seen_from_.y, seen_from_.z);
     course_ = wrap(course_ + turn);
+    level_ += shift.z;
 }
 
 }  // namespace dragon

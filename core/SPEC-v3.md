@@ -5,8 +5,9 @@ planner, safety envelope). It adds a "mission layer" on top. Nothing in v2
 changes meaning; all new behaviour is off until the new calls are used
 (no obstacles fed = no obstacle shaping; mode stays DR_MODE_SHOT).
 
-Where this file and `include/dragon_core.h` disagree after v3 is implemented,
-the header wins; deviations and their reasons are listed in `REVIEW.md`.
+Section 1 is the interface as it was asked for; the header `include/dragon_core.h` wins
+where they differ. Section 2 describes the behaviour as built, with the reasons where it
+differs from the first version of this specification. Results: `README.md`.
 
 ## 1. New API (append to dragon_core.h, bump DR_CORE_ABI_VERSION to 3)
 
@@ -120,7 +121,7 @@ typedef enum {
 Additions to existing structs (append at the end, defaults in dr_default_config):
 
 ```c
-/* dr_limits: max_tilt exists since v2; v3 adds the behaviour of section 2.6 */
+/* dr_limits: max_tilt exists since v2; v3 adds the behaviour of section 2.8 */
 
 /* dr_config */
     double vehicle_radius;        /* m, centre to prop tip + margin */
@@ -130,11 +131,15 @@ Additions to existing structs (append at the end, defaults in dr_default_config)
     double obstacle_memory;       /* s a point is remembered after it was last seen */
     double obstacle_brake;        /* m/s^2 braking for an obstacle, after obstacle_react; measured (2.2) */
     double obstacle_ground;       /* m, points lower than this above the ground under the vehicle are ground, not obstacles */
-    double sense_range;           /* m, how far the all-round ring reaches; caps speed (2.2). 0 = no cap ("open field" mode) */
+    double sense_range;           /* m, reach of the all-round ring (source 0); 0 = not fitted (default) */
     double depth_range;           /* m, reach of the forward depth sensor along the camera axis (source 1); 0 = none */
     double depth_half_fov;        /* rad, half field of view of that sensor */
     double scan_range;            /* m, reach of the 360-degree planar scanner (source 3); 0 = none. Added after step 0. */
-    double obstacle_react;        /* s from the first sight of an obstacle until the vehicle brakes. Added after step 0; last field. */
+    double obstacle_react;        /* s from the first sight of an obstacle until the vehicle brakes. Added after step 0. */
+    int32_t careful;              /* non-zero (default): fly only as fast as the sensors see (2.3). 0 = "open field". Added last, with the next three. */
+    double careful_ceiling;       /* m above the person's feet that the owner has released (2.4) */
+    double scan_height;           /* m, scan plane above the vehicle's lowest point */
+    double scan_lean;             /* rad by which the beam may leave that plane */
     double return_distance;       /* m from the person where "come back" ends (>= 1.15 * min_distance) */
     double return_height;         /* m above the person's feet at the end of a return */
     double return_speed;          /* m/s */
@@ -154,35 +159,45 @@ enum {
     DR_EVT_WIND_LIMIT    = 1 << 5
 };
 /* new limit flags */
-    DR_LIM_OBSTACLE = 1 << 10,
-    DR_LIM_TILT     = 1 << 11
+    DR_LIM_OBSTACLE        = 1 << 10,  /* an obstacle, or a horizontal speed limited by sight */
+    DR_LIM_TILT            = 1 << 11,
+    DR_LIM_CAREFUL_CEILING = 1 << 12,  /* only careful_ceiling keeps the vehicle from going higher; with HEIGHT or BLOCKED */
+    DR_LIM_CAREFUL_SINK    = 1 << 13,  /* sinks more slowly than asked: only the rangefinder looks there */
+    DR_LIM_NOD             = 1 << 14   /* speeds up and slows down for a moment, so that the scanner sees the whole height of its way */
 ```
 
-## 2. Behaviour
+## 2. Behaviour, as built
+
+R is the clearance `vehicle_radius + obstacle_margin`: 1.30 m for Dragon-S, 2.30 m for Dragon-L, from the
+vehicle's centre. The flight controller stops at 1.0 and 2.0 m on its own.
 
 ### 2.1 Obstacle memory
-- Points arrive in NED, body or camera frame with a timestamp; the core turns
-  them into NED with the vehicle/camera state interpolated at that time (it
-  already keeps 2 s of history).
-- Store in a hashed voxel set, 0.5 m cells, bounded (at most 2048 cells; when
-  full, drop the oldest). A cell remembers when it was last seen and the
-  largest radius reported. Cells expire after `obstacle_memory`.
-- A source that reported "nothing" clears nothing by itself (no free-space
-  carving in v3); expiry does the forgetting.
-- Ground is not an obstacle: with a known agl, drop points less than
-  `obstacle_ground` above the ground under the vehicle (flat-ground assumption
-  over the few metres the sensors reach); with agl unknown, drop points more
-  than 25 degrees below the horizon as seen from the vehicle. The v2 `min_agl`
-  barrier looks after the ground.
+- Points arrive in NED, body or camera frame with a timestamp and are placed with the vehicle's and the camera's
+  state at that time.
+- Hashed cells of 0.5 m, at most 2048; when full, the one that was not seen for the longest time goes. A cell keeps the
+  nearest point of the newest scan. (The largest radius ever seen, as first specified, closes gaps for good.)
+- A cell is forgotten `obstacle_memory` (15 s) after it was last seen; after 3 s if it was in view for less than 1 s,
+  because that may be somebody walking by. In careful mode after 6.5 s: a nod shows the top of a hedge for less than 1 s, and the look that
+  has shown it counts for 6 s (2.3). (With 3 s two of 30 flights came back into a hedge that they had seen, one of them touched it.) A new cell above or below a known one inherits its age: a wall along which
+  the vehicle climbs is one thing.
+- While the vehicle is above something that it flies over, the memory lasts 60 s: nothing on board sees what is
+  steeply below. (With 15 s, Dragon-S had forgotten the fence when it came down behind it: 0.05 m.)
+- A point that counts as ground refreshes what is remembered right next to it: otherwise the lower half of a fence among
+  bushes was forgotten.
+- A cell is dropped when rays pass through it again and again (each sight is worth 4 looks, at most 12). Things thinner
+  than the beam do not lose trust that way.
+- Ground is not an obstacle: with a known agl, points less than `obstacle_ground` above the ground are dropped, where the
+  ground slopes evenly from under the vehicle to the person's feet; with agl unknown, points more than 25 degrees
+  below the horizon. `min_agl` looks after the ground.
+- The person is not an obstacle: points within 0.7 m of them, and as much more as their position is uncertain, at most 1 m, are dropped.
 - dr_abi_struct_size(): 9 = dr_obstacle, 10 = dr_plan_item, 11 = dr_mission_status.
 
 ### 2.2 Safety filter (always on when the memory is not empty)
-After the planner has produced a velocity, for every remembered cell within
-reach: with d = distance from the vehicle centre to the cell minus
-(vehicle_radius + cell radius + obstacle_margin) and n = unit vector toward it,
+The vehicle keeps a cylinder free: R to all sides, up and down. A remembered cell is either beside it or above / below it.
+For a cell beside it, with d = horizontal distance - R - cell radius and n = the direction towards it:
 
     v . n  <=  stop(d)                                   if d >= 0
-    v . n  <=  -0.5 m/s * min(1, -d / 0.5)               if d < 0   (back out)
+    v . n  <=  -min(0.5 m/s, -d / 1 s)                   if d < 0   (back out)
 
 where stop(D) is the speed from which the vehicle stops within D metres:
 
@@ -190,103 +205,189 @@ where stop(D) is the speed from which the vehicle stops within D metres:
     stop(D) = 0                                          if D <= 0
     stop(D) = -a * t + sqrt(a^2 * t^2 + 2 * a * D)       else
 
-This is the one stopping law of the core for obstacles: the filter, the speed cap below and
-every other place that has to know when to brake for an obstacle use it. The numbers were
-measured in SITL with the real settings (distance flown after an obstacle first appears):
-Dragon-S a = 1.9 m/s^2, t = 0.25 s; Dragon-L a = 4.0 m/s^2, t = 0.65 s. The filter may be
-slower than stop(d) for damping, never faster.
+This is the one stopping law of the core for obstacles; the filter may be slower for damping, never faster.
+Dragon-S: a = 1.9 m/s^2, t = 0.55 s. Dragon-L: a = 4.0 m/s^2, t = 0.95 s. The flight controller itself needs 0.25 and 0.65 s
+(measured in SITL). The rest is the age of a ring reading, measured on the Link board: 100 ms exposure, up to 59 ms until
+the sensor is read, 45 ms over Bluetooth, up to 50 ms until the next step, 35 ms back.
 
-Apply by repeated projection (a few passes) so the vehicle slides along
-surfaces; never increases speed. Sets DR_LIM_OBSTACLE. The accel limiter runs
-before this filter and must not undo it (obstacle and keep-out limits outrank
-acceleration limits, as in v2).
-Additionally, when sense_range > 0, cap the speed in every horizontal direction u to
-stop(reach(u) - vehicle_radius - obstacle_margin), where
-reach(u) = depth_range if source 1 reported within the last 0.5 s and u lies within
-depth_half_fov of the camera axis, else sense_range if source 0 reported within the
-last 0.5 s, else 0: you cannot out-fly what you can see.
-Where the cap is 0 because nothing can be seen far enough, the core does not creep forward
-blind: it holds and sets DR_LIM_OBSTACLE, so that the app can say why. (Holding is not being
-stuck: it raises no DR_EVT_BLOCKED, starts no climb and skips no way-point.)
-With sense_range = 0 the user has declared open space: no cap, but remembered
-obstacles still shape the command.
-Addition (scanner): reach(u) is the largest reach among the alive sources that cover u;
-the planar scanner (source 3, scan_range) covers every horizontal direction. Its plane is
-fixed to the body: it sees vertical things (trunks, walls, poles, people), not overhangs,
-branches or wires at flight level, and it meets the ground ahead when the nose is down
-(ground rejection applies to its points as to all others).
+All horizontal limits are applied together: the closest velocity that keeps them. If there is none, the least important
+ones give way, as little as possible. The order: not getting closer to an obstacle; out of the inner 60 % of the margin around it
+(0.66 m for S, 1.22 m for L from the propellers); the person's circle; out of the rest of the margin; the geofence. The filter comes after the
+acceleration limit and may override it. Sets DR_LIM_OBSTACLE.
 
-### 2.3 Finding a way round (local planner)
-Used whenever the straight line from the vehicle to its current goal point
-(station, way-point or return goal) is blocked by remembered cells inflated by
-vehicle_radius + margin, at the vehicle's height band (cells within +-1 m in z):
-- 2-D grid A* in the horizontal plane, 0.5 m cells, 24 m x 24 m window centred
-  on the vehicle, 8-connected, unknown space is free, goal clamped to the
-  window edge. Re-plan at 2 Hz or when a new obstacle blocks the current path.
-  Follow the path with a look-ahead point; the safety filter still applies.
-- If A* finds no path, or progress toward the goal is less than 0.5 m in
-  `stuck_time`: try going over — climb in 1.5 m steps (only while nothing is
-  remembered above within 2 m, and below max height / ceiling), re-plan at each
-  step. If that fails too: hold, raise DR_EVT_BLOCKED.
-- Keep-out around the person, ceiling, geofence and ground clearance apply to
-  every path (treat the keep-out cylinder as blocked cells).
+**Drift.** The position wanders, so a vehicle that "stands" beside a wall moves towards it by some cm/s, and the wall that it remembers moves with it.
+- Out of the inner margin it goes at up to 0.2 m/s also where no sensor looks: it was there before it drifted. (Until v30 the person's circle came
+  first and nothing moved without sight: hovering between a wall and a person both drones touched the wall within half a minute in 9 of 10 flights.)
+- Whoever comes nearer to an obstacle at less than 0.3 m/s can stop in front of it: that is no reason to go over it or under it. Nor are the parts of a wall
+  above and below the level of a vehicle beside it. (Dragon-S took the wall for a roof and sank along it to 0.33 m above the ground.)
+- When floor and ceiling leave no room the vehicle stays in the middle between them; it never goes down for anything but the legal height.
+- What nothing sees any more cannot be held at a distance: with a failed scanner the gap to a wall is used up by the drift. See README, "When the scanner fails".
 
-### 2.4 Come back to me (DR_MODE_RETURN)
-- Trail: while the person is TRACKING, append their position to a trail
-  (1 m spacing, 512 points, oldest dropped).
-- DIRECT (person TRACKING or COASTING): goal = point `return_distance` from the
-  person toward the vehicle, at `return_height` above their feet; speed
-  `return_speed`; uses 2.3 for obstacles. When within 0.5 m of the goal and
-  slower than 0.3 m/s for 1 s: ARRIVED (+ DR_EVT_ARRIVED). Keeps station there
-  (the person may walk; the goal follows) until the mode changes.
-- TRAIL (person SEARCHING or LOST when the return starts, or lost on the way):
-  fly to the trail point nearest to the vehicle, then along the trail to its
-  end, 2.5 m above the trail (clamped by limits), camera looking along the
-  trail. If the person is seen again: DIRECT.
-- SEARCH: at the end of the trail, turn slowly through 360 degrees (camera
-  level, then 20 degrees down) for `search_time`. Seen: DIRECT. Otherwise
-  FAILED (+ DR_EVT_RETURN_FAILED) and hold.
-- `home_point` in dr_mission_status is the DIRECT goal when the track is good
-  (pos_sigma small), frozen otherwise.
-- `return_eta` = path length to the goal / return_speed + descent time.
+`dr_config.careful` decides what holds beyond this: 2.3 and 2.4 (default), or open field, where the owner declares the space
+free. What is seen is avoided in both.
 
-### 2.5 Flight plan (DR_MODE_PLAN)
-- Items run in order. SHOT: as dr_core_set_shot + timer. WAIT: hold the station.
-  PATH: fly the polyline at `speed` with a look-ahead follower, slowing for
-  corners so lateral acceleration stays within max_accel and stopping at the
-  last point; way-points are a hard promise only where limits allow (a
-  way-point inside the keep-out cylinder or above the ceiling is approached as
-  closely as the limits permit, then skipped). RETURN: 2.4, plan ends at ARRIVED.
-- Losing the person: SHOT items pause as in v2 and, if the person stays LOST
-  for `lost_time`, the plan aborts into DR_MODE_RETURN (TRAIL). PATH items with
-  DR_AIM_SUBJECT keep flying (camera coasts). PATH with a SUBJECT frame needs
-  the person TRACKING at item start, else the plan aborts into RETURN.
-- End of plan: DR_EVT_PLAN_DONE, mode becomes DR_MODE_HOLD.
+### 2.3 Careful: never faster than it can see
 
-### 2.6 Wind limit
-Vehicle tilt = acos(cos(roll) * cos(pitch)). If tilt > 0.85 * max_tilt for 1 s:
-multiply the horizontal speed limit by 0.8 (not below 1 m/s), set DR_LIM_TILT,
-raise DR_EVT_WIND_LIMIT once; recover by 10 % per second when tilt < 0.6 * max_tilt.
+What the sensors reach, and so what the presets assume (the app passes the real values):
 
-## 3. Tests to add (closed-loop simulator)
-World: flat ground plus vertical cylinders (trees, poles) and boxes (walls,
-buildings) with line-of-sight occlusion of the person. Sensors: proximity ring
-(6 sectors of 60 x 60 degrees, 8x8 zones each, 3.5 m range, 10 Hz, noise,
-drop-outs) and a forward depth sensor (camera field of view, 5 m, 10 Hz).
-Scenarios, each with pass/fail numbers:
-1. Follow past a row of trees (person walks between them): no clearance
-   violation (>= vehicle_radius + 0.3 m from any obstacle), person kept in frame.
-2. Head-on wall while backing away in a "lead" shot: stops, min clearance kept.
-3. Pillar between drone and person during RETURN: goes round, arrives.
-4. Building corner: person walks round a corner and is lost; RETURN follows the
-   trail and re-acquires.
-5. U-shaped trap toward the goal: escapes by path memory or climbs over; if not
-   possible, BLOCKED is raised and the vehicle holds with clearance.
-6. Hedge/wall lower than the ceiling between drone and goal: climbs over.
-7. Flight plan: dronie -> orbit -> world path of 5 way-points -> return; all
-   items complete in order, events raised once each, limits never broken.
-8. Plan with the person lost mid-shot: aborts into RETURN.
-9. Wind limit: tilt held above threshold -> speed limit drops, event raised.
-10. Property tests: with random obstacle fields and random goals the filter
-    never commands a velocity that closes on a cell faster than the barrier
-    allows, outputs are finite, and memory stays bounded.
+| | by day | dim light | sees |
+|---|---|---|---|
+| ring, source 0 (option) | 0.3 m | 0.8 m | all round; ST data sheet DS13865 Rev 8, page 22 |
+| phone's depth, source 1 (1x lens only) | 4 m | 4 m | 25 degrees around the camera's axis, all heights |
+| scanner, source 3 | 6 m | 10 m | all round, but one plane, fixed to the airframe |
+
+The horizontal speed in a direction u is the largest of these; where all are 0 the vehicle holds, with DR_LIM_OBSTACLE:
+
+1. Ring: `stop(sense_range - R)`. With 0.3 or 0.8 m that is 0: nothing that is planned rests on the ring.
+2. Phone's depth: `stop(depth_range - R)` when the way, climb or descent included, is within `depth_half_fov` of the camera's axis.
+3. Scanner: see below.
+4. Scanner and depth together: the scanner sees from afar what reaches into its plane, the camera has to see only the rest, so
+   it is `min(stop(scan_range - R), stop(depth_range - G))` with G = vehicle_radius + obstacle_margin / 2.
+5. Flown space: where the vehicle has been in this flight nothing stood. The last 2048 places are kept (0.5 m apart, for Dragon-L 0.7 m).
+   Along them it may do 2.0 m/s with the scanner reporting, 1.0 m/s without, as far as it can stop within them.
+
+The scanner's plane lies `scan_height` above the vehicle's lowest point (0.22 m on both). A hedge that ends between the two never
+enters it while the vehicle is level or leans back, as it does with the wind from behind: in the first version Dragon-L
+touched hedges of its own height in 27 of 32 flights. A bough that hangs down to between the two is missed when it leans forward.
+**The rule: the whole height of the way must have been looked at.** The planner keeps where the vehicle was and how the plane lay
+in the last 6 s (60 glances), and from that knows how far ahead the plane has passed below the vehicle and how far above it. The scanner counts
+only as far as both. `scan_lean` is taken off for the beam's own error.
+
+In no steady attitude does the plane pass both below and above. So the vehicle **nods** when it has less than 3.5 m of looked-at way
+left and nobody else sees it: for 1.5 s it holds back and pushes forward (or the other way round), with zero displacement in
+the mean and at most 1.5 x `max_accel`. The look that takes more comes last. How well the vehicle follows is learnt from its attitude. The speed with nothing but
+the scanner is therefore lower:
+
+    nodding = 0.9 * min( stop(scan_range - R), stop'(scan_range - G) )      stop' = with 1.5 s more reaction time
+
+The nod has an envelope: Dragon-S up to 5.8 degrees of nose-up lean and 12.7 of nose-down, Dragon-L 9.6 and 16.2. Where the wind asks for more
+(from behind about 3 m/s for S, 6 to 7 m/s for L), the vehicle flies by the camera's depth or along its flown space, or it holds.
+
+**Nods and height.** A look is worth nothing any more when the vehicle has sunk by 0.25 m, so while it nods it does not go down on the spot, only along the slope that the
+scan plane covers or the depth camera sees. (It did both at first: on the way from high up to an orbit Dragon-L nodded in place for up to 32 s without getting on.)
+Nearly above its place (a quarter of the station's distance from it when the person stands, 1.5 m from a way-point) it goes down first and does not nod.
+When it has nodded for 4.5 s and made less than 2 m, because the wind is at the edge of what nods can do, it goes down for as long before it tries again.
+
+**Closer first.** Where nothing sees the way to its place around the person but the camera looks along the way to the person, it goes closer first, down
+along the line of sight, and from there to its place.
+
+"Blind" (route.blind, the clock for giving up) counts only for a wish above 0.3 m/s, for a station only when the distance to the person has to change, and
+not while the vehicle goes down.
+
+The order matters: limits are applied to the wished velocity first, then the sensors look along what is left of it. (They
+looked along the wish at first; at the edge of the area the vehicle then stood still although the way along the edge was free.)
+
+When a limit pushes the vehicle, above all when the person walks at it, what reaches into the scan plane has to do, and half of the
+margin may be used up: getting out of the way comes first.
+
+Below 0.1 m/s the vehicle holds instead of creeping. Holding is not being stuck: no DR_EVT_BLOCKED, no climb, no way-point
+skipped.
+
+### 2.4 Careful: up and down
+
+- **Up:** nothing on board looks up, so the vehicle climbs at its usual speed to `careful_ceiling` above the person's feet and no higher,
+  with DR_LIM_HEIGHT and DR_LIM_CAREFUL_CEILING, until the owner releases more. Rates of a shot that lead beyond it stop
+  there, the rest of the move goes on; a move that comes down again does. Ways over an obstacle stay below it too; when no other
+  way is left DR_EVT_BLOCKED comes together with the flag. `max_height`, `max_alt_above_home` and the fence hold as well.
+- Default 3 m (S) and 5 m (L): the owner has to look up that far for the take-off anyway (2.5 and 5 m), and Dragon-L's usual
+  heights are 4 to 6 m. A lower take-off of Dragon-L would bring it nearer to people. The app must not take off higher than the
+  ceiling.
+- **What the heights count from.** Ceiling, `max_height`, the heights of shots, of the return and of way-points count from the ground at the person's feet; way-points and ways over an
+  obstacle from the ground below the vehicle where that is higher. The estimate of the feet is not used for this as it is: the ground at their feet follows it by at most
+  0.5 m per metre that they walk. While they stand it follows with 0.3 m/s, but not upwards when they are seen from steeper than 60 degrees and not at all from steeper than 70 degrees: from there the height
+  of the feet is a guess. (In the first 3 s after a lock it follows at once: before that there is no good estimate.) From 20 m away on it counts 1.5 cm lower for every metre more, which is 0.9 degrees of error of the camera. Within 0.8 m of the point below, what the rangefinder
+  sees may be their head and is not the ground. (Before, the ceiling hung on the estimate: with somebody right below a Dragon-L that had walls on three sides it climbed from 10 to
+  20 m with 15 m released; in this folder's simulation 12 to 16 m beyond it in 3 of 5 flights. With 70 degrees as the limit upwards too, Dragon-L still got 1.3 to 2.6 m above it in 3 of 20 winds, between a
+  wall and a person and with a failed scanner.)
+- **Down:** on the spot 0.5 m/s, because only the rangefinder looks there. On the way, no steeper than the scan plane sees what the vehicle
+  would pass over with less than 0.5 m to spare, at most 0.3 m per m. Where the camera's depth or the flown space cover the way down, as fast as those allow. With a person who walks downhill the
+  vehicle goes down as well. Sets DR_LIM_CAREFUL_SINK.
+- **Never down on to the person**, in careful mode or not: while they are within `min_distance` the vehicle stays as high as it is (DR_LIM_MIN_DISTANCE). When somebody
+  walks at it and a wall behind it, or what it cannot see there, keeps it from getting out of the way, it stands still. Without this rule it went on down to the height of its
+  shot: with a failed scanner Dragon-S came down to 1.4 m above the ground, 1 m from the person. The limit binds only what this core commands: a landing is the
+  flight controller's, and during it `guided` is 0 and the core sends nothing.
+- **The edge of a car, a hedge or a roof is no slope.** The vehicle climbs with the ground that rises below it, at most as fast as it flies over it (45 degrees). (The step in the
+  rangefinder's height counted as a slope of any steepness: wavering over the edge of a car Dragon-S climbed from 2.7 to 10.6 m, Dragon-L from 4.8 to 18.8 m.)
+
+**Somebody right below** (`tracker.cpp`, `Planner::aim`). Within 20 degrees of the vertical the bearing to a person means nothing, and the box around them says nothing about the distance.
+- The yaw stands still from 20 degrees on, and turns again when they are more than 25 degrees off. When they drop out of the picture for 0.5 s the vehicle turns round at 60 degrees per second,
+  all the way if it has to, until it sees them. (Before, it followed the bearing: up to 3,925 degrees in 45 s.)
+- From 60 degrees below the horizon the height of the box counts for distance only where at least 70 % of it is the length of the body, from 70 degrees not at all. The feet stay at the height they had, and are
+  drawn to the ground that the rangefinder sees: slowly (as much news as one reading every 3 m of their walk, or every 30 s), not harder for a roof or a hedge than for a slope, and never upwards when they are within 0.8 m of the point
+  below, because then it may see their head. (Before, a picture that cuts them off pushed the feet deeper and deeper: 8 m in 45 s, 21 m in one of the app's flights.)
+- **Somebody who stands beside it.** The vehicle's own position wanders by some centimetres per second. A vehicle that keeps its place beside somebody who stands then thinks that it moves while their
+  bearing stays the same, which looks like a great distance. So the bearing of somebody who stands (slower than 0.5 m/s) does not change their distance while the vehicle itself moves slower than
+  0.5 m/s. (Before, Dragon-S took somebody 1 to 2 m beside it for up to 1.5 times as far away, outside its circle, and came down beside them by up to 1.4 m: in 5 of 20 flights between a wall and a
+  person, and in none of the usual five.)
+
+### 2.5 Finding a way round
+Used whenever the straight line to the goal (station, way-point, return) is blocked at the vehicle's height.
+- Twice a second, or when something new blocks the way: shortest ways to the goal from all of 48 x 48 nodes around the
+  vehicle, unknown space is free. The vehicle flies towards the farthest node on its way that it can reach in a straight line. (Not A*:
+  one path at a time jumps between two ways that are equally long; from all nodes the vehicle always goes on from where it is.)
+- A plan holds for one goal. When the return goes on to another one (from the station to where the person was last) there is a new plan at once,
+  and that the vehicle was as near to the old goal as it gets says nothing about the new one. (Before, a pillar that hid the person near the end
+  of the way back ended it: the drone looked round for half a minute and gave up in 26 of 486 flights of a unit test, with the person right behind the pillar.)
+- Nodes are 0.5 m apart (S, window +-12 m) or R / 2.6 = 0.88 m (L, +-21 m). With 0.5 m a dead end of Dragon-L's size did not
+  fit into the window, whose edge counts as a way out.
+- Ways keep R + 0.1 m. Only when there is none, R - 0.25 m is tried. The last metre beside a wall counts up to double.
+- A goal outside the area that is set for the vehicle is replaced by the nearest place 0.5 m inside it. (The window ends at the edge, so
+  that one remembered point near the straight way was enough for DR_EVT_BLOCKED.)
+- A goal that is too close to something: the nearest free places do, within R + 1 m, for a shot within R + half its
+  distance, for the trail within R + 3.5 m. A wall behind the station shortens the shot; a trunk does not.
+- A way that turned out to be closed is left for another one, three times a minute at most, each with its own `stuck_time`. Then,
+  or when there is no way: over it, in steps of 1.5 m while nothing is remembered above, below ceiling and maximum height.
+  When it is the person who leaves no room to pass, the vehicle waits instead of flying over them.
+- It comes down again where the rest of the way is free at the height of the goal, or right above the goal as far as the filter
+  lets it.
+- No way at all: hold, DR_EVT_BLOCKED once; new attempts after 5 s, 10 s, 20 s ... 60 s.
+
+### 2.6 Come back to me (DR_MODE_RETURN)
+- Trail: while the person is TRACKING, their position is noted every metre, 512 points, the oldest goes.
+- DIRECT (person in view): to the point `return_distance` from the person on the vehicle's side, with `return_speed`. It
+  stays as high as it is until the end is near, then sinks to `return_height`: people are easier to see from above and
+  obstacles are fewer. ARRIVED: within 0.5 m or 12 % of the distance, whichever is more, and slower than 0.5 m/s, averaged, for 1 s; also
+  when the place is taken and it is as near as it gets, or right above it when something below is in the way. Then it stays with
+  the person. return_distance is 5 m (S) and 9 m (L), return_height 2 and 4 m.
+- TRAIL (person SEARCHING or LOST): to the nearest point of the trail and along it to its end, half a keep-out radius above
+  the person's height, camera ahead. Seen again: DIRECT. A person who comes in and out of view behind something does not
+  make the search for a way round start again.
+- **Along its own way:** once a second the direct way, at the speed that the sensors allow in this wind, is compared with the flown space, both with the time to come down
+  (0.5 m/s) and, from high above, with the detour to where the camera can look down at the person. When its own way takes less than 90 % of the time and 2 s less, the vehicle goes back
+  the way it came (phase TRAIL) as far as that pays, and on directly from there. If something stands in it now, or when it has been at its end, it is not tried again
+  for 30 s; held on the direct way for 1.5 s, the vehicle takes its own. Each new start has to be 2 s nearer to the end than the last one, so that it cannot go back and forth for ever
+  (Dragon-L did, 33 m up in strong wind). 4,000 random returns from up to 40 m up and 60 m away, in winds that lean the vehicle by up to 18 degrees, with and
+  without the camera's depth: all arrived, after 20 to 27 s on average and 78 s at most.
+- Where nothing but the camera's depth could see the way round something, or the trail, the camera looks there instead of at the person.
+- SEARCH: two full turns within `search_time`, the first looking far, the second near, beginning on the side to which the person was
+  going. Seen: DIRECT. Otherwise FAILED (+ DR_EVT_RETURN_FAILED) and hold.
+- `home_point` lies `return_distance` from the person on the vehicle's side (at least 5 m, rule P9 of
+  `ardupilot/README.md`). It stays as it was when the track is poor or something stands there.
+- `return_eta` = the shorter of the direct way (straight, round an obstacle, or along the trail) at the speed that the sensors allow, and its own way, plus the time for the
+  height. It can be 40 % short when the wind changes or something is in the way.
+- 10 s without any sight on the direct way: FAILED (+ DR_EVT_RETURN_FAILED), unless it is near enough (within 0.6 x return_distance of its place): ARRIVED.
+
+### 2.7 Flight plan (DR_MODE_PLAN)
+- Items run in order. SHOT: as dr_core_set_shot + timer. WAIT: hold the station. PATH: fly the polyline, slower before
+  corners, stop at the last point. RETURN: 2.6, the plan ends at ARRIVED.
+- Way-points inside the person's circle, above the ceiling, outside the fence or too low are replaced by the nearest place
+  that is allowed. One that cannot be reached is passed over: after 3 s without getting closer, 8 s without any way.
+- A shot goes on while the person is SEARCHING, around the place where they should be. LOST: the plan ends in DR_MODE_RETURN.
+  PATH items keep flying. PATH with a SUBJECT frame needs the person TRACKING at its start, else RETURN.
+- Careful: way-points above the ceiling are flown at the ceiling. 3 s without the scanner, or 15 s of holding because nothing sees the way
+  (then with DR_EVT_BLOCKED), end the plan in DR_MODE_RETURN. After 1.5 s of holding the camera looks along the way, if its depth is fed. It then
+  stays within 12 degrees of the direction of flight until the corner is passed.
+- End of plan: DR_EVT_PLAN_DONE, then DR_MODE_HOLD. A new plan stops the one that runs.
+
+### 2.8 Wind limit
+Vehicle tilt = acos(cos(roll) * cos(pitch)). If tilt > 0.85 * max_tilt for 1 s: horizontal speed limit times 0.8 (not
+below 1 m/s), DR_LIM_TILT, DR_EVT_WIND_LIMIT once; back by 10 % per second when tilt < 0.6 * max_tilt.
+
+## 3. Tests
+Unit tests: `tests/test_obstacles.cpp`, `tests/test_mission.cpp`. Flights with models of the ring, the scanner and the
+detector, and people who disappear behind buildings: `sim/run_all.py`, 50 scenarios with both drones, five winds each; what each of them checks and how it
+came out is in the tables of `README.md`. Every flight is also checked against the true heights: never above what was released, never above `max_alt_above_home`.
+
+Tried and dropped: counting what the scanner hits below flight level as tall, so that the reach does not shrink when the vehicle leans
+(crowns and branches were then reached too fast); climbing over something for a slightly better place in a shot; a ball as clearance, as
+first specified (with a cylinder the limits to the sides and those up and down can be kept separately).

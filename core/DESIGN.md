@@ -1,4 +1,9 @@
-# Dragon autonomy core — design
+# Dragon autonomy core — first design
+
+> Version 1, kept because `REVIEW.md` refers to it. How the core works today: `README.md`; obstacles, return, plans and wind:
+> `SPEC-v3.md`. Sections 1 and 2 still hold. In section 3 the filter now has a 7th state (body height), measures head and feet
+> separately and tracks other people too. In section 4 the limits are applied together instead of one after another, speeds
+> follow braking curves, a shot goes on while the person is SEARCHING, and the yaw integrator is gone.
 
 The core turns "where is the person in the camera image" into "how should the
 drone move and where should the camera point". It is the same compiled code on
@@ -145,4 +150,4 @@ about the last known bearing.
 - No NaN/inf ever leaves the core; non-finite inputs are ignored.
 - Barrier property: for any input sequence the commanded velocity satisfies
   every inequality in §4.
-- `dr_core_step` costs < 50 µs on a desktop CPU.
+- `dr_core_step` costs < 50 µs on a desktop CPU (since v3: 0.2 ms with a full obstacle memory and a search for a way).

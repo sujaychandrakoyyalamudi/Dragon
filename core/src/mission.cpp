@@ -10,15 +10,31 @@ constexpr double kShotExact = 0.5;        // of the distance: how far off its st
 constexpr double kBrakeShare = 0.6;       // of max_accel for slowing down on a path
 constexpr double kReached = 0.6;          // m
 constexpr double kPassed = 1.5;           // m beside a way-point that is not the last one
+constexpr double kLineClimb = 1.5;        // 1/s, height off the line -> climb rate
 constexpr double kTrailExact = 3.5;       // m on top of the clearance: the trail is only as good as the estimates were, far away
 constexpr double kGiveUp = 3.0;           // s without getting closer to a way-point nearby that limits keep out of reach
 constexpr double kGiveUpStuck = 8.0;      // s without any way to a way-point, a second attempt included
 constexpr double kGlide = 1.0;            // steepest way down at the end of the way back
 constexpr double kTrailSpare = 0.5;       // of min_distance, between the drone and the head of a person who is still there
 constexpr double kTrailLook = deg(-10);
-constexpr double kFarSearch = 3.0;        // times return_distance: where the middle of the picture is on the first turn of the search
+constexpr double kFarSearch = 3.0, kNearSearch = 0.5;  // times return_distance: where the middle of the picture is on the two turns of the
+                                                       // search.  One picture (44 deg high) begins where the other ends
+constexpr double kLastStretch = 1.0;      // m/s, for the last return_distance of the trail
+constexpr double kLookAhead = 1.5;        // s of holding without sight until the camera looks where a planned path leads
+constexpr double kBlindPlan = 15.0;       // s of holding without sight until a plan ends in the way back
+constexpr double kBlindReturn = 10.0;     // ... and until the way back is given up
+constexpr double kSilent = 3.0;           // s without the scanner until a plan ends in the way back
+constexpr double kUnseen = 0.3;           // m/s, reckoned for a way that nothing sees: it may open when the wind drops
+constexpr double kOwnPays = 0.9;          // of the time that the direct way takes: then the vehicle goes back along its own way
+constexpr double kOwnGain = 2.0;          // s that it has to save, and by which every new start on it has to be nearer than the last one: that ends
+constexpr double kOwnExact = 0.5;         // m
+constexpr double kOwnWidth = 1.5;         // m beside its own way that wind may have pushed the vehicle to; from farther away it creeps back ...
+constexpr double kCreep = 0.5;            // ... with this, m/s
+constexpr double kOwnClosed = 30.0;       // s until its own way is tried again from its end or after something stood in it, or the direct one after it was held there
 constexpr double kArrived = 0.5;          // m, and the same in m/s for the averaged velocity ...
 constexpr double kArrivedTime = 1.0;      // ... for this many seconds
+constexpr double kNearBlind = 3.0;        // s of holding without sight not far from the person: that is near enough ...
+constexpr double kNearHeight = 1.0;       // ... when it is not higher than so many m above the end of the way back
 constexpr double kLeanHigh = 0.85, kLeanLow = 0.6;
 
 Vec2 xy(Vec3 v) { return {v.x, v.y}; }
@@ -39,6 +55,9 @@ Vec3 limited(Vec3 p, const PlanInput& in, const dr_limits& lim) {
     if (std::isfinite(in.veh.agl) && norm(xy(p) - xy(in.veh.pos)) < 3.0) p.z = std::min(p.z, in.veh.pos.z + in.veh.agl - lim.min_agl - 0.1);
     return p;
 }
+
+// m/s with which the vehicle goes down where it has arrived.
+double sink_speed(const dr_config& cfg) { return std::min(cfg.careful ? Planner::kSink : kFar, cfg.limits.max_speed_down); }
 
 }  // namespace
 
@@ -107,6 +126,8 @@ void Mission::new_clock() {
     shot_.since = 0;
     share_ = 1;
     leaning_ = 0;
+    own_closed_ = held_ = weighed_ = -kFar;
+    own_least_ = kFar;
 }
 
 void Mission::rebase(Vec3 pivot, Vec3 shift, double turn) {
@@ -116,14 +137,19 @@ void Mission::rebase(Vec3 pivot, Vec3 shift, double turn) {
         p = {pivot.x + c * dx - s * dy + shift.x, pivot.y + s * dx + c * dy + shift.y, p.z + shift.z};
     };
     for (Vec3& p : trail_) move(p);
-    for (Vec3* p : {&last_, &home_, &path_.start, &path_.from, &way_.start, &way_.from}) move(*p);
+    for (Vec3* p : {&last_, &home_, &own_for_, &path_.start, &path_.from, &way_.start, &way_.from}) move(*p);
     if (item_ >= 0 && items_[item_].kind == DR_ITEM_PATH && items_[item_].path_frame == DR_PATH_SUBJECT) move(origin_);
 }
 
 void Mission::set_phase(int phase) {
+    // A person who comes in and out of view behind something does not make it a new way home.
+    if (direct_ || std::min(phase, phase_) < DR_RET_DIRECT || std::max(phase, phase_) > DR_RET_TRAIL) fresh_ = true;
     phase_ = phase;
-    phase_t_ = settled_ = 0;
-    fresh_ = true;
+    phase_t_ = settled_ = blind_t_ = 0;
+    given_up_ = nearest_ = false;   // as near as it got to the place before is not as near as it gets to the next one
+    replan_ = true;                 // and the end of the way there is not the end of the way here
+    ahead_ = -1;
+    if (phase != DR_RET_TRAIL) own_ = false;
 }
 
 void Mission::stop_plan(int mode) {
@@ -138,7 +164,7 @@ void Mission::stop_plan(int mode) {
 template <class Point>
 bool Mission::along(Line& line, int n, const Point& point, double exact, double speed, const PlanInput& in, const dr_config& cfg, double dt, Task& task) {
     const dr_limits& lim = cfg.limits;
-    const double around = std::max(kPassed, exact + cfg.vehicle_radius + cfg.obstacle_margin), wide = direct_ ? kPassed : around;
+    const double around = std::max(kPassed, exact + cfg.vehicle_radius + cfg.obstacle_margin), wide = direct_ ? std::max(kPassed, exact) : around;
     const Vec3 pos = in.veh.pos;
     const double now = norm(in.veh.vel), brake = kBrakeShare * lim.max_accel;
     const auto at = [&](int i) { return limited(point(i), in, lim); };
@@ -198,12 +224,32 @@ bool Mission::along(Line& line, int n, const Point& point, double exact, double 
     const Vec3 to = ahead(0.4 + 0.8 * now) - pos;  // makes up for the time that the vehicle needs to respond
     task.move = Task::kPoint;
     task.velocity = (v / std::max(norm(to), 0.05)) * to;
+    // From above the line, after flying over something, it goes on while it sinks.  It has to be down at the end, and where it could
+    // not be down enough to pass.
+    const double flat = norm(xy(to)), slow = v * flat / std::max(norm(to), 0.05);
+    double on = v * norm(xy(leg)) / std::max(len, 0.01);
+    if (line.next == n - 1 || b.z - pos.z > wide) on = std::min(on, braking_speed(norm(xy(b) - xy(pos)), cfg.pos_gain, brake));
+    if (to.z > 0 && on > slow) {
+        // Towards the line below it: the nearest place on a steep one lies beside the vehicle, and now ahead of it, now behind.
+        const double run = norm(xy(leg)), rest = run > 0.5 ? dot(xy(b - pos), xy(leg)) / run : 0.0, reach = 0.4 + 0.8 * norm(xy(in.veh.vel));
+        const Vec2 aim = xy(b) - xy(pos) - (rest > reach ? (rest - reach) / run : 0.0) * xy(leg);
+        const double d = norm(aim);
+        if (d > 0.05) task.velocity = {on / d * aim.x, on / d * aim.y, std::min(task.velocity.z, lim.max_speed_down)};
+    }
+    task.velocity.z = clamp(task.velocity.z, -kLineClimb * std::fabs(to.z), kLineClimb * std::fabs(to.z));     // also while it has to wait
     task.speed = speed;
     task.exact = exact;
     task.goal = b;
     task.via = xy(left > 10 ? b - ((left - 10) / len) * leg : b);
     const Vec2 along = xy(ahead(6.0)) - xy(pos);
-    if (norm(along) > 1.0) look_az_ = std::atan2(along.y, along.x);
+    if (direct_ && norm(along) > 1.0) {
+        look_az_ = std::atan2(along.y, along.x);
+        // Not round the corner while the vehicle still needs the camera's depth to get there.
+        if (cfg.careful && flat > 0.05) {
+            const double way = std::atan2(to.y, to.x) + aside_;
+            look_az_ = wrap(way + clamp(wrap(look_az_ - way), -Planner::kLookAside, Planner::kLookAside));
+        }
+    }
     return true;
 }
 
@@ -233,19 +279,27 @@ void Mission::begin_item(const PlanInput& in, double t) {
     }
 }
 
-Task Mission::run_item(const PlanInput& in, const dr_config& cfg, double t, double dt) {
+Task Mission::run_item(const PlanInput& in, const ObstacleMap& map, const dr_config& cfg, double t, double dt) {
     const dr_plan_item& it = items_[item_];
     Task task{};
-    if (it.kind == DR_ITEM_RETURN) return come_back(in, cfg, t, dt);
+    if (it.kind == DR_ITEM_RETURN) return come_back(in, map, cfg, t, dt);
     if (it.kind == DR_ITEM_PATH) {
-        const auto point = [&](int i) { return origin_ + points_[it.path_first + i]; };
+        const double ground = in.ground(), top = cfg.careful ? (ground < kFar ? ground : 0.0) - std::max(cfg.careful_ceiling, cfg.limits.min_height) : -kFar;
+        const auto point = [&](int i) {
+            Vec3 p = origin_ + points_[it.path_first + i];
+            p.z = std::max(p.z, top);
+            return p;
+        };
         if (it.aim == DR_AIM_POINT) {
             task.look = Task::kAt;
             task.at = it.aim_point;
         }
         task.keep_looking = true;
         if (in.flying() && !along(path_, it.path_count, point, 1.0, it.speed, in, cfg, dt, task)) go_on_ = true;
-        if (it.aim == DR_AIM_AHEAD) {
+        low_ = !go_on_ && origin_.z + points_[it.path_first + path_.next].z < top;
+        // Where only the camera's depth could see the way, the camera looks there until the next way-point.
+        if (blind_t_ > kLookAhead && map.alive(1, t)) ahead_ = path_.next;
+        if (it.aim == DR_AIM_AHEAD || ahead_ == path_.next) {
             task.look = Task::kToward;
             task.az = look_az_;
         }
@@ -270,7 +324,7 @@ Task Mission::run_item(const PlanInput& in, const dr_config& cfg, double t, doub
     task.exact = std::max(1.0, kShotExact * item_shot_.distance);
     if (!hover_ && (in.status == DR_TRACK_LOST || in.status == DR_TRACK_IDLE)) {
         stop_plan(DR_MODE_RETURN);
-        return come_back(in, cfg, t, dt);
+        return come_back(in, map, cfg, t, dt);
     }
     const double length = it.duration > 0 || !shot ? it.duration : it.shot.duration;
     if (t >= start_ && (hover_ || in.tracked())) clock_ += dt;
@@ -290,10 +344,52 @@ Vec3 Mission::trail_point(int i, const dr_config& cfg) const {
 // Elevation of the middle of a person `far` m away who stands as high as the last known place.
 double Mission::look_down(const PlanInput& in, double far) const { return -std::atan2(last_.z - 0.5 * in.body_height - in.veh.pos.z, far); }
 
-Task Mission::come_back(const PlanInput& in, const dr_config& cfg, double t, double dt) {
+Task Mission::come_back(const PlanInput& in, const ObstacleMap& map, const dr_config& cfg, double t, double dt) {
     const bool seen = in.tracked();
+    Task task{};
     phase_t_ += dt;
-    if (seen && phase_ != DR_RET_DIRECT && phase_ != DR_RET_ARRIVED) {
+    const auto give_up = [&] {
+        set_phase(DR_RET_FAILED);
+        given_up_ = true;
+        events_ |= DR_EVT_RETURN_FAILED;
+        return Task{};
+    };
+
+    // Along the way that the vehicle has flown itself, while that is faster.
+    if (own_ && blocked_) own_closed_ = t;
+    if (own_ && (blocked_ || !own_pays_)) set_phase(DR_RET_IDLE);
+    if (!own_ && own_pays_ && in.flying() && phase_ != DR_RET_ARRIVED && phase_ != DR_RET_FAILED && t - own_closed_ > kOwnClosed) {
+        own_n_ = map.flown.route(own_way_, kOwn);
+        if (own_n_ > 0) {
+            way_ = Line{};
+            way_.start = way_.from = in.veh.pos;
+            look_az_ = in.cam.az;
+            set_phase(DR_RET_TRAIL);
+            own_ = fresh_ = true;
+            own_least_ = own_new_;
+        }
+    }
+    if (own_) {
+        const double speed = Planner::again(map, t);
+        if (!in.flying() || along(way_, own_n_, [&](int i) { return own_way_[i]; }, kOwnExact, speed, in, cfg, dt, task)) {
+            const Vec3 leg = task.goal - way_.from;
+            const double len = norm(leg), at = len > 0.01 ? clamp(dot(in.veh.pos - way_.from, leg) / len, 0, len) : 0.0;
+            const Vec3 off = in.veh.pos - way_.from - (len > 0.01 ? at / len : 0.0) * leg;
+            task.known = norm(off) < kOwnWidth ? speed : kCreep;
+            if (!seen) {
+                task.look = Task::kToward;
+                task.az = look_az_;
+                task.el = kTrailLook;
+            }
+            return task;
+        }
+        task = Task{};
+        own_pays_ = false;
+        if (own_n_ < kOwn) own_closed_ = t;     // it has just come from there
+        set_phase(DR_RET_IDLE);
+    }
+
+    if (seen && phase_ != DR_RET_DIRECT && phase_ != DR_RET_ARRIVED && !given_up_) {
         dr_shot s{};
         s.azimuth_ref = DR_AZ_FREE;
         s.distance = cfg.return_distance;
@@ -319,18 +415,32 @@ Task Mission::come_back(const PlanInput& in, const dr_config& cfg, double t, dou
         }
     }
 
-    Task task{};
     if (phase_ == DR_RET_DIRECT || phase_ == DR_RET_ARRIVED) {
-        // Stay as high as it is until the end is near: that is where the person can be seen and obstacles are few.
-        const double left = std::fabs(norm(xy(in.veh.pos) - xy(in.pos)) - cfg.return_distance), h = in.pos.z - in.veh.pos.z;
-        back_.shot.height = back_.height = clamp(h, cfg.return_height, cfg.return_height + kGlide * std::max(left - 1.0, 0.0));
+        if (blind_t_ > kBlindReturn && phase_ == DR_RET_DIRECT) return give_up();
+        // Stay as high as it is until the end is near: that is where the person can be seen and obstacles are few.  From high up the
+        // camera looks down too steeply to see the way with its depth: lower.
+        const double left = std::fabs(norm(xy(in.veh.pos) - xy(in.pos)) - cfg.return_distance), h = in.feet() - in.veh.pos.z;
+        const bool steep = blind_ && map.alive(1, t);
+        back_.shot.height = back_.height = clamp(h, cfg.return_height, std::min(cfg.return_height + (steep ? 0.0 : kGlide * std::max(left - 1.0, 0.0)), cfg.limits.max_height));
         task.move = Task::kStation;
         task.station = &back_;
+        task.lowest = cfg.return_height;
         task.speed = cfg.return_speed;
+        // On the way round something the camera looks where the vehicle flies, if nothing else sees that.
+        if (direct_) ahead_ = -1;
+        else if (blind_t_ > kLookAhead && map.alive(1, t)) ahead_ = 0;
+        if (ahead_ >= 0) {
+            task.look = Task::kToward;
+            task.az = look_az_;
+            task.el = kTrailLook;
+        }
     } else if (phase_ == DR_RET_TRAIL) {
         const auto point = [&](int i) { return trail_point(i, cfg); };
+        // Whoever waits for the drone mostly stands near the end of the trail, and may not be recognised yet.
+        const double far = norm(xy(last_) - xy(in.veh.pos)), brake = kBrakeShare * cfg.limits.max_accel;
+        const double speed = std::min(cfg.return_speed, std::max(kLastStretch, braking_speed(std::max(far - cfg.return_distance, 0.0), cfg.pos_gain, brake)));
         task.look = Task::kToward;
-        if (in.flying() && (blocked_ || !along(way_, trail_count(), point, kTrailExact, cfg.return_speed, in, cfg, dt, task))) {
+        if (in.flying() && (blocked_ || blind_t_ > 0.5 * kBlindReturn || !along(way_, trail_count(), point, kTrailExact, speed, in, cfg, dt, task))) {
             task = Task{};
             turn_ = static_cast<int>(sign(wrap(last_course_ - in.cam.az)));  // look first where the person was heading
             look_az_ = in.cam.az;
@@ -339,9 +449,9 @@ Task Mission::come_back(const PlanInput& in, const dr_config& cfg, double t, dou
         task.look = Task::kToward;
         task.az = look_az_;
         task.el = kTrailLook;
-        // Close to the last known place the person is probably near it, maybe far below.
-        const double far = norm(xy(last_) - xy(in.veh.pos));
-        if (phase_ == DR_RET_TRAIL && far < 2 * cfg.return_distance) {
+        // Close to the last known place the person is probably near it, maybe far below.  But the vehicle has to get there.
+        if (blind_t_ > kLookAhead && map.alive(1, t)) ahead_ = 0;
+        if (phase_ == DR_RET_TRAIL && far < 2 * cfg.return_distance && ahead_ < 0) {
             if (far > 2.0) look_az_ = std::atan2(last_.y - in.veh.pos.y, last_.x - in.veh.pos.x);
             task.az = look_az_;
             task.el = look_down(in, std::max(far, 0.5 * cfg.return_distance));
@@ -355,7 +465,7 @@ Task Mission::come_back(const PlanInput& in, const dr_config& cfg, double t, dou
             task.look = Task::kToward;
             task.az = wrap(look_az_ + turn_ * 2 * kPi * turns);
             task.az_rate = turn_ * 4 * kPi / cfg.search_time;
-            task.el = look_down(in, (turns < 1 ? kFarSearch : 1.0) * cfg.return_distance);
+            task.el = look_down(in, (turns < 1 ? kFarSearch : kNearSearch) * cfg.return_distance);
         }
     }
     return task;
@@ -364,11 +474,11 @@ Task Mission::come_back(const PlanInput& in, const dr_config& cfg, double t, dou
 // Where the flight controller shall go on its own if the phone fails: a place that is known to be free.
 void Mission::update_home(const PlanInput& in, const ObstacleMap& map, const dr_config& cfg) {
     if (in.status != DR_TRACK_TRACKING || !in.have_vehicle) return;
-    const double sigma = std::sqrt(0.5 * (in.pos_var[0] + in.pos_var[2]) + std::hypot(0.5 * (in.pos_var[0] - in.pos_var[2]), in.pos_var[1]));
+    const double sigma = worst_sigma(in.pos_var[0], in.pos_var[1], in.pos_var[2]);
     const Vec2 rel = xy(in.veh.pos) - xy(in.pos);
     if (sigma > 0.3 * cfg.return_distance || norm(rel) < 0.5) return;
     const Vec2 out = (cfg.return_distance / norm(rel)) * rel;
-    const Vec3 home{in.pos.x + out.x, in.pos.y + out.y, in.pos.z - cfg.return_height};
+    const Vec3 home{in.pos.x + out.x, in.pos.y + out.y, in.feet() - cfg.return_height};
     bool free = true;
     map.each([&](const Obstacle& o) {
         if (norm(xy(o.pos) - xy(home)) < cfg.vehicle_radius + cfg.obstacle_margin + o.radius && norm(xy(o.pos) - xy(in.pos)) > 0.7 + o.radius) free = false;
@@ -378,11 +488,12 @@ void Mission::update_home(const PlanInput& in, const ObstacleMap& map, const dr_
     home_valid_ = true;
 }
 
-// Seconds to get back to the person from here.
-double Mission::way_back(const PlanInput& in, const Planner& planner, const dr_config& cfg) const {
+// Seconds to get back to the person from here, on the direct way or on its own.
+double Mission::way_back(const PlanInput& in, const Planner& planner, const ObstacleMap& map, const dr_config& cfg, double t) const {
     if (!in.have_vehicle || in.status == DR_TRACK_IDLE) return kNaN;
-    const double speed = std::max(std::min(cfg.return_speed, in.speed_share * cfg.limits.max_speed_xy), 0.5);
-    double length = 0, height = in.pos.z - in.veh.pos.z - cfg.return_height;
+    const double seen = planner.cruise(xy(in.pos) - xy(in.veh.pos), true, map, cfg, t);
+    const double speed = std::max(std::min({cfg.return_speed, in.speed_share * cfg.limits.max_speed_xy, seen}), kUnseen);
+    double length = 0, height = in.feet() - in.veh.pos.z - cfg.return_height;
     if (in.tracked()) {
         length = std::fabs(norm(xy(in.veh.pos) - xy(in.pos)) - cfg.return_distance);
         if (phase_ == DR_RET_DIRECT && !planner.route().direct) length = std::max(length, planner.route().length);
@@ -400,7 +511,34 @@ double Mission::way_back(const PlanInput& in, const Planner& planner, const dr_c
     } else {
         return kNaN;
     }
-    return length / speed + std::max(height / cfg.limits.max_speed_down, -height / cfg.limits.max_speed_up);
+    return std::min(length / speed, own_eta_) + std::max(height / sink_speed(cfg), -height / cfg.limits.max_speed_up);
+}
+
+// Compares the direct way back with the one along the places where the vehicle has been, once a second.
+void Mission::weigh_own_way(const PlanInput& in, const Planner& planner, ObstacleMap& map, const dr_config& cfg, double t) {
+    if (t - weighed_ < 1.0 && t >= weighed_) return;
+    weighed_ = t;
+    own_eta_ = kFar;
+    own_pays_ = false;
+    if (!in.have_vehicle || in.status == DR_TRACK_IDLE) return;
+    const Vec3 person = in.tracked() || trail_n_ == 0 ? in.pos : last_, here = in.veh.pos;
+    // Where the vehicle has just been held on the direct way, it is not what the sensors should allow that counts.
+    if (blind_t_ > kLookAhead && returning() && !own_) held_ = t;
+    const bool held = t - held_ < kOwnClosed;
+    const double least = held || silent_ > kSilent ? 0.1 * kUnseen : kUnseen, most = std::min(cfg.return_speed, in.speed_share * cfg.limits.max_speed_xy);
+    // From high above it comes no closer at first than the camera can look down at the person, and it goes down where it has arrived.
+    const double steep = in.tracked() ? std::min(planner.stand_off(in, 1 + 0.5 * in.body_height, 0, 0, cfg.limits), 3.0) : 0.0;
+    const auto down = [&](Vec3 p) { return std::max(person.z - p.z - cfg.return_height, 0.0) / sink_speed(cfg); };
+    const auto on = [&](Vec3 p) {
+        const Vec2 to = xy(person) - xy(p);
+        const double far = std::max(norm(to), steep * (person.z - p.z)) - cfg.return_distance;
+        return std::max(far, 0.0) / std::max(held ? 0.0 : std::min(most, planner.cruise(to, true, map, cfg, t)), least);
+    };
+    const double direct = on(here) + down(here), own = map.flown.plan([&](Vec3 p) { return on(p) + down(p); }, std::min(Planner::again(map, t), most));
+    own_eta_ = own - down(here);
+    if (!returning() || norm(xy(person) - xy(own_for_)) > cfg.return_distance) own_for_ = person, own_least_ = kFar;
+    own_pays_ = own_ ? own < direct : own < std::min(kOwnPays * direct, own_least_) - kOwnGain;
+    if (own_pays_ && !own_) own_new_ = own;
 }
 
 // ------------------------------------------------------------------------------------------------ steps
@@ -421,12 +559,15 @@ void Mission::watch_wind(PlanInput& in, const dr_config& cfg, double dt) {
     in.speed_share = share_;
 }
 
-Task Mission::begin(PlanInput& in, const dr_config& cfg, double t, double dt) {
+Task Mission::begin(PlanInput& in, const ObstacleMap& map, const dr_config& cfg, double t, double dt) {
     events_ = 0;
+    low_ = false;
     if (!in.flying()) dt = 0;  // clocks stand still while the autopilot does not listen
     watch_wind(in, cfg, dt);
+    blind_t_ = std::max(blind_t_ + (!blind_ ? -dt : in.veh.vel.z > 0.5 * Planner::kSink ? 0.0 : dt), 0.0);     // on its way down it gets on
+    silent_ = cfg.careful && cfg.scan_range > 0 && !map.alive(3, t) ? silent_ + dt : 0.0;
     if (in.status == DR_TRACK_TRACKING) {
-        if (trail_n_ == 0 || norm(xy(in.pos) - xy(step_at(trail_n_ - 1))) >= 1.0) trail_[trail_n_++ % kTrail] = in.pos;
+        if (trail_n_ == 0 || norm(xy(in.pos) - xy(step_at(trail_n_ - 1))) >= 1.0) trail_[trail_n_++ % kTrail] = {in.pos.x, in.pos.y, in.feet()};
         if (trail_n_ >= 2 * kTrail) trail_n_ -= kTrail;  // the same places in the ring
         last_ = in.pos;
         if (in.course_valid) last_course_ = in.course;
@@ -441,6 +582,11 @@ Task Mission::begin(PlanInput& in, const dr_config& cfg, double t, double dt) {
         }
     }
     if (mode_ == DR_MODE_PLAN && !begun_ && in.flying()) begin_item(in, t);
+    // Without the scanner, or where nothing sees the way, planned moves end.
+    if (mode_ == DR_MODE_PLAN && !returning() && (silent_ > kSilent || blind_t_ > kBlindPlan)) {
+        if (silent_ <= kSilent) events_ |= DR_EVT_BLOCKED;
+        stop_plan(DR_MODE_RETURN);
+    }
 
     Task task{};
     task.station = &shot_;
@@ -448,28 +594,34 @@ Task Mission::begin(PlanInput& in, const dr_config& cfg, double t, double dt) {
         task.move = Task::kStation;
         task.exact = std::max(1.0, kShotExact * shot_.distance);
     }
-    else if (mode_ == DR_MODE_RETURN) task = come_back(in, cfg, t, dt);
-    else if (mode_ == DR_MODE_PLAN && begun_) task = run_item(in, cfg, t, dt);
+    else if (mode_ == DR_MODE_RETURN) task = come_back(in, map, cfg, t, dt);
+    else if (mode_ == DR_MODE_PLAN && begun_) task = run_item(in, map, cfg, t, dt);
     task.fresh = fresh_;
-    fresh_ = false;
+    task.replan = replan_;
+    fresh_ = replan_ = false;
     return task;
 }
 
-void Mission::finish(const PlanInput& in, const Planner& planner, const ObstacleMap& map, const dr_config& cfg, double dt, dr_command& cmd) {
+void Mission::finish(const PlanInput& in, const Planner& planner, ObstacleMap& map, const dr_config& cfg, double dt, dr_command& cmd) {
     const Route& route = planner.route();
     direct_ = route.direct;
     nearest_ = route.nearest;
     blocked_ = route.blocked;
     blind_ = route.blind;
+    aside_ = route.aside;
     if (route.news) events_ |= DR_EVT_BLOCKED;
     if (share_ < 1) cmd.limit_flags |= DR_LIM_TILT;
+    if (low_) cmd.limit_flags |= DR_LIM_HEIGHT | DR_LIM_CAREFUL_CEILING;
+    if (const Vec2 to = route.next - xy(in.veh.pos); !direct_ && norm(to) > 1.0) look_az_ = wrap(std::atan2(to.y, to.x) + route.aside);
 
     if (returning() && phase_ == DR_RET_DIRECT && cmd.valid) {
         // Averaged, because gusts and the noise of the estimate move both without meaning anything.
         const double w = std::min(1.0, dt / kArrivedTime);
         slow_ = slow_ + w * (xy(in.veh.vel) - slow_);
         slow_rel_ = slow_rel_ + w * (xy(in.veh.vel) - xy(in.vel) - slow_rel_);
-        const bool there = planner.off_station() < std::max(kArrived, 0.12 * cfg.return_distance) || nearest_;
+        const double left = std::fabs(norm(xy(in.veh.pos) - xy(in.pos)) - cfg.return_distance);
+        const bool there = planner.off_station() < std::max(kArrived, 0.12 * cfg.return_distance) || nearest_ ||
+                           (blind_t_ > kNearBlind && left < 0.6 * cfg.return_distance && in.feet() - in.veh.pos.z < cfg.return_height + kNearHeight);
         settled_ = there && std::min(norm(slow_), norm(slow_rel_)) < kArrived ? settled_ + dt : 0.0;
         if (settled_ >= kArrivedTime) {
             set_phase(DR_RET_ARRIVED);
@@ -486,7 +638,8 @@ void Mission::finish(const PlanInput& in, const Planner& planner, const Obstacle
         slow_rel_ = slow_ - xy(in.vel);
     }
     update_home(in, map, cfg);
-    eta_ = way_back(in, planner, cfg);
+    weigh_own_way(in, planner, map, cfg, cmd.t);
+    eta_ = way_back(in, planner, map, cfg, cmd.t);
     cmd.mode = mode_;
     cmd.events = events_;
 }
