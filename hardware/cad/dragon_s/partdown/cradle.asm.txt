@@ -19,14 +19,17 @@ assembly "Phone cradle" {
   use arm_screws = part("button_screw.part", copies: 2, d: 2 mm, length: 6 mm)
   use bearing = part("bearing.part")
   use shim = part("shim.part")
-  use axle = part("button_screw.part", d: 3 mm, length: 8 mm)
-  use axle_nut = part("nut.part", d: 3 mm)
+  // Its head is trapped behind the servo, and the locknut outside the bearing sets the play.
+  use axle = part("hex_screw.part", length: 12 mm)
+  use axle_nut = part("locknut.part", d: 3 mm)
   use rails = part("tube.part", copies: 2)
   use jaw = part("cradle_jaw.part")
-  use clamp = part("clamp_screw.part", length: 30 mm)
+  // why: any longer, and its end would meet the strap round the phone.
+  use clamp = part("clamp_screw.part", length: 35 mm)
+  use clamp_spring = part("clamp_spring.part")
   use clamp_nut = part("locknut.part", d: 3 mm)
-  // A second hold for the phone, should the thumbscrew work loose.
-  use bands = part("safety_band.part", copies: 2)
+  // A second hold, round the phone itself, should a jaw, a hook or the thumbscrew fail.
+  use phone_strap = part("phone_strap.part")
   use port_pads = part("pad_port.part", copies: 2)
   use camera_pad_high = part("pad_camera.part")
   use camera_pad_low = part("pad_camera.part", mirror: xy)
@@ -52,7 +55,7 @@ assembly "Phone cradle" {
   joint strap_on = fixed(hanger.strap_seat, strap.seat, same_way: true)
   joint strap_a = fixed(strap.screw_a, strap_screws[0].seat, same_way: true)
   joint strap_b = fixed(strap.screw_b, strap_screws[1].seat, same_way: true)
-  joint nut_in = fixed(hanger.axle_nut, axle_nut.seat, same_way: true)
+  joint axle_in = fixed(hanger.axle_head, axle.seat, same_way: true)
 
   // Tilt: 0 is level, up is positive. At 58 degrees up the strap over the servo would meet the upper tube.
   joint tilt = revolute(hanger.axis, frame_body.axis, limit: -90..55 deg, at: 0 deg, same_way: true)
@@ -61,7 +64,7 @@ assembly "Phone cradle" {
   joint arm_screw_b = fixed(frame_body.arm_screw_b, arm_screws[1].seat, same_way: true)
   joint bearing_in = fixed(frame_body.bearing, bearing.outer_face, same_way: true)
   joint shim_in = fixed(frame_body.shim, shim.foot, same_way: true)
-  joint axle_in = fixed(frame_body.axle, axle.seat, same_way: true)
+  joint nut_on = fixed(frame_body.axle, axle_nut.seat, same_way: true)
   joint rail_high = fixed(frame_body.high_tube, rails[0].foot, same_way: true)
   joint rail_low = fixed(frame_body.low_tube, rails[1].foot, same_way: true)
   joint pad_a = fixed(frame_body.camera_pad, pads[0].foot, same_way: true)
@@ -70,11 +73,11 @@ assembly "Phone cradle" {
   joint pad_d = fixed(frame_body.seat, camera_pad_low.seat, same_way: true)
   joint nut_b = fixed(frame_body.clamp_nut, clamp_nut.seat)
 
-  // The jaw is drawn at a 150 mm phone. It opens 4.5 to let the phone in, and closes 3.4 further for an iPhone 15 Pro.
-  joint jaw_slide = prismatic(frame_body.slide, jaw.seat, limit: -3.4..4.5 mm, at: 0 mm, same_way: true)
+  // The jaw is drawn at a 150 mm phone, with the knob on its stop. It opens 4.5 to let the phone in, once the knob is turned back.
+  joint jaw_slide = prismatic(frame_body.slide, jaw.seat, limit: 0..4.5 mm, at: 0 mm, same_way: true)
   joint clamp_on = fixed(jaw.clamp_head, clamp.seat, same_way: true)
-  joint band_a = fixed(frame_body.band_high, bands[0].seat, same_way: true)
-  joint band_b = fixed(frame_body.band_low, bands[1].seat, same_way: true)
+  joint spring_on = fixed(jaw.spring_foot, clamp_spring.foot, same_way: true)
+  joint strap_round = fixed(frame_body.strap, phone_strap.seat, same_way: true)
   joint pad_e = fixed(jaw.high_pad, port_pads[0].seat, same_way: true)
   joint pad_f = fixed(jaw.low_pad, port_pads[1].seat, same_way: true)
   joint phone_in = fixed(frame_body.seat, phone.seat, same_way: true)

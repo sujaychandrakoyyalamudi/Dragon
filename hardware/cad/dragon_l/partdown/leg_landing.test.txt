@@ -11,15 +11,15 @@
  ],
  "partMaterial": "PA12",
  "madeFor": {
-  "loads": "source=d16r2cao2166136261;axis=z;parts=03b7a,1,0 067zc,1,0 0s7mb,4,0 18mpy,1,0 2exv5,4,0 4d4g3,2,0 4h9r5,1,0 4iv5w,20,4 63a54,1,0 6nozc,1,0 8u2op,2,0 b2gar,2,0 cie9w,3,0 d1zm9,58,4 dkvci,1,0 e0ul3,1,1 e26jd,1,0 e9ca9,1,0 fjwku,1,0 gpyc6,1,0 gzcab,5,0 h1tgr,7,0 h9krw,6,0 hn77o,1,0 hq7i2,2,0 id4jv,4,0 if8ml,7,1 k70qz,2,1 kuef2,2,0 lag5g,1,0 lcm5x,4,0 libxp,1,0 ll9pv,1,0 lnvwy,1,0 qls5a,6,1 qred0,1,0 r41r5,1,0 r7baz,2,0 rblxe,14,2 s5nhg,1,0 sdeeg,4,0 sfd5i,1,0 sg746,2,0 stak5,1,0 taiyd,1,0 tci8a,1,0 twlxl,1,0 ujupq,1,0 uojy0,3,0 v3fcz,4,0 v46oo,4,1 wbf86,1,0 wkb8u,1,0 wm4bf,1,0 wpkye,3,0 xotjs,18,0 y568m,1,0 zvj6u,1,0;4iv5w:contact=-16.5,21.5,-13,-13,6,6,-6,-6,13,13 -16.5,16.5,-13,-13,6,6,-6,-6,13,13 -30.8,0,-4,-4,-4,-4,-3.5,-3.5,-3.5,-3.5;d1zm9:contact=-16.5,21.5,-12.3,-12.3,6.7,6.7,-6.7,-6.7,12.3,12.3 -16.5,16.5,-12.3,-12.3,6.7,6.7,-6.7,-6.7,12.3,12.3 -30.8,0,-5.6,-5.6,-5.6,-5.6,0,0,0,0;e0ul3:contact=-16.5,21.5,-16.5,-12.4 -16.5,16.5,2.4,16.5 -30.8,0,-30.8,-26.4;if8ml:contact=-16.5,21.5,20.5,21.5 -16.5,16.5,-8.5,8.5 -30.8,0,-29.2,-12.2;k70qz:contact=-16.5,21.5,-16.5,-16 -16.5,16.5,15.8,16.5 -30.8,0,-30.8,-28.7;qls5a:contact=-16.5,21.5,-4,4 -16.5,16.5,-4,4 -30.8,0,-30.8,-3.5;rblxe:contact=-16.5,21.5,17.5,17.5,21.5,21.5 -16.5,16.5,-8.6,-1.2,-4.3,3 -30.8,0,-23.7,-16.4,-19.5,-12.1;v46oo:contact=-16.5,21.5,-16.5,20.2 -16.5,16.5,-16.5,16.5 -30.8,0,0,0;v46oo:material=Carbon fiber plate;d1zm9:material=Steel, black oxide;4iv5w:material=Steel, zinc plated;battery.mass @ battery.mass:g1:434 @ battery.mass=434;cradle.phone.mass @ cradle.phone.mass:g1:211 @ cradle.phone.mass=211;legs.length @ legs.length:mm1:124 @ legs.length=124;qls5a:layout=5200,125.1,-127.7,-8.6,-64.5,38,33,30.8;stak5:layout=4880,0,-172.3,-86.4,-39.9,38,33,30.8;fjwku:layout=10900,0,-86.5,62.2,-62.5,38,33,30.8;making=iyvxux;weighed=102t6c8,qhhciq 1vs91h5,qhhciq;#=dbcgf3",
-  "touches": "0=1;0:v46oo=0.28;0:d1zm9=1;0:4iv5w=0.3;1=1;1:v46oo=0.28;1:d1zm9=1;1:4iv5w=0.3;2=1;2:v46oo=0.28;2:d1zm9=1;2:4iv5w=0.3;3=1;3:v46oo=0.27;3:d1zm9=1;3:4iv5w=0.3;4=0.94;4:v46oo=0.94;5=1;5:qls5a=1;6=1;6:qls5a=1",
+  "loads": "source=dxel9fm2166136261;axis=z;parts=03b7a,1,0 067zc,1,0 0s7mb,4,0 18mpy,1,0 2exv5,4,0 2k8cs,8,0 4d4g3,2,0 4h9r5,1,0 4iv5w,20,4 63a54,1,0 6nozc,1,0 8489l,1,0 8u2op,2,0 97vqj,1,0 b2gar,2,0 cie9w,3,0 d1zm9,41,0 dkvci,1,0 e0ul3,1,1 e26jd,1,0 e7j2x,16,4 e9ca9,1,0 ef6s8,1,0 fjwku,1,0 gpyc6,1,0 gzcab,4,0 h1tgr,7,0 h9krw,6,0 hn77o,1,0 hq7i2,2,0 id4jv,4,0 if8ml,7,1 k70qz,2,1 kuef2,2,0 lag5g,1,0 lcm5x,4,0 libxp,1,0 ll9pv,1,0 lnvwy,1,0 qls5a,6,1 qred0,1,0 r41r5,1,0 r7baz,2,0 rblxe,14,2 s5nhg,1,0 sdeeg,4,0 sfd5i,1,0 stak5,1,0 taiyd,1,0 tci8a,1,0 twlxl,1,0 ujupq,1,0 uojy0,19,4 v3fcz,4,0 v46oo,4,1 wbf86,1,0 wkb8u,1,0 wm4bf,1,0 wpkye,3,0 xotjs,19,0 xtp0l,1,0 y568m,1,0 zvj6u,1,0;4iv5w:contact=-17.8,21.5,-13,-13,6,6,-6,-6,13,13 -17.8,17.8,-13,-13,6,6,-6,-6,13,13 -30.8,0,-3.6,-3.6,-3.6,-3.6,-3.1,-3.1,-3.1,-3.1;e0ul3:contact=-17.8,21.5,-17.8,-11.6 -17.8,17.8,1.9,17.8 -30.8,0,-30.8,-25.6;e7j2x:contact=-17.8,21.5,-12.3,-12.3,6.7,6.7,-6.7,-6.7,12.3,12.3 -17.8,17.8,-12.3,-12.3,6.7,6.7,-6.7,-6.7,12.3,12.3 -30.8,0,-5.2,-5.2,-5.2,-5.2,0,0,0,0;if8ml:contact=-17.8,21.5,20.5,21.5 -17.8,17.8,-8.5,8.5 -30.8,0,-29.2,-12.2;k70qz:contact=-17.8,21.5,-17.8,-16 -17.8,17.8,15.8,17.8 -30.8,0,-30.8,-28.7;qls5a:contact=-17.8,21.5,-4,4 -17.8,17.8,-4,4 -30.8,0,-30.8,-3.1;rblxe:contact=-17.8,21.5,17.5,17.5,21.5,21.5 -17.8,17.8,-8.6,-1.2,-4.3,3 -30.8,0,-23.7,-16.4,-19.5,-12.1;uojy0:contact=-17.8,21.5,-12,-12,7,7,-7,-7,12,12 -17.8,17.8,-12,-12,7,7,-7,-7,12,12 -30.8,0,-3,-3,-3,-3,0,0,0,0;v46oo:contact=-17.8,21.5,-17.8,20.2 -17.8,17.8,-17.8,17.8 -30.8,0,0,0;v46oo:material=Carbon fiber plate;uojy0:material=6061-T6;e7j2x:material=Steel, black oxide;4iv5w:material=Steel, zinc plated;battery.mass @ battery.mass:g1:434 @ battery.mass=434;cradle.phone.mass @ cradle.phone.mass:g1:211 @ cradle.phone.mass=211;legs.length @ legs.length:mm1:124 @ legs.length=124;qls5a:layout=5200,125.1,-127.7,-8.6,-64.2,39.3,35.6,30.8;stak5:layout=4880,0,-172.3,-86.4,-39.9,39.3,35.6,30.8;fjwku:layout=10900,0,-86.5,62.2,-62.5,39.3,35.6,30.8;making=iyvxux;weighed=102t6c8,qhhciq 1vs91h5,qhhciq;#=1j36484",
+  "touches": "0=1;0:v46oo=0.32;0:uojy0=1;0:e7j2x=1;0:4iv5w=0.32;1=1;1:v46oo=0.32;1:uojy0=1;1:e7j2x=1;1:4iv5w=0.33;2=1;2:v46oo=0.32;2:uojy0=1;2:e7j2x=1;2:4iv5w=0.33;3=1;3:v46oo=0.32;3:uojy0=1;3:e7j2x=1;3:4iv5w=0.33;4=0.94;4:v46oo=0.94;5=1;5:qls5a=1;6=1;6:qls5a=1",
   "strength": "formed=",
-  "answer": "source=d16r2cao2166136261;axis=z;solid=1163283353;strength=79003550;up=[0,0,1];asked=1105872100;seconds=21",
-  "edges": "b2yvls=x 0~0 -4.15~4.15 middle min:-4.15 max:4.15,y 0~0 -4.15~4.15 middle min:-4.15 max:4.15,z -130.5~-130.5 -21.5~-3.5 near min:-21.5 min:-21.5"
+  "answer": "source=dxel9fm2166136261;axis=z;solid=1872380723;strength=79003550;up=[0,0,1];asked=5649153;seconds=33",
+  "edges": "3doas=x 0~0 -4.15~4.15 middle min:-4.15 max:4.15,y 0~0 -4.15~4.15 middle min:-4.15 max:4.15,z -130.1~-130.1 -21.1~-3.1 near min:-21.1 min:-21.1"
  },
  "partBox": [
-  [-16.5,-16.5,-30.78],
-  [21.5,16.5,0]
+  [-17.8,-17.79,-30.78],
+  [21.5,17.79,0]
  ],
  "partUp": [0,0,1],
  "down": [0,0,0],
@@ -28,31 +28,31 @@
   {
    "name": "Screw 1",
    "faces": [
-    "screw_holes hole [0,0,-1] from [7.85,7.85,-3.5] to [11.15,11.15,0] 0t7z-seke-314-hn7a-1tts-@uvt2"
+    "screw_holes hole [0,0,-1] from [6.9,6.9,-3.1] to [12.1,12.1,0] 0t7z-seke-187-1tts-hn7a-@uvt2"
    ]
   },
   {
    "name": "Screw 2",
    "faces": [
-    "screw_holes hole [0,0,-1] from [-11.15,7.85,-3.5] to [-7.85,11.15,0] 0t7z-bkrc-314-wr53-y7o7-@g325"
+    "screw_holes hole [0,0,-1] from [-12.1,6.9,-3.1] to [-6.9,12.1,0] 0t7z-bkrc-187-y7o7-wr53-@g325"
    ]
   },
   {
    "name": "Screw 3",
    "faces": [
-    "screw_holes hole [0,0,-1] from [-11.15,-11.15,-3.5] to [-7.85,-7.85,0] 0t7z-lbb2-314-hn7a-1tts-@n9sv"
+    "screw_holes hole [0,0,-1] from [-12.1,-12.1,-3.1] to [-6.9,-6.9,0] 0t7z-lbb2-187-hn7a-1tts-@n9sv"
    ]
   },
   {
    "name": "Screw 4",
    "faces": [
-    "screw_holes hole [0,0,-1] from [7.85,-11.15,-3.5] to [11.15,-7.85,0] 0t7z-em1k-314-wr53-y7o7-@p148"
+    "screw_holes hole [0,0,-1] from [6.9,-12.1,-3.1] to [12.1,-6.9,0] 0t7z-em1k-187-wr53-y7o7-@p148"
    ]
   },
   {
    "name": "Arm",
    "faces": [
-    "plate flat [0,0,1] from [-16.5,-16.5,0] to [21.5,16.5,0] 0t7z-lpm3-74-@cva5"
+    "plate flat [0,0,1] from [-17.8,-17.79,0] to [21.5,17.79,0] 0t7z-lpm3-71-@cva5"
    ],
    "rests": true
   }
@@ -61,17 +61,17 @@
   {
    "name": "Leg pushed aside",
    "faces": [
-    "leg_hole hole [0,0,1] from [-4.15,-4.15,-21.5] to [4.15,4.15,-3.5] 0t7z-lpm3-314-@bprf"
+    "leg_hole hole [0,0,1] from [-4.15,-4.15,-21.1] to [4.15,4.15,-3.1] 0t7z-lpm3-314-@bprf"
    ],
-   "through": [0,0,"-130.5 mm"],
-   "force": ["-12.2 N","12.2 N",0]
+   "through": [0,0,"-130.1 mm"],
+   "force": ["-12.4 N","12.4 N",0]
   },
   {
    "name": "Leg pushed up",
    "faces": [
-    "leg_hole flat [0,0,-1] from [-4.15,-4.15,-3.5] to [4.15,4.15,-3.5] 0t7z-lpm3-78-@vczm"
+    "leg_hole flat [0,0,-1] from [-4.15,-4.15,-3.1] to [4.15,4.15,-3.1] 0t7z-lpm3-78-@vczm"
    ],
-   "force": [0,0,"34 N"]
+   "force": [0,0,"34.6 N"]
   }
  ]
 }

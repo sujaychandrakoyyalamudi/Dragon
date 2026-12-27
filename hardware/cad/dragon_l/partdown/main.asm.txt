@@ -17,13 +17,16 @@ assembly "Dragon-L" {
   use feet = part("foot.part", copies: 4)
   use legs = part("tube.part", copies: 4, d: 8 mm, wall: 1 mm, length: 124 mm)
   use leg_tips = part("leg_tip.part", copies: 4)
-  use motor_screws = part("button_screw.part", copies: 16, d: 3 mm, length: 12 mm)
+  // Metal sleeves in the feet's screw holes: the motor screws clamp them and the arm, not the print.
+  use motor_sleeves = part("spacer.part", copies: 16, length: 3 mm)
+  use motor_screws = part("patch_screw.part", copies: 16, d: 3 mm, length: 12 mm)
   // why: a head alone would press the printed foot so hard that it slowly gives way and the screw gets loose.
   use motor_washers = part("washer.part", copies: 16)
 
   use arm_screws = part("button_screw.part", copies: 4, d: 3 mm, length: 16 mm)
   use post_screws = part("button_screw.part", copies: 3, d: 3 mm, length: 16 mm)
-  use stack_screws = part("button_screw.part", copies: 4, d: 3 mm, length: 35 mm)
+  // why: 40 mm is long enough to pass right through the locknuts' nylon rings.
+  use stack_screws = part("button_screw.part", copies: 4, d: 3 mm, length: 40 mm)
   use stack_nuts = part("nut.part", copies: 4, d: 3 mm)
   use stack_locknuts = part("locknut.part", copies: 4, d: 3 mm)
   use posts = part("standoff.part", copies: 4)
@@ -41,6 +44,11 @@ assembly "Dragon-L" {
   use bracket_nuts = part("locknut.part", copies: 2, d: 3 mm)
   use flow_sensor = part("flow.part")
   use plug = part("plug.part")
+  // The battery's wires go down through this soft liner.
+  use window_liner = part("window_liner.part")
+  // Two ties on each arm hold the motor's wires, clear of the propeller.
+  use inner_ties = part("wire_tie.part", copies: 4, half: 6.6 mm)
+  use outer_ties = part("wire_tie.part", copies: 4, half: 5.7 mm)
   use capacitor = part("capacitor.part")
   use mast = part("sky_mast.part", high: 25 mm)
   use mast_screws = part("button_screw.part", copies: 2, d: 3 mm, length: 10 mm)
@@ -121,8 +129,12 @@ assembly "Dragon-L" {
   joint foot_rr = fixed(arms[3].foot_left, feet[3].mount, same_way: true)
   joint legs_on = fixed(feet.leg_top, legs.tip, same_way: true)
   joint tips_on = fixed(legs.foot, leg_tips.seat, same_way: true)
+  joint motor_sleeves_in = fixed(feet.sleeve_tops, motor_sleeves.tip, same_way: true)
   joint motor_washers_on = fixed(feet.screws, motor_washers.foot, same_way: true)
   joint motor_screws_in = fixed(motor_washers.tip, motor_screws.seat, same_way: true)
+
+  joint inner_ties_on = fixed(arms.near_tie, inner_ties.seat, same_way: true)
+  joint outer_ties_on = fixed(arms.far_tie, outer_ties.seat, same_way: true)
 
   // Electronics and sensors.
   joint stack_on = fixed(clamp_plate.top_middle, stack.foot, same_way: true)
@@ -146,6 +158,7 @@ assembly "Dragon-L" {
   joint scan_top_in = fixed(scanner.screw_seats, scan_top_screws.seat, same_way: true)
   joint flow_on = fixed(bottom.flow_mount, flow_sensor.back, same_way: true)
   joint plug_on = fixed(bottom.plug_mount, plug.foot, same_way: true)
+  joint liner_on = fixed(bottom.lead_window, window_liner.seat, same_way: true)
   joint capacitor_on = fixed(bottom.capacitor_mount, capacitor.foot, same_way: true)
   joint mast_on = fixed(top.mast_seat, mast.seat, same_way: true)
   joint mast_screw_a = fixed(mast.front_screw, mast_screws[0].seat, same_way: true)
@@ -179,7 +192,10 @@ assembly "Dragon-L" {
   joint tray_screws_rear_in = fixed(tray_washers_rear.tip, tray_screws_rear.seat, same_way: true)
   joint tray_nuts_on = fixed(bottom.tray_nuts, tray_nuts.seat, same_way: true)
   joint pad_on = fixed(tray.pad_seat, grip_pad.foot, same_way: true)
-  joint battery_slide = prismatic(tray.battery_rail, battery.slide, limit: 50..72 mm, at: [liion_back, lipo_back][pack], same_way: true)
+  // Behind these places a Li-ion pack would meet the plug of the drone's lead.
+  let slide_from = [50 mm, 62 mm][pack]
+  let slide_to = [60 mm, 72 mm][pack]
+  joint battery_slide = prismatic(tray.battery_rail, battery.slide, limit: slide_from..slide_to, at: [liion_back, lipo_back][pack], same_way: true)
   joint front_strap_on = fixed(tray.front_strap, front_strap.seat, same_way: true)
   joint rear_strap_on = fixed(tray.rear_strap, rear_strap.seat, same_way: true)
   joint front_end_on = fixed(tray.front_strap, front_strap_end.seat, same_way: true)

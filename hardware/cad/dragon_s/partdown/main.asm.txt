@@ -1,20 +1,23 @@
 partdown 3
 // Dragon-S, the small guarded drone. The nose points to -Y, the right side to -X, and zero height is the top of the base plate. The phone hangs under the middle, in the lane between the front and the rear propellers, and the battery lies above the plate.
 assembly "Dragon-S" {
-  param pack: count = 2 in 2..3 "Battery: 2 Li-ion, 3 LiPo"
-
   use plate = part("base_plate.part")
   use guard = part("guard.part")
   use motors = part("motor.part", copies: 4)
-  use motor_screws = part("button_screw.part", copies: 16, d: 2 mm, length: 8 mm)
+  use motor_screws = part("patch_screw.part", copies: 16, d: 2 mm, length: 8 mm)
   use props = part("prop.part", copies: 2)
   use props_reversed = part("prop.part", mirror: xz, copies: 2)
-  use prop_screws = part("button_screw.part", copies: 4, d: 2 mm, length: 8 mm)
-  use prop_screws_reversed = part("button_screw.part", copies: 4, d: 2 mm, length: 8 mm)
-  // why: no leg stands at the front right corner, where the ultra-wide camera would see it. The right leg stands beside the phone instead.
-  use legs = part("tube.part", copies: 4, d: 5 mm, wall: 1 mm, length: 134 mm)
+  use prop_screws = part("patch_screw.part", copies: 4, d: 2 mm, length: 8 mm)
+  use prop_screws_reversed = part("patch_screw.part", copies: 4, d: 2 mm, length: 8 mm)
+  // why: no leg stands at the front right corner, where the ultra-wide camera would see it. The right leg stands beside the phone instead. All four slant outward, so the drone is harder to tip over.
+  use legs = part("tube.part", copies: 4, d: 5 mm, wall: 1 mm, length: 141 mm)
   use leg_tips = part("leg_tip.part", copies: 4, leg_d: 5 mm)
-  use block_screws = part("button_screw.part", copies: 10, d: 2 mm, length: 8 mm)
+  use block_screws = part("button_screw.part", copies: 12, d: 2 mm, length: 8 mm)
+  // A guard over each propeller, on two screws, and soft foam round the rings.
+  use top_guards = part("top_guard.part", copies: 4)
+  use top_screws = part("button_screw.part", copies: 8, d: 2 mm, length: 8 mm)
+  use foam_ends = part("foam_strip.part", copies: 4, turn: 75 deg)
+  use foam_sides = part("foam_strip.part", copies: 4, turn: 56 deg)
 
   use rail = part("rail.part")
   use rail_screws = part("button_screw.part", copies: 4, d: 2 mm, length: 8 mm)
@@ -28,10 +31,12 @@ assembly "Dragon-S" {
   use link_screws = part("nylon_screw.part", copies: 4, d: 2 mm, length: 8 mm)
   use link_nuts = part("nylon_nut.part", copies: 4, d: 2 mm)
   use scanner = part("lidar.part")
-  use scan_screws = part("button_screw.part", copies: 3, d: 2 mm, length: 6 mm)
-  use scan_nuts = part("nut.part", copies: 3, d: 2 mm)
+  // Their threads are in closed bosses, so nothing sharp looks down on the battery.
+  use scan_screws = part("button_screw.part", copies: 3, d: 2 mm, length: 4 mm)
   use flow_sensor = part("flow.part", model: 1)
-  use plug = part("plug.part", size: 30)
+  use plug = part("plug.part", joined: 1)
+  // It keeps the battery's lead beside the battery, away from the propellers.
+  use lead_cap = part("lead_cap.part")
   use capacitor = part("capacitor.part")
   use gps = part("gps.part")
   use beacon = part("beacon.part")
@@ -42,19 +47,26 @@ assembly "Dragon-S" {
   use eyes = part("tof.part", copies: 7)
   use eye_screws = part("pod_screw.part", copies: 14)
 
+  // Soft liners in the two windows that wires pass through.
+  use middle_liner = part("window_liner.part", long: 25 mm, wide: 25 mm, corner: 12.4 mm, lip_to: 9 mm)
+  use rear_liner = part("window_liner.part", long: 19 mm, wide: 7 mm, corner: 3 mm)
+
   // The battery lies on the rail's floor, right above the phone.
   use grip_pad = part("grip_pad.part")
-  use battery = part("battery.part", pack: pack)
+  use battery = part("battery.part")
   // Each strap is drawn in two halves, so the assembly steps can thread it before the battery goes on.
-  use left_strap = part("strap_low.part", pack: pack)
-  use right_strap = part("strap_low.part", pack: pack)
-  use left_strap_end = part("strap_high.part", pack: pack)
-  use right_strap_end = part("strap_high.part", pack: pack)
+  use left_strap = part("strap_low.part")
+  use right_strap = part("strap_low.part")
+  use left_strap_end = part("strap_high.part")
+  use right_strap_end = part("strap_high.part")
+  // Each strap's loose end is held by a loop.
+  use strap_loops = part("strap_loop.part", copies: 2)
 
   use cradle = assembly("cradle.asm", back_long: 16 mm)
   // why: the spacers leave room for the heads of the flight controller's screws, and they lower the camera, so that it looks past the guard while the drone leans.
   use spacers = part("spacer.part", copies: 4, long: 4 mm)
-  use cradle_front_screws = part("button_screw.part", copies: 2, d: 3 mm, length: 12 mm)
+  // why: 14 mm is long enough to pass right through the locknuts' nylon rings.
+  use cradle_front_screws = part("button_screw.part", copies: 2, d: 3 mm, length: 14 mm)
   // The cradle's own rear screws go up into these two nuts.
   use nut_bar = part("nut_bar.part")
   use cradle_back_nuts = part("locknut.part", copies: 2, d: 3 mm)
@@ -84,6 +96,20 @@ assembly "Dragon-S" {
   joint leg_rr = fixed(guard.leg_rear_right, legs[3].tip, same_way: true)
   joint tips_on = fixed(legs.foot, leg_tips.seat, same_way: true)
   joint block_screws_in = fixed(plate.block_low, block_screws.seat, same_way: true)
+  joint cover_fr = fixed(guard.cover_front_right, top_guards[0].seat, same_way: true)
+  joint cover_fl = fixed(guard.cover_front_left, top_guards[1].seat, same_way: true)
+  joint cover_rl = fixed(guard.cover_rear_left, top_guards[2].seat, same_way: true)
+  joint cover_rr = fixed(guard.cover_rear_right, top_guards[3].seat, same_way: true)
+  joint top_screws_in = fixed(top_guards.screw_tops, top_screws.seat, same_way: true)
+  // The strips leave the corners free for the sensors.
+  joint foam_a = fixed(guard.foam_end_0, foam_ends[0].foot, same_way: true)
+  joint foam_b = fixed(guard.foam_end_1, foam_ends[1].foot, same_way: true)
+  joint foam_c = fixed(guard.foam_end_2, foam_ends[2].foot, same_way: true)
+  joint foam_d = fixed(guard.foam_end_3, foam_ends[3].foot, same_way: true)
+  joint foam_e = fixed(guard.foam_side_0, foam_sides[0].foot, same_way: true)
+  joint foam_f = fixed(guard.foam_side_1, foam_sides[1].foot, same_way: true)
+  joint foam_g = fixed(guard.foam_side_2, foam_sides[2].foot, same_way: true)
+  joint foam_h = fixed(guard.foam_side_3, foam_sides[3].foot, same_way: true)
 
   // Electronics and sensors.
   joint controller_on = fixed(plate.stack_mount, controller.foot, same_way: true)
@@ -94,9 +120,11 @@ assembly "Dragon-S" {
   joint link_nuts_on = fixed(rail.board_nuts, link_nuts.seat, same_way: true)
   joint scan_on = fixed(rail.scanner_seat, scanner.foot, same_way: true)
   joint scan_screws_in = fixed(scanner.screw_seats, scan_screws.seat, same_way: true)
-  joint scan_nuts_on = fixed(rail.scanner_nuts, scan_nuts.seat, same_way: true)
   joint flow_on = fixed(plate.flow_seat, flow_sensor.back, same_way: true)
   joint plug_on = fixed(guard.plug_seat, plug.foot, same_way: true)
+  joint cap_on = fixed(guard.foot, lead_cap.foot, same_way: true)
+  joint middle_liner_on = fixed(plate.middle_window, middle_liner.seat, same_way: true)
+  joint rear_liner_on = fixed(plate.rear_window, rear_liner.seat, same_way: true)
   joint capacitor_on = fixed(rail.capacitor_seat, capacitor.foot, same_way: true)
   joint gps_on = fixed(rail.gps_seat, gps.foot, same_way: true)
   joint beacon_on = fixed(rail.beacon_seat, beacon.foot, same_way: true)
@@ -113,11 +141,13 @@ assembly "Dragon-S" {
 
   // The battery slides in from the left onto its pad, and two straps hold it.
   joint pad_on = fixed(rail.pad_seat, grip_pad.foot, same_way: true)
-  joint battery_slide = prismatic(rail.battery_rail, battery.flat_slide, limit: -10..10 mm, at: 0 mm, same_way: true)
+  joint battery_slide = prismatic(grip_pad.battery_rail, battery.slide, limit: -10..10 mm, at: 0 mm, same_way: true)
   joint left_strap_on = fixed(rail.strap_left, left_strap.seat, same_way: true)
   joint right_strap_on = fixed(rail.strap_right, right_strap.seat, same_way: true)
   joint left_end_on = fixed(rail.strap_left, left_strap_end.seat, same_way: true)
   joint right_end_on = fixed(rail.strap_right, right_strap_end.seat, same_way: true)
+  joint left_loop_on = fixed(rail.strap_left, strap_loops[0].seat, same_way: true)
+  joint right_loop_on = fixed(rail.strap_right, strap_loops[1].seat, same_way: true)
 
   // The cradle, one unit on four screws.
   joint cradle_on = fixed(plate.cradle_mount, cradle.plate.mount, same_way: true)
@@ -137,6 +167,8 @@ assembly "Dragon-S" {
   fit column_threads = threaded(column_screws, guard)
   fit tail_thread = threaded(tail_screw, guard)
   fit rail_threads = threaded(rail_screws, rail)
+  fit cover_threads = threaded(top_screws, guard)
+  fit scan_threads = threaded(scan_screws, rail)
   fit eye_threads_a = threaded(eye_screws, guard)
   fit eye_threads_b = threaded(eye_screws, rail)
 }

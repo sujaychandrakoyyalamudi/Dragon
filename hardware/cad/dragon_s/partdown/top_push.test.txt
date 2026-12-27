@@ -1,0 +1,49 @@
+{
+ "title": "Push on a top guard",
+ "format": "5.160",
+ "target": 1.5,
+ "maxDeflection": "3 mm",
+ "body": "top_guards[0]",
+ "partMaterial": "PA12",
+ "madeFor": {
+  "loads": "source=d1oeixe2166136261;axis=z;parts=03b7a,1,0 067zc,1,0 18mpy,1,0 2exv5,4,1 4d4g3,2,0 4h9r5,1,0 63a54,1,0 6nozc,1,0 7si39,1,1 8489l,2,0 8u2op,2,0 97vqj,1,0 b2gar,2,0 d1zm9,42,2 e0ul3,1,0 e7j2x,24,2 e9ca9,1,0 ef6s8,1,0 fjwku,1,0 gpyc6,1,0 gzcab,4,0 h9krw,6,0 hq7i2,2,0 id4jv,4,0 if8ml,7,1 jrfpd,3,0 k70qz,2,0 kuef2,2,0 lag5g,1,0 lcm5x,4,0 ll9pv,1,0 lnvwy,1,0 ltm4b,1,0 ns0cr,2,0 ossq0,8,2 qls5a,6,0 qred0,1,0 r41r5,1,0 r7baz,1,0 rblxe,14,0 s5nhg,1,0 sdeeg,4,0 stak5,1,0 t3b50,1,1 tci8a,1,0 twlxl,1,0 uojy0,4,0 v3fcz,4,1 w5i8z,1,0 wm4bf,1,0 xotjs,6,0 xtp0l,1,0 y568m,1,0 zaeei,1,0 zvj6u,1,0;2exv5:contact=-47.5,54.1,-12.3,12.2 -47.7,47.7,-12.2,12.2 -2.8,15.2,-2.8,-2.6;7si39:contact=-47.5,54.1,-47.5,54.1 -47.7,47.7,-47.7,47.7 -2.8,15.2,-2.8,3.3;d1zm9:contact=-47.5,54.1,-31.9,28.1,-28.1,31.9 -47.7,47.7,-45.4,41.6,-41.6,45.4 -2.8,15.2,-2.8,-2.8,3.6,3.6;e7j2x:contact=-47.5,54.1,-4.4,0.6,-0.6,4.4 -47.7,47.7,-1.9,-1.9,1.9,1.9 -2.8,15.2,-2.8,-2.8,-0.9,-0.9;if8ml:contact=-47.5,54.1,43.4,54.1 -47.7,47.7,20.2,36.8 -2.8,15.2,-2.8,-2.8;ossq0:contact=-47.5,54.1,-31.9,41.9,49.8,54.1 -47.7,47.7,-42.4,36.6,20.7,47.7 -2.8,15.2,-2.8,-2.8,1,1;t3b50:contact=-47.5,54.1,-47.5,-26.9 -47.7,47.7,-47.7,1.8 -2.8,15.2,-2.8,15.2;v3fcz:contact=-47.5,54.1,-26.5,44.3 -47.7,47.7,-40.9,40.9 -2.8,15.2,-2.8,0.2;7si39:material=PA12;d1zm9:material=Steel, black oxide;ossq0:material=Foam tape;t3b50:material=PA12;03b7a:all=1jk2c51/6yfh8l;067zc:all=a2fmu/1kxpxk7;18mpy:all=1uousz1/1lq6fb6;2exv5:all=ywc2f/15doql4;4d4g3:all=i4lasb/1pb67se;4h9r5:all=w4bix1/1pj176w;63a54:all=uv2eia/1baxjz1;6nozc:all=zowmty/ky0btc;7si39:all=1n5bwjv/1n2nhvh;8489l:all=132gsd8/wydapx;8u2op:all=19me6mi/15j6t5c;97vqj:all=nv20fm/fdn657;b2gar:all=obz9gp/116z5ex;d1zm9:all=1pq60vu/7ys0v8;e0ul3:all=1rex5vq/bypthz;e7j2x:all=mltlif/j96cga;e9ca9:all=13iu01e/b1q532;ef6s8:all=941jde/lblg74;fjwku:all=11mkf04/1kc7wcm;gpyc6:all=1n6cz3k/1cr6a3f;gzcab:all=3dt914/17ea9ko;h9krw:all=1gswxud/16lwhbu;hq7i2:all=17p1gl2/1jgvd4;id4jv:all=q3avgm/1380rnc;if8ml:all=4wu274/1ptn8tb;jrfpd:all=c52ltu;k70qz:all=1s9510s/bhpbhc;kuef2:all=1n3ujl8/3itv9o;lag5g:all=1755dq5/1047558;lcm5x:all=var3iv/h5eszq;ll9pv:all=bngqbq/cohpqp;lnvwy:all=1dfu0ao/1udyqv9;ltm4b:all=3ndjy6/d3smrk;ns0cr:all=111p9p9/1djfzg7;ossq0:all=1cd7smy/1kz823q;qls5a:all=m39u1q/1q0bl1w;qred0:all=1m5mssk/1tccem0;r41r5:all=11l3pry/1qqn2ed;r7baz:all=bzpt7o/1ae9sr3;rblxe:all=e10uz9/111ltcy;s5nhg:all=16135w8/pp6qqc;sdeeg:all=iohgsd/zosxjh;stak5:all=1evjgf1/18wgfbk;t3b50:all=oyt6ed/1r72vph;tci8a:all=1iwz4gl/4bkrmk;twlxl:all=s7chm3/16hdogu;uojy0:all=sc47te/15ms1tf;v3fcz:all=1aymkzu/1cx6xdt;w5i8z:all=cj3p1h/1z00863;wm4bf:all=3r29ur/mno238;xotjs:all=1aisdzn/12an8eg;xtp0l:all=9v28bw/3mwvqn;y568m:all=iu4z9s/1xg1k4m;zaeei:all=2dvfdr/18p1ghk;zvj6u:all=g1x2wg/1ipza;#=14slbrv",
+  "touches": "0=1;0:7si39=1;0:d1zm9=0.32;0:ossq0=0.39;0:t3b50=0.3;1=0",
+  "strength": "formed=",
+  "answer": "source=d1oeixe2166136261;axis=z;solid=1132022585;strength=3350866689;up=[0,0,1];asked=1780936035;seconds=117",
+  "edges": "857cj3=x -39.51~-39.51 -42.86~-36.36 middle min0:-41.69 max1:-37.12,y 10.59~10.59 0~21.43 median min2:15.25 min3:0.5,z 13.6~13.6 13.1~13.6 near max:13.6 max:13.6|frame_d flat [0.97,-0.26,0] from [-41.69,0.5,13] to [-36.36,20.41,13.1] 0t7z-n300-2-o22s-@3qxv|frame_d flat [-0.97,0.26,0] from [-42.86,0,10.2] to [-37.12,21.43,13.1] 0t7z-n300-2-stle-@f2ru|short_inner flat [-0.5,-0.87,0] from [-36.36,15.25,5.47] to [-27.42,20.42,14.07] 0t7z-ndzl-98-z7g0-qsaa-@fg9c|blind_spoke flat [0,1,0] from [-41.7,0.5,5.47] to [-23.77,0.5,14.71] 0t7z-m3x4-77-yzoj-@edsy"
+ },
+ "partBox": [
+  [-47.5,-47.68,-2.8],
+  [54.1,47.68,15.22]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Feet",
+   "faces": [
+    "post flat [0,0,-1] from [50.9,-1.5,0] to [54.1,1.5,0] 0t7z-lpm3-61-@zlkw",
+    "short_foot flat [0,0,-1] from [43.43,24.32,0] to [47.5,28.18,0] 0t7z-lpm3-53-@rxu5",
+    "upper_spokes flat [0,0,-1] from [24.15,41.27,0] to [32.54,47.68,0] 0t7z-vh1p-48-f7oe-ftkb-@7tmc",
+    "upper_spokes flat [0,0,-1] from [-28.35,43.33,0] to [-24.15,47.6,0] 0t7z-cbij-32-p50j-0r9q-@gzrr",
+    "short_inner flat [0,0,-1] from [-47.5,24.32,0] to [-43.43,28.18,0] 0t7z-kauj-53-i0yh-sc7d-@wmzs",
+    "short_inner flat [0,0,-1] from [-47.5,-28.18,0] to [-43.43,-24.32,0] 0t7z-kip0-53-84d4-okjo-@ggi7",
+    "tabs flat [0,0,-1] from [-32.54,-47.68,0] to [-24.15,-41.27,0] 0t7z-lpm3-48-@t696",
+    "lower_spokes flat [0,0,-1] from [24.15,-47.6,0] to [28.35,-43.33,0] 0t7z-5si3-32-5nft-knym-@agkt",
+    "short_right flat [0,0,-1] from [43.43,-28.18,0] to [47.5,-24.32,0] 0t7z-e7qj-53-u3h9-7qgt-@ulzq"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Finger",
+   "faces": [
+    "frame_d convex [-0.26,-0.97,0] from [-42.86,0,13.1] to [-36.36,21.43,13.6] 0t7z-o4ff-24-yfhl-@jwix"
+   ],
+   "spot": ["-39.51 mm","10.59 mm","13.6 mm"],
+   "force": [0,0,"-20 N"],
+   "supports": false
+  }
+ ]
+}

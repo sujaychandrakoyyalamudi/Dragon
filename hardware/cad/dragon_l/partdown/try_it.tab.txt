@@ -80,7 +80,7 @@
       0,
       "1.5 m"
      ],
-     "spinSpeed": "14000 rpm",
+     "spinSpeed": "18000 rpm",
      "button": "Take off"
     },
     {
@@ -100,7 +100,7 @@
       "800 mm",
       "2 m"
      ],
-     "spinSpeed": "14000 rpm",
+     "spinSpeed": "18000 rpm",
      "button": "Back up"
     },
     {
@@ -111,7 +111,7 @@
       0,
       "150 mm"
      ],
-     "spinSpeed": "14000 rpm",
+     "spinSpeed": "18000 rpm",
      "button": "Land"
     },
     {
@@ -190,7 +190,7 @@
       0,
       "1.8 m"
      ],
-     "spinSpeed": "14000 rpm",
+     "spinSpeed": "18000 rpm",
      "button": "Take off"
     },
     {

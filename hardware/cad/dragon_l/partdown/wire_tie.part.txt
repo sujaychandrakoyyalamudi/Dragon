@@ -1,0 +1,21 @@
+partdown 3
+// A cable tie round an arm. It holds the motor's three wires flat on the arm's top. Its origin is on the arm's underside, and X runs along the arm.
+part "Cable tie" {
+  material "Nylon 6/6" (density: 1140 kg/m3)
+  color "#1a1b1e"
+  bought
+  designation "Cable tie, 2.5 × 100 mm, nylon, black"
+  use arm = part("arm.part")
+  param half = 6.6 mm in 4 mm..9 mm "Half the arm's width between the notches"
+  param wires = 2.4 mm in 1.5 mm..4 mm "Height of the wires on the arm"
+  let thick = 1 mm
+  let top = arm.thick + wires
+  // why: the wires lie side by side, so the tie goes over them in a low arch.
+  let loop = formula(more, is: polygon([[-half - more, -more], [half + more, -more], [half + more, arm.thick + more], [4.6 mm, top + more], [-4.6 mm, top + more], [-half - more, arm.thick + more]], corner: [more, more, 0, 0, 0, 0]))
+  sketch band_plan on yz { outline = loop(thick + 0.1 mm) - loop(0.1 mm) }
+  band = extrude(band_plan, 2.5 mm, both: true)
+  // The lock sits below the arm, far from the propeller.
+  sketch lock_plan on xy(-0.6 mm) { outline = rect(4.4 mm, 4.4 mm, corner: 0.6 mm) }
+  lock_block = extrude(lock_plan, 3.2 mm, down: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

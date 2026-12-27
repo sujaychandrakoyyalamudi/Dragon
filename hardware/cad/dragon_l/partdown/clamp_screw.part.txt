@@ -1,12 +1,12 @@
 partdown 3
-// The thumbscrew that pulls the sliding jaw against the phone. Its origin is under the knob.
+// The thumbscrew. Its knob squeezes the spring that presses the sliding jaw against the phone, until it stands on the frame's stop tube. Its origin is under the knob.
 part "Clamp screw" {
   material "Steel with a nylon knob" (density: 3000 kg/m3)
   color "#d9622b"
   bought
   designation "M3 × {length:mm} thumbscrew with a 10 mm knurled plastic head"
-  mass 1.9 g
-  param length = 25 mm in 20 mm..30 mm "Length under the head"
+  mass 2.2 g
+  param length = 35 mm in 20 mm..40 mm "Length under the head"
   param knob_d = 10 mm in 8 mm..12 mm "Knob diameter"
   sketch shank_plan on xy { outline = circle(d: 2.9 mm) }
   shank = extrude(shank_plan, length, down: true)

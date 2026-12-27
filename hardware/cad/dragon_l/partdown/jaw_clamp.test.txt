@@ -1,36 +1,36 @@
 {
  "title": "Phone clamp",
  "format": "5.160",
- "target": 2,
- "maxDeflection": "1.5 mm",
+ "target": 1.5,
+ "maxDeflection": "2.5 mm",
  "body": "cradle.jaw",
  "inputs": [
-  "cradle.phone.mass",
-  "cradle.frame_body.peg_z"
+  "cradle.phone.mass"
  ],
  "partMaterial": "PA12",
  "madeFor": {
-  "loads": "source=d16r2cao2166136261;axis=z;parts=03b7a,1,0 067zc,1,0 0s7mb,4,0 2exv5,4,0 4d4g3,2,0 4h9r5,1,0 4iv5w,20,0 63a54,1,0 6nozc,1,0 8u2op,2,0 b2gar,2,2 cie9w,4,0 d1zm9,58,0 dkvci,1,0 e0ul3,1,0 e26jd,1,0 e9ca9,1,0 fjwku,1,1 gpyc6,1,0 gzcab,5,0 h1tgr,7,0 h9krw,6,0 hn77o,1,0 hq7i2,2,0 id4jv,4,0 if8ml,7,0 k70qz,2,0 kuef2,2,0 lag5g,1,0 lcm5x,4,0 libxp,1,0 ll9pv,1,0 lnvwy,1,1 qls5a,6,2 qred0,1,0 r41r5,1,0 r7baz,2,0 rblxe,14,0 s5nhg,1,0 sdeeg,4,0 sfd5i,1,0 sg746,2,2 stak5,1,0 taiyd,1,0 tci8a,1,0 twlxl,1,0 ujupq,1,0 uojy0,3,0 v3fcz,4,0 v46oo,4,0 wbf86,1,0 wkb8u,1,0 wm4bf,1,0 wpkye,3,0 xotjs,18,0 y568m,1,0 zvj6u,1,0;b2gar:contact=68.4,79.5,68.4,68.4,76.5,76.5 -23.5,5.2,-21.6,-21.5,-7.2,-7.2 -36.1,36.1,-33.8,14.9,-14.9,33.8;fjwku:contact=68.4,79.5,68.4,75 -23.5,5.2,-23.3,-10 -36.1,36.1,-36.1,36.1;lnvwy:contact=68.4,79.5,68.4,79.5 -23.5,5.2,-7.5,2.5 -36.1,36.1,-5,5;qls5a:contact=68.4,79.5,68.4,68.4,78,78 -23.5,5.2,-6,-6,-2,-2 -36.1,36.1,-19.4,15.6,-15.6,19.4;sg746:contact=68.4,79.5,68.4,68.4,77.6,77.6 -23.5,5.2,0.8,0.8,2.3,2.3 -36.1,36.1,-19.6,12.4,-12.4,19.6;lnvwy:material=Steel with a nylon knob;cradle.phone.mass @ cradle.phone.mass:g1:211 @ cradle.phone.mass=211;cradle.frame_body.peg_z @ cradle.frame_body.peg_z:mm1:16 @ cradle.frame_body.peg_z=16;qls5a:layout=5200,125.1,0.3,65.3,-2,11.1,28.7,72.2;e0ul3:layout=10000,0,-10.3,-10.3,0,11.1,28.7,72.2;sg746:layout=400,16,63.7,1.6,0,11.1,28.7,72.2;b2gar:layout=542,24.4,72.3,-14.4,0,11.1,28.7,72.2;fjwku:layout=10900,0,0,-16.6,0,11.1,28.7,72.2;making=iyvxux;weighed=1vs91h5,qhhciq;#=16yh0pl",
-  "touches": "0=1;0:lnvwy=1;1=1;1:b2gar=1;1:fjwku=0.63;2=1;2:b2gar=1;2:fjwku=0.63;3=1;3:b2gar=1;3:fjwku=0.93;4=1;4:b2gar=1;4:fjwku=0.92;5=0.96;5:qls5a=0.96;6=0.96;6:qls5a=0.96;7=0.84;7:sg746=0.84;8=0.83;8:sg746=0.83",
+  "loads": "source=dxel9fm2166136261;axis=z;parts=03b7a,1,0 067zc,1,0 0s7mb,4,0 2exv5,4,0 2k8cs,8,0 4d4g3,2,0 4h9r5,1,0 4iv5w,20,0 63a54,1,0 6nozc,1,0 8489l,1,0 8u2op,2,0 97vqj,1,1 b2gar,2,2 cie9w,4,0 d1zm9,41,0 dkvci,1,0 e0ul3,1,1 e26jd,1,0 e7j2x,16,0 e9ca9,1,0 ef6s8,1,0 fjwku,1,1 gpyc6,1,0 gzcab,4,0 h1tgr,7,0 h9krw,6,0 hn77o,1,0 hq7i2,2,0 id4jv,4,0 if8ml,7,0 k70qz,2,0 kuef2,2,0 lag5g,1,0 lcm5x,4,0 libxp,1,0 ll9pv,1,0 lnvwy,1,1 qls5a,6,2 qred0,1,0 r41r5,1,0 r7baz,2,0 rblxe,14,0 s5nhg,1,0 sdeeg,4,0 sfd5i,1,0 stak5,1,0 taiyd,1,0 tci8a,1,0 twlxl,1,0 ujupq,1,0 uojy0,19,0 v3fcz,4,0 v46oo,4,0 wbf86,1,0 wkb8u,1,0 wm4bf,1,0 wpkye,3,0 xotjs,19,0 xtp0l,1,0 y568m,1,0 zvj6u,1,0;97vqj:contact=68.4,80.5,78.5,80.5 -23.5,2.8,-6.5,1.5 -36.9,36.9,-4,4;b2gar:contact=68.4,80.5,68.4,68.4,76.5,76.5 -23.5,2.8,-21.6,-21.5,-7.2,-7.2 -36.9,36.9,-33.8,14.9,-14.9,33.8;e0ul3:contact=68.4,80.5,68.4,80.5 -23.5,2.8,-23.5,2.8 -36.9,36.9,-36.9,36.9;fjwku:contact=68.4,80.5,68.4,75 -23.5,2.8,-23.3,-10 -36.9,36.9,-36.3,36.3;lnvwy:contact=68.4,80.5,68.4,80.5 -23.5,2.8,-7.5,2.5 -36.9,36.9,-5,5;qls5a:contact=68.4,80.5,68.4,68.4,78,78 -23.5,2.8,-6,-6,-2,-2 -36.9,36.9,-19.4,15.6,-15.6,19.4;e0ul3:material=PA12;lnvwy:material=Steel with a nylon knob;97vqj:material=Stainless steel;cradle.phone.mass @ cradle.phone.mass:g1:211 @ cradle.phone.mass=211;qls5a:layout=5200,125.1,0.3,65.3,-1.7,12.1,26.3,73.8;e0ul3:layout=12200,0,2.3,-10.3,0,12.1,26.3,73.8;b2gar:layout=542,24.4,72.3,-14.4,0,12.1,26.3,73.8;fjwku:layout=10900,0,0,-16.6,0,12.1,26.3,73.8;making=iyvxux;weighed=1vs91h5,qhhciq;#=1fgxocm",
+  "touches": "0=1;0:e0ul3=1;0:lnvwy=1;0:97vqj=1;1=1;1:e0ul3=1;1:b2gar=1;1:fjwku=0.69;2=1;2:e0ul3=1;2:b2gar=1;2:fjwku=1;3=1;3:e0ul3=1;3:b2gar=0.43;4=1;4:e0ul3=1;4:b2gar=1;4:fjwku=0.69;5=1;5:e0ul3=1;5:b2gar=1;5:fjwku=1;6=1;6:e0ul3=1;6:b2gar=0.43;7=1;7:qls5a=0.88;7:e0ul3=1;8=1;8:qls5a=0.86;8:e0ul3=1",
   "strength": "formed=",
-  "answer": "source=d16r2cao2166136261;axis=z;solid=855499836;strength=2664931732;up=[0,0,1];asked=1500118424;seconds=9",
-  "edges": "114f86w=z -4~4 -15~15 middle min0:-1.7 max0:1.7|holes hole [-1,0,0] from [68.5,-4.2,-1.7] to [77.5,-0.8,1.7] 0t7z-vxs8-313-rpn8-rbej-@imdf"
+  "answer": "source=dxel9fm2166136261;axis=z;solid=2324662220;strength=1520842765;up=[0,0,1];asked=2990456216;seconds=12",
+  "edges": "1nklny2=z -4~4 -20.1~20.1 middle min0:-2.95 max0:2.95,y -6.5~1.5 -7.2~2.8 middle min0:-5.45 max0:0.45|holes hole [-1,0,0] from [68.5,-5.45,-2.95] to [78.5,0.45,2.95] 0t7z-vxs8-314-rbej-rpn8-@imdf"
  },
  "partBox": [
-  [68.39,-23.55,-36.12],
-  [79.5,5.2,36.12]
+  [68.39,-23.55,-36.89],
+  [80.5,2.8,36.89]
  ],
  "partUp": [0,0,1],
  "down": [0,0,0],
  "loadDuration": "720000 s",
  "clamps": [
   {
-   "name": "Clamp screw",
+   "name": "Clamp spring",
    "faces": [
-    "bar flat [1,0,0] from [77.5,-7.2,-15] to [77.5,0.7,15] 0t7z-lpm3-92-@r9rl"
+    "bar flat [1,0,0] from [78.5,-7.2,-20.1] to [78.5,2.8,20.1] 0t7z-lpm3-67-@r9rl"
    ],
    "between": {
-    "z": ["-4 mm","4 mm"]
+    "z": ["-4 mm","4 mm"],
+    "y": ["-6.5 mm","1.5 mm"]
    }
   }
  ],
@@ -38,68 +38,68 @@
   {
    "name": "Phone pushes, high",
    "faces": [
-    "hook_round concave [0,-1,0] from [70.96,-21.55,21.95] to [76.5,-7.2,33.82] 0t7z-pm0m-114-ewik-vest-@uyzu"
+    "hook_round concave [0,-1,0] from [70.96,-20.15,21.95] to [76.5,-8.6,33.82] 0t7z-gj8u-114-ijaf-qnhz-@xfn9"
    ],
-   "force": ["14.8 N",0,0],
+   "force": ["50 N",0,0],
+   "supports": false
+  },
+  {
+   "name": "Front lip, high",
+   "faces": [
+    "hook_straight flat [0,1,0] from [68.39,-21.55,14.95] to [75.1,-21.55,32.75] 0t7z-m3x4-40-47a8-@td33"
+   ],
+   "force": [0,"-14.6 N",0],
+   "supports": false
+  },
+  {
+   "name": "Rear lip, high",
+   "faces": [
+    "slider flat [0,-1,0] from [68.39,-7.2,-32.75] to [78.5,-7.2,32.75] 0t7z-lpm3-75-@1x2e"
+   ],
+   "force": [0,"12 N",0],
    "supports": false
   },
   {
    "name": "Phone pushes, low",
    "faces": [
-    "lower_half concave [0,1,0] from [70.96,-21.55,-33.82] to [76.5,-7.2,-21.95] 0t7z-xghk-114-6sl7-4y24-@lggb"
+    "lower_half concave [0,1,0] from [70.96,-20.15,-33.82] to [76.5,-8.6,-21.95] 0t7z-gj8u-114-y0ve-qtay-@ckt4"
    ],
-   "force": ["14.8 N",0,0],
+   "force": ["50 N",0,0],
    "supports": false
   },
   {
-   "name": "Phone pulls, high",
+   "name": "Front lip, low",
    "faces": [
-    "hook_straight flat [0,1,0] from [68.39,-21.55,14.95] to [76.5,-21.55,33.82] 0t7z-m3x4-49-eou2-@vdbt"
+    "lower_half flat [0,1,0] from [68.39,-21.55,-32.75] to [75.1,-21.55,-14.95] 0t7z-bt4j-40-ihrl-@p7rq"
    ],
-   "force": [0,"-2.6 N",0],
+   "force": [0,"-14.6 N",0],
    "supports": false
   },
   {
-   "name": "Phone pulls, low",
+   "name": "Rear lip, low",
    "faces": [
-    "lower_half flat [0,1,0] from [68.39,-21.55,-33.82] to [76.5,-21.55,-14.95] 0t7z-bt4j-49-gs9r-@en4k"
+    "slider flat [0,-1,0] from [68.39,-7.2,-32.75] to [78.5,-7.2,32.75] 0t7z-lpm3-75-@1x2e"
    ],
-   "force": [0,"-2.6 N",0],
+   "force": [0,"12 N",0],
    "supports": false
   },
   {
    "name": "High tube",
    "faces": [
-    "holes hole [-1,0,0] from [68.5,-6.2,15.3] to [79.5,-1.8,19.7] 0t7z-xup4-314-72gf-rbej-@n4oy"
+    "holes hole [-1,0,0] from [68.5,-6.2,15.3] to [80.5,-1.8,19.7] 0t7z-xup4-313-72gf-rbej-@n4oy"
    ],
-   "force": [0,"4.13294002 N",0],
-   "torque": [0,0,"-184.39271 N·mm"],
+   "force": [0,"2.61163203 N",0],
+   "torque": [0,0,"-596.657472 N·mm"],
    "supports": true
   },
   {
    "name": "Low tube",
    "faces": [
-    "holes hole [-1,0,0] from [68.5,-6.2,-19.7] to [79.5,-1.8,-15.3] 0t7z-rmna-314-72gf-rpn8-@3qz7"
+    "holes hole [-1,0,0] from [68.5,-6.2,-19.7] to [80.5,-1.8,-15.3] 0t7z-rmna-313-72gf-rpn8-@3qz7"
    ],
-   "force": [0,"4.13294002 N",0],
-   "torque": [0,0,"-184.39271 N·mm"],
+   "force": [0,"2.61163203 N",0],
+   "torque": [0,0,"-596.657472 N·mm"],
    "supports": true
-  },
-  {
-   "name": "Ring pulls, high",
-   "faces": [
-    "horns flat [1,0,0] from [76,-0.4,15.5] to [76,3.8,16.5] 0t7z-bt4j-100-21xq-@dqvd"
-   ],
-   "force": ["-4.8 N",0,0],
-   "supports": false
-  },
-  {
-   "name": "Ring pulls, low",
-   "faces": [
-    "horns flat [1,0,0] from [76,-0.4,-16.5] to [76,3.8,-15.5] 0t7z-m3x4-100-y0cl-@r0m6"
-   ],
-   "force": ["-4.8 N",0,0],
-   "supports": false
   }
  ]
 }

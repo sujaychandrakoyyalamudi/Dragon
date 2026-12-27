@@ -17,9 +17,15 @@ part "Base plate" {
   param gap = 4 mm in 3 mm..6 mm "Spacers between this plate and the cradle's plate"
   param leg_out = 47.5 mm in 44 mm..52 mm "Leg from the motor's axis"
   param leg_angle = 60 deg in 45 deg..75 deg "Leg's direction, outward from the nose or tail"
-  // why: a leg at the front right corner would stand in the ultra-wide camera's picture. Here it's just outside, at every tilt down to 70 degrees.
-  param side_leg_x = 105.3 mm in 100 mm..106 mm "Right leg from the middle, to the side"
-  param side_leg_y = 4 mm in 2 mm..12 mm "Right leg behind the middle"
+  // why: a leg at the front right corner would stand in the ultra-wide camera's picture. The right leg starts beside the middle instead and slants outward and to the nose.
+  param side_leg_x = 112 mm in 108 mm..116 mm "Right leg from the middle, to the side"
+  param side_leg_y = -12 mm in -14 mm..-8 mm "Right leg behind the middle"
+  // why: with feet this far out, the drone is meant to lean 28 degrees any way before it tips over. The two front feet stand just outside the ultra-wide camera's picture, at every tilt from 10 to 70 degrees down.
+  param foot_x = 111 mm in 100 mm..116 mm "Three corner feet from the middle, to the side"
+  param foot_y = 113 mm in 100 mm..118 mm "Three corner feet from the middle, to nose or tail"
+  param side_foot_x = 131 mm in 126 mm..138 mm "Right foot from the middle, to the side"
+  param side_foot_y = -35 mm in -38 mm..-24 mm "Right foot behind the middle"
+  param ground = 131.2 mm in 126 mm..136 mm "Ground below the plate's top"
   param arm_wide = 8 mm in 8 mm..18 mm "Arm width"
   param corner_wide = 9 mm in 8 mm..14 mm "Width of the arms to the legs"
   param pad_r = 11 mm in 10 mm..13 mm "Motor pad radius"
@@ -40,12 +46,18 @@ part "Base plate" {
   let tail = flow_at + 8.5 mm
   let leg_x = motor_x + leg_out * sin(leg_angle)
   let leg_y = motor_y + leg_out * cos(leg_angle)
+  // Each leg's lean: outward and to nose or tail, for each millimeter down. A foot is a ball 5 mm in radius.
+  let drop = ground - 5 mm - thick / 2
+  let lean_x = (foot_x - leg_x) / drop
+  let lean_y = (foot_y - leg_y) / drop
+  let side_lean_x = (side_foot_x - side_leg_x) / drop
+  let side_lean_y = (side_foot_y - side_leg_y) / drop
   // Two screws beside each leg, across the arm.
   param block_screw = 8.5 mm in 7.5 mm..11 mm "Leg block's screws from the leg"
   let side_x = block_screw * cos(leg_angle)
   let side_y = block_screw * sin(leg_angle)
   // Two more screws hold the root of the guard's rib along the right arm.
-  let root_x = side_leg_x - 74 mm
+  let root_x = 31.3 mm
   let root_y = 7.7 mm
   let diagonal = stack_square * sin(45 deg)
 
@@ -53,13 +65,13 @@ part "Base plate" {
   sketch plan on xy {
     spine = polygon([[-0.1 mm, -nose], [half_spine, -nose], [half_spine, -34 mm], [half_middle, -23 mm], [half_middle, 30 mm], [half_spine, 43 mm], [half_spine, motor_y + 4 mm], [11 mm, motor_y + 8 mm], [11 mm, tail], [-0.1 mm, tail]])
     arms = stroke([[0, -motor_y], [motor_x, -motor_y]], width: arm_wide) + stroke([[0, motor_y], [motor_x, motor_y]], width: arm_wide)
-    front_corner = stroke([[motor_x, -motor_y], [leg_x, -leg_y]], width: corner_wide) + slot(from: [leg_x - side_x, -leg_y - side_y], to: [leg_x + side_x, -leg_y + side_y], width: 9 mm)
-    rear_corner = stroke([[motor_x, motor_y], [leg_x, leg_y]], width: corner_wide) + slot(from: [leg_x - side_x, leg_y + side_y], to: [leg_x + side_x, leg_y - side_y], width: 9 mm)
+    front_corner = stroke([[motor_x, -motor_y], [leg_x, -leg_y]], width: corner_wide) + slot(from: [leg_x - side_x, -leg_y - side_y], to: [leg_x + side_x, -leg_y + side_y], width: 10 mm)
+    rear_corner = stroke([[motor_x, motor_y], [leg_x, leg_y]], width: corner_wide) + slot(from: [leg_x - side_x, leg_y + side_y], to: [leg_x + side_x, leg_y - side_y], width: 10 mm)
     pads = repeat(circle(r: pad_r), at: [[motor_x, -motor_y], [motor_x, motor_y]])
-    half = spine + arms + pads + rear_corner
+    half = spine + arms + pads + front_corner + rear_corner
     side_arm = stroke([[-15 mm, side_leg_y], [-side_leg_x, side_leg_y]], width: arm_wide + 0.6 mm) + polygon([[-15 mm, side_leg_y - 16 mm], [-half_middle, side_leg_y - 14.5 mm], [-root_x - 4 mm, side_leg_y - root_y - 3.4 mm], [-root_x - 14 mm, side_leg_y - 5 mm], [-root_x - 14 mm, side_leg_y + 5 mm], [-root_x - 4 mm, side_leg_y + root_y + 3.4 mm], [-half_middle, side_leg_y + 14.5 mm], [-15 mm, side_leg_y + 16 mm]])
-    side_end = slot(from: [-side_leg_x, side_leg_y - block_screw], to: [-side_leg_x, side_leg_y + block_screw], width: 9 mm)
-    outline = round(half + mirror(half, across: y) + front_corner + side_arm + side_end, 3 mm)
+    side_end = slot(from: [-side_leg_x, side_leg_y - block_screw], to: [-side_leg_x, side_leg_y + block_screw], width: 10 mm)
+    outline = round(half + mirror(half, across: y) + side_arm + side_end, 3 mm)
   }
   plate = extrude(plan, thick, down: true)
 
@@ -77,9 +89,9 @@ part "Base plate" {
   cradle_back = hole(plate.start, at: [[-under.half_nuts, back_row], [under.half_nuts, back_row]], d: 3.2 mm)
   keeper_holes = hole(plate.start, at: [[0, front_row], [0, axis_back + hang.keeper_back]], d: 5.5 mm)
 
-  // Each leg passes through the plate into the guard, and two screws hold the guard's block down beside it. The front right corner has no leg and no arm: the main camera would see it while the drone leans.
-  leg_holes = hole(plate.start, at: [[-side_leg_x, side_leg_y], [leg_x, -leg_y], [leg_x, leg_y], [-leg_x, leg_y]], d: 5.1 mm)
-  block_holes = hole(plate.start, at: [[-side_leg_x, side_leg_y - block_screw], [-side_leg_x, side_leg_y + block_screw], [leg_x - side_x, -leg_y - side_y], [leg_x + side_x, -leg_y + side_y], [leg_x - side_x, leg_y + side_y], [leg_x + side_x, leg_y - side_y], [-leg_x + side_x, leg_y + side_y], [-leg_x - side_x, leg_y - side_y], [-root_x, side_leg_y - root_y], [-root_x, side_leg_y + root_y]], d: 2.2 mm)
+  // Each leg passes through the plate into the guard, and two screws hold the guard's block down beside it. The front right corner has the screws but no leg. The holes are wider than the legs, because the legs slant.
+  leg_holes = hole(plate.start, at: [[-side_leg_x, side_leg_y], [leg_x, -leg_y], [leg_x, leg_y], [-leg_x, leg_y]], d: 6 mm)
+  block_holes = hole(plate.start, at: [[-side_leg_x, side_leg_y - block_screw], [-side_leg_x, side_leg_y + block_screw], [leg_x - side_x, -leg_y - side_y], [leg_x + side_x, -leg_y + side_y], [leg_x - side_x, leg_y + side_y], [leg_x + side_x, leg_y - side_y], [-leg_x + side_x, leg_y + side_y], [-leg_x - side_x, leg_y - side_y], [-leg_x + side_x, -leg_y - side_y], [-leg_x - side_x, -leg_y + side_y], [-root_x, side_leg_y - root_y], [-root_x, side_leg_y + root_y]], d: 2.2 mm)
 
   // Windows for the wires, and slots for the ties that hold them.
   sketch window_plan on xy { outline = circle(d: 25 mm, center: [0, stack_back]) + rect(7 mm, 27 mm, center: [0, -48.5 mm], corner: 3 mm) + rect(7 mm, 19 mm, center: [0, 54.5 mm], corner: 3 mm) }
@@ -88,6 +100,9 @@ part "Base plate" {
   tie_slots = cut(tie_plan)
 
   frame middle = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // The two windows that wires pass through have soft liners.
+  frame middle_window = place(origin: [0, stack_back, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame rear_window = place(origin: [0, 54.5 mm, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame cradle_mount = place(origin: [0, axis_back, -thick - gap], z: [0, 0, 1], x: [1, 0, 0])
   frame nut_bar_mount = place(origin: [0, back_row, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame motor_low = axis(motor_holes, at: plate.end)

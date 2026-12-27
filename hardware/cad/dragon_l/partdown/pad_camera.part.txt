@@ -22,7 +22,7 @@ part "Camera-end pad" {
   let front_slope = 2 * phone.axis_gap + phone.thick - slope
 
   sketch groove_section on xy(corner_z) {
-    outline = polygon([[-edge + 3 mm, -aft_lip], [-edge - 1.5 mm, -aft_lip], [-edge - 1.5 mm, -lip_front], [-edge + 3 mm, -lip_front], [-edge + 3 mm, -guard], [-edge + front_grip, -guard], [-edge + front_grip, -front_slope - front_grip], [-edge, -front_slope], [-edge, -slope], [-edge + 3 mm, -slope + 3 mm]])
+    outline = polygon([[-edge + 3 mm, -aft_lip], [-edge - 1.4 mm + rail.inner_cut, -aft_lip], [-edge - 1.5 mm, -aft_lip - 0.1 mm - rail.inner_cut], [-edge - 1.5 mm, -lip_front], [-edge + 3 mm, -lip_front], [-edge + 3 mm, -guard], [-edge + front_grip, -guard], [-edge + front_grip, -front_slope - front_grip], [-edge, -front_slope], [-edge, -slope], [-edge + 3 mm, -slope + 3 mm]])
   }
   round_part = revolve(groove_section, axis: y, at: -corner_x, angle: rail.hook)
   straight_part = extrude(groove_section, 7 mm, down: true)

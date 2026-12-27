@@ -4,17 +4,13 @@ part "Battery" {
   material "Battery cells" (density: 2000 kg/m3)
   color "#2f5f8f"
   bought
-  param pack: count = 0 in 0..3 "Pack: 0 Li-ion or 1 LiPo for L, 2 Li-ion or 3 LiPo for S"
-  let long = [75 mm, 110 mm, 77 mm, 95 mm][pack]
-  let wide = [43 mm, 36 mm, 21 mm, 30 mm][pack]
-  let high = [65 mm, 46 mm, 70 mm, 36 mm][pack]
-  let cells = [6, 6, 4, 4][pack]
-  let size = [5000, 2200, 3500, 1800][pack]
-  let plug = [60, 60, 30, 30][pack]
-  let tall = max(wide, high)
-  let flat = min(wide, high)
-  mass [434 g, 349 g, 208 g, 205 g][pack]
-  designation "{cells}S battery pack, about {size} mAh, {long:mm} × {tall:mm} × {flat:mm} mm, XT{plug} plug"
+  param pack: count = 0 in 0..1 "Pack: 0 Li-ion or 1 LiPo"
+  let long = [75 mm, 110 mm][pack]
+  let wide = [43 mm, 36 mm][pack]
+  let high = [65 mm, 46 mm][pack]
+  mass [434 g, 349 g][pack]
+  // The two packs stand in Build it's shopping list, each with its own words.
+  designation ""
   sketch plan on xy { outline = rect(wide, long, corner: 4 mm) }
   block = extrude(plan, high)
   soft = fillet(edges(block.top + block.bottom, block.sides), 1.5 mm)

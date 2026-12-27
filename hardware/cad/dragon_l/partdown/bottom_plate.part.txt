@@ -83,7 +83,8 @@ part "Bottom plate" {
   // Slots for ties: two pairs hold the flow sensor under the plate, one pair the controller's battery lead on top, and the last pair a hook-and-loop tie round the battery's leads.
   sketch tie_plan on xy {
     small = repeat(rect(2.2 mm, 5 mm, corner: 1 mm), at: mirrored([[7 mm, 3.5 mm - flow_ahead], [7 mm, -8.5 mm - flow_ahead], [7 mm, 90 mm]], across: y))
-    outline = small + repeat(rect(2.4 mm, 9 mm, corner: 1.1 mm), at: mirrored([[6.7 mm, 124 mm]], across: y))
+    // why: round ends and a wider slot leave room to smooth the edge that the tie presses on.
+    outline = small + repeat(rect(3 mm, 10 mm, corner: 1.5 mm), at: mirrored([[6.7 mm, 124 mm]], across: y))
   }
   tie_slots = cut(tie_plan)
 
@@ -103,7 +104,8 @@ part "Bottom plate" {
   frame post_top = axis(post_holes, at: plate.start)
   frame nose_mount = place(origin: [0, front_row, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame nut_bar_mount = place(origin: [0, back_row, 0], z: [0, 0, 1], x: [1, 0, 0])
-  frame plug_mount = place(origin: [0, lead_at - 1 mm, -thick], z: [0, 0, -1], x: [1, 0, 0])
+  frame plug_mount = place(origin: [0, lead_at - 1 mm, -thick - 1 mm], z: [0, 0, -1], x: [1, 0, 0])
+  frame lead_window = place(origin: [0, lead_at, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame tray_nuts = axis(tray_holes, at: plate.start)
   frame capacitor_mount = place(origin: [0, 38 mm, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame bracket_nut_a = place(origin: [link_foot, -link_ahead - 9.8 mm, -thick], z: [0, 0, -1], x: [1, 0, 0])

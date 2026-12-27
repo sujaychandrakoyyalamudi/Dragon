@@ -19,5 +19,6 @@
    "title": "Bump test",
    "about": "Does a ring survive a knock?"
   }
- ]
+ ],
+ "safetyCheck": {"risks":["injury"],"outcome":"done","at":"2026-12-27T16:11:16.314Z"}
 }

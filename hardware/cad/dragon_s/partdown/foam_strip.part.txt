@@ -1,0 +1,18 @@
+partdown 3
+// A soft strip on the outside of a ring. It's cut from a roll, stuck to the lip's outer edge and bent round it. Its origin is on the motor's axis at the height of the plate's top, and its middle points to X.
+part "Foam strip" {
+  material "Foam tape" (density: 50 kg/m3)
+  color "#d9d4c7"
+  bought
+  use guard = part("guard.part")
+  param turn = 75 deg in 30 deg..100 deg "Angle that it covers"
+  param thick = 10 mm in 6 mm..12 mm "Thickness"
+  param high = 12 mm in 10 mm..15 mm "Height"
+  let inner = guard.r + guard.lip + guard.lip_out + 0.1 mm
+  let middle = guard.top - guard.lip_out - guard.skirt / 2
+  let cut_long = round(inner * turn / 57.296 deg / 1 mm) * 1 mm
+  designation "Soft foam tape, self-adhesive, {thick:mm} mm thick, {high:mm} mm wide, a piece {cut_long:mm} mm long"
+  sketch plan on xy(middle - high / 2) { outline = (circle(r: inner + thick) - circle(r: inner)) & polygon([[0, 0], [100 mm * cos(turn / 2), 100 mm * sin(turn / 2)], [140 mm, 0], [100 mm * cos(turn / 2), -100 mm * sin(turn / 2)]]) }
+  strip = extrude(plan, high)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

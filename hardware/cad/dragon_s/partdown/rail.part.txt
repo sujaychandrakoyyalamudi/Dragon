@@ -12,7 +12,6 @@ part "Top rail" {
   use gps = part("gps.part")
   use beacon = part("beacon.part")
   use eye = part("tof.part")
-  use cells = part("battery.part", pack: 2)
   param web = 1.8 mm in 1.4 mm..2.4 mm "Web and leg thickness"
   param skin = 1.6 mm in 1.4 mm..2.4 mm "Thickness of flanges and pillars"
   param sole = 2.2 mm in 2 mm..3 mm "Sole on the guard's rear column"
@@ -22,12 +21,14 @@ part "Top rail" {
   param floor_thick = 1.6 mm in 1.4 mm..2.4 mm "Floor thickness"
   param half_floor = 19 mm in 17 mm..22 mm "Floor from its middle, front to back"
   param floor_wide = 52 mm in 48 mm..56 mm "Floor, side to side"
-  // why: the drone balances with the battery's middle here.
-  param bay_at = -5 mm in -6 mm..6 mm "Battery's middle behind the motors' middle"
-  // why: the phone and its cradle are heavier on the right, and this evens it out.
-  param pack_left = 4 mm in 0 mm..6 mm "Battery's middle left of the drone's middle"
-  param bay_play = 1.2 mm in 0.8 mm..2 mm "Room beside the wider battery, front and back"
-  // why: the higher battery and its strap pass under the deck.
+  // why: here the battery's right end passes between the feet of the two top guards, and the drone still balances.
+  param bay_at = -1.4 mm in -6 mm..6 mm "Battery's middle behind the motors' middle"
+  // why: the battery's left end stands right beside the lead cap.
+  param pack_left = -2 mm in -4 mm..6 mm "Battery's middle left of the drone's middle"
+  param front_pillar = -39.1 mm in -44 mm..-34 mm "Front pillar's rear face"
+  // why: it stands right above the rear legs.
+  param rear_pillar = 33.3 mm in 28 mm..38 mm "Rear pillar's front face"
+  // why: battery, strap and strap loops pass under the deck.
   param deck_top = 67 mm in 65 mm..70 mm "Deck's top above the plate"
   param deck_thick = 1.6 mm in 1.4 mm..2.5 mm "Deck thickness"
   param deck_rib = 3.4 mm in 2 mm..3.6 mm "Rib under the deck, from pillar to pillar"
@@ -37,9 +38,7 @@ part "Top rail" {
   param foot_d = 6.4 mm in 6 mm..8 mm "Feet on the plate"
   let m = base.motor_y
   let floor_top = floor_low + floor_thick
-  let half_bay = cells.high / 2 + bay_play
-  let front_pillar = bay_at - half_bay
-  let rear_pillar = bay_at + half_bay
+  let bay_mid = (front_pillar + rear_pillar) / 2
   let under = deck_top - deck_thick
   let small = board.hole_square / 2
   let foot_x = base.rail_x
@@ -47,7 +46,7 @@ part "Top rail" {
   let rear_feet = base.rail_rear
   let half_leg = foot_x + web / 2
   // why: in front of this, the front rings' lips are in the legs' way.
-  let lip_free = -35 mm
+  let lip_free = -34.5 mm
   // The scanning sensor's head turns right above the drone's middle.
   let scan_at = sensor.head_ahead
   let ears = [[sensor.ear_side, scan_at - sensor.ear_front], [-sensor.ear_side, scan_at - sensor.ear_front], [0, scan_at + sensor.ear_back]]
@@ -78,7 +77,7 @@ part "Top rail" {
 
   // The floor for the battery, with a neck to each pillar and a strip to the tail.
   sketch floor_plan on xy(floor_low) {
-    half = rect(floor_wide / 2 + 0.1 mm, 2 * half_floor, center: [floor_wide / 4 - 0.05 mm, bay_at]) + rect(half_leg + 0.1 mm, rear_pillar - front_pillar + 2 * skin, center: [half_leg / 2 - 0.05 mm, bay_at]) + polygon([[-0.1 mm, rear_pillar], [half_leg, rear_pillar], [half_leg, rear_pillar + skin], [5 mm, rear_pillar + 11 mm], [5 mm, m - 4.6 mm], [-0.1 mm, m - 4.6 mm]])
+    half = rect(floor_wide / 2 + 0.1 mm, 2 * half_floor, center: [floor_wide / 4 - 0.05 mm, bay_at]) + rect(half_leg + 0.1 mm, rear_pillar - front_pillar + 2 * skin, center: [half_leg / 2 - 0.05 mm, bay_mid]) + polygon([[-0.1 mm, rear_pillar], [half_leg, rear_pillar], [half_leg, rear_pillar + skin], [5 mm, rear_pillar + 11 mm], [5 mm, m - 4.6 mm], [-0.1 mm, m - 4.6 mm]])
     light = repeat(rect(9 mm, 10 mm, corner: 3 mm), at: [[7.6 mm, bay_at + 0.5 mm], [20 mm, bay_at + 0.5 mm], [20 mm, bay_at + 12.5 mm], [7.6 mm, bay_at + 12.5 mm]]) + rect(5 mm, 9 mm, center: [5.6 mm, bay_at - 11.5 mm], corner: 2 mm) + rect(5.4 mm, 5 mm, center: [5.4 mm, front_feet - 8 mm], corner: 1.5 mm) + rect(7.4 mm, 7 mm, center: [6.4 mm, rear_feet - 7 mm], corner: 2 mm)
     // The cradle's front screws and a hex key pass through these two. They run outward, so the key can lean past the deck.
     keys = slot(from: [14 mm, base.front_row], to: [15.6 mm, base.front_row - 1.6 mm], width: 7 mm)
@@ -97,7 +96,7 @@ part "Top rail" {
   sole_ties = extrude(tie_plan, floor_top - 26 mm)
   sole_holes = hole(soles.end, at: [[0, m]], d: 2.3 mm, depth: sole + 1 mm)
 
-  // Two pillars carry the deck, each cut out like a truss. They also stop the wider battery, front and back.
+  // Two pillars carry the deck, each cut out like a truss.
   let truss = formula(side, is: polygon([[side * 2.4 mm, floor_top + 3 mm], [side * 9.4 mm, floor_top + 3 mm], [side * 2.4 mm, 53 mm]]) + polygon([[side * 10.7 mm, floor_top + 7.5 mm], [side * 10.7 mm, under - deck_rib], [side * 3.4 mm, under - deck_rib]]))
   sketch front_pillar_plan on xz(-front_pillar) { outline = rect(2 * half_leg, under + 0.2 mm - floor_low, center: [0, (under + 0.2 mm + floor_low) / 2]) - truss(1) - truss(-1) }
   front_post = extrude(front_pillar_plan, skin)
@@ -107,7 +106,7 @@ part "Top rail" {
   // The deck: the scanning sensor sits on it behind, the link board on four posts in front.
   sketch deck_plan on xy(deck_top) {
     // why: the two edges from pillar to pillar lie far apart, so the sensor can't rock.
-    strip = rect(2 * half_leg, rear_pillar - front_pillar + 2 * skin, center: [0, bay_at])
+    strip = rect(2 * half_leg, rear_pillar - front_pillar + 2 * skin, center: [0, bay_mid])
     seat = stroke([ears[0], ears[1]], width: 7.4 mm) + repeat(circle(d: 7.4 mm), at: [ears[0], ears[1]])
     front = rect(2 * small + 5.4 mm, 2 * small + 5.4 mm, center: [0, board_at], corner: 2.7 mm)
     open_front = rect(2 * half_leg - 7.4 mm, scan_at - sensor.ear_front - 4 mm - front_pillar, center: [0, (scan_at - sensor.ear_front - 4 mm + front_pillar) / 2], corner: 2 mm)
@@ -119,12 +118,26 @@ part "Top rail" {
     outline = round(strip + seat + front, 2 mm) - open_front - open_seat - open_rear - open_board + mark
   }
   deck = extrude(deck_plan, deck_thick, down: true)
-  // Low ribs under the deck: two along its edges, above the battery and between its straps, and one across under the scanning sensor's front ears. They keep the sensor from rocking.
-  sketch deck_spine_plan on xy(under - deck_rib) { outline = repeat(rect(1.4 mm, rear_pillar - front_pillar + skin), at: [[half_leg - 0.7 mm, bay_at], [0.7 mm - half_leg, bay_at]]) }
+  // Closed bosses take the scanning sensor's screws.
+  // why: no screw tip or nut looks down on the battery. The tips end 5 mm above it, and 2 mm of nylon lie between.
+  sketch ear_boss_plan on xy(under - deck_rib) { outline = repeat(circle(d: 5.6 mm), at: ears) }
+  ear_bosses = extrude(ear_boss_plan, deck_rib + 0.4 mm)
+  boss_round = fillet(edges(ear_bosses.bottom, ear_bosses.sides), 0.8 mm)
+  // Low ribs under the deck: two along its edges, above the battery and between its straps, and one across under the scanning sensor's front ears. They keep the sensor from rocking. Their lower edges are wide and round.
+  sketch deck_spine_plan on xy(under - deck_rib) { outline = repeat(rect(2.2 mm, rear_pillar - front_pillar + skin), at: [[half_leg - 1.1 mm, bay_mid], [1.1 mm - half_leg, bay_mid]]) }
   deck_spine = extrude(deck_spine_plan, deck_rib + 0.4 mm)
-  sketch deck_rib_plan on xy(under - deck_rib) { outline = rect(2 * sensor.ear_side + 4 mm, 1.4 mm, center: [0, scan_at - sensor.ear_front - 3.4 mm]) }
+  sketch deck_rib_plan on xy(under - deck_rib) { outline = rect(2 * sensor.ear_side + 4 mm, 3 mm, center: [0, scan_at - sensor.ear_front - 3.4 mm]) }
   deck_ribs = extrude(deck_rib_plan, deck_rib + 0.4 mm)
-  ear_holes = hole(deck.start, at: ears, d: 2.5 mm, depth: deck_thick + 1 mm)
+  sketch bead_plan on xy(under - deck_rib) { outline = repeat(rect(3.4 mm, rear_pillar - front_pillar + skin), at: [[half_leg - 1.7 mm, bay_mid], [1.7 mm - half_leg, bay_mid]]) + rect(2 * sensor.ear_side, 4.6 mm, center: [0, scan_at - sensor.ear_front - 3.4 mm]) }
+  beads = extrude(bead_plan, 1.4 mm)
+  // Ribs up the pillars' edges, in front of the battery and behind it, that widen into knees under the deck. They shorten the deck's free span to the battery's own width.
+  // why: a hand that pushes on the scanning sensor would otherwise bend the deck down onto the battery.
+  param knee = 22 mm in 21.5 mm..26 mm "Knees from the battery's middle"
+  sketch knee_plan on yz(half_leg - 1.6 mm) { outline = polygon([[front_pillar - 0.4 mm, floor_low + 0.4 mm], [front_pillar - 0.4 mm, under + 0.2 mm], [bay_at - knee, under + 0.2 mm], [bay_at - knee, under - deck_rib], [front_pillar + 6 mm, 46 mm], [front_pillar + 6 mm, floor_low + 0.4 mm]]) + polygon([[rear_pillar + 0.4 mm, floor_low + 0.4 mm], [rear_pillar + 0.4 mm, under + 0.2 mm], [bay_at + knee, under + 0.2 mm], [bay_at + knee, under - deck_rib], [rear_pillar - 6 mm, 46 mm], [rear_pillar - 6 mm, floor_low + 0.4 mm]]) }
+  left_knees = extrude(knee_plan, 1.6 mm)
+  right_knees = mirror(left_knees, across: yz)
+  sketch ear_pilot_plan on xy(deck_top) { outline = repeat(circle(d: 1.7 mm), at: ears) }
+  ear_pilots = cut(ear_pilot_plan, depth: 3 mm)
   sketch post_plan on xy(deck_top) { outline = repeat(circle(d: 4.6 mm), at: grid(center: [0, board_at], count: [2, 2], step: [2 * small, 2 * small])) }
   posts = extrude(post_plan, board_up)
   board_holes = hole(posts.end, at: grid(center: [0, board_at], count: [2, 2], step: [2 * small, 2 * small]), d: 2.2 mm, depth: board_up + deck_thick + 1 mm)
@@ -161,7 +174,7 @@ part "Top rail" {
 
   // The ID module's clip on the web's left face: a ledge below, a hook on the rear pillar, and a springy hook behind. It lifts out by hand.
   let id_y = rear_pillar + skin + 1.5 mm + beacon.long / 2
-  let id_z = 35.4 mm + beacon.wide / 2
+  let id_z = 36.8 mm + beacon.wide / 2
   sketch clip_plan on xy(id_z - 5 mm) {
     hook = polygon([[web / 2 - 0.4 mm, id_y + beacon.long / 2 + 0.2 mm], [web / 2 + beacon.high + 0.2 mm, id_y + beacon.long / 2 + 0.2 mm], [web / 2 + beacon.high + 0.8 mm, id_y + beacon.long / 2 - 0.6 mm], [web / 2 + beacon.high + 2.2 mm, id_y + beacon.long / 2 + 0.4 mm], [web / 2 + beacon.high + 2.2 mm, id_y + beacon.long / 2 + 1.6 mm], [web / 2 - 0.4 mm, id_y + beacon.long / 2 + 1.6 mm]])
     outline = hook + mirror(hook, across: x, at: id_y)
@@ -182,12 +195,9 @@ part "Top rail" {
   frame board_nuts = axis(board_holes, at: deck.end)
   // The scanning sensor's cable faces the nose.
   frame scanner_seat = place(origin: [0, scan_at, deck_top], z: [0, 0, 1], x: [1, 0, 0])
-  frame scanner_nuts = axis(ear_holes, at: deck.end)
   frame pad_seat = place(origin: [0, bay_at, floor_top], z: [0, 0, 1], x: [1, 0, 0])
-  // The battery slides in from the left, above its 1 mm pad.
-  frame battery_rail = place(origin: [pack_left, bay_at, floor_top + 1 mm], z: [1, 0, 0], x: [0, 0, 1])
-  frame strap_left = place(origin: [19.5 mm, bay_at, 0], z: [1, 0, 0], x: [0, 1, 0])
-  frame strap_right = place(origin: [-19.5 mm, bay_at, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame strap_left = place(origin: [19.9 mm, bay_at, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame strap_right = place(origin: [-19.9 mm, bay_at, 0], z: [1, 0, 0], x: [0, 1, 0])
   frame gps_seat = place(origin: [0, gps_at, tail_top], z: [0, 0, 1], x: [1, 0, 0])
   frame up_sensor = place(origin: [0, eye_at, tail_top], z: [0, 0, 1], x: [-1, 0, 0])
   frame beacon_seat = place(origin: [web / 2, id_y, id_z], z: [1, 0, 0], x: [0, 0, 1])

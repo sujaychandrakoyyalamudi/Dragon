@@ -18,7 +18,7 @@ part "Port-end pad" {
   let slope = phone.axis_gap + 2 * touch
 
   sketch groove_section on xy(corner_z) {
-    outline = polygon([[edge - 3 mm, -aft_lip], [edge + 1.5 mm, -aft_lip], [edge + 1.5 mm, -lip_front], [edge - 3 mm, -lip_front], [edge - 3 mm, -(2 * phone.axis_gap + phone.thick - slope + 3 mm)], [edge, -(2 * phone.axis_gap + phone.thick - slope)], [edge, -slope], [edge - 3 mm, -slope + 3 mm]])
+    outline = polygon([[edge - 3 mm, -aft_lip], [edge + 1.4 mm - rail.inner_cut, -aft_lip], [edge + 1.5 mm, -aft_lip - 0.1 mm - rail.inner_cut], [edge + 1.5 mm, -lip_front + 0.1 mm + rail.inner_cut], [edge + 1.4 mm - rail.inner_cut, -lip_front], [edge - 3 mm, -lip_front], [edge - 3 mm, -(2 * phone.axis_gap + phone.thick - slope + 3 mm)], [edge, -(2 * phone.axis_gap + phone.thick - slope)], [edge, -slope], [edge - 3 mm, -slope + 3 mm]])
   }
   round_part = revolve(groove_section, axis: y, at: corner_x, angle: rail.hook)
   straight_part = extrude(groove_section, 7 mm, down: true)

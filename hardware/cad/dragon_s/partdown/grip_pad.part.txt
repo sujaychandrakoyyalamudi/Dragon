@@ -1,11 +1,16 @@
 partdown 3
+// The rubbery pad under the battery. Its origin is in the middle of its underside.
 part "Grip pad" {
   material "Neoprene foam" (density: 500 kg/m3)
   color "#54585f"
   made by cut
-  param thick = 1 mm in 0.8 mm..3 mm "Thickness"
-  // It covers the battery's floor. Two notches leave the slots for the cradle's front screws open.
-  sketch plan on xy { outline = rect(50 mm, 36 mm, corner: 2 mm) - repeat(rect(9.6 mm, 11 mm), at: [[14.8 mm, -13 mm], [-14.8 mm, -13 mm]]) }
-  pad = extrude(plan, thick)
+  use rail = part("rail.part")
+  param high = 1 mm in 0.8 mm..3 mm "Thickness of the pad"
+  mass 0.8 g
+  // It covers the battery's floor and reaches a millimeter over its two ends, so no edge touches the battery. Two notches leave the slots for the cradle's front screws open.
+  sketch plan on xy { outline = rect(54 mm, 36 mm, corner: 2 mm) - repeat(rect(9.6 mm, 11 mm), at: [[14.8 mm, -13 mm], [-14.8 mm, -13 mm]]) }
+  pad = extrude(plan, high)
   frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // The battery slides in from the left, on top of the pad.
+  frame battery_rail = place(origin: [rail.pack_left, 0, high], z: [1, 0, 0], x: [0, 0, 1])
 }

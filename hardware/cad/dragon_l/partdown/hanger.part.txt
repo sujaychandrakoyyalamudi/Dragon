@@ -79,11 +79,17 @@ part "Hanger" {
     right_line = stroke([[half_wide - 2.4 mm, front_y + 5.5 mm], [right_rib_x, back_y - 1 mm], [right_rib_x, back_y + 18.5 mm]], width: 3 mm)
     outline = left_line + right_line
   }
-  stiffeners = extrude(stiffener_plan, 4.5 mm)
+  stiffeners = extrude(stiffener_plan, 5 mm)
 
-  // The boss that touches only the bearing's inner ring.
+  // The pivot: a round rest beside the frame's plate, a key with two flat sides in the plate's slot, and a boss that touches only the bearing's inner ring.
+  // why: the key holds the frame on the hanger even if the pivot's nut and bearing are lost. The rest takes a push to the side, so it never pulls the servo out of its tray.
+  let to_frame = rail.lug_in + tray_floor
+  sketch rest_plan on yz(tray_floor) { outline = circle(d: 10 mm) }
+  rest = extrude(rest_plan, to_frame - 0.15 mm, down: true)
+  sketch key_plan on yz(tray_floor) { outline = circle(d: rail.key_d) & rect(rail.key_flat, 10 mm) }
+  key = extrude(key_plan, to_frame + rail.key_deep - 0.3 mm, down: true)
   sketch boss_plan on yz(tray_floor) { outline = circle(d: 4.3 mm) }
-  boss = extrude(boss_plan, rail.lug_in + tray_floor, down: true)
+  boss = extrude(boss_plan, to_frame + rail.key_deep, down: true)
 
   // The servo's pocket, open toward the arm side.
   sketch pocket_plan on yz(tray_rim + 1 mm) { outline = turn(rect(far + near_end, 2 * half_n, center: [(far - near_end) / 2, 0], corner: 0.6 mm), servo.lean) }
@@ -92,7 +98,8 @@ part "Hanger" {
   sketch slot_plan on yz(tray_rim + 1 mm) { outline = turn(rect(60 mm, 4 mm, center: [(far - near_end) / 2, 0]), servo.lean) & turn(rect(far + near_end + 7.4 mm, 20 mm, center: [(far - near_end) / 2, 0]), servo.lean) }
   lug_slots = cut(slot_plan, depth: tray_rim + 1 mm - servo.case_floor - 3 mm)
 
-  // The nut for the bearing's screw is trapped behind the servo.
+  // The head of the pivot screw sits in this pocket.
+  // why: the servo's case traps it there, so the screw can't fall out.
   sketch nut_plan on yz(servo.case_floor) { outline = ngon(6, across: 5.7 mm) }
   nut_pocket = cut(nut_plan, depth: 2.5 mm)
   sketch bolt_plan on yz(servo.case_floor) { outline = circle(d: 3.2 mm) }
@@ -125,7 +132,7 @@ part "Hanger" {
   frame axis = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
   frame servo_seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
   frame strap_seat = place(origin: [tray_rim + 0.2 mm, 0, 0], z: [1, 0, 0], x: [0, cos(servo.lean), sin(servo.lean)])
-  frame axle_nut = place(origin: [servo.case_floor - 2.5 mm, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame axle_head = place(origin: [servo.case_floor - 2.5 mm, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
   frame ball_a = place(origin: [-half_wide, front_y, plate_at + plate_thick], z: [0, 0, 1], x: [1, 0, 0])
   frame ball_b = place(origin: [half_wide, front_y, plate_at + plate_thick], z: [0, 0, 1], x: [1, 0, 0])
   frame ball_c = place(origin: [-half_wide, back_y, plate_at + plate_thick], z: [0, 0, 1], x: [1, 0, 0])

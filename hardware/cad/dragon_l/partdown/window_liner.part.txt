@@ -1,0 +1,26 @@
+partdown 3
+// A soft liner for the battery lead's window in the carbon plate. A lip above and one below hold it, so the wires touch only rubber. Its origin is on the plate's top, in the window's middle.
+part "Window liner" {
+  material "TPU 90A" (density: 1200 kg/m3)
+  color "#c9772f"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+  use base = part("bottom_plate.part")
+  param long = 22 mm in 12 mm..40 mm "Window's length"
+  param wide = 13 mm in 6 mm..40 mm "Window's width"
+  param corner = 4 mm in 1 mm..20 mm "Window's corner radius"
+  param wall = 1 mm in 0.8 mm..1.6 mm "Wall inside the window"
+  param lips = 1 mm in 0.8 mm..1.4 mm "Thickness of the two lips"
+  param over = 1.2 mm in 1 mm..2 mm "Lips reach over the plate"
+  let outer = formula(more, is: rect(wide + 2 * more, long + 2 * more, corner: corner + more))
+  sketch body_plan on xy(lips) { outline = outer(-0.1 mm) }
+  body = extrude(body_plan, base.thick + 2 * lips, down: true)
+  // The two lips hold the liner in the window.
+  sketch low_plan on xy(-base.thick - 0.05 mm) { outline = outer(over) }
+  low_lip = extrude(low_plan, lips - 0.05 mm, down: true)
+  sketch high_plan on xy(0.05 mm) { outline = outer(over) }
+  high_lip = extrude(high_plan, lips - 0.05 mm)
+  sketch opening_plan on xy(lips) { outline = outer(-wall) }
+  opening = cut(opening_plan)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

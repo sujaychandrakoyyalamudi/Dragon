@@ -1,26 +1,19 @@
 partdown 3
-// The battery as a block at true size. On the large drone its length runs front to back. On the small one it lies flat, and its length runs from side to side.
+// The battery as a block at its largest size. It lies flat, and its length runs from side to side. Its origin is in the middle of its underside.
 part "Battery" {
   material "Battery cells" (density: 2000 kg/m3)
   color "#2f5f8f"
   bought
-  param pack: count = 0 in 0..3 "Pack: 0 Li-ion or 1 LiPo for L, 2 Li-ion or 3 LiPo for S"
-  let long = [75 mm, 110 mm, 77 mm, 95 mm][pack]
-  let wide = [43 mm, 36 mm, 21 mm, 30 mm][pack]
-  let high = [65 mm, 46 mm, 70 mm, 36 mm][pack]
-  let cells = [6, 6, 4, 4][pack]
-  let size = [5000, 2200, 3500, 1800][pack]
-  let plug = [60, 60, 30, 30][pack]
-  let tall = max(wide, high)
-  let flat = min(wide, high)
-  mass [434 g, 349 g, 208 g, 205 g][pack]
-  designation "{cells}S battery pack, about {size} mAh, {long:mm} × {tall:mm} × {flat:mm} mm, XT{plug} plug"
-  sketch plan on xy { outline = rect(wide, long, corner: 4 mm) }
+  // why: packs of this kind are 106 to 107 mm long, 34 to 36 wide and 25 to 29 high. The bay takes the largest.
+  param long = 107 mm in 95 mm..110 mm "Length, side to side"
+  param wide = 36 mm in 33 mm..36 mm "Width, front to back"
+  param high = 29 mm in 24 mm..29 mm "Height"
+  mass 205 g
+  designation "4S LiPo battery, 1800 mAh, 75C or more, XT60 plug, at most {long:mm} × {wide:mm} × {high:mm} mm"
+  sketch plan on xy { outline = rect(long, wide, corner: 4 mm) }
   block = extrude(plan, high)
   soft = fillet(edges(block.top + block.bottom, block.sides), 1.5 mm)
   color block.top "#3f74a8"
-  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
-  frame slide = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
-  // Lying on its broad side, its length across the drone.
-  frame flat_slide = place(origin: [-wide / 2, 0, high / 2], z: [0, 1, 0], x: [1, 0, 0])
+  // It slides in from the drone's left.
+  frame slide = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
 }

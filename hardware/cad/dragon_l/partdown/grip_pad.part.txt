@@ -4,12 +4,21 @@ part "Grip pad" {
   color "#54585f"
   made by cut
   param pack: count = 0 in 0..1 "Battery pack"
-  param thick = 1 mm in 0.8 mm..3 mm "Thickness"
-  let long = [70 mm, 105 mm][pack]
-  let wide = [38 mm, 32 mm][pack]
-  let middle = [55 mm, 67.5 mm][pack]
-  // A strip on the tray's floor, with two holes for the hex key.
-  sketch plan on xy { outline = rect(wide, long, center: [0, middle], corner: 2 mm) - rect(wide - 6 mm, 10 mm, center: [0, 39 mm], corner: 3 mm) - rect(wide - 6 mm, 10 mm, center: [0, 70 mm], corner: 3 mm) }
-  pad = extrude(plan, thick)
+  use tray = part("battery_tray.part", pack: pack)
+  use base = part("bottom_plate.part")
+  let high = [tray.pad, tray.lipo_pad][pack]
+  let long = [70 mm, tray.rear - tray.front - 2 mm][pack]
+  let wide = [38 mm, 2 * tray.in_x - 0.6 mm][pack]
+  let middle = [55 mm, (tray.front + tray.rear) / 2][pack]
+  let away_open = [0 mm, 900 mm][pack]
+  let away_closed = [900 mm, 0 mm][pack]
+  // Under a Li-ion pack, a strip with two openings for the hex key.
+  // why: under a LiPo pack the foam covers the whole floor, so that nothing hard touches the soft pack. It has only four small holes for the key.
+  sketch plan on xy {
+    openings = repeat(rect(wide - 6 mm, 10 mm, corner: 3 mm), at: [[0, base.tray_front_at], [0, base.tray_rear_at]])
+    keys = repeat(circle(d: 5 mm), at: [[base.tray_front_out, base.tray_front_at], [-base.tray_front_out, base.tray_front_at], [base.tray_rear_out, base.tray_rear_at], [-base.tray_rear_out, base.tray_rear_at]])
+    outline = rect(wide, long, center: [0, middle], corner: 2 mm) - move(openings, by: [0, away_open]) - move(keys, by: [0, away_closed])
+  }
+  pad = extrude(plan, high)
   frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
 }

@@ -9,8 +9,9 @@ part "Motor foot" {
   use arm = part("arm.part")
   use eye = part("tof.part")
   param leg_d = 8 mm in 6 mm..10 mm "Leg tube diameter"
-  // why: with 12 mm screws this leaves 3.5 mm in the motor, so they grip well and stay clear of its windings.
-  param plate_thick = 3.5 mm in 2.5 mm..4 mm "Thickness under the arm"
+  // why: a metal sleeve in each screw hole is a tenth shorter than this plate. So the screws clamp sleeve and arm, and the print can't loosen them as it gives way. 3.5 mm of each screw is left for the motor, clear of its windings.
+  param plate_thick = 3.1 mm in 2.5 mm..4 mm "Thickness under the arm"
+  param sleeve_d = 5 mm in 4.5 mm..5.5 mm "Metal sleeves' outside diameter"
   param face_out = 21.5 mm in 20 mm..26 mm "Sensor face from the motor's axis"
   // why: the turned view reaches 39 degrees up at its top corner, and that's where the propeller tips begin. Any higher, and more than that corner would see them.
   param sensor_low = 22.5 mm in 20 mm..26 mm "Sensor center below the arm"
@@ -28,7 +29,7 @@ part "Motor foot" {
 
   // The plate against the arm, as far as the sensor face.
   sketch plate_plan on xy {
-    disc = circle(d: arm.pad_d)
+    disc = circle(d: arm.pad_d + 2.6 mm)
     front = polygon([[0, half_face + 2 mm], [face_out, half_face], [face_out, -half_face], [0, -half_face - 2 mm]])
     outline = disc + front
   }
@@ -58,7 +59,7 @@ part "Motor foot" {
   frame below = place(origin: [0, 0, -low], z: [0, 0, -1], x: [1, 0, 0])
   sketch leg_plan on below { outline = circle(d: leg_d + leg_gap) }
   leg_hole = cut(leg_plan, depth: socket_deep)
-  screw_holes = hole(plate.start, at: grid(center: [0, 0], count: [2, 2], step: [arm.motor_square, arm.motor_square]), d: 3.3 mm)
+  screw_holes = hole(plate.start, at: grid(center: [0, 0], count: [2, 2], step: [arm.motor_square, arm.motor_square]), d: sleeve_d + 0.2 mm)
 
   // The board's seat, and a window at its upper right that leads the cable back under the arm.
   frame out_face = place(origin: [face_out, 0, -mid_low], z: [1, 0, 0], x: [0, 1, 1])
@@ -76,4 +77,5 @@ part "Motor foot" {
   frame leg_top = place(origin: [0, 0, -plate_thick], z: [0, 0, 1], x: [1, 0, 0])
   frame sensor = place(origin: [face_out - eye.thick, 0, -mid_low], z: [1, 0, 0], x: [0, 1, 1])
   frame screws = axis(screw_holes, at: plate.end)
+  frame sleeve_tops = spin(place(origin: [arm.motor_square / 2, arm.motor_square / 2, 0], z: [0, 0, 1], x: [1, 0, 0]), count: 4, about: z)
 }

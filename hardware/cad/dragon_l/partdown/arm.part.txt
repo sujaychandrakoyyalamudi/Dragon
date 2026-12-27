@@ -22,7 +22,16 @@ part "Arm" {
     pad = circle(d: pad_d, center: [reach, 0])
     outline = round(bar + pad, 8 mm) + root_end
   }
+  // Shallow notches keep the two ties round the motor's wires from sliding along the arm.
+  param tie_near = 76 mm in 60 mm..90 mm "Inner tie from the middle"
+  param tie_far = 116 mm in 100 mm..122 mm "Outer tie from the middle"
+  param notch = 0.8 mm in 0.4 mm..1.2 mm "Depth of the notches"
+  let half_at = formula(r, is: root_wide / 2 - (root_wide - tip_wide) / 2 * (r - outer_bolt - 6 mm) / (reach - 30 mm - outer_bolt))
+  let near_half = half_at(tie_near) - notch
+  let far_half = half_at(tie_far) - notch
   plate = extrude(plan, thick)
+  sketch notch_plan on xy { outline = repeat(rect(3.4 mm, 6 mm, corner: 0.8 mm), at: [[tie_near, near_half + 3 mm], [tie_near, -near_half - 3 mm], [tie_far, far_half + 3 mm], [tie_far, -far_half - 3 mm]]) }
+  notches = cut(notch_plan, both: true, depth: 3 * thick)
   bolts = hole(plate.top, at: [[stack_bolt, 0], [outer_bolt, 0]], d: 3.2 mm)
   // why: two sets of four, so that the motor and the foot under it can sit 15 degrees to either side of the arm. That points the sensors 60 degrees apart.
   param foot_turn = 15 deg in 12..20 deg "Motor foot turned from the arm"
@@ -32,6 +41,8 @@ part "Arm" {
   other_screws = hole(plate.top, at: plot(k, from: 0, to: 3, count: 4, at: [reach + ring_r * cos(45 deg + 90 deg * k - foot_turn), ring_r * sin(45 deg + 90 deg * k - foot_turn)]) , d: 3.2 mm)
   shaft_hole = hole(plate.top, at: [reach, 0], d: 10 mm)
 
+  frame near_tie = place(origin: [tie_near, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame far_tie = place(origin: [tie_far, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame root = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame motor_left = place(origin: [reach, 0, thick], z: [0, 0, 1], x: [cos(foot_turn), sin(foot_turn), 0])
   frame motor_right = place(origin: [reach, 0, thick], z: [0, 0, 1], x: [cos(foot_turn), -sin(foot_turn), 0])

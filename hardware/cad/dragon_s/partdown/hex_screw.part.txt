@@ -1,0 +1,14 @@
+partdown 3
+// A hex-head screw, its thread drawn as a plain rod. Its origin is under the head.
+part "Hex-head screw" {
+  material "Stainless steel" (density: 7900 kg/m3)
+  color "#b9bec6"
+  bought
+  param length = 12 mm in 8 mm..20 mm "Length under the head"
+  designation "M3 × {length:mm} hex-head screw, threaded to the head"
+  sketch shank_plan on xy { outline = circle(d: 2.9 mm) }
+  shank = extrude(shank_plan, length, down: true)
+  sketch head_plan on xy { outline = ngon(6, across: 5.5 mm) }
+  head = extrude(head_plan, 2 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

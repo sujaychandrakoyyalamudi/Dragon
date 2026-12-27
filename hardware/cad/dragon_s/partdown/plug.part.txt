@@ -3,12 +3,13 @@ part "Battery lead" {
   material "Nylon and copper" (density: 2500 kg/m3)
   color "#d8b12f"
   bought
-  param size: count = 60 in 30..60 "Plug size"
-  let scale = [0.72, 1][floor(size / 45)]
-  mass [6 g, 14 g][floor(size / 45)]
-  designation "XT{size} plug with a short lead"
+  // The small drone's plug is drawn joined to the battery's half, as it lies in the trough. The battery's half is counted with the battery.
+  param joined: count = 0 in 0..1 "0 the drone's half, 1 both halves joined"
+  let gauge = [12, 14][joined]
+  mass [14 g, 9 g][joined]
+  designation "XT60 plug with a short lead of {gauge} AWG silicone wire"
   // The plug as a block. Its wires aren't drawn, but its mass counts them.
-  sketch plan on xy { outline = rect(16 mm * scale, 16 mm * scale, corner: 1.5 mm) }
-  body = extrude(plan, 8 mm * scale)
+  sketch plan on xy { outline = rect([16 mm, 34 mm][joined], 16 mm, corner: 1.5 mm) }
+  body = extrude(plan, 8 mm)
   frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
 }
