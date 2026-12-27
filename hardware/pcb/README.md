@@ -3,7 +3,9 @@
 Two small boards for the camera drones, designed in KiCad:
 
 - **Dragon Link** (42 x 44 mm): the radio module that talks to the iPhone, clean 5 V for the camera-tilt servo and the optional LiDAR, and eight sockets for distance sensors.
-- **ToF pod** (13 x 11 mm): one ST VL53L7CX distance sensor with a cable socket. Each drone carries seven.
+- **ToF pod** (13 x 11 mm): one ST VL53L7CX distance sensor with a cable socket. A drone with the ring option carries seven.
+
+**The pods are an option since 27 December 2026.** Their sensor reaches 0.2 to 0.5 m in daylight and 0.8 to 2 m in the dark (maker's data sheet DS13865 Rev 8, page 22), not the 2.5 to 3.5 m this project first assumed. Outdoors by day the scanning LiDAR does the work, and I would order the first boards **without the pods' parts**: step 1 below says how. The Dragon Link is needed in every case.
 
 **Status: version 1.0, never built.** Everything here was checked by computer only. Section 8 says what that proves and what it does not. Please have a qualified person go through section 9 before you spend money.
 
@@ -31,7 +33,8 @@ The steps use the order page of JLCPCB. That page could not be opened while this
 
 ### Order
 
-1. **Decide the quantity.** Order **5 bare panels, 2 of them assembled**. Two assembled panels give 2 Dragon Links and 16 pods. You need 2 and 14, so there are two spare pods but **no spare Dragon Link**. The three bare panels left over are only good for soldering practice.
+1. **Decide the quantity.** Order **5 bare panels, 2 of them assembled**. Two assembled panels give 2 Dragon Links and 16 pods. With the ring you need 2 and 14, so there are two spare pods but **no spare Dragon Link**. The three bare panels left over are only good for soldering practice.
+   **Without the ring (recommended for the first order):** before you upload files 2 and 3, delete every line whose part name starts with P, as under "Other ways to order". The pods' boards then arrive bare, and the order costs about $315 instead of $530 [est]. Pods can follow later as an order of their own.
 2. **Upload the board file** `drone-set-panel/fab/1-gerbers-drone-set-panel.zip`. The page should find 4 layers and 72 x 96 mm.
 3. **Tick these board options:**
 

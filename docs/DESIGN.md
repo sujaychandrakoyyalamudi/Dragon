@@ -130,11 +130,14 @@ plainly.
 | Layer | Sensor | Covers | Reach | Acts through |
 |---|---|---|---|---|
 | Line of sight | tracking itself | the straight line to the person is clear whenever the person is visible | to the person | planner: "follow" moves along that line |
-| Sensor ring | 6 time-of-flight pods around + 1 up, 8 x 8 zones each | all round, 60 degrees tall; above | 3.5 m in shade, about 2.5 m in direct sun | flight controller stops; planner caps the speed |
-| Scanning LiDAR (Dragon-L; optional on S) | one beam turning 10 times a second | one level plane through the drone: trunks, walls, poles, people. **Not** overhangs, wires or anything above or below that plane | 6 m used in sun, 10 m in dim light (the sensor reaches 25 m) | same |
+| Scanning LiDAR (both drones) | one beam turning 10 times a second | one level plane through the drone: trunks, walls, poles, people. **Not** overhangs, wires or anything above or below that plane | 6 m used in sun, 10 m in dim light. Rated 25 m on white and 10 m on black, in light up to 60 klx [data sheet; measure it in stage 1] | flight controller stops; planner caps the speed |
 | Phone depth, front | iPhone LiDAR + depth from the image | camera direction | 5 m LiDAR; farther, less certain, from the image | planner |
 | Phone depth, rear | selfie camera depth from the image | behind the phone | coarse | planner |
 | Retrace | memory of the flown path | the path already flown was clear | whole flight | flight controller (SmartRTL); planner (trail return) |
+| Sensor ring (option) | 6 time-of-flight pods around + 1 up, 8 x 8 zones each | all round, 60 degrees tall; above. By day a last-moment net only; of real use indoors and at dusk | **0.2 to 0.5 m in daylight, 0.8 to 2 m in the dark** [maker's data sheet DS13865, page 22]. The planner reckons with 0.3 m and 0.8 m until you have measured it | flight controller stops; planner caps the speed |
+
+Earlier versions of this design counted on the ring for 2.5 to 3.5 m. The maker's data sheet gives a fifth of
+that in daylight, so the scanner became standard on both drones and the ring an option (27 December 2026).
 
 **How fast near obstacles.** The speed is capped so the drone can stop inside what its sensors see. Stopping
 distance = speed x reaction time + speed squared / (2 x braking). Braking and the flight controller's share of
@@ -147,12 +150,11 @@ and 2.3 m (Dragon-L) between the drone's centre and anything it sees; the flight
 
 | "Careful" mode (anything may be nearby) | Sun | Shade or dusk |
 |---|---|---|
-| Dragon-S, ring only | 1.3 m/s | 2.0 m/s |
-| Dragon-S with the LiDAR option | 3.3 m/s | 4 m/s |
-| Dragon-L with LiDAR | 2.8 m/s | 4.9 m/s |
-| Dragon-L when its LiDAR has failed in flight | 0.2 m/s | 1.1 m/s: enough to come home slowly, not to film |
+| Dragon-S with scanner | 3.3 m/s | 4 m/s |
+| Dragon-L with scanner | 2.8 m/s | 4.9 m/s |
+| Either drone when its scanner has failed in flight | stops the shot, then retraces its own path or lands | the same; with the ring fitted, a crawl |
 
-So careful mode follows a walk (Dragon-S) or a walk and a jog (Dragon-L). When the drone leans into a headwind
+So careful mode follows a walk and an easy jog. When the drone leans into a headwind
 its scan plane points at the ground sooner and it sees less far, so a runner gets away from it; it then follows
 at its cap. All of these speeds rest on a model, and stage 5 of the flight tests measures the real stopping
 distance before careful mode is used near anything that matters.
@@ -167,7 +169,10 @@ In "open field" mode the user has declared the area clear; Dragon-S then flies u
    of anything in the way, until they are seen again.
 3. Not found within the time limit, or battery low: retrace to the take-off point and land.
 
-**Limits.** Thin branches and wires may not be seen. The flight controller's own obstacle stop acts only while
+**Limits.** Thin branches and wires may not be seen. By day nothing looks up, and nothing looks below the
+scanner's plane except the phone's depth sensor in the camera direction. A branch above the drone is not seen,
+and something about as high as the drone itself (a hedge, a fence, a parked car) can pass under the beam when
+the drone leans. The flight controller's own obstacle stop acts only while
 the phone is steering; its automatic returns (phone dead, battery low, fence) retrace the flown path without
 looking. This is not the six-camera obstacle avoidance of commercial drones.
 

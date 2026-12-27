@@ -76,13 +76,20 @@ to keep that plane, and the motor, away from you.
 3. Balance: hang or support the drone at the centre between the four motors with each pack fitted. It must sit
    level within a few degrees. Move the pack until it does and mark the position.
 4. Link: app connected for 10 minutes; the longest gap between telemetry messages must stay under 0.3 s.
-5. Obstacle sensors: hold a sheet of cardboard 1, 2 and 3 m from each pod, in shade and in direct sun, and note
-   where the app stops seeing it. Dragon-L: the same with the LiDAR out to 10 m.
-   Then repeat it with a broom handle held upright, straight out to each side and half-way between each pair
-   of neighbouring pods. Two pods share the view there, each with the weakest corner of its field, and a thin
-   post is the hardest thing for them. Put the **smallest** reach you found into the app's settings; the speed
-   limits near obstacles follow from it. If the broom handle is not seen at 1.5 m in one of these directions,
-   stop and find out why before any flight near obstacles.
+5. Obstacle sensors. Measure each one by day **and** in dim light (indoors or at dusk), because daylight
+   shortens their reach:
+   - **Scanner:** hold a sheet of cardboard at the height of its beam 2, 4, 6 and 10 m away, on four sides, in
+     shade and in direct sun, and note where the app stops seeing it. Repeat with a broom handle held upright.
+     If the cardboard is not seen at 6 m in the sun, stop and find out why before any flight near obstacles:
+     by day the scanner is the only sensor that sees to the sides and behind.
+   - **Phone depth:** the same in the camera direction, out to 5 m.
+   - **Ring pods, if fitted:** cardboard at 0.3, 0.5, 1 and 2 m from each pod. Then the broom handle straight
+     out to each side and half-way between each pair of neighbouring pods, where two pods share the view with
+     the weakest corner of their fields. Expect what the maker's data sheet says: 0.2 to 0.5 m by day, 0.8 to
+     2 m in dim light.
+
+   Put the **smallest** reach you found for each sensor, by day and in dim light, into the app's settings.
+   The speed limits near obstacles follow from them.
 6. Vibration: run the app's vibration check with the motors at a low test speed (props still off), then repeat
    in stage 2 in a hover.
 7. Cradle: full travel with the phone in it, drone standing on its legs: nothing touches the ground or the frame.
