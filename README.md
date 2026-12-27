@@ -66,4 +66,11 @@ flight. The test plan takes these one stage at a time, and says at each stage wh
 
 ## Licence
 
-None has been chosen yet.
+MIT, see [LICENSE](LICENSE). It covers this project's own files: code, circuit boards, airframe files and
+documents. It gives no warranty, and this is a design that has never flown.
+
+Material from others keeps its own licence:
+
+- ST's sensor driver in `firmware/link/esp/components/vl53l7cx/st/`: BSD-3-Clause, see the files there.
+- The test framework `core/tests/doctest.h`: MIT, see the file's header.
+- Library parts used in the circuit boards: [hardware/pcb/README.md](hardware/pcb/README.md), section 11.

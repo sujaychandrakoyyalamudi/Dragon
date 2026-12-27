@@ -126,7 +126,7 @@ by day that is a last-moment net at crawling speed; indoors and at dusk it is a 
 |---|---:|---|
 | Sensor boards assembled with the first board order | about $215 more, and $15 of cables for each drone | [est] Sixteen boards: seven for each drone and two spare |
 | Sensor boards as an order of their own, later | about $345, and $15 of cables for each drone | [est] The files for it are in `hardware/pcb/tof-pod/fab/panel-of-8/` |
-| A ring with the stronger sister sensor (ST VL53L8CX) | not designed | By its data sheet 1.5 to 2.85 m in the same daylight, with a narrower view: eight around instead of six, a new small board and a changed driver. Worth deciding after one of each has been tried outdoors on the bench |
+| A ring with the stronger sister sensor (ST VL53L8CX) | not designed | By its data sheet 1.5 to 2.85 m in the same daylight, with a narrower view: eight around instead of six, a new small board and a changed driver. **Decided by the owner on 27 December 2026: the ring waits for the bench test.** Try one of each outdoors (bench set, section 8), then choose between this ring, the present one and none |
 
 Not in any sum: the phone, tools (section 9), shipping, sales tax, and spares beyond the propellers. One spare
 motor of each type ($33) and spare legs are worth having.
