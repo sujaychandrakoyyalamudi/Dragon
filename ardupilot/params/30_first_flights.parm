@@ -4,7 +4,7 @@
 # Flown in the simulator on both drones (with a 25 m radius): stopped 23 m out and 10 m up, leaned 17 degrees at most,
 # held position within 0.2 m in gusty 6 m/s wind, landed within 0.5 m when the phone link was cut.
 # Fly these flights in less than 4 m/s wind, over short grass, away from people.
-ATC_ANGLE_MAX,25         # lean limit (normal: 40 Dragon-S, 55 Dragon-L)
+ATC_ANGLE_MAX,25         # lean limit (normal: 35 Dragon-S, 25 on its Li-ion pack, 55 Dragon-L)
 ATC_RATE_Y_MAX,60
 WP_SPD,2.0
 WP_SPD_UP,1.0

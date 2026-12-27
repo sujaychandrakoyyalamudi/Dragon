@@ -5,25 +5,27 @@
 # vehicle_model.py. Change a number here, re-run, and everything follows.
 #
 # [sizing] = from the sizing model (sizing/vehicles/dragon_l.yaml, bench data, mass budget)
+# [cad]    = from the CAD model (hardware/cad/README.md, section 2)
 # [est]    = estimate, replace with a CAD, bench or flight value when there is one
 
 name: dragon_l
 title: Dragon-L
 
-mass_kg: 1.351                # [sizing] all-up with the 211 g phone and the 6S Li-ion 4500 mAh pack
+mass_kg: 1.393                # [sizing] all-up with the 211 g phone and the 6S Li-ion 4500 mAh pack
 
 geometry:
-  diagonal_m: 0.300           # [sizing] motor shaft to motor shaft
+  diagonal_m: 0.300           # [cad] motor shaft to motor shaft: the motors are 106 mm ahead, behind and aside of the centre
   prop_diameter_in: 7.0       # [sizing]
 
-# Principal inertia about the centre of mass: roll (x), pitch (y), yaw (z).
-# [est] point-mass stack-up: phone 211 g slung 105 mm ahead and 61 mm below the centre of
-# mass (landscape, 150 mm across), 434 g pack 60 mm behind and 32 mm above it, 4 x 60 g
-# motor+prop at the arm tips, 215 g of carbon, cradle, legs, GPS mast. Use the CAD value when it exists.
-inertia_kgm2: [0.0054, 0.0098, 0.0119]
+# Inertia about the centre of mass: roll (x), pitch (y), yaw (z).
+# [cad] standard build (scanner, no sensor ring), Li-ion pack, 211 g phone, camera level. The LiPo
+# pack gives 0.00694, 0.01287, 0.01507; the sensor ring adds 1 to 2 %. The product Ixz is -0.0010
+# (0.0014 at most over all tilts, packs and phones): a roll command turns the nose by a few per cent
+# of it, which the yaw loop takes out (README, "Roll and yaw").
+inertia_kgm2: [0.00692, 0.01234, 0.01463]
 
 power:
-  hover_power_w: 265          # [sizing] electrical, whole vehicle, still air, sea level
+  hover_power_w: 276          # [sizing] electrical, whole vehicle, still air, sea level
   max_thrust_kgf: 8.76        # [sizing] total static thrust from the bench curve...
   max_thrust_voltage_v: 25.2  # [sizing] ...with this voltage at the ESCs (full pack, no sag)
 
@@ -39,10 +41,10 @@ battery:
 
 aero:
   # Fitted so that this rig's drag formula gives the same lean as the sizing model
-  # (body 0.011 m2 + phone flat plate 0.0126 m2 + rotor drag), within 0.6 deg from 5 to 20 m/s.
-  cda_m2: 0.0205              # [sizing]
+  # (body 0.0163 m2 + phone flat plate 0.0126 m2 + rotor drag), within 0.2 deg from 4 to 24 m/s.
+  cda_m2: 0.0261              # [sizing]
   momentum_drag_coef: 0.25    # [sizing] open props, deliberately high (ArduPilot's own open-prop models use 0.10). Estimate: check in flight
-  momentum_drag_height_m: 0.03 # [est] height of that force above the centre of mass (prop plane)
+  momentum_drag_height_m: 0.05 # [cad] propeller plane 48 to 50 mm above the centre of mass
 
 motor:
   time_constant_s: 0.050      # [est] first-order thrust response of motor + prop

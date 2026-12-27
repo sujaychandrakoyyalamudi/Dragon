@@ -1,19 +1,19 @@
 variant,steady_ms,turbulent_ms,gusts_ms,steady_fails_next,turbulent_fails_next,gusts_fails_next
-baseline,13,10,9,lean angle limit,lean angle limit,lean angle limit
+baseline,11,9,8,lean angle limit,lean angle limit,lean angle limit
 lean limit 30 deg (ArduCopter default),10,8,7,lean angle limit / blown away,lean angle limit,lean angle limit
-lean limit 60 deg,17,14,14,position error,thrust reserve + motor saturation,thrust reserve + motor saturation
-airframe: drag +50%,9,7,7,lean angle limit,lean angle limit,lean angle limit
-airframe: max thrust -20%,13,10,9,lean angle limit,lean angle limit,lean angle limit
-airframe: mass +15%,14,11,10,lean angle limit,lean angle limit,lean angle limit
-airframe: inertia +50%,13,10,9,lean angle limit,lean angle limit,lean angle limit
-airframe: motors half as quick,13,10,9,lean angle limit,lean angle limit,lean angle limit
-wind from 45 deg off the nose,14,11,10,lean angle limit,lean angle limit,lean angle limit
-wind from the side,13,10,9,lean angle limit,lean angle limit,lean angle limit
-battery at 45% when the test starts,13,10,9,lean angle limit,lean angle limit,lean angle limit
-field at 3000 m elevation,15,12,11,lean angle limit,lean angle limit,lean angle limit
-turbulence 0.30 instead of 0.18,13,8,9,lean angle limit,lean angle limit,lean angle limit
-LOITER instead of GUIDED,13,10,9,lean angle limit,lean angle limit,lean angle limit
-rate gains halved,13,10,9,lean angle limit,lean angle limit,lean angle limit
-rate gains doubled,13,10,10,lean angle limit,lean angle limit,lean angle limit
-model: SITL's instant motors,13,10,9,lean angle limit,lean angle limit,lean angle limit
-model: electrical power in rotor formula,13,10,9,lean angle limit,lean angle limit,lean angle limit
+lean limit 60 deg,17,14,13,thrust reserve,thrust reserve + motor saturation,thrust reserve + motor saturation
+airframe: drag +50%,8,6,6,lean angle limit,lean angle limit,lean angle limit
+airframe: max thrust -20%,11,9,8,lean angle limit,lean angle limit,lean angle limit
+airframe: mass +15%,12,9,9,lean angle limit,lean angle limit,lean angle limit
+airframe: inertia +50%,11,9,8,lean angle limit,lean angle limit,lean angle limit
+airframe: motors half as quick,11,9,8,lean angle limit,lean angle limit,lean angle limit
+wind from 45 deg off the nose,12,9,9,lean angle limit,lean angle limit,lean angle limit
+wind from the side,11,9,8,lean angle limit,lean angle limit,lean angle limit
+battery at 45% when the test starts,11,9,8,lean angle limit,lean angle limit,lean angle limit
+field at 3000 m elevation,13,10,10,lean angle limit,lean angle limit,lean angle limit
+turbulence 0.30 instead of 0.18,11,7,8,lean angle limit,lean angle limit,lean angle limit
+LOITER instead of GUIDED,11,9,8,lean angle limit,lean angle limit,lean angle limit
+rate gains halved,11,9,8,lean angle limit,lean angle limit,lean angle limit
+rate gains doubled,11,9,9,lean angle limit,lean angle limit,lean angle limit
+model: SITL's instant motors,11,9,8,lean angle limit,lean angle limit,lean angle limit
+model: electrical power in rotor formula,11,9,8,lean angle limit,lean angle limit,lean angle limit

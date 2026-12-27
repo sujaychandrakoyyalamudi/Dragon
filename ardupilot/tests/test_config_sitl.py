@@ -40,8 +40,13 @@ NOT_IN_SIM = ("FRAME_", "MOT_PWM_TYPE", "SERVO_BLH_", "SERVO_DSHOT_ESC", "BRD_",
 STAND_INS = {"FLOW_TYPE": 10, "SIM_FLOW_ENABLE": 1, "RNGFND1_TYPE": 100, "SIM_RC_FAIL": 1}
 
 
-def param_set(drone: str, extra: list[str] | None = None) -> tuple[dict, list]:
-    values = wanted(drone, "liion", extra)
+# The pack each drone is flown with here: its standard one. Dragon-S's Li-ion pack has a lean limit of its own and less
+# thrust, and failsafe_checks.liion_pack flies it.
+STANDARD_PACK = {"s": "lipo", "l": "liion"}
+
+
+def param_set(drone: str, extra: list[str] | None = None, pack: str | None = None) -> tuple[dict, list]:
+    values = wanted(drone, pack or STANDARD_PACK[drone], extra)
     skipped = sorted(k for k in values if k.startswith(NOT_IN_SIM))
     # the rig uses the rate controllers' error filter to emulate motor lag, which SITL lacks: leave it alone
     flown = {k: v for k, v in values.items() if k not in skipped and not k.endswith("_FLTE")}

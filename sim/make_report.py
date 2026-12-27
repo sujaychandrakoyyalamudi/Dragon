@@ -110,6 +110,25 @@ def wind_table(vehicles=VEHICLES) -> tuple[str, str]:
     return a, b
 
 
+def ratings() -> dict:
+    """The wind the app allows per drone and pack, from the sweeps with 20 % of the pack left."""
+    out = {"note": "wind_ms: 1 m/s under the lower of the mean winds held in turbulence and in gusts with 20 % of the "
+                   "pack left. gust_ms: wind_ms times the gust ratio of that pack's sweep, rounded down. Written by "
+                   "sim/make_report.py; read by ardupilot/tools/reserve.py and the app's tables."}
+    for p in PACKS:
+        s, veh = load(p, "wind_hold")["summary"], vm.load_vehicle(p)
+        held = {c: s[c]["max_wind_held_ms"] for c in CONDITIONS}
+        wind = int(min(held["turbulent"], held["gusts"])) - 1
+        out[p.removesuffix("20")] = {"wind_ms": wind, "gust_ms": int(wind * veh.wind_gust / veh.wind_target + 1e-9),
+                                     "held_ms": held}
+    return out
+
+
+def ratings_table(r: dict) -> str:
+    rows = [[SHORT[p], f"**{r[p.removesuffix('20')]['wind_ms']} m/s**", f"{r[p.removesuffix('20')]['gust_ms']} m/s"] for p in PACKS]
+    return table(["Rated wind: what the app allows", "mean", "gusts to"], rows)
+
+
 def sensitivity_table() -> str:
     data = {v: {r["variant"]: r for r in load(v, "sensitivity")} for v in VEHICLES}
     names = [r["variant"] for r in load(VEHICLES[0], "sensitivity")]
@@ -151,9 +170,11 @@ def build() -> str:
         "two from the side.", "",
         "**With the thrust each battery can hold when 20 % of its charge is left** (`vehicles/*20.yaml`, written by",
         "`sync_from_sizing.py`). This is the table to plan with:", "", a, "",
+        "The rated wind is 1 m/s under the lower of *turbulent* and *gusts*. It is also in `results/ratings.json`, which the",
+        "battery reserve (`ardupilot/tools/reserve.py`) and the app read:", "", ratings_table(ratings()), "",
         "At the design wind (turbulent: worst of three):", "", b, "",
         "**With everything the motors can give on a full pack** (`vehicles/dragon_s.yaml`, `dragon_l.yaml`). Only the lean limit",
-        "(40° on S, 55° on L) stops these; no real battery sustains it on Dragon-L:", "", full, "",
+        "(35° on S, 55° on L) stops these; no real battery sustains it on Dragon-L:", "", full, "",
         "![Dragon-S](results/dragon_s_liion20/wind_hold.png)", "![Dragon-L](results/dragon_l_liion20/wind_hold.png)", "",
         "`gust_response.png` in the same folders shows the gust flight at the design wind over time.", "",
         "### What the limits depend on", "",
@@ -166,6 +187,7 @@ def build() -> str:
 
 
 def main() -> None:
+    (HERE / "results" / "ratings.json").write_text(json.dumps(ratings(), indent=1) + "\n")
     readme = HERE / "README.md"
     text = readme.read_text()
     block = build()

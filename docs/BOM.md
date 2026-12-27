@@ -18,9 +18,9 @@ Three things move the total more than anything else:
 
 | | Dragon-S | Dragon-L |
 |---|---:|---:|
-| Motors, propellers, flight electronics, scanner, sensors, receiver, two batteries (sections 3 and 4) | $537 | $626 |
+| Motors, propellers, flight electronics, scanner, sensors, receiver, two batteries (sections 3 and 4) | $509 | $626 |
 | Frame parts: carbon plates, printed parts, tubes, screws (section 6) | $165 to $530 | $225 to $780 |
-| **This drone without the shared items** | **$700 to $1,070** | **$850 to $1,410** |
+| **This drone without the shared items** | **$675 to $1,040** | **$850 to $1,410** |
 
 | Shared by both drones (section 5) | |
 |---|---:|
@@ -32,8 +32,8 @@ Three things move the total more than anything else:
 | Fire-resistant battery bag, plug adapter | $15 |
 | **Shared items** | **$622** |
 
-**Both drones: about $2,180 to $3,100.** With one phone cradle moved between the drones instead of two:
-about $2,100 to $2,910. The budget you named was $900 to $1,500.
+**Both drones: about $2,150 to $3,070.** With one phone cradle moved between the drones instead of two:
+about $2,070 to $2,880. The budget you named was $900 to $1,500.
 
 Why it is over: the budget was set before the drones had to see obstacles and find their own way back. That
 part costs about $495 for the first drone (circuit boards $335 with cables, scanning LiDAR about $160) and
@@ -43,9 +43,9 @@ $160 for the second. The stop switch adds $140 and Remote ID, which the law requ
 
 | Option | You get | Cost | Notes |
 |---|---|---:|---|
-| **A. Dragon-S first** (my recommendation) | the small drone, complete, and every shared item | **$1,320 to $1,690**; with the first and third saving in section 7 about $1,260 to $1,630 | The better drone to learn on: ring guards, low speed, little more than half the weight of Dragon-L. Everything shared is then paid for and proven |
+| **A. Dragon-S first** (my recommendation) | the small drone, complete, and every shared item | **$1,295 to $1,660**; with the first and third saving in section 7 about $1,235 to $1,600 | The better drone to learn on: ring guards, low speed, little more than half the weight of Dragon-L. Everything shared is then paid for and proven |
 | ... then Dragon-L later | the large drone | $850 to $1,410 more; $770 to $1,220 if it shares the cradle | Order its motors, batteries and electronics before 9 February 2027 even if you build it later |
-| **B. Both now** | both drones | $2,100 to $3,100 | One order of frame parts and one of circuit boards is the cheapest way to get both |
+| **B. Both now** | both drones | $2,070 to $3,070 | One order of frame parts and one of circuit boards is the cheapest way to get both |
 | **C. Dragon-L first** | the large drone and every shared item | $1,470 to $2,030 | Not what I would start with as someone new to drones: open 7-inch propellers and three times the speed |
 | **D. Bench set first** | flight controller, satellite receiver, flow sensor, stop switch, and a bought radio board with two bought sensor boards | about $330 | No flying. You load the settings, pair the app, try the stop switch and see the sensors work before the circuit boards ($315) and the frames are ordered. All of it except about $65 goes into Dragon-S afterwards. Section 8 |
 
@@ -60,10 +60,10 @@ Option D combines with A or B: it only changes the order in which the money is s
 | 1. Now | Stop switch (handset, cells, RP1 receiver), flight controller, satellite receiver, flow sensor. Optional: the two bench-only items of section 8, to try the link firmware before the boards arrive | $265 to $330 |
 | 2. Now, after someone who designs circuit boards has looked at the list in hardware/pcb/README.md, section 9 | The circuit boards, with the link boards' parts only (the ring's sensor boards stay bare, section 5). They take two to three weeks | $315 |
 | 3. Now | Quotes for the frame parts from two or three services | free |
-| 4. After the flight controller, the app and the stop switch work together on the desk | Motors, propellers, servo, scanner, both batteries, charger, battery bag, cables, Remote ID module, small parts | $580 |
+| 4. After the flight controller, the app and the stop switch work together on the desk | Motors, propellers, servo, scanner, two LiPo batteries, charger, battery bag, cables, Remote ID module, small parts | $550 |
 | 5. After the quotes | Frame parts for Dragon-S with the one phone cradle, tubes, screws | $165 to $530 |
 
-That is $1,320 to $1,690 in all. The Mac's charger and the plain board finish take about $60 off.
+That is $1,295 to $1,660 in all. The Mac's charger and the plain board finish take about $60 off.
 
 If you are sure that you will build Dragon-L, its motors, batteries, flight electronics and LiDAR ($626) are
 likely to cost more after 9 February 2027, when the 25 % duty on drone parts starts. Its frame parts can wait.
@@ -81,10 +81,16 @@ likely to cost more after 9 February 2027, when the 25 % duty on drone parts sta
 | Scanning LiDAR, LDROBOT STL-27L | 1 | $160 | [est]. By day it is the only sensor that sees to the sides and behind |
 | Stop-switch receiver, RadioMaster RP1 V2 (ExpressLRS 2.4 GHz) | 1 | $18.99 | RadioMaster |
 | microSD card for the flight log | 1 | $8 | [est] |
-| Main battery: Auline 4S1P 3000 mAh Li-ion (18650 cells, 45 A, XT30) | 1 | $54.99 | GetFPV |
-| Second battery: 4S 1800 mAh LiPo, 100C, about 205 g | 1 | $27 | [est]; for wind and for cold days |
+| Battery: 4S 1800 mAh LiPo, 100C, about 205 g, XT60 plug | 2 | $54 | [est] $27 each. The standard pack: about 4 minutes of filming each, with thrust to spare |
 | Battery lead with plug, capacitor 470 uF 35 V, two straps, four damper balls, bearing | 1 set | $15 | [est] |
-| **Dragon-S without frame parts** | | **$537** | |
+| **Dragon-S without frame parts** | | **$509** | |
+
+**The long pack is an option, and it waits for the first flights.** The Auline 4S1P 3000 mAh Li-ion pack
+(18650 cells, XT30 plug, $54.99 at GetFPV) gives about 7 minutes of filming instead of 4. But the drone came out
+about 100 g heavier than planned, and this pack then holds only 1.4 to 1.5 times the drone's weight in thrust. By
+the model that is enough for calm, mild days in places below about 1,000 m: wind to 5 m/s, pack at 15 C or
+warmer. The first flights show the hover current. If a calm hover on a half-used LiPo pack takes less than 19 A
+(model: 16.9 A), the long pack is worth buying. `ardupilot/README.md`, "Which pack for Dragon-S", has the comparison.
 
 ## 4. Dragon-L
 
@@ -156,7 +162,7 @@ each sum; you need only one if you move it between the drones. These figures are
 | HGLRC satellite receiver on Dragon-L too | $20 | I found no test that shows the Matek to be better |
 | LD19 LiDAR instead of the STL-27L | about $85 for each drone | A quarter of the points and less reach in sunlight: thin things are found late or not at all. Since the scanner is the sensor that everything rests on by day, I would not |
 | No LiDAR | $160 for each drone | By day the drone then sees only where the camera looks. Only for flying in the open, well away from anything |
-| No second battery | $27 and $28 | Dragon-S: a lower wind rating and no flying below about 10 °C. Dragon-L: rated wind 11 m/s instead of 15 |
+| No second battery | $27 and $28 | Dragon-S: a lower wind rating and no flying below about 10 °C. Dragon-L: rated wind 10 m/s instead of 13 |
 
 I would not save on: the stop switch, the scanner, Remote ID, the battery bag, or the motors.
 

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -48,6 +49,11 @@ def battery_from(d: dict) -> Battery:
     )
 
 
+def with_pack(base, opt: dict):
+    """The drone on this pack, with the pack's own lean limit where it has one."""
+    return replace(base, battery=battery_from(opt), tilt_limit_deg=opt.get("tilt_deg", base.tilt_limit_deg))
+
+
 def end_of_pack(v):
     return replace(v, battery=v.battery.end_of_pack())
 
@@ -86,7 +92,7 @@ def evaluate(key: str) -> dict:
     options = yaml.safe_load((HERE / "options.yaml").read_text())[key]
     rows = []
     for opt in options:
-        v = replace(base, battery=battery_from(opt))
+        v = with_pack(base, opt)
         h = hover(v)
         row = {"battery": v.battery.name, "energy_wh": round(v.battery.energy_wh, 1),
                "g_per_w": round(h.grams_per_watt, 2), **headline(v)}
@@ -118,17 +124,12 @@ def sensitivity(key: str) -> list[dict]:
     base = load_vehicle(key)
     heavier = replace(base, fixed_masses_kg={k: m * 1.1 for k, m in base.fixed_masses_kg.items()})
     draggier = replace(base, cda_x=base.cda_x * 1.25, cda_z=base.cda_z * 1.25)
-    lidar = dict(base.fixed_masses_kg)
-    if key == "dragon_s":
-        lidar.update(lidar_scanner=0.046, lidar_mount_cable=0.011)
-        lidar_case = ("with the scanning LiDAR (+57 g)", replace(base, fixed_masses_kg=lidar))
-    else:
-        for k in ("lidar_scanner", "lidar_mount_cable"):
-            lidar.pop(k)
-        lidar_case = ("without the scanning LiDAR (-57 g)", replace(base, fixed_masses_kg=lidar))
+    ring = dict(base.fixed_masses_kg)           # the option: seven short-range sensors with their screws and cables
+    ring["obstacle_sensors"] = 0.0102
+    option_case = ("with the ring of short-range sensors (+10 g)", replace(base, fixed_masses_kg=ring))
     cases = [
         ("baseline", base),
-        lidar_case,
+        option_case,
         ("airframe mass +10 %", heavier),
         ("body drag +25 %", draggier),
         ("rotor drag +50 %", replace(base, k_momentum=base.k_momentum * 1.5)),
@@ -145,20 +146,28 @@ def lean_tables() -> dict:
 
     The app turns this round: from the lean (less the part that is acceleration) it reads the
     airspeed, and airspeed minus ground speed is the wind.
+
+    The battery current at each airspeed with 20 % of the pack left is what the way home costs:
+    ardupilot/tools/reserve.py sizes the battery reserve with it.
     """
-    out = {"note": "tilt_deg needed to hold position at airspeed_ms, sea level, phone face-on to the wind"}
+    out = {"note": "tilt_deg needed to hold position at airspeed_ms, sea level, phone face-on to the wind; "
+                   "amps_end_of_pack is the battery current there with 20 % of the charge left"}
     for key in ("dragon_s", "dragon_l"):
         base = load_vehicle(key)
         options = yaml.safe_load((HERE / "options.yaml").read_text())[key]
         for pack, opt in (("liion", options[0]), ("lipo", options[1])):
-            v = replace(base, battery=battery_from(opt))
-            rows = []
+            v = with_pack(base, opt)
+            rows, amps, low = [], [], end_of_pack(v)
             for w in range(0, 31):
                 t = wind_sweep(v, [w])[0]
                 if t.tilt_deg > v.tilt_limit_deg + 5:
                     break
                 rows.append([w, round(t.tilt_deg, 1)])
-            out[f"{key}_{pack}"] = {"mass_g": round(v.mass_kg * 1000), "tilt_limit_deg": v.tilt_limit_deg, "airspeed_ms__tilt_deg": rows}
+                a = wind_sweep(low, [w])[0].current_a
+                if math.isfinite(a):            # beyond that the pack cannot hold the drone in this wind
+                    amps.append([w, round(a, 1)])
+            out[f"{key}_{pack}"] = {"mass_g": round(v.mass_kg * 1000), "tilt_limit_deg": v.tilt_limit_deg,
+                                    "airspeed_ms__tilt_deg": rows, "airspeed_ms__amps_end_of_pack": amps}
     return out
 
 

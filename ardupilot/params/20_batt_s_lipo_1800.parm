@@ -1,6 +1,6 @@
 # Dragon-S, 4S 1800 mAh LiPo (shorter flights, more thrust in reserve; the pack for cold days)
 BATT_CAPACITY,1800
-BATT_LOW_MAH,800         # 44 % left -> return. Enough to retrace a winding path from the fence at 2 m/s against rated wind (README, "Battery settings")
+BATT_LOW_MAH,900         # 50 % left -> return. For the whole fence: a winding path retraced from its far corner against the rated wind. The app sets a lower one for a closer flight (tools/reserve.py)
 BATT_CRT_MAH,270         # 15 % left -> land now
 BATT_LOW_VOLT,14.9       # 3.73 V per cell at rest (sag-compensated): about 20 % left
 BATT_CRT_VOLT,14.6       # 3.65 V per cell at rest: about 8 % left

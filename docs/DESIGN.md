@@ -15,8 +15,8 @@ Evidence level is marked throughout: **[sim]** flown in a simulator here,
 | Requirement (owner's words, condensed) | Design answer |
 |---|---|
 | iPhone is the camera and the brain; no case, no extra phone weight | Phone rides in a clamp-by-the-ends cradle; all vision and planning run on it; the flight controller only flies |
-| Small drone for tight spaces and near people, small battery | **Dragon-S**: 90 mm props inside ring guards, 216 mm square, low speed, 4S pack |
-| Big drone for high wind and height | **Dragon-L**: open 7-inch props, 6S. Rated for 15 m/s wind with gusts to 20 on its LiPo pack [sim] |
+| Small drone for tight spaces and near people, small battery | **Dragon-S**: 90 mm props inside ring guards, 221 x 253 mm, low speed, 4S pack |
+| Big drone for high wind and height | **Dragon-L**: open 7-inch props, 6S. Rated for 13 m/s wind with gusts to 17 on its LiPo pack, 10 and 14 on its Li-ion pack [sim] |
 | Follows and films me from many angles | Subject tracker + shot planner (`core/`), tilt cradle, electronic horizon levelling |
 | No remote; AI tracking only; gestures and voice via AirPods | Sections 7 and 8. With the owner's agreement a pocket stop switch was added: it cannot steer, it lands the drone or stops its motors when the phone has failed |
 | I can plan a flight path and it flies it | Flight-plan editor in the app: a timeline of shots and map waypoints (section 7) |
@@ -27,34 +27,46 @@ Evidence level is marked throughout: **[sim]** flown in a simulator here,
 
 ## 2. The two aircraft
 
-Where two values are given they are for the main (Li-ion) pack / the second (LiPo) pack.
+Where two values are given they are for the Li-ion pack / the LiPo pack.
 
 | | Dragon-S | Dragon-L |
 |---|---|---|
 | Role | close, low, slow: trails, courtyards, indoor-size spaces | wind, height, wide scenery |
 | Props / motors | 4 x 90 mm 3-blade in ring guards / EMAX ECO II 2004 3000KV | 4 x 7-inch 2-blade open / EMAX ECO II 2807 1300KV |
-| Size, props included | 216 x 216 mm [est] | 390 x 390 mm [est] |
+| Size | 221 wide x 253 long x 228 mm high, propellers inside [CAD] | 331 wide x 352 long x 229 mm high with propellers and scanner [CAD] |
 | Battery | 4S Li-ion 3000 mAh / 4S LiPo 1800 mAh | 6S Li-ion 4500 mAh / 6S LiPo 2200 mAh |
-| Take-off mass with a 211 g phone | 742 g / 739 g [model] | 1,350 g / 1,266 g [model] |
-| Hover power | 210 W (likely range 175–240) [model] | 265 W / 244 W (±15 %) [model] |
-| Hover time to empty | 9.9 / 6.1 min [model] | 17.6 / 9.6 min [model] |
-| Filming time (the return starts with 25 % left) | 8.3 / 4.7 min [model] | 15.5 / 8.0 min [model] |
-| Thrust-to-weight, burst | 2.1 / 3.0 [model] | 2.6 / 3.8 [model] |
-| Thrust-to-weight the Li-ion pack can hold with 20 % left | 1.6 [model] | 2.0 [model] |
-| Rated wind: mean, gusts | 7, 10 m/s / 8, 12 m/s [sim] | 11, 15 m/s / 15, 20 m/s [sim] |
-| Lean limit | 40 degrees | 55 degrees |
+| Standard pack | **LiPo.** The Li-ion pack is for calm, mild days in low places | Li-ion. The LiPo pack is for wind and cold |
+| Take-off mass with a 211 g phone | 844 g / 841 g [CAD, with 17 g for wires] | 1,393 g / 1,308 g [CAD, with 17 g for wires] |
+| Hover power | 247 W (likely range 205–285) [model] | 276 W / 254 W (±15 %) [model] |
+| Hover time, full pack down to 20 % left | 8.4 / 5.2 min [model] | 16.9 / 9.2 min [model] |
+| Filming time (to 25 % left, less a minute for take-off and the way back) | 6.9 / 3.9 min [model] | 14.9 / 7.6 min [model] |
+| Thrust-to-weight, burst | 1.9 / 2.6 [model] | 2.5 / 3.7 [model] |
+| Thrust-to-weight the pack can hold with 20 % left | 1.4 / 2.4 [model] | 1.95 / 3.1 [model] |
+| Rated wind: mean, gusts | 5, 7 m/s / 7, 10 m/s [sim] | 10, 14 m/s / 13, 17 m/s [sim] |
+| Lean limit | 25 / 35 degrees | 55 degrees |
+| Highest place | about 1,000 m / 4,000 m [model] | 4,300 m with either pack [model] |
 | Working distance from the person | 3.5–10 m | 8–50 m |
 | Limits kept by the flight controller | 60 m high, 60 m from the start | 110 m high, 150 m from the start |
 
 - Both are over 250 g, so both need FAA registration and Remote ID. A phone-carrying drone under 250 g is not
   possible: the phone alone is 187–211 g.
-- Dragon-S is small in size, not in mass. The phone is 28 % of its weight, which is why it hovers at about 210 W.
+- Dragon-S is small in size, not in mass. The phone is a quarter of its weight, and four 90 mm propellers
+  have to carry it: that is why it hovers at about 250 W, and why a pack lasts minutes, not a quarter of an hour.
+- **Dragon-S came out about 100 g heavier than planned** (the scanner 47 g, a stronger guard and plate 27 g,
+  the cradle 25 g). On the LiPo pack that costs flying time and nothing else: it still holds 2.4 times the
+  drone's weight. On the Li-ion pack it costs the reserve. That pack's cells may give 35 A, which holds 1.5
+  times the weight mid pack and 1.4 near the end. So the LiPo pack became the standard pack, and the Li-ion
+  pack has limits of its own: a lean limit of 25 degrees, wind to 5 m/s, places below about 1,000 m, pack at
+  15 °C or warmer. Whether it is worth having is decided by the hover current of the first flights
+  (`flight-test-plan.md`, stage 2) [model].
 - **The Li-ion packs give the long flights; the LiPo packs give the strength.** A Li-ion pack cannot deliver
   high current, so the flight controller holds the motors back before the pack sags too far, and the rated wind
   is lower. Below about 10 °C fly the LiPo packs: a cold Li-ion pack cannot hold Dragon-S in a hover at the end of
   its charge [model].
 - Rated wind is what the app allows. It is 1 m/s under the highest mean wind held in simulated turbulence and
   gusts with 20 % of the pack left. Details: `sizing/README.md`, `sim/README.md`.
+- Dragon-L came out 43 g over its plan and with half as much drag area again. That costs about half a minute
+  and 1 m/s of rated wind. Its LiPo pack is held to 60 A, its plug's rating, which costs another 1 m/s.
 
 ## 3. Layout
 
@@ -68,7 +80,7 @@ Where two values are given they are for the main (Li-ion) pack / the second (LiP
   rotating the frame inside the 4:3 sensor area: full 4K near level, about 2.7K at 45 degrees of lean [model].
   Vertical video is a centre crop.
 - *Tilting up matters in wind:* to look upwind the drone's nose is down by its lean angle, so the cradle must
-  tilt up by the same amount to keep the camera level. Dragon-L leans 31 degrees in a 15 m/s wind [model].
+  tilt up by the same amount to keep the camera level. Dragon-L leans 29 degrees in a 13 m/s wind [model].
 - *Wind-smart framing:* in strong wind the shot planner prefers stations up- or downwind of the person, where
   the lean is pure pitch and nothing is cropped.
 - *Vibration:* the cradle hangs on four silicone balls tuned to 12–20 Hz, well below the rotor frequencies
@@ -83,12 +95,12 @@ Geometry, clearances, mass table and drawings: `hardware/cad/`.
 
 Chosen from thrust-stand data in `research/propulsion-parts.md`; calculated in `sizing/`.
 
-- Dragon-S hovers at 186 g per motor; Dragon-L at 338 g per motor.
+- Dragon-S hovers at 211 g per motor; Dragon-L at 348 g per motor.
 - All packs are under 100 Wh (airline carry-on limit).
 - `MOT_BAT_VOLT_MIN` and `MOT_BAT_CURR_MAX` make the flight controller reduce thrust before a pack is
   over-drawn. The wind figures include this limit.
 - The flight controller refuses to take off on a part-used pack, because it counts charge from "full".
-- The largest unknown is Dragon-S's hover power (ring guards, small props): the model says 175 to 240 W.
+- The largest unknown is Dragon-S's hover power (ring guards, small props): the model says 205 to 285 W.
   **Test one motor of each type on a scale before buying the rest.**
 
 ## 5. Electronics
@@ -241,7 +253,14 @@ pocket stop switch for the moment when both have failed.
 | Stop switch: "motors off" (guarded: only with "land now" on, held for a second) | — | motors stop, also in the air: the drone falls [sim: 0.3 to 0.5 s] |
 | Stop-switch radio not heard | on the ground: will not start. In flight: shows it | on the ground: will not arm. In flight: nothing changes |
 
-An independent review flew the flight-controller settings in the simulator and broke them on purpose. It found
+**Hands and propellers.** A drone with a battery in it can start its motors. So "land now" on the pocket switch
+is on whenever a hand is at such a drone: the flight controller refuses to start the motors while it is on [sim].
+The order is always the same: handset on, "land now" on, battery in, phone in and set up, step back 3 m
+(Dragon-S) or 5 m (Dragon-L), "land now" off, then the start by voice or with both arms. The app starts the motors
+only when it has seen that order and sees the owner at that distance. After the landing: "land now" on, walk
+up, unplug, and only then touch anything else.
+
+A second review flew the flight-controller settings in the simulator and broke them on purpose. It found
 three gaps that no setting closes, and they are now closed by a short script inside the flight controller
 (`ardupilot/scripts/dragon_guard.lua`) and by rules for the app (`ardupilot/README.md`):
 
@@ -292,7 +311,7 @@ so order before then.
 
 | Question | Method | Status |
 |---|---|---|
-| Hover power, flight time, thrust, wind limits | performance model on thrust-stand data (`sizing/`), 22 automatic checks | done [model]; reviewed independently, battery limits corrected |
+| Hover power, flight time, thrust, wind limits | performance model on thrust-stand data (`sizing/`), 23 automatic checks | done [model]; reviewed independently, battery limits corrected |
 | Does real ArduPilot hold position in wind with these physics and battery limits? | simulator sweeps with turbulence and gusts (`sim/`) | done [sim] |
 | Does the flight controller do the right thing when the phone dies, the battery runs low, GPS drops, a wall is ahead? | simulator flights of the real settings and guard script (`ardupilot/tests/`), run on every change | done [sim]; reviewed independently |
 | Does tracking keep the person framed (walk, run, hike, hidden behind things, gusts)? | closed-loop simulation of `core` | `core/README.md` |

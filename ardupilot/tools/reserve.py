@@ -11,25 +11,32 @@ the fence and the level together (ardupilot/README.md, rule P15).
                  + 8                        turning round, the wait above home, the motor stop
     BATT_LOW_MAH = BATT_CRT_MAH + amps * seconds / 3.6, rounded up to 50, and at least 22 % of the pack
 
-"amps" is what the pack delivered on the way home against the rated wind in the simulator, at the far corner of
-the whole fence (ardupilot/README.md, "Battery settings"). Below 22 % the voltage level acts anyway.
+"amps" is the battery current on the way home against the pack's rated wind, with 20 % of the charge left: from
+the sizing model (sizing/results/lean_vs_airspeed.json) at the rated wind (sim/results/ratings.json) plus the 2 m/s
+of the return, rounded up to half an ampere. The flight simulator cannot give this number: it does not charge for
+flying against wind. Below 22 % the voltage level acts anyway.
 
     python3 reserve.py            prints the table
     python3 reserve.py --check    fails if a parameter file holds less than the formula asks for the whole fence
 """
 from __future__ import annotations
 
+import functools
+import json
 import math
 import sys
 from pathlib import Path
 
 PARAMS = Path(__file__).resolve().parent.parent / "params"
+REPO = Path(__file__).resolve().parents[2]
+RATINGS = REPO / "sim" / "results" / "ratings.json"                 # the wind the app allows, per drone and pack
+CURRENTS = REPO / "sizing" / "results" / "lean_vs_airspeed.json"    # battery current per airspeed with 20 % left
+RETURN_SPEED = 2.0          # m/s over the ground on the way home (WP_SPD, RTL_SPEED_MS)
 SECONDS_PER_METRE = 1.0
 LAND_SPEED = 0.5            # m/s below LAND_ALT_LOW_M: ArduCopter's default, not in the files
 FIXED_S = 8.0
 FLOOR = 0.22
 CEILING_BELOW_FENCE = 5.0   # the app stays this far under FENCE_ALT_MAX
-AMPS = {("s", "liion"): 21.0, ("s", "lipo"): 17.6, ("l", "liion"): 13.8, ("l", "lipo"): 12.3}
 PACKS = {("s", "liion"): "20_batt_s_liion_3000.parm", ("s", "lipo"): "20_batt_s_lipo_1800.parm",
          ("l", "liion"): "20_batt_l_liion_4500.parm", ("l", "lipo"): "20_batt_l_lipo_2200.parm"}
 # The flight the app starts with: metres from the start, metres above it. The owner may widen it up to the fence.
@@ -63,6 +70,24 @@ def seconds_home(drone: str, radius: float, height: float) -> float:
             + FIXED_S)
 
 
+@functools.cache
+def amps(drone: str, pack: str) -> float:
+    """Battery current on the way home against the pack's rated wind, with 20 % of the charge left."""
+    key = f"dragon_{drone}_{pack}"
+    airspeed = json.loads(RATINGS.read_text())[key]["wind_ms"] + RETURN_SPEED
+    table = json.loads(CURRENTS.read_text())[key]["airspeed_ms__amps_end_of_pack"]
+    if not table[0][0] <= airspeed <= table[-1][0]:
+        raise ValueError(f"{key}: no battery current for {airspeed:g} m/s in {CURRENTS.name}")
+    for (w0, a0), (w1, a1) in zip(table, table[1:]):
+        if w0 <= airspeed <= w1:
+            current = a0 + (a1 - a0) * (airspeed - w0) / (w1 - w0)
+            return math.ceil(2 * current - 1e-9) / 2
+    return float(table[0][1])
+
+
+AMPS = {key: amps(*key) for key in PACKS}      # the app's tables are generated from this (ios/Tools/gen_tables.py)
+
+
 def way_home_mah(drone: str, pack: str, radius: float, height: float) -> float:
     return AMPS[drone, pack] * seconds_home(drone, radius, height) / 3.6
 
@@ -76,13 +101,13 @@ def reserve_mah(drone: str, pack: str, radius: float, height: float) -> float:
 
 def main() -> int:
     bad = 0
-    print(f"{'pack':<12}{'flight':<22}{'s home':>8}{'way home':>10}{'BATT_LOW_MAH':>14}{'in the file':>13}")
+    print(f"{'pack':<12}{'flight':<22}{'amps':>6}{'s home':>8}{'way home':>10}{'BATT_LOW_MAH':>14}{'in the file':>13}")
     for (drone, pack), name in PACKS.items():
         held = read(name)["BATT_LOW_MAH"]
         for label, (radius, height) in (("whole fence", whole(drone)), ("close and low", SMALL[drone])):
             level = reserve_mah(drone, pack, radius, height)
             is_whole = label == "whole fence"
-            print(f"{drone.upper() + ' ' + pack:<12}{f'{radius:.0f} m out, {height:.0f} m up':<22}"
+            print(f"{drone.upper() + ' ' + pack:<12}{f'{radius:.0f} m out, {height:.0f} m up':<22}{amps(drone, pack):>6.1f}"
                   f"{seconds_home(drone, radius, height):>8.0f}{way_home_mah(drone, pack, radius, height):>10.0f}"
                   f"{level:>14.0f}{held if is_whole else '':>13}")
             if is_whole and not level <= held <= level + 150:

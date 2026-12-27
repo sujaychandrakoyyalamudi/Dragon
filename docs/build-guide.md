@@ -89,7 +89,7 @@ with the same names.
 
 | From | To | Wire | Notes |
 |---|---|---|---|
-| Battery lead, red and black | ESC pads + and - | Dragon-S 16 AWG, Dragon-L 12 AWG, 8 to 10 cm, XT60 plug | Red to +. Check with the beeper that + and - are **not** joined before any battery comes near |
+| Battery lead, red and black | ESC pads + and - | Dragon-S 14 AWG, Dragon-L 12 AWG, 8 to 10 cm, XT60 plug, a sleeve over both wires where they pass carbon | Red to +. Check with the beeper that + and - are **not** joined before any battery comes near |
 | Capacitor from the ESC's box | the same ESC pads | its own legs, as short as possible | Stripe on the can is minus. If none came with it: 470 uF, 35 V, low-ESR. The Dragon Link's protection was calculated with this capacitor in place |
 | Motor, three wires each | ESC motor pads of the nearest corner | as supplied, shortened | Any order. A motor that turns the wrong way is corrected later by swapping two of its three wires |
 | Dragon-L only: ESC | flight controller | the 8-wire lead in the box | Plug in at both ends. It carries the four motor signals, current and ESC data |
@@ -173,7 +173,9 @@ Do these with the multimeter, in this order. Any "no" means stop.
 3. Leave it on for a minute and feel the boards and the ESC: warm is fine, too hot to touch is not.
 4. Unplug, take the smoke stopper out, plug in again.
 5. Continue with step 4 of the flight-controller set-up in ardupilot/README.md, then with the app. From now on
-   switch the stop-switch handset on before the drone: the drone does not arm until it hears it.
+   switch the stop-switch handset on before the drone: the drone does not arm until it hears it. Once the
+   propellers are on, also set "land now" on before you plug the battery in, and leave it on while a hand is
+   at the drone: the flight controller refuses to start the motors while it is on.
 
 ## 9. When the drone is built
 
@@ -182,8 +184,8 @@ Do these with the multimeter, in this order. Any "no" means stop.
   flying time. If your drone is more than 3 % heavier, put the real mass into `sizing/vehicles/` and run the
   sizing again, and take 1 m/s off the rated wind until stage 7 of the flight tests has shown what your drone
   holds.
-- **Centre of gravity.** With battery and phone fitted, lift the drone by two fingertips under the frame, left
-  and right of the centre. It should hang level. If the nose drops, move the battery back, and the other way
+- **Centre of gravity.** With phone and battery fitted, the battery strapped in but **not plugged in**, lift
+  the drone by two fingertips under the frame, left and right of the centre. It should hang level. If the nose drops, move the battery back, and the other way
   round.
 - **Remote ID.** Add the module's serial number to your FAA registration before the first flight outdoors.
 - **Then:** [flight-test-plan.md](flight-test-plan.md), stage 1.

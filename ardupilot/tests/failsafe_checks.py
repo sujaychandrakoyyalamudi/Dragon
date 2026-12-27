@@ -17,7 +17,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from test_config_sitl import LAND, RTL, SHOT_SPEED, SMART_RTL, US_PER_DEG, Flight, param_set       # first: it adds sim/ to the module path
+from test_config_sitl import LAND, RTL, SHOT_SPEED, SMART_RTL, STANDARD_PACK, US_PER_DEG, Flight, param_set       # first: it adds sim/ to the module path
 import harness
 from harness import GUIDED, SitlError, ml
 
@@ -27,7 +27,6 @@ import reserve                  # noqa: E402  (ardupilot/tools/reserve.py)
 HIGH_FIELD = (40.0, -100.0, 500.0, 0.0)
 LOITER = 5
 GUARD = harness.GUARD_SCRIPTS / "dragon_guard.lua"
-LEGS_M = 0.10                   # height sensor above the ground when the drone stands (RNGFND1_GNDCLR)
 MAV_RANGEFINDER = {"RNGFND1_TYPE": 10}      # the test sends the height readings itself, so it can falsify them
 
 
@@ -44,7 +43,8 @@ class Drone(Flight):
         self.guard_values = 0                   # DGUARD values heard
         self.stop_value: int | None = None      # last DSTOP: 0 not heard, 1 ready, 2 land now, 3 motors off, 4, 5
         self.home_ack = None
-        settings = {**params, "SIM_SONAR_POS_Z": -LEGS_M, **(over or {})}
+        self.legs = params["RNGFND1_GNDCLR"]    # height sensor above the ground when the drone stands
+        settings = {**params, "SIM_SONAR_POS_Z": -self.legs, **(over or {})}
         self._send_height = settings.get("RNGFND1_TYPE") == 10
         self._contact_speed = None
         super().__init__(drone, name=name, overrides=settings, speedup=speedup, home=HIGH_FIELD, **k)
@@ -73,7 +73,7 @@ class Drone(Flight):
         if self._prx is None:
             return
         if self._send_height and self.height_reading is not None:
-            z = max(0.0, self.up()) + LEGS_M if self.height_reading == "true" else self.height_reading
+            z = max(0.0, self.up()) + self.legs if self.height_reading == "true" else self.height_reading
             self._prx.distance_sensor_send(int(s.t * 1000), 2, 4000, int(min(4000, z * 100)), 0, 9, 25, 0)
         if self.ceiling is not None and s.t - self._last_up >= 0.099:
             self._last_up = s.t
@@ -224,7 +224,7 @@ def guard_blocked_height_sensor(drone, params, rep):
     with Drone("blocked_sensor", drone, params, MAV_RANGEFINDER).ready(8) as h:
         h.set_wind(4, 180, 0.1)
         h.fly(5)
-        h.height_reading = LEGS_M               # a leaf or tape: "standing on the ground" while 8 m up
+        h.height_reading = h.legs               # a leaf or tape: "standing on the ground" while 8 m up
         h.fly(5)
         t0, off_at, flow_at = h.state.t, [None], [None]
         def watch(s):
@@ -535,10 +535,13 @@ def battery_small_session(drone, params, rep):
     wind blows against the way home. The charge used from there to the landing must fit into the level.
     """
     radius, height = reserve.SMALL[drone[-1]]
-    level = reserve.reserve_mah(drone[-1], "liion", radius, height)
+    pack = STANDARD_PACK[drone[-1]]
+    level = reserve.reserve_mah(drone[-1], pack, radius, height)
     budget, wind = level - params["BATT_CRT_MAH"], by_drone(drone, 7, 11)
     over = {"BATT_LOW_MAH": level, "FENCE_RADIUS": radius + params["FENCE_MARGIN"],       # a full pack: the counter decides
             "FENCE_ALT_MAX": height + reserve.CEILING_BELOW_FENCE}
+    if pack == "lipo":          # the simulator's one battery curve reaches a LiPo's voltage levels far too early (README)
+        over.update(BATT_LOW_VOLT=0, BATT_CRT_VOLT=0)
     with Drone("battery_small", drone, params, over, speedup=25).ready(height) as h:
         side = 1
         while h.state.t_n < radius - 1.5:           # 3 s to one side, 3 s to the other: 1.5 times the straight way
@@ -558,9 +561,51 @@ def battery_small_session(drone, params, rep):
                 low and mode == SMART_RTL and not h.state.armed and h.dist_home() < 2 and home <= budget
                 and (critical[0] or 0) < 5,
                 f"low after {used:.0f} mAh, mode {mode}, way home {home:.0f} of {budget:.0f} mAh in {h.state.t - t0:.0f} s "
-                f"(formula {reserve.way_home_mah(drone[-1], 'liion', radius, height):.0f} mAh, "
+                f"(formula {reserve.way_home_mah(drone[-1], pack, radius, height):.0f} mAh, "
                 f"{reserve.seconds_home(drone[-1], radius, height):.0f} s), down {h.dist_home():.1f} m from the start, "
                 + ("never critical" if critical[0] is None else f"critical when {critical[0]:.0f} m from the start"))
+
+
+def liion_pack(drone, params, rep):
+    """Dragon-S on its Li-ion pack near the end of the charge: little thrust to spare and a lean limit of 25 degrees.
+
+    Flown with the thrust that this pack can hold with 20 % left (sim/vehicles/dragon_s_liion20.yaml) and with the
+    pack's own parameter file, in the pack's rated wind with rough air. The drone films 30 m out, the phone dies there,
+    and the way home is against the wind. It must hold its height and its place, come home and land.
+    """
+    params, _ = param_set("s", pack="liion")
+    wind, out, height = 5, 30, 8
+    with Drone("liion_pack", "dragon_s_liion20", params, speedup=25).ready(height) as h:
+        h.fly(out / 3 + 12, vn=3, until=lambda s: s.t_n > out)
+        h.set_wind(wind, 180, 0.18)
+        seen = {"low": h.up(), "lean": 0.0, "far": 0.0, "home": False, "drift": 0.0}
+        def watch(s):
+            if h.dist_home() < 3:                       # above home it comes down on purpose
+                seen["home"] = True
+            if seen["home"]:
+                seen["drift"] = max(seen["drift"], h.dist_home())
+            else:
+                seen["low"] = min(seen["low"], h.up())
+            seen["lean"] = max(seen["lean"], s.tilt_deg)
+        h.fly(8)                                        # let the wind build up
+        place = h.pos()
+        def hold(s):
+            watch(s)
+            seen["far"] = max(seen["far"], math.dist(place, h.pos()))
+        h.fly(45, watch=hold)                           # a shot from one place, moved by gusts
+        low_hold = seen["low"]
+        t0 = h.lose_phone()
+        mode = h.state.mode
+        h.down(400, watch=watch)
+        rep.add(f"Li-ion pack with 20 % left, {wind} m/s rough wind: holds its place and its height",
+                seen["far"] < 3 and low_hold > height - 1.5,
+                f"moved {seen['far']:.1f} m at most in 45 s, lowest {low_hold:.1f} m of {height} m")
+        rep.add(f"Li-ion pack with 20 % left, phone dead {out} m out, {wind} m/s against the way home: comes home and lands",
+                mode == SMART_RTL and not h.state.armed and h.dist_home() < 2 and seen["low"] > height - 1.5
+                and seen["drift"] < 5 and seen["lean"] < params["ATC_ANGLE_MAX"] + 6,
+                f"mode {mode}, down {h.dist_home():.1f} m from the start {h.state.t - t0:.0f} s later, lowest {seen['low']:.1f} m on "
+                f"the way, at most {seen['drift']:.1f} m off while it came down, leaned {seen['lean']:.0f} deg at most "
+                f"(limit {params['ATC_ANGLE_MAX']:g})")
 
 
 def battery_full(drone, params, rep):
@@ -743,7 +788,10 @@ def commands(drone, params, rep):
         h.fly(12)
         rep.add("KNOWN GAP: velocity commands during the take-off cancel it", 1.5 < h.up() < 7 and h.state.mode == GUIDED,
                 f"stopped at {h.up():.1f} m instead of 8 m: the app must wait")
-    with Drone("srtl_memory", drone, params, {"SRTL_POINTS": 100}, speedup=15).ready(5) as h:
+    # 100 points instead of 500, and no battery levels: with them a pack ends the flight before even 100 are used
+    # (Dragon-S's LiPo pack after 3 to 4 minutes; the 100 points take 6 to 7).
+    lasting = {"SRTL_POINTS": 100, "BATT_LOW_MAH": 0, "BATT_LOW_VOLT": 0, "BATT_CRT_MAH": 0, "BATT_CRT_VOLT": 0}
+    with Drone("srtl_memory", drone, params, lasting, speedup=15).ready(5) as h:
         t0, full = h.state.t, lambda s: h.text("SmartRTL deactivated", t0) is not None
         def wander(hh, s):
             a = (s.t - t0) / 9.0                # a flower-shaped path that never repeats itself
@@ -791,7 +839,8 @@ def first_flights(drone, params, rep):
 BOTH = (stop_switch_arming, stop_switch_flight, stop_switch_return, stop_switch_tuning, return_speed, guard_gps_lost_low, guard_gps_lost_high, guard_landing_in_wind, guard_blocked_height_sensor, guard_landing_restart,
         moving_home, walk_among_obstacles, obstacle_stop, obstacle_gaps, obstacle_arming, fence_breach, battery_part_used, battery_small_session, battery_full, commands,
         first_flights)
-ONLY_S = (guard_script_file,)                   # the same file and the same check on both drones
+ONLY_S = (guard_script_file,                    # the same file and the same check on both drones
+          liion_pack)                           # Dragon-S's long pack: its own thrust and lean limit
 
 BY_HAND = (guard_gps_lost_touchdown, obstacle_stop_fast)        # timing-sensitive, see the top of this file
 

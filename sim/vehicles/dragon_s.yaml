@@ -5,25 +5,28 @@
 # vehicle_model.py. Change a number here, re-run, and everything follows.
 #
 # [sizing] = from the sizing model (sizing/vehicles/dragon_s.yaml, bench data, mass budget)
+# [cad]    = from the CAD model (hardware/cad/README.md, section 2)
 # [est]    = estimate, replace with a CAD, bench or flight value when there is one
 
 name: dragon_s
 title: Dragon-S
 
-mass_kg: 0.742                # [sizing] all-up with the 211 g phone and the 4S Li-ion 3000 mAh pack
+mass_kg: 0.844                # [sizing] all-up with the 211 g phone and the 4S Li-ion 3000 mAh pack
 
 geometry:
-  diagonal_m: 0.153           # [sizing] motor shaft to motor shaft
+  diagonal_m: 0.180           # [cad] motor shaft to motor shaft
+  motor_x_m: 0.072            # [cad] motors ahead of and behind the centre: the phone hangs in the gap between them
+  motor_y_m: 0.054            # [cad] motors aside of the centre
   prop_diameter_in: 3.54      # [sizing] 90 mm
 
-# Principal inertia about the centre of mass: roll (x), pitch (y), yaw (z).
-# [est] point-mass stack-up: phone 211 g slung 45 mm ahead and 51 mm below the centre of
-# mass (landscape, 150 mm across), 208 g pack 46 mm behind and 36 mm above it, 4 x 20 g
-# motor+prop at the arm tips, 60 g of ring guards, cradle, legs. Use the CAD value when it exists.
-inertia_kgm2: [0.0022, 0.0026, 0.0027]
+# Inertia about the centre of mass: roll (x), pitch (y), yaw (z).
+# [cad] standard build (scanner, no sensor ring), Li-ion pack, 211 g phone, camera level. The LiPo
+# pack gives 0.00386, 0.00371, 0.00309; the sensor ring adds 2 to 5 %. The product Ixz is below
+# 0.0002 at every tilt of the camera, so roll and yaw do not disturb each other.
+inertia_kgm2: [0.00372, 0.00370, 0.00311]
 
 power:
-  hover_power_w: 210          # [sizing] electrical, whole vehicle, still air, sea level
+  hover_power_w: 247          # [sizing] electrical, whole vehicle, still air, sea level
   max_thrust_kgf: 3.01        # [sizing] total static thrust from the bench curve...
   max_thrust_voltage_v: 16.8  # [sizing] ...with this voltage at the ESCs (full pack, no sag)
 
@@ -39,10 +42,10 @@ battery:
 
 aero:
   # Fitted so that this rig's drag formula gives the same lean as the sizing model
-  # (body 0.009 m2 + phone flat plate 0.0126 m2 + rotor drag), within 0.6 deg from 5 to 20 m/s.
-  cda_m2: 0.0180              # [sizing]
+  # (body 0.0142 m2 + phone flat plate 0.0126 m2 + rotor drag), within 0.1 deg from 4 to 11 m/s.
+  cda_m2: 0.0242              # [sizing]
   momentum_drag_coef: 0.55    # [sizing] ring guards; 0.1 = open prop, 1.0 = ideal duct. Estimate: check in flight
-  momentum_drag_height_m: 0.03 # [est] height of that force above the centre of mass (prop plane + guard lip)
+  momentum_drag_height_m: 0.03 # [cad] propeller plane 23 mm above the centre of mass, plus the guard's lip [est]
 
 motor:
   time_constant_s: 0.030      # [est] first-order thrust response of motor + prop
@@ -52,7 +55,7 @@ motor:
 control:
   rate_crossover_rads: 30     # target roll/pitch rate-loop crossover, about 1/time_constant
   yaw_crossover_rads: 6
-  angle_max_deg: 40           # ArduCopter default is 30; see README "What was tuned"
+  angle_max_deg: 35           # ArduCopter default is 30; see README "What was tuned"
   max_speed_ms: 4
 
 wind:

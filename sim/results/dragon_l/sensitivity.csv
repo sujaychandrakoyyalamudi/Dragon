@@ -1,19 +1,19 @@
 variant,steady_ms,turbulent_ms,gusts_ms,steady_fails_next,turbulent_fails_next,gusts_fails_next
-baseline,23,18,19,position error,position error,lean angle limit + thrust reserve
-lean limit 30 deg (ArduCopter default),13,10,11,lean angle limit / blown away,lean angle limit,lean angle limit
-lean limit 60 deg,23,19,21,position error,thrust reserve,thrust reserve
-airframe: drag +50%,17,13,15,position error,lean angle limit,lean angle limit
-airframe: max thrust -20%,23,17,19,thrust reserve,thrust reserve,thrust reserve
-airframe: mass +15%,24,19,21,thrust reserve,lean angle limit + thrust reserve,lean angle limit + thrust reserve
-airframe: inertia +50%,23,18,19,position error,position error,lean angle limit + thrust reserve
-airframe: motors half as quick,23,18,19,position error,position error,lean angle limit + thrust reserve
-wind from 45 deg off the nose,24,19,20,position error,lean angle limit,lean angle limit + thrust reserve
-wind from the side,22,18,19,position error,position error,lean angle limit
-battery at 45% when the test starts,23,18,19,thrust reserve,lean angle limit + thrust reserve,lean angle limit + thrust reserve
-field at 3000 m elevation,26,21,22,thrust reserve,lean angle limit + thrust reserve,lean angle limit + thrust reserve + motor saturation
-turbulence 0.30 instead of 0.18,23,14,19,position error,lean angle limit,lean angle limit + thrust reserve
-LOITER instead of GUIDED,23,17,19,position error,position error,lean angle limit
-rate gains halved,21,16,19,lean angle limit / flipped,lean angle limit + thrust reserve + motor saturation / flipped,lean angle limit / flipped
-rate gains doubled,23,17,20,position error,position error,lean angle limit + thrust reserve
-model: SITL's instant motors,23,18,19,position error,position error,lean angle limit
-model: electrical power in rotor formula,23,18,19,position error,position error,lean angle limit
+baseline,21,17,18,position error,lean angle limit,lean angle limit
+lean limit 30 deg (ArduCopter default),12,9,10,lean angle limit,lean angle limit,lean angle limit
+lean limit 60 deg,21,18,19,position error,thrust reserve,thrust reserve
+airframe: drag +50%,16,12,14,position error,lean angle limit,lean angle limit
+airframe: max thrust -20%,21,16,18,thrust reserve,thrust reserve,lean angle limit + thrust reserve
+airframe: mass +15%,23,18,19,thrust reserve,thrust reserve,lean angle limit + thrust reserve
+airframe: inertia +50%,21,17,18,position error,lean angle limit,lean angle limit
+airframe: motors half as quick,21,17,18,position error,lean angle limit,lean angle limit
+wind from 45 deg off the nose,23,18,19,thrust reserve,thrust reserve,lean angle limit + thrust reserve
+wind from the side,21,16,18,position error,lean angle limit,lean angle limit
+battery at 45% when the test starts,21,17,18,thrust reserve,lean angle limit + thrust reserve + motor saturation,lean angle limit + thrust reserve
+field at 3000 m elevation,25,19,21,thrust reserve,thrust reserve,lean angle limit + thrust reserve + motor saturation
+turbulence 0.30 instead of 0.18,21,13,18,position error,lean angle limit,lean angle limit
+LOITER instead of GUIDED,21,16,18,position error,position error,lean angle limit
+rate gains halved,18,14,16,flipped,lean angle limit / flipped,flipped
+rate gains doubled,21,16,18,position error,lean angle limit,lean angle limit
+model: SITL's instant motors,21,17,18,position error,lean angle limit,lean angle limit
+model: electrical power in rotor formula,21,17,18,position error,lean angle limit,lean angle limit

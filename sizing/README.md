@@ -27,20 +27,30 @@ and battery current against the autopilot's limiter.
 
 | | Battery | Take-off mass | Hover | Hover time | Filming time | Thrust/weight: burst; held mid pack / 20 % left | Steady wind held: mid pack / 20 % left |
 |---|---|--:|--:|--:|--:|--:|--:|
-| Dragon-S | 4S Li-ion 3000 mAh | 742 g | 210 W | 9.9 min | 8.3 min | 2.1; 1.7 / 1.6 | 13.7 / 12.5 m/s |
-| Dragon-S | 4S LiPo 1800 mAh | 739 g | 209 W | 6.1 min | 4.7 min | 3.0; 2.7 / 2.7 | 13.7 / 13.7 m/s |
-| Dragon-L | 6S Li-ion 4500 mAh | 1,350 g | 265 W | 17.6 min | 15.5 min | 2.6; 2.2 / 2.0 | 19.0 / 17.3 m/s |
-| Dragon-L | 6S LiPo 2200 mAh | 1,266 g | 244 W | 9.6 min | 8.0 min | 3.8; 3.8 / 3.5 | 25.0 / 25.0 m/s |
-| Dragon-L | 6S LiPo 3300 mAh | 1,452 g | 290 W | 12.1 min | 10.3 min | 3.8; 3.6 / 3.5 | 26.7 / 26.7 m/s |
+| Dragon-S | 4S LiPo 1800 mAh: its standard pack | 841 g | 246 W | 5.2 min | 3.9 min | 2.6; 2.4 / 2.4 | 12.0 / 12.0 m/s |
+| Dragon-S | 4S Li-ion 3000 mAh: calm days, low places | 844 g | 247 W | 8.4 min | 6.9 min | 1.9; 1.5 / 1.4 | 9.0 / 8.3 m/s |
+| Dragon-L | 6S Li-ion 4500 mAh: its standard pack | 1,393 g | 276 W | 16.9 min | 14.9 min | 2.5; 2.2 / 1.95 | 17.7 / 16.0 m/s |
+| Dragon-L | 6S LiPo 2200 mAh: wind and cold | 1,308 g | 254 W | 9.2 min | 7.6 min | 3.7; 3.1 / 3.1 | 22.4 / 22.3 m/s |
+| Dragon-L | 6S LiPo 3300 mAh | 1,494 g | 301 W | 11.7 min | 9.9 min | 3.7; 2.8 / 2.8 | 22.2 / 22.1 m/s |
 
 - **Hover time** is a full pack down to 20 % left in still air. **Filming time**
   is what a flight gives: until the low-battery return starts at 25 % left,
   less one minute for take-off and the way back.
 - **Steady wind held** is where the first limit is reached: the lean limit
-  (40 degrees on S, 55 on L) or the thrust the pack can hold. These are
+  (35 degrees on S, 25 on its Li-ion pack, 55 on L) or the thrust the pack can
+  hold. These are
   airspeeds: following someone at 4 m/s into an 8 m/s wind is 12 m/s. Gusty
   air takes 3 to 5 m/s off (`sim/README.md`).
-- Dragon-L's mass includes the 46 g scanning LiDAR and its mount.
+- **Both drones' masses are those of their CAD models** (`hardware/cad/README.md`,
+  section 2a) plus 17 g for the wires that are not drawn. Dragon-L came out
+  43 g over its plan, and its drag area half as large again, which costs
+  about half a minute and 1 m/s of wind. Dragon-S came out about 100 g over
+  the plan, which had no scanner. That is why its Li-ion pack, the plan's main
+  pack, became the pack for calm days: it holds 1.5 times the drone's weight
+  mid pack and 1.4 near its end, and the limit of 35 A that protects its cells
+  is what holds it back.
+- Dragon-L's LiPo packs may give 60 A (`MOT_BAT_CURR_MAX`): that is their
+  XT60 plug's rating, not the cells' limit, and it costs 1 m/s of steady wind.
 
 **Rated wind** (what the app allows: mean wind at the drone, with gusts on
 top). It is 1 m/s below the highest mean wind that the simulator held in
@@ -48,29 +58,44 @@ turbulence and in gusts with 20 % of the pack left (`sim/README.md`):
 
 | | Li-ion pack | LiPo pack |
 |---|---|---|
-| Dragon-S | 7 m/s, gusts to 10 | 8 m/s, gusts to 12 |
-| Dragon-L | 11 m/s, gusts to 15 | 15 m/s, gusts to 20 |
+| Dragon-S | 5 m/s, gusts to 7 | 7 m/s, gusts to 10 |
+| Dragon-L | 10 m/s, gusts to 14 | 13 m/s, gusts to 17 |
 
-Filming time at the rated wind: Dragon-S 7.9 min (Li-ion, 7 m/s) or 4.4 min
-(LiPo, 8 m/s); Dragon-L 13.1 min (Li-ion, 11 m/s) or 4.4 min (LiPo 2200,
-15 m/s). Strong wind is what the LiPo packs are for, and it costs flight time.
+The numbers are in `sim/results/ratings.json`, which the simulator's report
+writes; the battery reserve and the app read them from there.
+
+Filming time at the rated wind: Dragon-S 6.8 min (Li-ion, 5 m/s) or 3.7 min
+(LiPo, 7 m/s); Dragon-L 13.0 min (Li-ion, 10 m/s) or 4.9 min (LiPo 2200,
+13 m/s). Strong wind is what the LiPo packs are for, and it costs flight time.
+The battery reserve for the way home costs more on top: it is sized for a
+return against the rated wind (`ardupilot/tools/reserve.py`), with the battery
+current that this model gives there (`results/lean_vs_airspeed.json`).
 
 **Cold.** At 0 C a Li-ion pack's resistance about doubles. Dragon-S then has
-thrust/weight 1.3 and cannot hold a hover at the end of the pack; Dragon-L has
-1.6. Li-ion packs must be at 15 C or warmer at take-off (carry them in an
-inside pocket); below about 10 C fly the LiPo packs, which keep thrust/weight
-above 2 even at 0 C.
+thrust/weight 1.2 and cannot hold a hover at the end of the pack (0.9);
+Dragon-L has 1.5, and 1.2 near the end of the pack, with nothing to spare
+for wind. Li-ion packs must be at 15 C or warmer at take-off (carry
+them in an inside pocket); below about 10 C fly the LiPo packs. At 0 C
+Dragon-S's LiPo pack still holds 2.0 times the weight, and 1.9 near its end.
 
 **Thin and hot air** (Li-ion, 20 % left):
 
 | | Dragon-S hover, thrust/weight held, wind | Dragon-L hover, thrust/weight held, wind |
 |---|---|---|
-| Sea level, 15 C | 210 W, 1.6, 12.5 m/s | 265 W, 2.0, 17.3 m/s |
-| Sea level, 35 C | 217 W, 1.6, 12.3 m/s | 274 W, 2.0, 17.4 m/s |
-| 2,000 m, 30 C | 242 W, 1.4, 11.1 m/s | 305 W, 1.8, 18.0 m/s |
-| 3,000 m, 25 C | 255 W, 1.4, 9.6 m/s | 322 W, 1.75, 18.1 m/s |
+| Sea level, 15 C | 247 W, 1.41, 8.3 m/s | 276 W, 1.95, 16.0 m/s |
+| Sea level, 35 C | 255 W, 1.37, 7.3 m/s | 285 W, 1.9, 16.2 m/s |
+| 1,000 m, standard day | 259 W, 1.36, 6.7 m/s | |
+| 1,500 m (Denver), standard day | 265 W, 1.33, 3.8 m/s | 296 W, 1.85, 16.4 m/s |
+| 2,000 m, 30 C | 285 W, 1.26, none | 318 W, 1.75, 16.6 m/s |
+| 3,000 m, 25 C | 301 W, 1.21, none | 335 W, 1.7, 16.7 m/s |
+| 4,300 m (Colorado summit), standard day | 305 W, 1.2, none | 340 W, 1.7, 16.7 m/s |
 
-Above 2,000 m fly Dragon-S on its LiPo pack.
+"None": the hover alone takes more than three quarters of the thrust that the
+pack can hold. **Dragon-S's Li-ion pack is for places below about 1,000 m.**
+A hot day counts like height: 35 C at 600 m is air as thin as at 1,500 m on a
+standard day. Its LiPo pack holds more than twice the drone's weight up to
+4,000 m and leans to its limit before the thrust runs out (12 m/s or more,
+steady).
 
 ![Dragon-L in wind](results/dragon_l_wind.png)
 ![Dragon-S in wind](results/dragon_s_wind.png)
@@ -82,15 +107,22 @@ when an uncertain input is wrong (steady wind held with 20 % left).
 
 | Input changed | Dragon-S | Dragon-L |
 |---|---|---|
-| As designed | 9.9 min, 12.5 m/s | 17.6 min, 17.3 m/s |
-| Airframe 10 % heavier | 9.5 min, 12.0 m/s | 16.9 min, 17.0 m/s |
-| Body drag 25 % higher | 9.9 min, 12.0 m/s | 17.6 min, 16.7 m/s |
-| Rotor drag 50 % higher | 9.9 min, 11.5 m/s | 17.6 min, 16.6 m/s |
-| Hover power 15 % higher | 8.6 min, 9.3 m/s | 15.4 min, 15.2 m/s |
-| Scanning LiDAR added to S / removed from L | 9.0 min, 11.1 m/s | 18.6 min, 17.5 m/s |
+| As designed | 8.4 min, 8.3 m/s | 16.9 min, 16.0 m/s |
+| Airframe 10 % heavier | 8.0 min, 6.1 m/s | 16.2 min, 15.8 m/s |
+| Body drag 25 % higher | 8.4 min, 7.8 m/s | 16.9 min, 15.4 m/s |
+| Rotor drag 50 % higher | 8.4 min, 8.4 m/s | 16.9 min, 15.4 m/s |
+| Hover power 15 % higher | 7.3 min, none | 14.8 min, 14.0 m/s |
+| With the ring of seven short-range sensors (10 g) | 8.3 min, 7.8 m/s | 16.8 min, 16.0 m/s |
 
-- **Dragon-S hover power is the least certain number: 175 to 240 W, so 8.5 to
-  11.5 min.** The curve comes from a different motor of the same size on a
+**Dragon-S's Li-ion pack stands or falls with the hover power.** If the real
+drone takes 15 % more than the model's 247 W, this pack has no thrust to spare
+near its end, even at sea level. So the first flights are flown on the LiPo
+pack, and the hover current they show decides whether the Li-ion pack is worth
+using. Model: 16.9 A on a half-used LiPo pack, 18.7 A on Li-ion. At 19 A or
+more on LiPo (21 A on Li-ion) it is not (`docs/flight-test-plan.md`, stage 2).
+
+- **Dragon-S hover power is the least certain number: 205 to 285 W, so 7 to
+  10 min on Li-ion and 4.5 to 6 min on LiPo, down to 20 % left.** The curve comes from a different motor of the same size on a
   ducted test frame; the only part-load test of the chosen motor with a
   3.5-inch prop reads 20 % higher. Test one motor and prop on a scale before
   buying four.
@@ -103,20 +135,26 @@ when an uncertain input is wrong (steady wind held with 20 % left).
   2.5 times the drag of an open rotor, hence 0.45 to 0.63. ArduPilot can
   identify it from the first flight logs.
 - **Airframe drag areas** are frontal area times a drag coefficient of about 1
-  (S: 0.009 m2 head-on, L: 0.011 m2), not CFD or a tunnel. The phone is a flat
+  (S: 0.0142 m2 head-on and 0.0251 m2 from above; L: 0.0163 and 0.0245 m2;
+  the CAD models' silhouettes without phone and cradle), not CFD or a tunnel. The phone is a flat
   plate, face to the wind: 0.0126 m2 with a coefficient of 1.17. Edge-on to the
   wind it costs almost nothing, which the shot planner uses.
 - **Power in wind** uses a first-order model of how much faster a fixed-pitch
   prop must spin when air blows through the tilted disc; expect 20 to 30 %
   error on flight times in strong wind.
-- **Masses** of frame, legs, cradle, cables and screws are estimates until the
-  parts are weighed; bought frames have come out 60 g over their listing.
+- **Masses** are the CAD models', until the parts are weighed; bought frames have come out 60 g over their listing.
 - **Li-ion cells**: the 18650 pack's 45 A label has no independent test, so the
   autopilot limit is set to 35 A, which any good high-drain 18650 delivers.
-- **Motor heat on Dragon-S**: each 18 g motor turns about 16 W into heat at
-  hover and 25 to 30 W at the wind limit, an estimated 35 to 50 C and 60 to
-  95 C above the air. Hover is fine; long holds in wind above 12 m/s on a hot
-  day are marginal. Neither motor has a published continuous rating.
+- **Motor heat on Dragon-S**: each 18 g motor turns about 19 W into heat at
+  hover and 25 to 30 W at the wind limit, an estimated 40 to 60 C and 60 to
+  95 C above the air. Hover is fine; long holds in strong wind on a hot day
+  are marginal. Neither motor has a published continuous rating.
+- **Pack heat on Dragon-S**: the Li-ion pack turns about 23 W into heat at
+  hover (18.7 A through 65 milliohm) and the LiPo pack about 5 W. Without any
+  cooling the Li-ion pack would end a flight 50 to 60 C warmer than it began;
+  how much the air takes away is not modelled. Measure it after the first
+  flights, let a warm pack cool before charging, and keep the Li-ion pack for
+  mild days (`docs/flight-test-plan.md`).
 
 An independent review of this model (thrust limits, battery limiter, masses,
 cold packs) led to the present numbers; earlier figures were higher because

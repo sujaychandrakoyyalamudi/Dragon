@@ -1,13 +1,16 @@
 # Dragon-S: 3.5-inch ring-guarded quad for close, low, slow work.
-# Masses marked (e) are estimates until parts are weighed.
+# Masses are those of the CAD model (hardware/cad/README.md, section 2a) until parts are weighed;
+# (e) marks what the model does not draw.
 name: Dragon-S
-wheelbase_mm: 153
+wheelbase_mm: 180                # motors 72 mm ahead and behind, 54 mm aside
 phone: {name: iPhone 18 Pro (heaviest Pro), mass_g: 211, length_mm: 150.0, width_mm: 71.9, thickness_mm: 8.75}
 rotors:
   count: 4
   unit: s_emax2004_d90
-  # Ring guards: about 5 % power saved in still air, 10 % lost to arms/phone in
-  # the wash; peak thrust unchanged (T-Motor duct test, <3 %).
+  # Ring guards: about 5 % power saved in still air; about 10 % lost to the plate's arms
+  # under the propellers, the boards above the front inlets and, when it looks down
+  # steeply, the phone (hardware/cad/README.md, section 2g: no loss level, 3.5 % more
+  # thrust at 45 degrees down). Peak thrust unchanged (T-Motor duct test, <3 %).
   overrides: {guard_power_factor: 1.05, guard_max_thrust_factor: 1.0}
 battery:
   name: 4S1P 18650 Li-ion 3000 mAh 45 A (Auline V45)
@@ -21,20 +24,23 @@ battery:
   usable_fraction: 0.80
   nominal_cell_v: 3.6
 masses_g:
-  frame_ring_guards: 110           # (e) bought ducted frames weigh 114-141 g
-  landing_legs: 12                 # (e) four ~95 mm legs so the phone clears the ground
+  frame_ring_guards: 137.4         # base plate, four-ring guard, rail, brackets, standoffs
+  landing_legs: 13.1               # three corner legs and one on the right side
   fc_esc_aio: 10.0                 # MicoAir743v2-AIO-45A
   gps_compass: 7.7                 # HGLRC M100-5883
   flow_height_sensor: 1.5          # MicoAir MTF-02P
-  link_board: 10                   # (e) 42 x 44 mm board, 9-11 g without cables
-  obstacle_sensors: 18             # (e) seven sensor pods with their cables
-  cradle_servo: 9.5                # KST X08H Plus
-  cradle_clamp_isolators: 26       # (e)
+  link_board: 10                   # 42 x 44 mm board, 9-11 g without cables
+  obstacle_sensors: 0              # the ring of seven pods is an option: 10.2 g more with it
+  scanner: 47.1                    # LDROBOT STL-27L with its stand
+  cradle_servo: 9.9                # KST X08H Plus with its arm
+  cradle_clamp_isolators: 50.7     # hanger, isolators, frame, jaws, plate
   remote_id: 5.0                   # Dronetag BS, moved between the two drones
+  stop_switch_receiver: 2.7        # RadioMaster RP1 V2 with its antenna
   sd_card: 0.5
-  wiring_capacitor: 10             # (e)
-  battery_lead_strap_screws: 17    # (e) XT30 lead, strap, about 30 screws
-  small_parts: 5                   # (e) standoffs, foam, tape, glue
-aero: {cda_x: 0.009, cda_z: 0.012, k_momentum: 0.55}   # (e) basis in sizing/README.md, "What is still an estimate"
+  wiring_capacitor: 20             # capacitor 3 g; (e) 17 g for the wires, cable ends, glue and tape that are not drawn
+  battery_lead_strap_screws: 24.9  # XT60 lead, straps, screws and nuts
+  small_parts: 2.9                 # grip pad; propeller screws beyond the rotor unit's own mass
+# Silhouette areas of the CAD model without phone and tilting cradle (section 2f), times a drag coefficient of 1.
+aero: {cda_x: 0.0142, cda_z: 0.0251, k_momentum: 0.55}   # (e) basis in sizing/README.md, "What is still an estimate"
 avionics_power_w: 6.0
-limits: {tilt_deg: 40, thrust_margin: 0.75}
+limits: {tilt_deg: 35, thrust_margin: 0.75}

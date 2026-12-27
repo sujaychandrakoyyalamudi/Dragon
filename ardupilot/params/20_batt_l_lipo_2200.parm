@@ -1,10 +1,10 @@
 # Dragon-L, 6S 2200 mAh LiPo (gusty days, high altitude)
 BATT_CAPACITY,2200
-BATT_LOW_MAH,1100        # 50 % left -> return. Enough to retrace a winding path from the fence at 2 m/s against rated wind (README, "Battery settings")
+BATT_LOW_MAH,1600        # 73 % left -> return. For the whole fence: a winding path retraced from its far corner against the rated wind. The app sets a lower one for a closer flight (tools/reserve.py)
 BATT_CRT_MAH,330         # 15 % left -> land now
 BATT_LOW_VOLT,22.4       # 3.73 V per cell at rest (sag-compensated): about 20 % left
 BATT_CRT_VOLT,22.0       # 3.67 V per cell at rest: about 8 % left
 BATT_ARM_VOLT,24.5       # 4.08 V per cell: only a freshly charged pack takes off
 MOT_BAT_VOLT_MAX,25.2
 MOT_BAT_VOLT_MIN,19.8
-MOT_BAT_CURR_MAX,90
+MOT_BAT_CURR_MAX,60      # the XT60 plug's rating; the pack could give more. Costs 1 m/s of steady wind in the model

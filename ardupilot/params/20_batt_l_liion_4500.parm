@@ -1,6 +1,6 @@
 # Dragon-L, 6S1P 21700 Li-ion 4500 mAh (long flights)
 BATT_CAPACITY,4500
-BATT_LOW_MAH,1500        # 33 % left -> return. Enough to retrace a winding path from the fence at 2 m/s against rated wind (README, "Battery settings")
+BATT_LOW_MAH,1750        # 39 % left -> return. For the whole fence: a winding path retraced from its far corner against the rated wind. The app sets a lower one for a closer flight (tools/reserve.py)
 BATT_CRT_MAH,540         # 12 % left -> land now
 BATT_LOW_VOLT,21.0       # 3.50 V per cell at rest (sag-compensated): about 22 % left
 BATT_CRT_VOLT,20.1       # 3.35 V per cell at rest: about 10 % left

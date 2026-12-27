@@ -1,6 +1,8 @@
-# Dragon-S, 4S1P 18650 Li-ion 3000 mAh (long flights, calm air)
+# Dragon-S, 4S1P 18650 Li-ion 3000 mAh: the long pack for calm, mild days in low places.
+# At the drone's real weight it holds 1.5 times that weight mid pack and 1.4 near its end (model),
+# so it gets a lean limit of its own. For wind, height, cold and heat there is the LiPo pack.
 BATT_CAPACITY,3000
-BATT_LOW_MAH,1000        # 33 % left -> return. Enough to retrace a winding path from the fence at 2 m/s against rated wind (README, "Battery settings")
+BATT_LOW_MAH,1050        # 35 % left -> return. For the whole fence: a winding path retraced from its far corner against the rated wind. The app sets a lower one for a closer flight (tools/reserve.py)
 BATT_CRT_MAH,360         # 12 % left -> land now
 BATT_LOW_VOLT,14.0       # 3.50 V per cell at rest (sag-compensated): about 22 % left
 BATT_CRT_VOLT,13.4       # 3.35 V per cell at rest: about 10 % left
@@ -8,3 +10,4 @@ BATT_ARM_VOLT,16.2       # 4.05 V per cell: only a freshly charged pack takes of
 MOT_BAT_VOLT_MAX,16.8
 MOT_BAT_VOLT_MIN,10.8     # 2.7 V per cell under load: the autopilot holds thrust back so the pack never sags below this
 MOT_BAT_CURR_MAX,35      # inside the rating of any good high-drain 18650 (the pack's 45 A label is not independently tested)
+ATC_ANGLE_MAX,25         # the pack holds the drone's height at this lean to the end of its charge; at 35 degrees it sank in the simulator (README, "Known limits")
