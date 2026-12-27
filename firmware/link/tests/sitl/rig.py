@@ -14,6 +14,7 @@ flight controller leave no faster than a 460800 baud serial line would carry the
 does not wait for this program, so on a busy computer our answers can arrive late; `lag` records
 by how much (simulated milliseconds, measured with MAVLink TIMESYNC ten times a second).
 """
+import dataclasses
 import math
 import os
 import pathlib
@@ -32,6 +33,7 @@ import harness  # noqa: E402
 
 harness.RUNS_DIR = SCRATCH      # run directories and lock files stay out of the repository
 
+import vehicle_model  # noqa: E402
 from harness import Harness, SitlError, ml  # noqa: E402,F401
 from load_params import wanted  # noqa: E402
 
@@ -47,12 +49,21 @@ NOT_IN_SIM = ("FRAME_", "MOT_PWM_TYPE", "SERVO_BLH_", "SERVO_DSHOT_ESC", "BRD_",
               "BATT_AMP_PERVLT", "FLOW_TYPE", "RNGFND1_TYPE")
 STAND_INS = {"FLOW_TYPE": 10, "SIM_FLOW_ENABLE": 1, "RNGFND1_TYPE": 100, "SIM_RC_FAIL": 1}
 
-BODY_RADIUS = {"s": 0.153, "l": 0.276}      # centre to the outermost corner, from the sizes in DESIGN.md
+# Centre to the outermost point: Dragon-S the foam strip round its rings (the guard frame ends at 149 mm, the strip is
+# 10 mm thick), Dragon-L the tips of its propellers (motors 150 mm out, 7-inch propellers). hardware/cad/README.md.
+BODY_RADIUS = {"s": 0.160, "l": 0.240}
+PACK = {"s": "lipo", "l": "liion"}          # each drone's standard pack (ardupilot/tools/load_params.py)
+
+# These flights test the sensors, the bridge and the stop, and several of them last longer than one pack: Dragon-S's
+# reserve turns it home after 800 mAh, which is two and a half minutes. So the simulated pack holds BENCH_PACK times
+# the charge at the same voltage and resistance, and the flight controller is told that size. What the battery
+# settings do is tested with the real pack in ardupilot/tests.
+BENCH_PACK = 10
 
 
 def flight_params(drone):
     """The repository's own parameter files, as they are now."""
-    values = {k: v for k, v in wanted(drone, "liion").items() if not k.startswith(NOT_IN_SIM)}
+    values = {k: v for k, v in wanted(drone, PACK[drone]).items() if not k.startswith(NOT_IN_SIM)}
     return {**values, **STAND_INS}
 
 
@@ -104,10 +115,14 @@ class Rig(Harness):
         self._truth.robust_parsing = True
         self._monitor = ml.MAVLink(None, srcSystem=254, srcComponent=190)
         self._impostor = ml.MAVLink(None, srcSystem=255, srcComponent=196)
-        params = {**flight_params(drone), **(overrides or {})}
+        params = flight_params(drone)
+        params["BATT_CAPACITY"] *= BENCH_PACK
+        params.update(overrides or {})
+        vehicle = vehicle_model.load_vehicle(f"dragon_{drone}")
+        vehicle = dataclasses.replace(vehicle, capacity_ah=BENCH_PACK * vehicle.capacity_ah)
         if not params.get("SCR_ENABLE"):        # without scripts ArduPilot hides the settings that belong to them
             params = {k: v for k, v in params.items() if k == "SCR_ENABLE" or not k.startswith("SCR_")}
-        super().__init__(f"dragon_{drone}", run_dir=SCRATCH / name, instance=INSTANCE, speedup=speedup,
+        super().__init__(vehicle, run_dir=SCRATCH / name, instance=INSTANCE, speedup=speedup,
                          step_hz=20, telemetry_hz=50, overrides=params, **kw)
         for k, v in params.items():
             if float(f"{v:g}") != v:            # the start-up files carry six digits only (script checksums need more)

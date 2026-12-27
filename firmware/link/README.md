@@ -311,7 +311,7 @@ What the app sees meanwhile, in STATUS:
 
 **If the scanner fails in flight** and there is no ring, the board has nothing left to report and the obstacle
 messages stop. It switches the scanner off for 5 s and on again, three times at most; in the simulator the drone saw
-again 0.4 s after the scanner had come back to life.
+again 0.3 s after the scanner had come back to life.
 
 **A sensor of the ring** that stops delivering in flight is noticed after 0.4 to 0.5 s: its bit in `sensors_ok` goes
 out and its fault code appears. The other six keep their full rate while it is started again in the gaps (5.4 s); after
@@ -558,21 +558,21 @@ and the drone's centre, the worst of 2 to 9 runs (all numbers, conditions and co
 
 | The scanner alone | 2 m/s | 3 m/s | 4 m/s | 5 m/s | 6 m/s | 8 m/s |
 |---|---|---|---|---|---|---|
-| Dragon-S, wall seen from 10 m (dim light) | 1.03 | 1.04 | 1.12 | | 1.03 | |
-| the same, seen from 6 m (sun) | 1.07 | 1.07 | 1.05 | | | |
-| Dragon-L, seen from 10 m | 2.11 | 2.12 | 2.15 | 2.15 | 2.11 | **hit** |
-| the same, seen from 6 m | 2.12 | 2.11 | 2.00 | 0.66 | | |
+| Dragon-S, wall seen from 10 m (dim light) | 1.08 | 1.07 | 1.12 | | 1.09 | |
+| the same, seen from 6 m (sun) | 1.09 | 1.10 | 1.07 | | | |
+| Dragon-L, seen from 10 m | 2.11 | 2.12 | 2.15 | 2.16 | 2.07 | **hit** |
+| the same, seen from 6 m | 2.11 | 2.11 | 1.95 | 0.69 | | |
 
 | The ring alone | 0.3 m/s | 0.5 m/s | 1 m/s | 1.5 m/s | 2 m/s | 3 m/s |
 |---|---|---|---|---|---|---|
-| Dragon-S, reach 2 m (white wall in the dark) | 1.11 | 1.08 | 1.08 | 0.90 | 0.60 | **hit** |
-| reach 0.8 m (planned for dim light) | 0.73 | 0.63 | 0.29 | **hit** | **hit** | |
-| reach 0.3 m (planned for day) | 0.23 | **hit** | **hit** | **hit** | **hit** | |
-| Dragon-L, reach 2 m | 1.96 | 1.85 | 1.46 | 0.98 | 0.61 | **hit** |
-| reach 0.8 m | 0.80 | 0.68 | 0.33 | **hit** | **hit** | |
+| Dragon-S, reach 2 m (white wall in the dark) | 1.11 | 1.10 | 1.08 | 0.91 | 0.57 | **hit** |
+| reach 0.8 m (planned for dim light) | 0.73 | 0.65 | 0.33 | **hit** | **hit** | |
+| reach 0.3 m (planned for day) | 0.24 | **hit** | **hit** | **hit** | **hit** | |
+| Dragon-L, reach 2 m | 1.95 | 1.84 | 1.47 | 1.06 | 0.50 | **hit** |
+| reach 0.8 m | 0.81 | 0.69 | 0.33 | **hit** | **hit** | |
 | reach 0.3 m | 0.30 | **hit** | **hit** | **hit** | **hit** | |
 
-The margin set is 1 m (S) and 2 m (L), the body ends 0.15 m and 0.28 m from the centre. This is the last line of
+The margin set is 1 m (S) and 2 m (L), the body ends 0.16 m and 0.24 m from the centre. This is the last line of
 defence; the app flies slower than that (DESIGN.md section 6).
 
 - **A post 10 cm thick exactly between two sensors of the ring** is seen: no hit up to 1.5 m/s with 2 m of reach. With
@@ -581,7 +581,7 @@ defence; the app flies slower than that (DESIGN.md section 6).
   sending its own heartbeats and obstacle messages. With the heartbeat rule broken on purpose it never noticed.
 - **Arming** is refused while the scanner is silent and no ring is fitted, with a dead sensor in the ring, without
   obstacle messages, or with something 0.45 m in front.
-- **The scanner falls silent in flight:** no reaction. A drone held in front of a wall moved on after 2.4 s.
+- **The scanner falls silent in flight:** no reaction. A drone held in front of a wall moved on after 2.5 s.
 - **A position target behind a tree** is flown straight into the tree, because the stop function works for velocity
   orders only. ArduPilot's own path planner is off in our settings: with the scanner it went round a tree, but at
   4 m/s and with a small margin it flew through a wide wall, and with the ring alone it hit in 3 of 4 flights.
