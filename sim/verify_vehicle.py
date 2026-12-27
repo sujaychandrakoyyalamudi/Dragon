@@ -126,8 +126,8 @@ def _transfer(t, x, y) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return 2 * np.pi * np.fft.rfftfreq(n, 1 / 400), xy / xx, np.abs(xy) ** 2 / (xx * yy)
 
 
-def fly_rate_loop(name: str, label: str, params: dict) -> dict:
-    """Roll left and right at random intervals and identify the roll-rate loop between 1 and 15 Hz."""
+def fly_rate_loop(name: str, label: str, params: dict, pitch: bool = False) -> dict:
+    """Roll (or pitch) to and fro at random intervals and identify that rate loop between 1 and 15 Hz."""
     run_dir = vm.SIM_DIR / f"runs/verify-{name}-rate-{label}"
     with Harness(name, speedup=5, step_hz=100, run_dir=run_dir, dataflash=True, overrides={
             **params, "LOG_BITMASK": 1 + 4096, "SIM_GYR1_RND": 0, "SIM_GYR2_RND": 0}) as h:    # attitude and PID at full rate
@@ -137,13 +137,13 @@ def fly_rate_loop(name: str, label: str, params: dict) -> dict:
         h.run(3, hold)
         start, rng = h.state.t, np.random.default_rng(1)
         for k in range(60):
-            roll = math.radians(6 if k % 2 else -6)
-            h.run(rng.uniform(0.15, 0.6), lambda h, s: h.send_attitude_thrust(roll, 0, 0, 0.5))
+            lean = math.radians(6 if k % 2 else -6)
+            h.run(rng.uniform(0.15, 0.6), lambda h, s: h.send_attitude_thrust(0 if pitch else lean, lean if pitch else 0, 0, 0.5))
             if k % 10 == 9:
                 h.run(3, hold)
         end, gyro_hz, v = h.state.t, h.get_param("INS_GYRO_FILTER"), h.vehicle
     log, rows = DFReader.DFReader_binary(str(next((run_dir / "logs").glob("*.BIN"))), zero_time_base=True), []
-    while (m := log.recv_match(type="PIDR")) is not None:
+    while (m := log.recv_match(type="PIDP" if pitch else "PIDR")) is not None:
         if start < m.TimeUS * 1e-6 < end:
             rows.append((m.TimeUS * 1e-6, m.Tar, m.Act, m.Err, m.P + m.I + m.D))
     t, target, actual, error, output = np.array(rows).T
@@ -156,7 +156,8 @@ def fly_rate_loop(name: str, label: str, params: dict) -> dict:
     closed = np.abs(_transfer(t, target, actual)[1])
     peak = max(np.where((w > 2 * np.pi) & (w < 2 * np.pi * 15))[0], key=lambda i: closed[i])
     return {
-        "airframe_gain_rads2": {"spec": round(vm.rate_gains(v)["RLL"]["gain"]), "sim": round(float(np.median(np.abs(airframe))))},
+        "airframe_gain_rads2": {"spec": round(vm.rate_gains(v)["PIT" if pitch else "RLL"]["gain"]),
+                                "sim": round(float(np.median(np.abs(airframe))))},
         "motor_lag_ms": {"spec": 1000 * v.motor_tau, "sim": round(1000 * float(np.median(np.sqrt(np.abs(lag) ** -2 - 1) / w[use])), 1)},
         "loop_delay_ms": round(-1000 * float(np.polyfit(w[use], np.unwrap(np.angle(airframe)), 1)[0]), 1),
         "closed_loop_peak": round(float(closed[peak]), 2), "closed_loop_peak_hz": round(float(w[peak] / 2 / np.pi), 1),
@@ -190,6 +191,9 @@ def main() -> None:
         thrust = fly_full_thrust(name)
         loops = {"rate loop": fly_rate_loop(name, "computed", {}),
                  "default gains": fly_rate_loop(name, "default", ARDUCOPTER_DEFAULTS)}
+        v = vm.load_vehicle(name)
+        if abs(v.arm_x - v.arm_y) > 0.001:      # longer than wide: the pitch loop has its own arm
+            loops["rate loop pitch"] = fly_rate_loop(name, "computed-pitch", {}, pitch=True)
         safety = fly_safety(name)
         out = RESULTS / name
         out.mkdir(parents=True, exist_ok=True)

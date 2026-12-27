@@ -60,6 +60,8 @@ class Vehicle:
     title: str
     mass: float
     diagonal: float
+    arm_x: float                # m, motor shafts ahead of and behind the centre
+    arm_y: float                # m, motor shafts to each side of the centre line
     prop_in: float
     inertia: tuple[float, float, float]
     hover_power: float
@@ -141,9 +143,14 @@ def load_vehicle(name_or_path: str | Path) -> Vehicle:
     d = yaml.safe_load(path.read_text())
     geo, pwr, bat, aero, mot, ctl, wind = (d[k] for k in (
         "geometry", "power", "battery", "aero", "motor", "control", "wind"))
+    # A square X unless the frame says where its motors are (a frame that is longer than wide).
+    square = 0.5 * float(geo["diagonal_m"]) * math.sin(math.radians(45))
+    arm_x, arm_y = float(geo.get("motor_x_m", square)), float(geo.get("motor_y_m", square))
+    if abs(2 * math.hypot(arm_x, arm_y) - float(geo["diagonal_m"])) > 0.002:
+        raise ValueError(f"{path.name}: diagonal_m does not agree with motor_x_m and motor_y_m")
     v = Vehicle(
         name=d["name"], title=d["title"], mass=float(d["mass_kg"]),
-        diagonal=float(geo["diagonal_m"]), prop_in=float(geo["prop_diameter_in"]),
+        diagonal=float(geo["diagonal_m"]), arm_x=arm_x, arm_y=arm_y, prop_in=float(geo["prop_diameter_in"]),
         inertia=tuple(float(x) for x in d["inertia_kgm2"]),
         hover_power=float(pwr["hover_power_w"]),
         max_thrust=float(pwr["max_thrust_kgf"]) * G,
@@ -344,8 +351,8 @@ def frame_json(v: Vehicle, literal_power: bool = False) -> dict:
     yaw = v.torque_ratio * v.prop_d / (0.05 * v.diagonal * command)
     for i, (angle, sign) in enumerate(((45, 1), (-135, 1), (-45, -1), (135, -1)), start=1):
         a = math.radians(angle)
-        js[f"motor{i}_position"] = [round(0.5 * v.diagonal * math.cos(a), 6),
-                                    round(0.5 * v.diagonal * math.sin(a), 6), -v.mdrag_height]
+        js[f"motor{i}_position"] = [round(math.copysign(v.arm_x, math.cos(a)), 6),
+                                    round(math.copysign(v.arm_y, math.sin(a)), 6), -v.mdrag_height]
         js[f"motor{i}_yaw"] = sign * yaw
 
     # SITL squares the body-axis velocity components separately, so its drag along the wind
@@ -398,14 +405,14 @@ def rate_gains(v: Vehicle) -> dict:
     """Roll/pitch/yaw rate gains that put each loop's crossover where the spec asks.
 
     ArduPilot's mixer gives +/-0.5 of a motor's full thrust per unit command, so the
-    unit-command torque is 2 * T_motor_max * lateral arm.
+    unit-command torque is 2 * T_motor_max * arm: the sideways arm for roll, the fore-and-aft arm for
+    pitch. ArduPilot's X mixer does not know that a frame is longer than wide, so the gains carry it.
     """
     t_motor = v.max_thrust_full_v / v.motors
-    arm = 0.5 * v.diagonal * math.sin(math.radians(45))
     gyro = gyro_filter_hz(v.prop_in)
     fltd = max(10.0, gyro / 2)
     out = {"gyro_hz": gyro, "fltd_hz": fltd}
-    for axis, inertia in (("RLL", v.inertia[0]), ("PIT", v.inertia[1])):
+    for axis, inertia, arm in (("RLL", v.inertia[0], v.arm_y), ("PIT", v.inertia[1], v.arm_x)):
         gain = 2 * t_motor * arm / inertia
         lead = 0.6 * v.motor_tau            # D/P, cancels part of the motor lag
         unit = abs(loop_response(np.array([v.rate_crossover]), gain, 1, 1, lead, fltd, gyro, v.motor_tau)[0])
