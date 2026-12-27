@@ -29,6 +29,9 @@ part "Sky mast" {
   // The foot on the plate.
   sketch foot_plan on xy { outline = rect(20 mm, screw_apart + 9 mm, center: [0, screw_apart / 2], corner: 4 mm) + rect(2 * half_seat + 2.8 mm, 14 mm, center: [0, tail_out + eye.thick - 7 mm]) }
   foot = extrude(foot_plan, 2.4 mm)
+  // why: the tail sensor's two screws end just under the foot's top. Two pads give them a wall there, with room for the sensor's plug between them.
+  sketch pad_plan on xy { outline = repeat(rect(3.2 mm, 4.4 mm, corner: 1 mm), at: [[eye.hole_x + 0.2 mm, tail_out - 2.2 mm], [-eye.hole_x - 0.2 mm, tail_out - 2.2 mm]]) }
+  pads = extrude(pad_plan, 3.6 mm)
   // The tower is a channel, open to the front so the wires can run inside.
   sketch tower_plan on xy {
     outside = rect(15 mm, 10 mm, center: [0, screw_apart / 2], corner: [2 mm, 2 mm, 0.5 mm, 0.5 mm])

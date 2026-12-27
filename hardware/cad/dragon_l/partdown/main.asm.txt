@@ -2,9 +2,9 @@ partdown 3
 // Dragon-L, the wind drone. The nose points to -Y, the right side to -X, and zero height is the top of the bottom plate.
 assembly "Dragon-L" {
   param pack: count = 0 in 0..1 "Battery: 0 Li-ion, 1 LiPo"
-  // why: these put the center of gravity over the middle of the four motors, with a 211 g phone and the scanner aboard. Without the scanner, move either battery 2 mm forward.
-  param liion_back = 57.5 mm in 45 mm..75 mm "Li-ion pack, middle behind the motors' middle"
-  param lipo_back = 71 mm in 55 mm..75 mm "LiPo pack, middle behind the motors' middle"
+  // why: these put the center of gravity over the middle of the four motors with a 211 g phone aboard, with or without the scanner.
+  param liion_back = 55 mm in 50 mm..62 mm "Li-ion pack, middle behind the motors' middle"
+  param lipo_back = 67.5 mm in 66 mm..72 mm "LiPo pack, middle behind the motors' middle"
 
   use bottom = part("bottom_plate.part")
   use arms = part("arm.part", copies: 4)
@@ -18,6 +18,8 @@ assembly "Dragon-L" {
   use legs = part("tube.part", copies: 4, d: 8 mm, wall: 1 mm, length: 124 mm)
   use leg_tips = part("leg_tip.part", copies: 4)
   use motor_screws = part("button_screw.part", copies: 16, d: 3 mm, length: 12 mm)
+  // why: a head alone would press the printed foot so hard that it slowly gives way and the screw gets loose.
+  use motor_washers = part("washer.part", copies: 16)
 
   use arm_screws = part("button_screw.part", copies: 4, d: 3 mm, length: 16 mm)
   use post_screws = part("button_screw.part", copies: 3, d: 3 mm, length: 16 mm)
@@ -40,30 +42,43 @@ assembly "Dragon-L" {
   use flow_sensor = part("flow.part")
   use plug = part("plug.part")
   use capacitor = part("capacitor.part")
-  use mast = part("sky_mast.part")
+  use mast = part("sky_mast.part", high: 25 mm)
   use mast_screws = part("button_screw.part", copies: 2, d: 3 mm, length: 10 mm)
   use mast_nut = part("locknut.part", d: 3 mm)
   use gps = part("gps.part")
   use beacon = part("beacon.part")
   use nose_pod = part("nose_pod.part")
-  use scan_posts = part("standoff.part", copies: 4)
-  use scan_low_screws = part("button_screw.part", copies: 4, d: 3 mm, length: 8 mm)
-  use scan_plate = part("lidar_plate.part")
-  use scan_top_screws = part("button_screw.part", copies: 4, d: 3 mm, length: 8 mm)
+  // The pocket stop switch talks to this receiver.
+  use receiver_bracket = part("receiver_bracket.part")
+  use receiver_screws = part("button_screw.part", copies: 2, d: 2 mm, length: 8 mm)
+  use receiver_nuts = part("locknut.part", copies: 2, d: 2 mm)
+  use receiver = part("receiver.part", model: 3)
+  use receiver_antennas = part("antenna.part", copies: 2)
+  use scan_posts = part("scan_post.part", copies: 3)
+  use scan_low_screws = part("button_screw.part", copies: 3, d: 2 mm, length: 6 mm)
+  use scan_top_screws = part("button_screw.part", copies: 3, d: 2 mm, length: 6 mm)
   use scanner = part("lidar.part")
   // Seven sensors: nose, right front, right rear, tail, left rear, left front, up.
   use eyes = part("tof.part", copies: 7)
   use eye_screws = part("pod_screw.part", copies: 14)
 
-  use grip_pad = part("grip_pad.part")
+  // The tray under the rear of the bottom plate. Each kind of pack has its own size.
+  use tray = part("battery_tray.part", pack: pack, liion_back: liion_back, lipo_back: lipo_back)
+  use tray_screws = part("button_screw.part", copies: 2, d: 3 mm, length: 10 mm)
+  use tray_screws_rear = part("button_screw.part", copies: 2, d: 3 mm, length: 10 mm)
+  use tray_washers = part("washer.part", copies: 2)
+  use tray_washers_rear = part("washer.part", copies: 2)
+  use tray_nuts = part("locknut.part", copies: 4, d: 3 mm)
+  use grip_pad = part("grip_pad.part", pack: pack)
   use battery = part("battery.part", pack: pack)
   // Each strap is drawn in two halves, so the assembly steps can thread it before the battery goes on.
-  use front_strap = part("strap_low.part", pack: pack, slot_out: 20 mm)
-  use rear_strap = part("strap_low.part", pack: pack, slot_out: 9.5 mm)
-  use front_strap_end = part("strap_high.part", pack: pack, slot_out: 20 mm)
-  use rear_strap_end = part("strap_high.part", pack: pack, slot_out: 9.5 mm)
+  use front_strap = part("strap_low.part", pack: pack)
+  use rear_strap = part("strap_low.part", pack: pack)
+  use front_strap_end = part("strap_high.part", pack: pack)
+  use rear_strap_end = part("strap_high.part", pack: pack)
 
-  use cradle = assembly("cradle.asm")
+  // why: the cradle is built with the small drone, where its two rear screws are longer. They stay in it.
+  use cradle = assembly("cradle.asm", back_long: 16 mm)
   use cradle_front_screws = part("button_screw.part", copies: 2, d: 3 mm, length: 12 mm)
   // The cradle's own rear screws go up into these two nuts.
   use nut_bar = part("nut_bar.part")
@@ -106,7 +121,8 @@ assembly "Dragon-L" {
   joint foot_rr = fixed(arms[3].foot_left, feet[3].mount, same_way: true)
   joint legs_on = fixed(feet.leg_top, legs.tip, same_way: true)
   joint tips_on = fixed(legs.foot, leg_tips.seat, same_way: true)
-  joint motor_screws_in = fixed(feet.screws, motor_screws.seat, same_way: true)
+  joint motor_washers_on = fixed(feet.screws, motor_washers.foot, same_way: true)
+  joint motor_screws_in = fixed(motor_washers.tip, motor_screws.seat, same_way: true)
 
   // Electronics and sensors.
   joint stack_on = fixed(clamp_plate.top_middle, stack.foot, same_way: true)
@@ -122,12 +138,12 @@ assembly "Dragon-L" {
   joint bracket_nut_a = fixed(bottom.bracket_nut_a, bracket_nuts[0].seat, same_way: true)
   joint bracket_nut_b = fixed(bottom.bracket_nut_b, bracket_nuts[1].seat, same_way: true)
 
-  // The scanning sensor stands above everything else on four posts.
+  // The scanning sensor stands above everything else on three posts, right under its own three screw holes.
   joint scan_posts_on = fixed(top.scan_posts, scan_posts.foot, same_way: true)
   joint scan_low_in = fixed(top.scan_screws, scan_low_screws.seat, same_way: true)
-  joint scan_plate_on = fixed(top.scan_middle, scan_plate.stand, same_way: true)
-  joint scan_top_a = fixed(scan_plate.screw_seats, scan_top_screws.seat, same_way: true)
-  joint scan_on = fixed(scan_plate.deck, scanner.foot, same_way: true)
+  frame scan_seat = place(origin: [0, 3.9 mm, 64 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint scan_on = fixed(scan_seat, scanner.foot, same_way: true)
+  joint scan_top_in = fixed(scanner.screw_seats, scan_top_screws.seat, same_way: true)
   joint flow_on = fixed(bottom.flow_mount, flow_sensor.back, same_way: true)
   joint plug_on = fixed(bottom.plug_mount, plug.foot, same_way: true)
   joint capacitor_on = fixed(bottom.capacitor_mount, capacitor.foot, same_way: true)
@@ -137,6 +153,13 @@ assembly "Dragon-L" {
   joint mast_nut_on = fixed(top.mast_nut, mast_nut.seat, same_way: true)
   joint gps_on = fixed(mast.gps_seat, gps.foot, same_way: true)
   joint beacon_on = fixed(mast.beacon_seat, beacon.foot, same_way: true)
+  joint receiver_bracket_on = fixed(bottom.receiver_mount, receiver_bracket.mount, same_way: true)
+  joint receiver_screws_in = fixed(receiver_bracket.screws, receiver_screws.seat, same_way: true)
+  joint receiver_nut_a = fixed(bottom.receiver_nut_a, receiver_nuts[0].seat, same_way: true)
+  joint receiver_nut_b = fixed(bottom.receiver_nut_b, receiver_nuts[1].seat, same_way: true)
+  joint receiver_on = fixed(receiver_bracket.receiver_seat, receiver.back, same_way: true)
+  joint receiver_antenna_a = fixed(receiver_bracket.antenna_across, receiver_antennas[0].back, same_way: true)
+  joint receiver_antenna_b = fixed(receiver_bracket.antenna_upright, receiver_antennas[1].back, same_way: true)
   joint nose_pod_on = fixed(bottom.nose_mount, nose_pod.foot, same_way: true)
   joint eye_nose = fixed(nose_pod.sensor, eyes[0].seat, same_way: true)
   joint eye_right_front = fixed(feet[0].sensor, eyes[1].seat, same_way: true)
@@ -148,12 +171,19 @@ assembly "Dragon-L" {
   joint eye_screws_in = fixed(eyes.screws, eye_screws.seat, same_way: true)
 
   // The battery slides on its pad to balance the drone, and two straps hold it.
-  joint pad_on = fixed(top.pad_seat, grip_pad.foot, same_way: true)
-  joint battery_slide = prismatic(top.battery_rail, battery.slide, limit: 52..75 mm, at: [liion_back, lipo_back][pack], same_way: true)
-  joint front_strap_on = fixed(top.front_strap, front_strap.seat, same_way: true)
-  joint rear_strap_on = fixed(top.rear_strap, rear_strap.seat, same_way: true)
-  joint front_end_on = fixed(top.front_strap, front_strap_end.seat, same_way: true)
-  joint rear_end_on = fixed(top.rear_strap, rear_strap_end.seat, same_way: true)
+  frame tray_place = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint tray_on = fixed(tray_place, tray.foot, same_way: true)
+  joint tray_washer_front = fixed(tray.front_seats, tray_washers.foot, same_way: true)
+  joint tray_washer_rear = fixed(tray.rear_seats, tray_washers_rear.foot, same_way: true)
+  joint tray_screws_in = fixed(tray_washers.tip, tray_screws.seat, same_way: true)
+  joint tray_screws_rear_in = fixed(tray_washers_rear.tip, tray_screws_rear.seat, same_way: true)
+  joint tray_nuts_on = fixed(bottom.tray_nuts, tray_nuts.seat, same_way: true)
+  joint pad_on = fixed(tray.pad_seat, grip_pad.foot, same_way: true)
+  joint battery_slide = prismatic(tray.battery_rail, battery.slide, limit: 50..72 mm, at: [liion_back, lipo_back][pack], same_way: true)
+  joint front_strap_on = fixed(tray.front_strap, front_strap.seat, same_way: true)
+  joint rear_strap_on = fixed(tray.rear_strap, rear_strap.seat, same_way: true)
+  joint front_end_on = fixed(tray.front_strap, front_strap_end.seat, same_way: true)
+  joint rear_end_on = fixed(tray.rear_strap, rear_strap_end.seat, same_way: true)
 
   // The cradle, one unit on four screws.
   joint cradle_on = fixed(bottom.cradle_mount, cradle.plate.mount, same_way: true)

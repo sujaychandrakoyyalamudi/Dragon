@@ -1,5 +1,5 @@
 partdown 3
-// The main plate, a flat carbon plate. The nose points to -Y. Its top face is the drone's zero height.
+// The main plate, a flat carbon plate. The battery tray hangs under its rear. The nose points to -Y. Its top face is the drone's zero height.
 part "Bottom plate" {
   material "Carbon fiber plate" (density: 1550 kg/m3, modulus: 55 GPa, yield: 400 MPa)
   color "#2d3035"
@@ -20,6 +20,14 @@ part "Bottom plate" {
   param rear_post_at = 60 mm in 55 mm..66 mm "Rear posts behind the middle"
   param rear_post_out = 18 mm in 14 mm..20 mm "Rear posts to each side"
   param tail_post_at = 133 mm in 125 mm..140 mm "Tail post behind the middle"
+
+  param tray_front_at = 39 mm in 37 mm..41 mm "Battery tray's front screws behind the middle"
+  param tray_front_out = 14.5 mm in 13.5 mm..16 mm "Battery tray's front screws to each side"
+  param tray_rear_at = 70 mm in 68 mm..72 mm "Battery tray's rear screws behind the middle"
+  param tray_rear_out = 13 mm in 12 mm..14 mm "Battery tray's rear screws to each side"
+  // why: between the cradle and the battery it looks straight down past both, close to the middle of the drone.
+  param flow_ahead = 25 mm in 22 mm..28 mm "Flow sensor ahead of the middle"
+  param lead_at = 107 mm in 104 mm..110 mm "Battery lead's opening behind the middle"
 
   let stack = arm.stack_bolt * sin(45 deg)
   let outer = arm.outer_bolt * sin(45 deg)
@@ -42,6 +50,15 @@ part "Bottom plate" {
   outer_bolts = hole(plate.start, at: [[outer, outer], [outer, -outer], [-outer, outer], [-outer, -outer]], d: 3.2 mm)
   post_holes = hole(plate.start, at: [[rear_post_out, rear_post_at], [-rear_post_out, rear_post_at], [0, tail_post_at]], d: 3.2 mm)
 
+  // Four screws hold the battery tray, with locknuts on top.
+  tray_holes = hole(plate.start, at: [[tray_front_out, tray_front_at], [-tray_front_out, tray_front_at], [tray_rear_out, tray_rear_at], [-tray_rear_out, tray_rear_at]], d: 3.2 mm)
+
+  // The stop switch's receiver hangs on a small bracket under the right side. The left holes keep the plate the same both ways up.
+  receiver_holes = hole(plate.start, at: [[28 mm, 7.5 mm], [28 mm, -7.5 mm], [-28 mm, 7.5 mm], [-28 mm, -7.5 mm]], d: 2.2 mm)
+  frame receiver_mount = place(origin: [-25 mm, 0, -thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame receiver_nut_a = place(origin: [-28 mm, 7.5 mm, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame receiver_nut_b = place(origin: [-28 mm, -7.5 mm, 0], z: [0, 0, 1], x: [1, 0, 0])
+
   // The cradle hangs here: four screws, and clearance for its two keepers.
   cradle_screws = hole(plate.start, at: [[under.half_nuts, front_row], [-under.half_nuts, front_row], [under.half_nuts, back_row], [-under.half_nuts, back_row]], d: 3.2 mm)
   keeper_holes = hole(plate.start, at: [[0, front_row], [0, -axis_ahead + hang.keeper_back]], d: 9 mm)
@@ -51,18 +68,23 @@ part "Bottom plate" {
   // Windows save weight and pass the wires. The rims stay at least 4 mm wide.
   sketch window_plan on xy {
     nose_window = rect(18 mm, 25 mm, center: [0, (front_row + back_row) / 2 - 0.5 mm], corner: 5 mm)
-    bay_window = rect(26 mm, 16 mm, center: [0, -46 mm], corner: 4 mm)
+    bay_window = rect(26 mm, 13.6 mm, center: [0, -47.2 mm], corner: 4 mm)
     middle = circle(d: 20 mm)
-    side = polygon([[17.5 mm, 0], [29 mm, -11.5 mm], [29 mm, 11.5 mm]], corner: 2.5 mm)
+    side = rect(5 mm, 14 mm, center: [19.5 mm, 0], corner: 2 mm)
     ends = polygon([[0, 17.5 mm], [10 mm, 27.5 mm], [10 mm, 33 mm], [-10 mm, 33 mm], [-10 mm, 27.5 mm]], corner: 2.5 mm)
     rear_window = rect(20 mm, 17 mm, center: [0, 47.5 mm], corner: 5 mm)
     tail_window = slot(from: [0, 66 mm], to: [0, 72 mm], width: 13 mm)
-    outline = nose_window + bay_window + middle + side + mirror(side, across: y) + ends + mirror(ends, across: x) + rear_window + tail_window
+    // The battery's lead comes up here, behind a Li-ion pack and above a LiPo pack.
+    lead_window = rect(13 mm, 22 mm, center: [0, lead_at], corner: 4 mm)
+    outline = nose_window + bay_window + middle + side + mirror(side, across: y) + ends + rear_window + tail_window + lead_window
   }
   windows = cut(window_plan)
 
-  // Two pairs of slots for the ties that hold the flow sensor under the tail.
-  sketch tie_plan on xy { outline = repeat(rect(2.2 mm, 5 mm, corner: 1 mm), at: mirrored([[7 mm, 90 mm], [7 mm, 107 mm]], across: y)) }
+  // Slots for ties: two pairs hold the flow sensor under the plate, one pair the controller's battery lead on top, and the last pair a hook-and-loop tie round the battery's leads.
+  sketch tie_plan on xy {
+    small = repeat(rect(2.2 mm, 5 mm, corner: 1 mm), at: mirrored([[7 mm, 3.5 mm - flow_ahead], [7 mm, -8.5 mm - flow_ahead], [7 mm, 90 mm]], across: y))
+    outline = small + repeat(rect(2.4 mm, 9 mm, corner: 1.1 mm), at: mirrored([[6.7 mm, 124 mm]], across: y))
+  }
   tie_slots = cut(tie_plan)
 
   frame middle = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
@@ -73,7 +95,7 @@ part "Bottom plate" {
   frame arm_rear_right = place(origin: [0, 0, 0], z: [0, 0, 1], x: [-1, 1, 0])
   frame cradle_mount = place(origin: [0, -axis_ahead, -thick], z: [0, 0, 1], x: [1, 0, 0])
   frame cradle_top = place(origin: [0, -axis_ahead, 0], z: [0, 0, 1], x: [1, 0, 0])
-  frame flow_mount = place(origin: [0, 98.5 mm, -thick], z: [0, 0, -1], x: [1, 0, 0])
+  frame flow_mount = place(origin: [0, -flow_ahead, -thick], z: [0, 0, -1], x: [1, 0, 0])
   frame link_mount = place(origin: [0, -link_ahead, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame stack_low = axis(stack_bolts, at: plate.end)
   frame outer_low = axis(outer_bolts, at: plate.end)
@@ -81,7 +103,8 @@ part "Bottom plate" {
   frame post_top = axis(post_holes, at: plate.start)
   frame nose_mount = place(origin: [0, front_row, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame nut_bar_mount = place(origin: [0, back_row, 0], z: [0, 0, 1], x: [1, 0, 0])
-  frame plug_mount = place(origin: [0, 62 mm, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame plug_mount = place(origin: [0, lead_at - 1 mm, -thick], z: [0, 0, -1], x: [1, 0, 0])
+  frame tray_nuts = axis(tray_holes, at: plate.start)
   frame capacitor_mount = place(origin: [0, 38 mm, 0], z: [0, 0, 1], x: [1, 0, 0])
   frame bracket_nut_a = place(origin: [link_foot, -link_ahead - 9.8 mm, -thick], z: [0, 0, -1], x: [1, 0, 0])
   frame bracket_nut_b = place(origin: [-link_foot, -link_ahead - 9.8 mm, -thick], z: [0, 0, -1], x: [1, 0, 0])

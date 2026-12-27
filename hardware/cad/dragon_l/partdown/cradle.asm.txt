@@ -1,12 +1,14 @@
 partdown 3
 // The quick-swap cradle: everything from the upper damper plate down to the phone. The same unit fits both drones.
 assembly "Phone cradle" {
+  // why: on the small drone these two screws also pass through spacers, so they're longer there.
+  param back_long = 10 mm in 8 mm..20 mm "Length of the two rear mounting screws"
   use plate = part("cradle_plate.part")
   use hanger = part("hanger.part")
   use balls = part("damper.part", copies: 4)
   use mount_nuts = part("locknut.part", copies: 2, d: 3 mm)
   // These two stay in the cradle when it comes off.
-  use back_screws = part("button_screw.part", copies: 2, d: 3 mm, length: 10 mm)
+  use back_screws = part("button_screw.part", copies: 2, d: 3 mm, length: back_long)
   use keepers = part("keeper.part", copies: 2)
   use keeper_nuts = part("nylon_nut.part", copies: 2, d: 3 mm)
   use servo = part("servo.part")
@@ -23,6 +25,8 @@ assembly "Phone cradle" {
   use jaw = part("cradle_jaw.part")
   use clamp = part("clamp_screw.part", length: 30 mm)
   use clamp_nut = part("locknut.part", d: 3 mm)
+  // A second hold for the phone, should the thumbscrew work loose.
+  use bands = part("safety_band.part", copies: 2)
   use port_pads = part("pad_port.part", copies: 2)
   use camera_pad_high = part("pad_camera.part")
   use camera_pad_low = part("pad_camera.part", mirror: xy)
@@ -69,6 +73,8 @@ assembly "Phone cradle" {
   // The jaw is drawn at a 150 mm phone. It opens 4.5 to let the phone in, and closes 3.4 further for an iPhone 15 Pro.
   joint jaw_slide = prismatic(frame_body.slide, jaw.seat, limit: -3.4..4.5 mm, at: 0 mm, same_way: true)
   joint clamp_on = fixed(jaw.clamp_head, clamp.seat, same_way: true)
+  joint band_a = fixed(frame_body.band_high, bands[0].seat, same_way: true)
+  joint band_b = fixed(frame_body.band_low, bands[1].seat, same_way: true)
   joint pad_e = fixed(jaw.high_pad, port_pads[0].seat, same_way: true)
   joint pad_f = fixed(jaw.low_pad, port_pads[1].seat, same_way: true)
   joint phone_in = fixed(frame_body.seat, phone.seat, same_way: true)

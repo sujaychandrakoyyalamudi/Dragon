@@ -1,0 +1,15 @@
+partdown 3
+part "Scanner post" {
+  material "6061-T6"
+  color "#c0492b"
+  bought
+  param length = 20 mm in 8 mm..25 mm "Length"
+  param d = 3.5 mm in 3 mm..5 mm "Diameter"
+  designation "M2 × {length:mm} aluminum standoff, female threads, 3.5 mm"
+  sketch plan on xy { outline = circle(d: d) }
+  post = extrude(plan, length)
+  low_thread = hole(post.bottom, at: [0, 0], thread: "M2", depth: 6 mm)
+  high_thread = hole(post.top, at: [0, 0], thread: "M2", depth: 6 mm)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame tip = place(origin: [0, 0, length], z: [0, 0, 1], x: [1, 0, 0])
+}

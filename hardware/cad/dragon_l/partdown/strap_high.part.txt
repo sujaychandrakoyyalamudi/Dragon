@@ -1,27 +1,22 @@
 partdown 3
-// The closing half of a hook-and-loop strap, over the battery. It's one piece with the lower half in real life. Its origin is on top of the plate.
+// The closing half of a hook-and-loop strap, down the trough's sides and under its floor. It's one piece with the first half in real life. Its origin is on the bottom plate's top.
 part "Battery strap, closing end" {
   material "Nylon webbing" (density: 700 kg/m3)
   color "#1a1b1e"
   bought
-  param pack: count = 0 in 0..3 "Battery pack"
-  param slot_out = 20 mm in 4 mm..40 mm "Slots from the middle"
-  param plate = 2 mm in 1.5 mm..12 mm "What it wraps under the battery"
-  param pad = 3 mm in 1 mm..14 mm "Battery above the plate"
+  param pack: count = 0 in 0..1 "Battery pack"
+  use tray = part("battery_tray.part", pack: pack)
   param strap_wide = 16 mm in 10 mm..20 mm "Strap width"
-  param thick = 1.4 mm in 1 mm..2 mm "Thickness"
-  designation "Closing end of the battery strap, one piece with the lower half"
-  let half_wide = [65 mm, 36 mm, 70 mm, 36 mm][pack] / 2
-  let high = [43 mm, 46 mm, 21 mm, 30 mm][pack]
-  let side = max(half_wide + thick / 2 + 0.1 mm, slot_out)
-  let top = pad + high + thick / 2 + 0.1 mm
-  let split = pad + 0.6 * high
+  param thick = 1 mm in 1 mm..2 mm "Thickness"
+  designation "Closing end of the battery strap, one piece with the first half"
+  let out = tray.out_x + thick / 2 + 0.2 mm
+  let bottom = tray.floor_low - thick / 2 - 0.1 mm
+  let split = tray.rim + 2 mm
   sketch loop_plan on xz {
-    left_up = stroke([[-side, split], [-side, top]], width: thick)
-    right_up = stroke([[side, split], [side, top]], width: thick)
-    over = stroke([[-side, top], [side, top]], width: thick)
-    ends = rect(thick, thick, center: [-side, top]) + rect(thick, thick, center: [side, top])
-    outline = left_up + right_up + over + ends
+    left_up = stroke([[out, split], [out, bottom]], width: thick)
+    under = stroke([[-out, bottom], [out, bottom]], width: thick)
+    ends = rect(thick, thick, center: [out, bottom])
+    outline = left_up + mirror(left_up, across: y) + under + ends + mirror(ends, across: y)
   }
   loop = extrude(loop_plan, strap_wide, both: true)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])

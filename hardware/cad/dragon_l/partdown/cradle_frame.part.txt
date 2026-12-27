@@ -14,8 +14,9 @@ part "Cradle frame" {
   param lug_in = 12.4 mm in 12 mm..16 mm "Hub plates, inner faces from the middle"
   param lug_thick = 3.2 mm in 3 mm..4 mm "Hub plate thickness"
   // why: the clamp's lasting pull bends the jaws most here, behind the screen.
-  param aft_wall = 4.2 mm in 2 mm..5 mm "Jaw wall behind the screen"
-  param jaw_wall = 2.7 mm in 1.5 mm..3 mm "Jaw wall"
+  param aft_wall = 4.4 mm in 2 mm..5.4 mm "Jaw wall behind the screen"
+  // why: the thumbscrew and the two safety rings together bend the hooks here.
+  param jaw_wall = 3 mm in 1.5 mm..3.4 mm "Jaw wall"
   param hook = 50 deg in 35 deg..60 deg "How far the hooks reach round the corners"
   param nut_at = 57 mm in 54 mm..60 mm "Clamp nut, outer end from the middle"
 
@@ -77,6 +78,14 @@ part "Cradle frame" {
   }
   bridge = extrude(bridge_plan, 6 mm)
 
+  // Two pegs behind the bridge hold the safety bands. Each band runs on round a horn on the sliding jaw. They are meant to keep the phone clamped if the thumbscrew works loose.
+  // why: nearer to the axis they would block the hex key for the servo arm's outer screw.
+  param peg_z = 16 mm in 15.5 mm..17 mm "Pegs above and below the axis"
+  sketch peg_plan on xz(-4.4 mm) { outline = repeat(rect(4.4 mm, 4 mm, corner: 1.5 mm), at: [[nut_at - 3.4 mm, peg_z], [nut_at - 3.4 mm, -peg_z]]) }
+  pegs = extrude(peg_plan, 9.6 mm)
+  sketch peg_head_plan on xz(-4.4 mm) { outline = repeat(rect(6 mm, 5 mm, corner: 2 mm), at: [[nut_at - 4.2 mm, peg_z], [nut_at - 4.2 mm, -peg_z]]) }
+  peg_heads = extrude(peg_head_plan, 1.4 mm)
+
   // Tubes run through everything but the jaw's end wall.
   sketch tube_plan on yz(nut_at + 5 mm) { outline = circle(d: hole_d, center: [-tube_ahead, tube_z]) + circle(d: hole_d, center: [-tube_ahead, -tube_z]) }
   tube_holes = cut(tube_plan, depth: nut_at + 5 mm + edge + 1.5 mm)
@@ -109,6 +118,9 @@ part "Cradle frame" {
   frame camera_pad = place(origin: [-edge + 9.5 mm, -aft_lip - 0.8 mm, 0], z: [0, -1, 0], x: [1, 0, 0])
   frame bridge_pad = place(origin: [nut_at - 3 mm, -aft_lip - 0.8 mm, 0], z: [0, -1, 0], x: [1, 0, 0])
   frame clamp_nut = place(origin: [nut_at - 1.8 mm, -2.5 mm, 0], z: [1, 0, 0], x: [0, 1, 0])
+  // The bands' places, drawn stretched for a 150 mm phone.
+  frame band_high = place(origin: [nut_at + 6.7 mm, 0.85 mm, peg_z], z: [0, 1, 0], x: [1, 0, 0])
+  frame band_low = place(origin: [nut_at + 6.7 mm, 0.85 mm, -peg_z], z: [0, 1, 0], x: [1, 0, 0])
   // The jaw slides along this, from its place for a 150 mm phone.
   frame slide = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
   // Tilt is counted upward from level.

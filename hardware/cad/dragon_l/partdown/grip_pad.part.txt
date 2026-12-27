@@ -3,9 +3,13 @@ part "Grip pad" {
   material "Neoprene foam" (density: 500 kg/m3)
   color "#54585f"
   made by cut
-  param thick = 3 mm in 2 mm..5 mm "Thickness"
-  // A strip between the strap slots, wider in front.
-  sketch plan on xy { outline = round(rect(34 mm, 40 mm, center: [0, 34 mm]) + rect(13 mm, 76 mm, center: [0, 85 mm]), 2 mm) }
+  param pack: count = 0 in 0..1 "Battery pack"
+  param thick = 1 mm in 0.8 mm..3 mm "Thickness"
+  let long = [70 mm, 105 mm][pack]
+  let wide = [38 mm, 32 mm][pack]
+  let middle = [55 mm, 67.5 mm][pack]
+  // A strip on the tray's floor, with two holes for the hex key.
+  sketch plan on xy { outline = rect(wide, long, center: [0, middle], corner: 2 mm) - rect(wide - 6 mm, 10 mm, center: [0, 39 mm], corner: 3 mm) - rect(wide - 6 mm, 10 mm, center: [0, 70 mm], corner: 3 mm) }
   pad = extrude(plan, thick)
   frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
 }
