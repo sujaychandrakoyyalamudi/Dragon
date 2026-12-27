@@ -88,11 +88,14 @@ to keep that plane, and the motor, away from you.
 
 Load `30_first_flights.parm`. Wind under 4 m/s. Nobody within 30 m.
 
-1. **Hop:** take off to 1 m, hover 20 s, land. The motors must stop by themselves within a few seconds.
+1. **Hop:** choose "First hop" on the app's start page. The drone takes off to about 1 m, hovers 20 s and
+   lands, with nobody in the picture. The motors must stop by themselves within a few seconds.
 2. Read the log (QGroundControl or the app): hover throttle near the model's (Dragon-S 0.23, Dragon-L 0.14),
    hover current near Dragon-S 14 A / Dragon-L 12 A, vibration under 30 m/s², no oscillation in roll or pitch.
 3. **Hold:** 3 m up for 2 minutes. The drone should stay within about a metre without wandering or twitching.
-4. **Lost phone:** hover at 2 m and force-quit the app. The drone must start to land within about 3 s.
+4. **Lost phone:** switch on "Test flights" in the app's settings, hover at 2 m and say "Dragon, play dead".
+   The app then stops talking to the flight controller, as a crashed phone would, but still hears "land".
+   The drone must start to land within about 3 s.
 5. **Battery:** hover one full pack until the app starts the return. Compare the minutes with the model
    (hover to empty: Dragon-S 9.9 min, Dragon-L 17.6 min on Li-ion; the return starts at 25 % left). Compare the
    charger's mAh with the app's count and correct `BATT_AMP_PERVLT`.
@@ -100,10 +103,22 @@ Load `30_first_flights.parm`. Wind under 4 m/s. Nobody within 30 m.
 - **Stop and ask for help** if the drone tips on take-off (motor order or direction), oscillates, drifts away, or
   the motors do not stop after landing.
 
-## Stage 3: tuning
+## Stage 3: is the tuning good enough?
 
-Calm air. Use the app's tuning helper (or the steps in `ardupilot/README.md`), one axis per pack if needed.
-Fly stage 2 steps 1 to 3 again afterwards. Then load the settings without the first-flights file.
+The settings carry a tuning that was calculated from the drone's mass, size and motors. This version of the app
+has no tuning helper, so this stage only checks whether that tuning is good enough.
+
+1. Calm air. Fly stage 2 steps 1 to 3 again and watch and listen: no shaking, no pulsing motor sound, no slow
+   rocking.
+2. Open the log in QGroundControl and compare wanted and actual roll and pitch. They should lie on top of each
+   other, with no wave that keeps going after a move.
+3. Look at the heading while the drone leans to one side and back. The phone hangs low at the front, so a lean
+   turns the nose a little. Up to about 1 degree is expected; much more than that shows as a sideways shake in
+   the film.
+4. **Good:** load the settings without the first-flights file and go on.
+5. **Not good:** do not go on. ArduPilot can tune itself in the air (AutoTune, described in
+   `ardupilot/README.md`), but it needs someone at the sticks of a radio. Ask a person who flies ArduPilot
+   multirotors to do it with you.
 
 ## Stage 4: returns and limits
 
@@ -111,8 +126,8 @@ Each of these has been flown in the simulator; here you check that the real dron
 
 1. Speed in steps: Dragon-S 2 and 4 m/s; Dragon-L 2, 5, 8 and 12 m/s (open-field mode, straight lines).
 2. Height in steps: 10, 30, 55 m (Dragon-S) and up to 105 m (Dragon-L).
-3. **Lost phone at 20 m distance and 10 m height:** force-quit the app. The drone must fly back along its own
-   path and land near the take-off point.
+3. **Lost phone at 20 m distance and 10 m height:** say "Dragon, play dead" ("Test flights" on). The drone
+   must fly back along its own path and land near the take-off point.
 4. **Fence:** command a move past the distance limit. The drone must turn back by itself.
 5. **Low battery away from home:** let the return start by itself at 25 % and time it.
 6. **GPS:** take off beside a building where the app shows weak GPS and check that it limits the height.
