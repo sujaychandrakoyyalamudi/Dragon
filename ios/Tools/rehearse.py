@@ -38,7 +38,7 @@ def main() -> int:
     o = a.parse_args()
     runs = Path(tempfile.mkdtemp(prefix="dragon-rehearsal-"))
     if o.check:
-        with Session(o.drone, "real-time", o.battery, run_dir=runs, speedup=1, first_flights=o.first_flights) as s:
+        with Session(o.drone, "real-time", o.battery, run_dir=runs, speedup=1, first_flights=o.first_flights, waits=False) as s:
             r = s.fly(600)
         out = {"drone": f"Dragon-{o.drone.upper()}", "battery": o.battery, "session": "engine in real time", "wall_s": round(s.state.t), **r}
         show(out)

@@ -9,6 +9,7 @@ on:
       - "core/**"
       - "firmware/link/include/**"
       - "ardupilot/params/**"
+      - "ardupilot/scripts/**"
       - "sizing/results/lean_vs_airspeed.json"
   workflow_dispatch:
 
@@ -34,7 +35,7 @@ jobs:
         run: python3 ios/Tools/ci_run.py "Tests (Linux)" swift test
 
   macos:
-    name: App and DragonKit with ${{ matrix.runner }}
+    name: DragonKit with ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -47,3 +48,27 @@ jobs:
         run: xcodebuild -version && swift --version
       - name: Test DragonKit on the Mac
         run: python3 ios/Tools/ci_run.py "DragonKit tests (macOS)" swift test
+
+  app:
+    name: App with ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]
+    env:
+      XCODE: xcodebuild -project ios/Dragon.xcodeproj -scheme Dragon -derivedDataPath DerivedData
+    steps:
+      - uses: actions/checkout@v5
+      - name: Toolchain
+        run: xcodebuild -version && xcodebuild -showsdks
+      - name: Build for the iPhone, as it will fly
+        run: python3 ios/Tools/ci_run.py "App for the iPhone" $XCODE -configuration Release -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build
+      - name: Test on the iPhone simulator
+        run: |
+          phone=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = json.load(sys.stdin)['devices']
+          print(next(d['udid'] for runtime in sorted(found, reverse=True) if '.iOS-' in runtime for d in found[runtime] if 'iPhone' in d['name'] and 'Pro' in d['name']))")
+          python3 ios/Tools/ci_run.py "App tests (simulator)" $XCODE -destination "id=$phone" CODE_SIGNING_ALLOWED=NO test

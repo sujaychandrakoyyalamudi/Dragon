@@ -40,6 +40,8 @@ public struct FlightStatus: Sendable {
     public var setUp: FlightControllerSetup.Step?
     /// Last text of the flight controller.
     public var text: StatusText?
+    /// Longest time without a word from the flight controller since the connection was made, s.
+    public var longestSilence = 0.0
 
     public init() {}
 }
@@ -64,6 +66,7 @@ public final class FlightEngine: @unchecked Sendable {
     private var connection = 0
     /// When the link board last sent its status, or the connection was made.
     private var boardHeard = Double.infinity
+    private var heard: Double?
     /// The board reports twice a second.
     static let boardPatience = 5.0
 
@@ -141,11 +144,15 @@ public final class FlightEngine: @unchecked Sendable {
             client.reset()
             // Together with a simulator there is no link board.
             (status.connection, boardHeard) = (.on, director.simulated ? .infinity : now)
+            (status.longestSilence, heard) = (0, nil)
             director.connected()
         case let .disconnected(why):
             if status.connection == .on { lost() }
             status.connection = .searching(why)
-        case let .received(bytes): client.receive(bytes, at: now)
+        case let .received(bytes):
+            status.longestSilence = max(status.longestSilence, now - (heard ?? now))
+            heard = now
+            client.receive(bytes, at: now)
         case let .info(bytes):
             status.info = LinkInfo(bytes)
             if let i = status.info {

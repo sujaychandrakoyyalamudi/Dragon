@@ -105,10 +105,11 @@ class App:
 
 
 class Session(Harness):
-    """One flight. `on_phase(session, name)` is called when the app reports a phase; `on_step(session)` after every step."""
+    """One flight. `on_phase(session, name)` is called when the app reports a phase; `on_step(session)` after every step.
+    `waits`: the simulator waits for the app after every step; without it both run in real time."""
 
     def __init__(self, drone: str, session: str, battery: str = "liion", *, run_dir: Path, changes: dict | None = None, seed: int = 1,
-                 speedup: float = 8, app: list[str] | None = None, first_flights: bool = False, on_phase=None, on_step=None, **options):
+                 speedup: float = 8, app: list[str] | None = None, first_flights: bool = False, on_phase=None, on_step=None, waits: bool = True, **options):
         import vehicle_model as vm
         from dataclasses import replace
         pack = PACKS[(drone, battery)]
@@ -121,7 +122,7 @@ class Session(Harness):
         self.laptop = ml.MAVLink(self, srcSystem=254, srcComponent=190)
         self.drone, self.session, self.battery, self.seed = drone, session, battery, seed
         self.arguments = ["--first-flights", "on" if first_flights else "off", *(app or [])]
-        self.on_phase, self.on_step = on_phase, on_step
+        self.on_phase, self.on_step, self.waits = on_phase, on_step, waits
         self.lag: list[float] = []
         self.checks: list[dict] = []
         self.app = self.start_app(session)
@@ -155,9 +156,10 @@ class Session(Harness):
 
     def advance(self) -> None:
         s = self.step()
-        self.app.wait(s.t - 0.10)
-        if not self.app.done:
-            self.lag.append(s.t - self.app.time)
+        if self.waits:
+            self.app.wait(s.t - 0.10)
+            if not self.app.done:
+                self.lag.append(s.t - self.app.time)
         for m in self.app.news():
             if m["kind"] == "phase" and self.on_phase:
                 self.on_phase(self, m["name"])
