@@ -41,9 +41,12 @@ public enum FlightState: Equatable, Sendable {
 public enum Mission: Equatable, Sendable {
     case shot(ShotRequest)
     case plan(FlightPlan)
+    /// Up to one metre, twenty seconds there, and down again, with nobody near: the first flight of a new drone.
+    case hop
 
     public var title: String {
         switch self {
+        case .hop: return "First hop"
         case let .shot(s): return s.kind.title
         case let .plan(p): return "Plan “\(p.name)”"
         }

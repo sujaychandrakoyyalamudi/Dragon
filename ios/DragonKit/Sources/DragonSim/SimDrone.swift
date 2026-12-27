@@ -24,6 +24,10 @@ public final class SimDrone: Autopilot {
     public var guardRuns = true
     /// False = as in wind: it stands on the ground and does not notice it.
     public var noticesLanding = true
+    /// More wind than it can stand: it carries the drone along while the flight controller tries to stay, m/s.
+    public var carriedAway = Vec3.zero
+    /// Its failsafe for a silent phone works.
+    public var noticesSilence = true
     /// Error of the flight controller's velocity: without satellites it believes that it moves sideways while it stands.
     public var creep = Vec3.zero
     /// False = it has no idea where on the map it is, until somebody tells it.
@@ -165,7 +169,7 @@ public final class SimDrone: Autopilot {
     public func step(_ dt: Double) -> Bool {
         time += dt
         while let i = answers.firstIndex(where: { $0.at <= time }) { answers.remove(at: i).run() }
-        if armed, mode == .guided || climbTo != nil, time - heartbeatHeard > 3 { mode = .smartReturn }
+        if noticesSilence, armed, mode == .guided || climbTo != nil, time - heartbeatHeard > 3 { mode = .smartReturn }
         let was = motion.velocity
         fly(dt)
         lean((motion.velocity - was) * (1 / dt))
@@ -203,7 +207,7 @@ public final class SimDrone: Autopilot {
         let wish = Vec3(change.x, change.y, 0) * 2.5, size = wish.horizontal
         let push = size > limit ? wish * (limit / size) : wish
         motion.velocity = motion.velocity + Vec3(push.x, push.y, min(max(change.z * 3, -1.5), 1.5)) * dt
-        motion.position = motion.position + motion.velocity * dt
+        motion.position = motion.position + (motion.velocity + (onGround ? .zero : carriedAway)) * dt
         motion.yaw = wrapPi(motion.yaw + yawRate * dt)
         if motion.position.z >= 0 {
             (motion.position.z, motion.velocity) = (0, .zero)

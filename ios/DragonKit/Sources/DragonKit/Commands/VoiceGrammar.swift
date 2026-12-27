@@ -98,6 +98,7 @@ public struct VoiceGrammar: Sendable {
                                    "take video"]),
             (.fixed(.status), ["status", "report", "status report", "battery", "how much battery", "how much battery left", "how far"]),
             (.fixed(.lookAtMe), ["look", "look here", "watch", "camera on"]),
+            (.fixed(.playDead), ["play dead"]),
             (.fixed(.slower), ["slower", "slow down", "slow", "not so fast"]),
             (.fixed(.faster), ["faster", "speed up", "quicker", "hurry up"]),
             (.shot(.follow), ["follow", "follow behind", "fly behind"]),

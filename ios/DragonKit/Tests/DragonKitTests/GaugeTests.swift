@@ -139,6 +139,34 @@ final class GaugeTests: XCTestCase {
         XCTAssertNil(start(&g, cells: 4, rest: 4.1, resistance: 0.065, current: 0, .liion))
     }
 
+    /// A slow swing and a fast tremble count, leaning against gusts hardly does, and only a hover is judged.
+    func testSwing() throws {
+        // Rates of a swing by `degrees` to either side.
+        func rate(_ degrees: Double, _ hertz: Double, _ t: Double) -> Double { radians(degrees) * 2 * .pi * hertz * cos(2 * .pi * hertz * t) }
+        func fly(_ g: inout SwingGauge, _ seconds: Double, hovers: Bool = true, from t0: Double = 0, _ rates: (Double) -> (Double, Double)) {
+            for i in 0..<Int(seconds * 25) {
+                let t = t0 + Double(i) / 25, (roll, pitch) = rates(t)
+                g.update(VehicleState(time: t, rollRate: roll, pitchRate: pitch), hovers: hovers)
+            }
+        }
+        var g = SwingGauge()
+        fly(&g, 9.9) { t in (0, rate(2, 3, t)) }
+        XCTAssertNil(g.swing)
+        fly(&g, 10, from: 9.92) { t in (0, rate(2, 3, t)) }
+        assertClose(try XCTUnwrap(g.swing), 2 * 2 * .pi * 3, 1)
+        fly(&g, 30, hovers: false, from: 30) { t in (rate(20, 1, t), 0) }
+        assertClose(try XCTUnwrap(g.swing), 2 * 2 * .pi * 3, 1)
+        // Gusts: four degrees in eight seconds.
+        fly(&g, 60, from: 70) { t in (rate(4, 0.12, t), rate(3, 0.1, t)) }
+        XCTAssertLessThan(try XCTUnwrap(g.swing), SwingGauge.most / 2)
+        // Too soft, and trembling faster than the messages come.
+        for (degrees, hertz) in [(3.0, 0.8), (0.3, 9), (0.2, 17)] {
+            var g = SwingGauge()
+            fly(&g, 20) { t in (rate(degrees, hertz, t), 0) }
+            XCTAssertGreaterThan(try XCTUnwrap(g.swing), SwingGauge.most, "\(degrees) degrees at \(hertz) Hz")
+        }
+    }
+
     func testPackNumbers() {
         // What the project's flight rules say; the thresholds count the leads, too.
         assertClose(Pack.of(.small, .liion).badResistance, 1.5 * 0.065 + 0.005)

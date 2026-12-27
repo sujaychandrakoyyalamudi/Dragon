@@ -23,6 +23,8 @@ public enum Intent: Equatable, Sendable {
     case stop
     case status
     case lookAtMe
+    /// For test flights: fall silent as if the phone had died.
+    case playDead
 
     /// Commands that make the situation safer: accepted quickly, and also when they are not quite clean.
     public var isUrgent: Bool {

@@ -108,6 +108,19 @@ final class PreflightTests: XCTestCase {
         XCTAssertEqual(gate(.position) { change(&$0); $0.telemetry.estimatorFlags = 1 }?.state, .waiting)
     }
 
+    /// Settings that an older version of the app has stored keep what they have; what is new gets its usual value.
+    func testStoredSettings() throws {
+        var s = FlightSettings(.large)
+        (s.battery, s.maxDistance, s.gestures, s.leash) = (.lipo, 33, false, 55)
+        let now = try JSONEncoder().encode(s)
+        XCTAssertEqual(FlightSettings.stored(now), s)
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: now) as? [String: Any])
+        for k in ["testFlights", "filmsAtOnce", "leash"] { old[k] = nil }
+        s.leash = FlightSettings().leash
+        XCTAssertEqual(FlightSettings.stored(try JSONSerialization.data(withJSONObject: old)), s)
+        XCTAssertNil(FlightSettings.stored(Data("no".utf8)))
+    }
+
     func testBatteryPacks() {
         XCTAssertEqual(gate(.pack) { $0.settings.battery = .lipo }?.state, .good)
         XCTAssertEqual(gate(.pack) { _ in }?.text, Pack.coldAdvice)

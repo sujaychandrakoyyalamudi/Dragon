@@ -23,6 +23,7 @@ final class VoiceTests: XCTestCase {
     }
 
     func testEveryCommandOfTheTable() {
+        expect("Dragon, play dead", .playDead)
         expect("Dragon, take off", .takeOff)
         expect("Dragon, yes", .yes)
         expect("Dragon, go", .yes)

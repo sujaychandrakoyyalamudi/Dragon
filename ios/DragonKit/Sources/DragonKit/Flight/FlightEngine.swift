@@ -25,6 +25,8 @@ public struct FlightStatus: Sendable {
     public var tracking = TrackStatus.idle
     /// nil on the ground.
     public var wind: WindGauge.Strength?
+    /// How fast the drone swung in its last hover, degrees per second; see `SwingGauge`.
+    public var swing: Double?
     public var isFilming = false
     /// The last sentences, newest at the end.
     public var spoken: [String] = []
@@ -193,7 +195,7 @@ public final class FlightEngine: @unchecked Sendable {
         (status.state, status.gates, status.countdown, status.mission) = (d.state, d.gates, d.countdown, d.mission)
         (status.telemetry, status.charge, status.minutesLeft) = (client.telemetry, d.gauge.charge, d.gauge.secondsToLow.map { $0 / 60 })
         (status.distance, status.tracking, status.isFilming) = (d.distance, d.subject.status, d.isFilming)
-        status.wind = d.state.isInAir ? d.wind.wind : nil
+        (status.wind, status.swing) = (d.state.isInAir ? d.wind.wind : nil, d.swing.swing)
         status.activity = d.activity
         status.spoken = d.spoken.suffix(20).map(\.text)
         status.remoteIDConfirmed = d.remoteIDConfirmed

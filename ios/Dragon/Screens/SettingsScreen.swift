@@ -60,6 +60,12 @@ struct SettingsScreen: View {
                     Text("Only for what you have measured yourself on your drone (docs/flight-test-plan.md). Off: the app's own values. A limit above the drone's own does not count.")
                 }
                 Section {
+                    Toggle("Test flights", isOn: $model.settings.testFlights)
+                } footer: {
+                    Text("Allows “Dragon, play dead”: the app falls silent in the air as if the phone had died, and the flight controller has to bring the drone back by itself. "
+                        + "The app says whether it does, and you can still say “land” or “come back”. It switches itself off after every flight.")
+                }
+                Section {
                     Toggle("Fly without satellites", isOn: $model.settings.withoutSatellites)
                 } footer: {
                     Text("For a start where the sky is hidden. The drone then holds its place only by watching the ground: it stays low, needs light and a ground with a pattern, and "

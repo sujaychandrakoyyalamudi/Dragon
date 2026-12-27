@@ -5,7 +5,7 @@ import SwiftUI
 struct DroneScreen: View {
     @EnvironmentObject private var model: AppModel
     @AppStorage("Simulator host") private var host = ""
-    @AppStorage("Simulator port") private var port = 5760
+    @AppStorage("Simulator port") private var port = 5762
 
     var body: some View {
         NavigationStack {
@@ -334,6 +334,12 @@ private struct ReadingsView: View {
             Section("Vibration") {
                 LabeledContent("Flight controller", value: t.vibration.map { "\(number($0.x, 1)), \(number($0.y, 1)), \(number($0.z, 1)) m/s²" } ?? "–")
                 LabeledContent("Phone", value: "\(number(model.vibration, 2)) m/s²")
+            }
+            Section {
+                LabeledContent("Swing figure", value: number(model.status.swing, 0))
+            } header: { Text("Last hover") } footer: {
+                Text("How fast the drone tips to and fro while it hovers, in degrees per second. In a light wind it should stay below \(Int(SwingGauge.most)). "
+                    + "More means that its tuning does not suit it.")
             }
         }
         .navigationTitle("Readings").navigationBarTitleDisplayMode(.inline)

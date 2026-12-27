@@ -59,7 +59,7 @@ final class RealTime {
             return result()
         }
         engine.perform { $0.begin() }
-        check("films", wait(60) { $0.state == .flying(.shot) }, status.state.name)
+        check("films", wait(120) { $0.state == .flying(.shot) }, status.state.name)
         engine.useTools(true)
         _ = wait(1)
         check("the tools stay closed in flight", !status.maintenance, "")

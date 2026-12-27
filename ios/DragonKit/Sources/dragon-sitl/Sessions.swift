@@ -533,6 +533,48 @@ private let starts: [Session] = [
         f.check("gentle limits", fastest < 2.4 && highest < 8.6 && farthest < 25, "fastest \(f.short(fastest)) m/s, highest \(f.short(highest)) m, farthest \(f.short(farthest)) m")
         try f.landByVoice()
     },
+    // The first flight of all: up to one metre, twenty seconds there, and down again.
+    Session(name: "hop") { f in
+        try f.getReady(.hop)
+        try f.start()
+        guard try f.rig.run(until: 60, { f.director.state == .takingOff }) else {
+            throw SessionFailure(description: "No take-off: \(f.director.state.name), \(f.rig.crew.said.suffix(3))")
+        }
+        f.phase("hop")
+        let start = f.rig.world.boot
+        var highest = 0.0
+        let done = try f.rig.run(until: 60) {
+            highest = max(highest, f.rig.height)
+            return f.director.state == .landing
+        }
+        let swing = f.director.swing.swing ?? .nan
+        (f.numbers["swing_deg_s"], f.numbers["pack_mohm"]) = (rounded(swing, 2), rounded((f.director.gauge.resistance ?? .nan) * 1000, 1))
+        f.check("hops", done && (0.9...1.8).contains(highest), "\(f.short(highest)) m high, \(f.short(f.rig.world.boot - start)) s until the landing began")
+        f.check("is left alone up there", f.rig.audit.frames[84] ?? 0 == 0, "\(f.rig.audit.frames[84] ?? 0) velocity commands")
+        f.check("hangs still", swing <= SwingGauge.most, "swing figure \(f.short(swing)) (mark \(Int(SwingGauge.most)))")
+        try f.expectLanding(within: 40)
+    },
+    // A test flight: the app falls silent, and the flight controller has to bring the drone back.
+    Session(name: "play dead", setUp: { $0.testFlights = true }) { f in
+        try f.takeOff()
+        f.rig.walk([(0, Flight.walking, 0)])
+        try f.rig.run(f.small ? 25 : 50)
+        try f.rig.say("dragon play dead")
+        try f.rig.run(1)
+        try f.rig.say("dragon yes")
+        let start = f.rig.world.boot, far = f.away
+        func sent() -> [Int] { [0, 84, 287].map { f.rig.audit.frames[$0] ?? 0 } }
+        try f.rig.run(0.1)
+        let before = sent()
+        let noticed = try f.rig.run(until: 8) { f.rig.mode == .smartReturn }
+        f.check("the flight controller notices", noticed, "\(f.rig.mode.map { "\($0)" } ?? "?") after \(f.short(f.rig.world.boot - start)) s, \(f.short(far)) m away")
+        f.check("nothing was sent meanwhile", sent() == before, "heartbeats, velocities, camera angles: \(before) before, \(sent()) after")
+        try f.rig.run(1)
+        f.check("the app says so", f.said("has noticed it"), f.rig.crew.said.last ?? "")
+        try f.expectLanding(within: 150)
+        f.check("lands where it started", f.away < 2, "\(f.short(f.away)) m from the take-off point")
+        f.check("only once", !f.director.settings.testFlights, "test flights are switched off again")
+    },
 ]
 
 // --------------------------------------------------------------------------------------------- obstacles

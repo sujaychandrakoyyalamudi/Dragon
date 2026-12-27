@@ -35,6 +35,10 @@ enum Rules {
     static let noProgress = 25.0, noReturn = 3.0
     /// After "stop" a reason to come back rests for this long.
     static let overruled = 10.0
+    /// The first hop: height, m; seconds in the air; seconds to walk away before it; how far it may drift, m.
+    static let hopHeight = 1.2, hopTime = 20.0, hopDelay = 30.0, hopDrift = 3.0
+    /// The flight controller must notice within this time that the phone is dead; its own limit is three seconds.
+    static let noticed = 8.0
     static let fullPhone: Int64 = 300_000_000
 }
 
@@ -167,8 +171,9 @@ extension Director {
     private func whileTakingOff(_ intent: Intent) {
         switch intent {
         case .stop, .land: land("Landing.", .asked)
-        case let .shot(r): mission = .shot(r)
-        default: say("One moment, I am still climbing.")
+        case .comeBack where mission == .hop: land("Landing.", .asked)
+        case let .shot(r) where mission != .hop: mission = .shot(r)
+        default: say(mission == .hop ? "This is only a hop. I land in a moment." : "One moment, I am still climbing.")
         }
     }
 
@@ -182,8 +187,15 @@ extension Director {
     /// when the owner says so, and only from a standstill.
     private func whileTheAutopilotFlies(_ intent: Intent) {
         switch intent {
-        case .stop: brake()
+        case .stop:
+            // Whoever is in command again has to be heard, or a phone that dies now goes unnoticed.
+            endSilence()
+            brake()
         case .land: land("Landing.", .asked)
+        case .comeBack where silentSince != nil:
+            endSilence()
+            say("Coming back.")
+            returnByItself()
         default:
             guard isWaiting else {
                 return say("The flight controller is \(doing(autopilot.telemetry.mode)) by itself. Stop it first, then tell me what to do.")
@@ -232,6 +244,7 @@ extension Director {
         case .stopVideo:
             stopFilming()
             return say("Recording stopped.")
+        case .playDead: return playDead()
         default: break
         }
         // Some reasons to come back cannot be talked away.
@@ -255,6 +268,46 @@ extension Director {
         case .carryOn: carryOn()
         default: say("I am flying already.")
         }
+    }
+
+    // --------------------------------------------------------------------------------------- test flights
+
+    /// What happens when the phone dies in the air? The app stops talking to the flight controller but goes on listening.
+    private func playDead() {
+        guard settings.testFlights else { return say("That is only for test flights. Switch them on in the settings before the start.") }
+        ask("I stop talking to the flight controller, as if the phone had died. It has to bring me back by itself. Say: Dragon, yes.") { [weak self] in
+            guard let self, self.state.isSteering else { return }
+            self.letGo("I am silent now.")
+            (self.sendsHeartbeats, self.silentSince) = (false, self.now)
+        }
+    }
+
+    /// The flight controller has to notice. If it does not, the app ends the test.
+    func judgeSilence(_ t: Telemetry, _ now: Double) {
+        guard let start = silentSince else { return }
+        if let mode = t.mode, mode != .guided {
+            silentSince = nil       // it stays silent all the same: a dead phone does not come back to life
+            log.write("noticed", now, ["after": .number(now - start)])
+            say("Good. After \(String(format: "%.0f", now - start)) seconds the flight controller has noticed it, and it is \(doing(mode)).")
+        } else if now - start > Rules.noticed {
+            endSilence()
+            say("The flight controller has not noticed that I am silent. Do not fly again before that is repaired. I send it back.", urgent: true)
+            returnByItself()
+        }
+    }
+
+    func endSilence() { (sendsHeartbeats, silentSince) = (true, nil) }
+
+    /// The end of the first hop, and what it has shown.
+    func endHop() {
+        var text = "That was the first hop."
+        if let s = swing.swing {
+            text += " The swing figure is \(Int(s.rounded(.up)))."
+                + (s > SwingGauge.most ? " More than \(Int(SwingGauge.most)) is too much. Let somebody look at my tuning before you fly on." : " That is steady.")
+        } else {
+            text += " There was too much wind to tell whether I hang still."
+        }
+        land("\(text) Landing.", .plan)
     }
 
     // -------------------------------------------------------------------------------------------- flying

@@ -146,7 +146,7 @@ final class AppTests: XCTestCase {
         let before = UserDefaults.standard.data(forKey: "Settings")
         defer { UserDefaults.standard.set(before, forKey: "Settings") }
         let model = AppModel(), folder = ProcessInfo.processInfo.environment["SCREENSHOTS"]
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: folder == nil ? 852 : 1500))
         for drone in Drone.allCases {
             for first in [true, false] {
                 var s = FlightSettings(drone)

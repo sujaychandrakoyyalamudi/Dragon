@@ -51,6 +51,9 @@ jobs:
 
   app:
     name: App with ${{ matrix.runner }}
+    permissions:
+      contents: read
+      checks: write
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -71,7 +74,13 @@ jobs:
           import json, sys
           found = json.load(sys.stdin)['devices']
           print(next(d['udid'] for runtime in sorted(found, reverse=True) if '.iOS-' in runtime for d in found[runtime] if 'iPhone' in d['name'] and 'Pro' in d['name']))")
-          python3 ios/Tools/ci_run.py "App tests (simulator)" $XCODE -destination "id=$phone" CODE_SIGNING_ALLOWED=NO test
+          mkdir -p /tmp/screens
+          TEST_RUNNER_SCREENSHOTS=/tmp/screens python3 ios/Tools/ci_run.py "App tests (simulator)" $XCODE -destination "id=$phone" CODE_SIGNING_ALLOWED=NO test
+      - name: Show the screens (temporary)
+        if: matrix.runner == 'macos-26' && contains(github.event.head_commit.message, '[screens]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ios/Tools/ci_screens.py /tmp/screens
 
   # What ios/README.md tells the owner to do for a rehearsal on the Mac. Building the simulator takes long, so this runs only when
   # the commit message asks for it.

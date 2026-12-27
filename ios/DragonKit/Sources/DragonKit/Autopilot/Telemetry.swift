@@ -43,13 +43,16 @@ public struct VehicleState: Equatable, Sendable {
     public var position, velocity: Vec3
     /// Radians.
     public var roll, pitch, yaw: Double
+    /// How fast it tips, rad/s.
+    public var rollRate, pitchRate: Double
     /// Height above the ground below, m; nil = the downward sensor has no reading.
     public var heightAboveGround: Double?
 
     public init(time: Double, position: Vec3 = .zero, velocity: Vec3 = .zero, roll: Double = 0, pitch: Double = 0, yaw: Double = 0,
-                heightAboveGround: Double? = nil) {
+                rollRate: Double = 0, pitchRate: Double = 0, heightAboveGround: Double? = nil) {
         (self.time, self.position, self.velocity) = (time, position, velocity)
         (self.roll, self.pitch, self.yaw, self.heightAboveGround) = (roll, pitch, yaw, heightAboveGround)
+        (self.rollRate, self.pitchRate) = (rollRate, pitchRate)
     }
 
     public var height: Double { -position.z }

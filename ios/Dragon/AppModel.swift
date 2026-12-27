@@ -36,7 +36,7 @@ import SwiftUI
     }
 
     init() {
-        let stored = UserDefaults.standard.data(forKey: "Settings").flatMap { try? JSONDecoder().decode(FlightSettings.self, from: $0) } ?? FlightSettings(.small)
+        let stored = UserDefaults.standard.data(forKey: "Settings").flatMap(FlightSettings.stored) ?? FlightSettings(.small)
         settings = stored
         Folders.tidyLogs()
         log = (try? FlightLog(folder: Folders.logs)) ?? FlightLog()
@@ -111,6 +111,7 @@ import SwiftUI
         camera.note(drone: settings.drone.name, s.tracking, shot: s.state.isInAir ? s.activity : nil)
         UIApplication.shared.isIdleTimerDisabled = s.connection == .on
         if s.state.isInAir != wasInAir { dim(s.state.isInAir) }
+        if wasInAir, !s.state.isInAir { settings.testFlights = false }
     }
 
     /// Nobody can read the screen in the air, and it warms the phone.

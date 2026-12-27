@@ -47,7 +47,9 @@ struct FlyScreen: View {
                 Text("Start").font(.title.bold()).frame(maxWidth: .infinity).padding(.vertical, 10)
             }
             .buttonStyle(.borderedProminent).disabled(model.status.state != .ready)
-            Text("After \(Int(model.settings.startDelay)) seconds the drone looks for you, then it takes off. Keep everybody else away.").font(.footnote).foregroundStyle(.secondary)
+            Text(model.status.mission == .hop ? "30 seconds after you press Start the drone climbs to about one metre, stays there for 20 seconds and lands. Nobody may be nearer than 30 metres."
+                : "After \(Int(model.settings.startDelay)) seconds the drone looks for you, then it takes off. Keep everybody else away.")
+                .font(.footnote).foregroundStyle(.secondary)
         }
         .padding(.vertical, 8)
     }
@@ -126,6 +128,7 @@ struct MissionPicker: View {
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
+            if model.settings.firstFlights { choice(.hop) }
             ForEach(ShotKind.allCases, id: \.self) { k in choice(.shot(ShotRequest(k))) }
             choice(.plan(.showTime(model.settings.drone)))
             ForEach(model.plans) { choice(.plan($0)) }
@@ -155,10 +158,10 @@ struct FlightView: View {
                 VStack(spacing: 18) {
                     if let n = s.countdown, s.state == .starting {
                         Text(n > 0 ? "\(n)" : "Looking for you").font(.system(size: n > 0 ? 160 : 44, weight: .bold)).monospacedDigit().minimumScaleFactor(0.5)
-                        Text("Walk into the picture and face the drone.").font(.title3)
+                        Text(s.mission == .hop ? "Go 30 metres away." : "Walk into the picture and face the drone.").font(.title3)
                         button("Cancel", .gray) { model.cancel() }
                     } else {
-                        Text(s.activity.isEmpty ? "Taking off" : s.activity).font(.largeTitle.bold()).multilineTextAlignment(.center)
+                        Text(!s.activity.isEmpty ? s.activity : s.mission == .hop ? "First hop" : "Taking off").font(.largeTitle.bold()).multilineTextAlignment(.center)
                         if s.isFilming { Label("Filming", systemImage: "record.circle").foregroundStyle(.red).font(.title3) }
                         Grid(horizontalSpacing: 24, verticalSpacing: 8) {
                             row("Battery", s.charge.map { "\(Int($0 * 100)) %" } ?? "–", s.minutesLeft.map { "\(Int($0)) min left" } ?? "")

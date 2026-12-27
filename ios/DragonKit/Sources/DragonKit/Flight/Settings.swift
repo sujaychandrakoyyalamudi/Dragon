@@ -8,6 +8,8 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     public var obstacles = ObstacleMode.careful
     /// Gentle limits for the first flights of a new drone: slow, low, and never far away. On until the owner switches it off.
     public var firstFlights = true
+    /// Allows "play dead". The app switches it off again after every flight.
+    public var testFlights = false
     /// The owner wants to start although there are too few satellites. The drone then holds its place with the camera that
     /// looks down, and stays low.
     public var withoutSatellites = false
@@ -38,6 +40,14 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     public var feet = false
 
     public init() {}
+
+    /// What an earlier version of the app has stored lacks the settings that are new since then: those get their usual values.
+    public static func stored(_ data: Data) -> FlightSettings? {
+        guard var all = (try? JSONEncoder().encode(FlightSettings())).flatMap({ try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any],
+              let old = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        all.merge(old) { $1 }
+        return (try? JSONSerialization.data(withJSONObject: all)).flatMap { try? JSONDecoder().decode(FlightSettings.self, from: $0) }
+    }
 
     public init(_ drone: Drone) {
         self.drone = drone

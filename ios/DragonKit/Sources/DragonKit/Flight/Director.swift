@@ -35,6 +35,8 @@ public final class Director {
     private var gatesAt = -Double.infinity
     /// False: let the flight controller notice that nobody is in command any more.
     public internal(set) var sendsHeartbeats = true
+    /// The app plays dead, and the flight controller has not noticed it yet.
+    var silentSince: Double?
     /// The last sentences, newest at the end.
     public private(set) var spoken: [(at: Double, text: String)] = []
 
@@ -58,6 +60,7 @@ public final class Director {
     private var boardDrone: Drone?
     public private(set) var gauge: BatteryGauge
     public private(set) var wind = WindGauge()
+    public private(set) var swing = SwingGauge()
     /// Part of the wind rating that the pack can still deliver.
     private(set) var windShare = 1.0
     private var parameters: ParameterGuard.Result?
@@ -175,6 +178,7 @@ public final class Director {
         configureCore()
         autopilot.speedLimit = new.speedLimit
         if new.drone != old.drone { remoteIDConfirmed = false }
+        if !new.firstFlights, mission == .hop { mission = .shot(ShotRequest(.follow)) }
         if (new.drone, new.battery, new.firstFlights) != (old.drone, old.battery, old.firstFlights) {
             gauge = BatteryGauge(new.parameters(), new.drone, new.battery)
             recheck()
@@ -234,6 +238,7 @@ public final class Director {
     public func vehicle(_ s: VehicleState) {
         core.vehicle(s, armed: autopilot.telemetry.armed, guided: state.isSteering && autopilot.telemetry.mode == .guided)
         if state.isInAir { wind.update(s, gauge.pack) }
+        swing.update(s, hovers: (state == .takingOff && airborneAt != nil || state == .flying(.hold)) && s.velocity.length < 0.7)
     }
 
     public func text(_ t: StatusText) {
@@ -370,7 +375,7 @@ public final class Director {
         if state.isSteering { react(to: command, now) }
         if state.isSteering { lookAfter(t, now) }
         if state.isSteering, settings.movesHome { moveHome(t, now) }
-        if state.isSteering { steer(now) } else { lookAtPerson() }
+        if state.isSteering { steer(now) } else if silentSince == nil { lookAtPerson() }
         if now - logged >= 0.2, state.isInAir { record(t, now) }
         // P1: only a finished round makes the phone's sign of life.
         if sendsHeartbeats { autopilot.heartbeat() }
@@ -437,11 +442,12 @@ public final class Director {
                           guardAlive: t.guardIsAlive(now), boardDrone: boardDrone,
                           sensors: sensors, ringAlive: feed.age(.ring, now) <= 0.5,
                           scannerAlive: feed.expected.contains(.scan) ? feed.age(.scan, now) <= 0.5 : nil, carefulSpeed: limits.carefulSpeed,
-                          overhead: overhead, phone: phone, remoteIDConfirmed: remoteIDConfirmed, cradle: cradle.result, person: person).gates()
+                          overhead: overhead, phone: phone, remoteIDConfirmed: remoteIDConfirmed, cradle: cradle.result,
+                          person: mission == .hop ? .notNeeded : person).gates()
     }
 
     /// Height that the flight controller climbs to by itself at the start, m.
-    private var climb: Double { settings.drone == .small ? 2.5 : 5 }
+    private var climb: Double { mission == .hop ? Rules.hopHeight : settings.drone == .small ? 2.5 : 5 }
     /// P6: neither the take-off nor the flight controller's own ways look out for obstacles.
     private var overhead: ObstacleFeed.Overhead { feed.overhead(climb + 1.5, now) }
 
@@ -494,11 +500,13 @@ public final class Director {
         if case let .plan(p) = mission, let problem = problems(p).first(where: \.blocks) {
             return say("I cannot fly this plan. \(problem.text)")
         }
-        // Whoever speaks or waves stands in the picture already.
-        let delay = source == .screen ? settings.startDelay.clamped(3, 60) : 3
+        // Whoever speaks or waves stands in the picture already. Before the first hop everybody goes away; who speaks may be far away already.
+        let hops = mission == .hop, speaks = source == .voice || source == .language
+        let delay = hops ? (speaks ? Rules.hopDelay / 3 : Rules.hopDelay) : source == .screen ? settings.startDelay.clamped(3, 60) : 3
         start = Start(countdownEnds: now + delay, givesUp: now + delay + 60, hintAt: now + delay + 1.5)
         enter(.starting)
-        say(source == .screen ? "Starting in \(Int(delay)) seconds. Walk into the picture and face me." : "Starting. Stay where you are.")
+        say(hops ? "Starting in \(Int(delay)) seconds. Go \(length(30)) away from me."
+            : source == .screen ? "Starting in \(Int(delay)) seconds. Walk into the picture and face me." : "Starting. Stay where you are.")
         for n in [3, 2, 1] where Double(n) < delay { after(delay - Double(n), "start") { [weak self] in self?.say("\(n)") } }
     }
 
@@ -521,6 +529,7 @@ public final class Director {
         guard var s = start else { return enter(.preflight) }
         if let bad = gates.first(where: \.stopsFlight) { return cancelStart("I am not starting. \(bad.text)") }
         guard now >= s.countdownEnds else { return }
+        if mission == .hop { return arm() }
         if case .good = person { s.goodSince = s.goodSince ?? now } else { s.goodSince = nil }
         start = s
         if let good = s.goodSince { return now - good >= 1 ? arm() : () }
@@ -532,7 +541,7 @@ public final class Director {
         case .notSeen: say("I do not see you. Stand in front of the camera.")
         case let .tooClose(d, need): say("You are \(length(d)) away. Step back to \(length(need.rounded(.up))).")
         case let .tooFar(d, most): say("You are \(length(d)) away. Come closer than \(length(most)).")
-        case .good: break
+        case .good, .notNeeded: break
         }
     }
 
@@ -615,6 +624,13 @@ public final class Director {
         if watches.time(.ceiling, ceiling != nil, now) > 0.15 {
             return land("Something is \(length(ceiling ?? 0)) above me. I am landing.", .sensors)
         }
+        // The first hop: the flight controller holds the drone where the climb has ended, and the app sends nothing but its sign of life.
+        if mission == .hop {
+            if t.state?.position.horizontal ?? 0 > Rules.hopDrift {
+                return land("I cannot hold my place. The wind may be too strong, or I am not steady enough. Landing.", .position)
+            }
+            if let up = airborneAt { return now - up < Rules.hopTime ? () : endHop() }
+        }
         // P6: any velocity command would end the climb early, so nothing is sent until the flight controller calls it complete.
         if t.landed == MAV.LandedState.inAir, now - since > 1, height > 0.8 * climb {
             arming.climbedAt = arming.climbedAt ?? now
@@ -641,6 +657,7 @@ public final class Director {
             }
         }
         airborneAt = now
+        if mission == .hop { return }
         homeMover = HomeMover(settings.drone)
         (returning, interrupted, panorama, overruled, saidAt, gaps) = (nil, nil, nil, [:], [:], [])
         inCommand()
@@ -648,13 +665,15 @@ public final class Director {
         switch mission {
         case let .shot(r): fly(r)
         case let .plan(p): fly(p)
+        case .hop: break
         }
     }
 
     /// The flight controller follows the app from now on.
     private func inCommand() {
         steeringSince = now
-        (sendsHeartbeats, wishes) = (true, [])
+        endSilence()
+        wishes = []
     }
 
     /// The app was connected to a drone that is flying already.
@@ -700,7 +719,7 @@ public final class Director {
     func returnByItself() { request(settings.movesHome ? [.returnToLaunch, .land] : [.smartReturn, .returnToLaunch, .land]) }
 
     /// Stop steering without asking for anything.
-    private func letGo(_ text: String) {
+    func letGo(_ text: String) {
         guard state.isInAir, state != .flying(.autopilot) else { return }
         panorama = nil
         wishes = []
@@ -772,7 +791,9 @@ public final class Director {
         stopFilming()
         let seconds = airborneAt.map { now - $0 } ?? 0
         (plan, planStep, panorama, returning, airborneAt, interrupted, moveEnds) = (nil, nil, nil, nil, nil, nil, nil)
-        (sendsHeartbeats, wishes, windShare, arming) = (true, [], 1, Arming())
+        (wishes, windShare, arming) = ([], 1, Arming())
+        endSilence()
+        settings.testFlights = false
         (pathIsFull, lowCeiling, weakSatellitesAt) = (false, nil, -.infinity)
         if settings.movesHome { checker.use(.retrace) { _ in } }
         timers.removeAll()
@@ -793,6 +814,7 @@ public final class Director {
             return
         }
         guard state.isSteering else {
+            judgeSilence(t, now)
             stopMotorsOnGround(t, now)
             guard wishes.isEmpty, sendsHeartbeats, now - since > 2, t.age(now) < 1, let mode = t.mode else { return }
             if mode == .guided {

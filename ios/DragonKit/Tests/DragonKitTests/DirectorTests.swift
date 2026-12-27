@@ -745,6 +745,127 @@ final class DirectorTests: XCTestCase {
         }
     }
 
+    /// Nobody is near, one metre up, and down again after twenty seconds. The app sends no velocity at all.
+    func testFirstHop() throws {
+        for drone in Drone.allCases {
+            let r = try rig(drone) { $0.firstFlights = true }
+            r.f.phone.people = [SimPerson(Vec3(0, 40, 0), [])]
+            r.d.choose(.hop)
+            XCTAssert(r.run(until: 20) { r.state == .ready }, "\(r.d.gates.filter(\.stopsFlight))")
+            XCTAssertEqual(r.d.gates.first { $0.id == .person }?.state, .hint)
+            r.d.begin()
+            XCTAssertEqual(r.d.countdown, 30)
+            XCTAssert(r.says("Go 30 metres away"))
+            var highest = 0.0
+            r.f.eachStep = { [f = r.f, core = r.core] in
+                core.seesDrone(f.drone.telemetry.state)
+                highest = max(highest, -f.drone.motion.position.z)
+            }
+            XCTAssert(r.run(until: 45) { r.state == .takingOff }, "\(r.state) \(r.said)")
+            let start = r.f.time
+            XCTAssert(r.run(until: 45) { r.state == .landing })
+            XCTAssertGreaterThan(r.f.time - start, 20)
+            XCTAssertLessThan(r.f.time - start, 32)
+            XCTAssert(r.says("That was the first hop. The swing figure is") && r.says("That is steady. Landing."), "\(r.said)")
+            assertLands(r)
+            XCTAssertNil(r.drone.lastVelocity)
+            XCTAssert((1.0...1.5).contains(highest), "\(highest)")
+        }
+    }
+
+    func testFirstHopIsStopped() throws {
+        for word in [Intent.stop, .land, .comeBack(land: nil)] {
+            let r = try rig { $0.firstFlights = true }
+            r.d.choose(.hop)
+            XCTAssert(r.run(until: 20) { r.state == .ready })
+            r.say(.takeOff)
+            r.say(.yes)
+            XCTAssertEqual(r.d.countdown, 10)
+            XCTAssert(r.run(until: 30) { r.height > 1 })
+            r.run(5)
+            r.say(.shot(ShotRequest(.follow)))
+            XCTAssertEqual(r.state, .takingOff)
+            r.say(word)
+            XCTAssertEqual(r.state, .landing)
+            assertLands(r)
+        }
+    }
+
+    func testFirstHopIsBlownAway() throws {
+        let r = try rig { $0.firstFlights = true }
+        r.d.choose(.hop)
+        XCTAssert(r.run(until: 20) { r.state == .ready })
+        r.d.begin()
+        XCTAssert(r.run(until: 60) { r.height > 1 })
+        r.drone.carriedAway = Vec3(0, 1.5, 0)
+        XCTAssert(r.run(until: 10) { r.state == .landing }, "\(r.state)")
+        XCTAssert(r.says("I cannot hold my place."))
+        XCTAssertLessThan(r.drone.motion.position.horizontal, 3.5)
+        assertLands(r)
+    }
+
+    /// The app falls silent, the flight controller has to bring the drone back, and the app says whether it does.
+    func testPlayDead() throws {
+        let off = try flying()
+        off.say(.playDead)
+        off.say(.yes)
+        off.run(5)
+        XCTAssert(off.says("only for test flights"))
+        XCTAssertEqual(off.state, .flying(.shot))
+
+        let r = try flying(walks: 1.4) { $0.testFlights = true }
+        r.run(45)
+        r.say(.playDead)
+        r.run(2)
+        XCTAssertEqual(r.state, .flying(.shot), "it asks first")
+        r.say(.yes)
+        XCTAssertEqual(r.state, .flying(.autopilot))
+        let commands = r.drone.requests.count, last = r.drone.lastVelocity?.time
+        r.run(2.5)
+        XCTAssertEqual(r.drone.mode, .guided)
+        r.run(2)
+        XCTAssertEqual(r.drone.mode, .smartReturn)
+        XCTAssert(r.says("the flight controller has noticed it, and it is flying back."), "\(r.said.suffix(3))")
+        XCTAssertEqual(r.drone.requests.count, commands)
+        XCTAssertEqual(r.drone.lastVelocity?.time, last)
+        XCTAssertFalse(r.d.sendsHeartbeats)
+        assertLands(r)
+        XCTAssertLessThan(r.drone.motion.position.horizontal, 1.5)
+        XCTAssert(r.d.sendsHeartbeats)
+        XCTAssertFalse(r.d.settings.testFlights, "once")
+    }
+
+    func testPlayDeadUnnoticed() throws {
+        // The failsafe of the flight controller does not work: the app sends it back.
+        let r = try flying { $0.testFlights = true }
+        r.drone.noticesSilence = false
+        r.say(.playDead)
+        r.say(.yes)
+        r.run(7)
+        XCTAssertEqual(r.drone.mode, .guided)
+        r.run(2)
+        XCTAssert(r.says("has not noticed that I am silent"))
+        XCTAssertEqual(r.drone.mode, .smartReturn)
+        XCTAssert(r.d.sendsHeartbeats)
+        assertLands(r)
+
+        // The owner does not have to wait for that.
+        for (word, mode) in [(Intent.land, FlightMode.land), (.comeBack(land: nil), .smartReturn), (.stop, .brake)] {
+            let r = try flying { $0.testFlights = true }
+            r.drone.noticesSilence = false
+            r.say(.playDead)
+            r.say(.yes)
+            r.run(1)
+            r.say(word)
+            r.run(1)
+            XCTAssertEqual(r.drone.mode, mode)
+            XCTAssertEqual(r.d.sendsHeartbeats, word != .land)
+            if word == .stop { r.say(.land) }
+            assertLands(r)
+            XCTAssert(r.d.sendsHeartbeats)
+        }
+    }
+
     func testRoofAboveTheDrone() throws {
         let r = try rig()
         r.f.board.roof = 2.2

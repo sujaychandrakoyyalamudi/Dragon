@@ -1,0 +1,4102 @@
+{
+ "what": "Filming in wind: the app's logic with the real ArduCopter code",
+ "date": "2026-12-27",
+ "software": {
+  "core": "d27e49d",
+  "ios/DragonKit/Sources": "d64ed74",
+  "ardupilot/params": "1fb7d27",
+  "ardupilot/scripts": "5fbc43a",
+  "sim": "4327f84"
+ },
+ "results": [
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "walk, calm",
+   "checks": [
+    {
+     "detail": "height 2.48 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Follow me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 4.78\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "95 % within 0.83 m (mark 2.00 m)",
+     "name": "distance",
+     "ok": true
+    },
+    {
+     "detail": "nearest 3.91 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 17.10 m from the person, 19.01 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 2.18 m/s, up 0.19, down 0.18",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.57,
+     0.83,
+     1.09
+    ],
+    "frames_sent": {
+     "0": 165,
+     "20": 85,
+     "76": 32,
+     "84": 1500,
+     "111": 139,
+     "287": 2743
+    },
+    "framing_deg": [
+     1.04,
+     4.78,
+     7.04
+    ],
+    "lean_deg": [
+     4.31,
+     10.9,
+     20.83
+    ],
+    "limits_s": {
+     "keep-out": 43.9
+    },
+    "measured_s": 60,
+    "nearest_m": 3.91,
+    "outside_s": 0,
+    "pack_mohm": 18.1,
+    "pictures": 900,
+    "ready_after_s": 43.9,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     0.11,
+     0.43
+    ],
+    "true_wind": [
+     0.0,
+     0.0
+    ],
+    "app_wind": [
+     0.1,
+     0.6
+    ],
+    "app_wind_error": 0.1
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    37,
+    100
+   ],
+   "passed": true,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "walk, wind",
+   "checks": [
+    {
+     "detail": "height 2.43 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: You are faster than I can follow. Please wait for me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 4.99\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "95 % within 5.51 m (mark 2.00 m)",
+     "name": "distance",
+     "ok": false
+    },
+    {
+     "detail": "nearest 4.16 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 17.86 m from the person, 18.54 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 2.08 m/s, up 0.20, down 0.24",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.89,
+     5.51,
+     6.17
+    ],
+    "frames_sent": {
+     "0": 166,
+     "20": 85,
+     "76": 33,
+     "84": 1500,
+     "111": 140,
+     "287": 2757
+    },
+    "framing_deg": [
+     1.45,
+     4.99,
+     7.66
+    ],
+    "lean_deg": [
+     22.48,
+     31.8,
+     34.41
+    ],
+    "limits_s": {
+     "keep-out": 48.6
+    },
+    "measured_s": 60,
+    "nearest_m": 4.16,
+    "outside_s": 0,
+    "pack_mohm": 18,
+    "pictures": 900,
+    "ready_after_s": 43.8,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     7.54,
+     9.3
+    ],
+    "true_wind": [
+     8.0,
+     10.7
+    ],
+    "app_wind": [
+     8.0,
+     10.4
+    ],
+    "app_wind_error": -0.0
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    37,
+    97
+   ],
+   "passed": false,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "walk, gusts",
+   "checks": [
+    {
+     "detail": "height 2.43 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: You are faster than I can follow. Please wait for me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 5.78\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "95 % within 5.90 m (mark 2.00 m)",
+     "name": "distance",
+     "ok": false
+    },
+    {
+     "detail": "nearest 4.11 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 17.77 m from the person, 19.49 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 2.97 m/s, up 0.24, down 0.19",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.91,
+     5.9,
+     6.01
+    ],
+    "frames_sent": {
+     "0": 165,
+     "20": 85,
+     "76": 33,
+     "84": 1500,
+     "111": 139,
+     "287": 2741
+    },
+    "framing_deg": [
+     1.75,
+     5.78,
+     11.62
+    ],
+    "lean_deg": [
+     25.64,
+     39.06,
+     41.3
+    ],
+    "limits_s": {
+     "keep-out": 50.2,
+     "speed": 0.2,
+     "wind": 34.8
+    },
+    "measured_s": 60,
+    "nearest_m": 4.11,
+    "outside_s": 0,
+    "pack_mohm": 17.9,
+    "pictures": 900,
+    "ready_after_s": 43.5,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Strong wind. I am flying slower.",
+     "You are faster than I can follow. Please wait for me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     8.98,
+     9.83
+    ],
+    "true_wind": [
+     9.0,
+     12.5
+    ],
+    "app_wind": [
+     8.8,
+     12.8
+    ],
+    "app_wind_error": -0.2
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    37,
+    100
+   ],
+   "passed": false,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "run, calm",
+   "checks": [
+    {
+     "detail": "height 2.48 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: You are faster than I can follow. Please wait for me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 3.26\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "nearest 6.23 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 29.81 m from the person, 23.16 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 3.82 m/s, up 0.20, down 0.19",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     5.64,
+     6.55,
+     6.65
+    ],
+    "frames_sent": {
+     "0": 165,
+     "20": 85,
+     "76": 32,
+     "84": 1500,
+     "111": 138,
+     "287": 2731
+    },
+    "framing_deg": [
+     0.64,
+     3.26,
+     4.91
+    ],
+    "lean_deg": [
+     9.23,
+     13.83,
+     15.66
+    ],
+    "limits_s": {
+     "keep-out": 59.8,
+     "largest distance": 0.6,
+     "speed": 0.5
+    },
+    "measured_s": 60,
+    "nearest_m": 6.23,
+    "outside_s": 0,
+    "pack_mohm": 18,
+    "pictures": 900,
+    "ready_after_s": 43.5,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "You are faster than I can follow. Please wait for me.",
+     "You are faster than I can follow. Please wait for me.",
+     "You are faster than I can follow. Please wait for me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     0.16,
+     0.44
+    ],
+    "true_wind": [
+     0.0,
+     0.0
+    ],
+    "app_wind": [
+     0.2,
+     0.5
+    ],
+    "app_wind_error": 0.2
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    32,
+    95
+   ],
+   "passed": true,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "run, wind",
+   "checks": [
+    {
+     "detail": "height 2.45 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: You are faster than I can follow. Please wait for me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 4.06\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "nearest 6.58 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 32.35 m from the person, 24.67 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 4.00 m/s, up 0.20, down 0.26",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     6.05,
+     8.06,
+     8.23
+    ],
+    "frames_sent": {
+     "0": 166,
+     "20": 85,
+     "76": 33,
+     "84": 1500,
+     "111": 139,
+     "287": 2750
+    },
+    "framing_deg": [
+     1.06,
+     4.06,
+     5.71
+    ],
+    "lean_deg": [
+     25.5,
+     32.53,
+     35.33
+    ],
+    "limits_s": {
+     "keep-out": 60,
+     "largest distance": 2.1,
+     "speed": 3
+    },
+    "measured_s": 60,
+    "nearest_m": 6.58,
+    "outside_s": 0,
+    "pack_mohm": 17.9,
+    "pictures": 900,
+    "ready_after_s": 43.5,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "You are faster than I can follow. Please wait for me.",
+     "You are faster than I can follow. Please wait for me.",
+     "You are faster than I can follow. Please wait for me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     7.11,
+     8.95
+    ],
+    "true_wind": [
+     8.0,
+     10.6
+    ],
+    "app_wind": [
+     7.9,
+     11.3
+    ],
+    "app_wind_error": -0.1
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    35,
+    100
+   ],
+   "passed": true,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "run, gusts",
+   "checks": [
+    {
+     "detail": "height 2.43 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: You are faster than I can follow. Please wait for me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 4.19\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "nearest 6.62 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 31.76 m from the person, 24.28 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 4.00 m/s, up 0.29, down 0.34",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     6.14,
+     7.38,
+     7.63
+    ],
+    "frames_sent": {
+     "0": 166,
+     "20": 85,
+     "76": 33,
+     "84": 1500,
+     "111": 140,
+     "287": 2755
+    },
+    "framing_deg": [
+     1.33,
+     4.19,
+     6.93
+    ],
+    "lean_deg": [
+     27.43,
+     35.87,
+     41.02
+    ],
+    "limits_s": {
+     "keep-out": 60,
+     "largest distance": 19.6,
+     "speed": 23.2,
+     "wind": 35.1
+    },
+    "measured_s": 60,
+    "nearest_m": 6.62,
+    "outside_s": 0,
+    "pack_mohm": 17.8,
+    "pictures": 900,
+    "ready_after_s": 43.8,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Strong wind. I am flying slower.",
+     "You are faster than I can follow. Please wait for me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Strong wind. I am flying slower.",
+     "You are faster than I can follow. Please wait for me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     8.62,
+     9.38
+    ],
+    "true_wind": [
+     9.0,
+     12.3
+    ],
+    "app_wind": [
+     8.7,
+     12.3
+    ],
+    "app_wind_error": -0.3
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    35,
+    100
+   ],
+   "passed": true,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "orbit, calm",
+   "checks": [
+    {
+     "detail": "height 2.49 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Orbit right.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 1.65\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "95 % within 0.34 m (mark 2.00 m)",
+     "name": "distance",
+     "ok": true
+    },
+    {
+     "detail": "nearest 5.23 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 5.74 m from the person, 10.20 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 1.60 m/s, up 0.03, down 0.03",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.11,
+     0.34,
+     0.41
+    ],
+    "frames_sent": {
+     "0": 166,
+     "20": 85,
+     "76": 32,
+     "84": 1500,
+     "111": 139,
+     "287": 2747
+    },
+    "framing_deg": [
+     0.76,
+     1.65,
+     3.5
+    ],
+    "lean_deg": [
+     3.75,
+     7.67,
+     10.88
+    ],
+    "limits_s": {},
+    "measured_s": 60,
+    "nearest_m": 5.23,
+    "outside_s": 0,
+    "pack_mohm": 18.2,
+    "pictures": 900,
+    "ready_after_s": 43.9,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Orbit right.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     0.14,
+     0.24
+    ],
+    "true_wind": [
+     0.0,
+     0.0
+    ],
+    "app_wind": [
+     0.1,
+     0.3
+    ],
+    "app_wind_error": 0.1
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    37,
+    99
+   ],
+   "passed": true,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "orbit, wind",
+   "checks": [
+    {
+     "detail": "height 2.43 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Orbit right.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 3.22\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "95 % within 0.67 m (mark 2.00 m)",
+     "name": "distance",
+     "ok": true
+    },
+    {
+     "detail": "nearest 5.16 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 5.46 m from the person, 9.91 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 1.76 m/s, up 0.07, down 0.07",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.29,
+     0.67,
+     0.78
+    ],
+    "frames_sent": {
+     "0": 166,
+     "20": 85,
+     "76": 33,
+     "84": 1500,
+     "111": 140,
+     "287": 2756
+    },
+    "framing_deg": [
+     1.23,
+     3.22,
+     4.65
+    ],
+    "lean_deg": [
+     22.39,
+     30.43,
+     34.37
+    ],
+    "limits_s": {
+     "keep-out": 0.1
+    },
+    "measured_s": 60,
+    "nearest_m": 5.16,
+    "outside_s": 0,
+    "pack_mohm": 18,
+    "pictures": 900,
+    "ready_after_s": 43.8,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Orbit right.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     7.51,
+     9.32
+    ],
+    "true_wind": [
+     8.0,
+     10.6
+    ],
+    "app_wind": [
+     8.0,
+     11
+    ],
+    "app_wind_error": -0.1
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    32,
+    97
+   ],
+   "passed": true,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "orbit, gusts",
+   "checks": [
+    {
+     "detail": "height 2.43 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: You are faster than I can follow. Please wait for me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 5.17\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "95 % within 3.13 m (mark 2.00 m)",
+     "name": "distance",
+     "ok": false
+    },
+    {
+     "detail": "nearest 4.50 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 5.34 m from the person, 9.98 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 2.96 m/s, up 0.08, down 0.09",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.42,
+     3.13,
+     3.71
+    ],
+    "frames_sent": {
+     "0": 166,
+     "20": 85,
+     "76": 33,
+     "84": 1500,
+     "111": 139,
+     "287": 2750
+    },
+    "framing_deg": [
+     1.31,
+     5.17,
+     23.55
+    ],
+    "lean_deg": [
+     24.72,
+     36.27,
+     43.55
+    ],
+    "limits_s": {
+     "keep-out": 21.5,
+     "speed": 0.3,
+     "wind": 15.1
+    },
+    "measured_s": 60,
+    "nearest_m": 4.5,
+    "outside_s": 0,
+    "pack_mohm": 17.8,
+    "pictures": 900,
+    "ready_after_s": 43.5,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Orbit right.",
+     "Strong wind. I am flying slower.",
+     "You are faster than I can follow. Please wait for me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     8.93,
+     9.51
+    ],
+    "true_wind": [
+     9.0,
+     12.4
+    ],
+    "app_wind": [
+     8.8,
+     12.1
+    ],
+    "app_wind_error": -0.2
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    34,
+    100
+   ],
+   "passed": false,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "dronie, calm",
+   "checks": [
+    {
+     "detail": "height 2.47 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: You are faster than I can follow. Please wait for me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 647 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 1.38\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "nearest 4.66 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "2 times",
+     "name": "comes to its end twice",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 5.28 m from the person, 0.28 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 2.87 m/s, up 0.71, down 1.20",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.32,
+     6.32,
+     6.39
+    ],
+    "farthest_m": 11.22,
+    "frames_sent": {
+     "0": 138,
+     "20": 85,
+     "76": 32,
+     "84": 1062,
+     "111": 117,
+     "287": 2292
+    },
+    "framing_deg": [
+     0.59,
+     1.38,
+     4.73
+    ],
+    "highest_m": 7.12,
+    "lean_deg": [
+     2.71,
+     14.52,
+     18.69
+    ],
+    "limits_s": {
+     "height": 0.5,
+     "keep-out": 0.9,
+     "largest distance": 1.2,
+     "speed": 4.3
+    },
+    "measured_s": 43.1,
+    "nearest_m": 4.66,
+    "outside_s": 0,
+    "pack_mohm": 18.1,
+    "pictures": 647,
+    "ready_after_s": 43.8,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Dronie.",
+     "Dronie done.",
+     "Follow me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Dronie.",
+     "Dronie done.",
+     "Follow me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     0.24,
+     0.99
+    ],
+    "true_wind": [
+     0.0,
+     0.0
+    ],
+    "app_wind": [
+     0.2,
+     1.0
+    ],
+    "app_wind_error": 0.2
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    37,
+    97
+   ],
+   "passed": true,
+   "wall_s": 15
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "dronie, wind",
+   "checks": [
+    {
+     "detail": "height 2.43 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Strong wind. I am flying slower.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 647 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 2.79\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "nearest 5.33 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "2 times",
+     "name": "comes to its end twice",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 9.81 m from the person, 4.90 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 2.85 m/s, up 0.76, down 1.20",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     3.01,
+     6.3,
+     6.62
+    ],
+    "farthest_m": 11.62,
+    "frames_sent": {
+     "0": 139,
+     "20": 85,
+     "76": 33,
+     "84": 1062,
+     "111": 118,
+     "287": 2307
+    },
+    "framing_deg": [
+     1.21,
+     2.79,
+     5.24
+    ],
+    "highest_m": 7.21,
+    "lean_deg": [
+     23.51,
+     35.44,
+     37.88
+    ],
+    "limits_s": {
+     "height": 0.5,
+     "keep-out": 19.7,
+     "largest distance": 1.2,
+     "speed": 4.3,
+     "wind": 4
+    },
+    "measured_s": 43.1,
+    "nearest_m": 5.33,
+    "outside_s": 0,
+    "pack_mohm": 17.8,
+    "pictures": 647,
+    "ready_after_s": 43.8,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Dronie.",
+     "Dronie done.",
+     "Follow me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Dronie.",
+     "Dronie done.",
+     "Follow me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Strong wind. I am flying slower.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     9.79,
+     11.26
+    ],
+    "true_wind": [
+     8.3,
+     10.6
+    ],
+    "app_wind": [
+     8.1,
+     11.3
+    ],
+    "app_wind_error": -0.2
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    37,
+    100
+   ],
+   "passed": true,
+   "wall_s": 15
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "dronie, gusts",
+   "checks": [
+    {
+     "detail": "height 2.48 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: You are faster than I can follow. Please wait for me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 646 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 4.34\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "nearest 4.13 m (keep-out 3.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "2 times",
+     "name": "comes to its end twice",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 5.07 m from the person, 8.08 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 2.77 m/s, up 0.73, down 1.20",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.69,
+     5.71,
+     5.78
+    ],
+    "farthest_m": 10.78,
+    "frames_sent": {
+     "0": 139,
+     "20": 85,
+     "76": 33,
+     "84": 1061,
+     "111": 118,
+     "287": 2307
+    },
+    "framing_deg": [
+     1.25,
+     4.34,
+     7.72
+    ],
+    "highest_m": 7.01,
+    "lean_deg": [
+     24.95,
+     36.62,
+     40.33
+    ],
+    "limits_s": {
+     "height": 0.5,
+     "keep-out": 2.5,
+     "largest distance": 1.1,
+     "speed": 4.9,
+     "wind": 17
+    },
+    "measured_s": 43.1,
+    "nearest_m": 4.13,
+    "outside_s": 0,
+    "pack_mohm": 18,
+    "pictures": 646,
+    "ready_after_s": 43.8,
+    "round_trip_ms": 32,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Dronie.",
+     "Dronie done.",
+     "Follow me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Strong wind. I am flying slower.",
+     "Dronie.",
+     "Dronie done.",
+     "Follow me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     9.67,
+     10.55
+    ],
+    "true_wind": [
+     9.0,
+     12.6
+    ],
+    "app_wind": [
+     9.0,
+     12.9
+    ],
+    "app_wind_error": -0.0
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    35,
+    100
+   ],
+   "passed": true,
+   "wall_s": 15
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "walk, calm",
+   "checks": [
+    {
+     "detail": "height 4.95 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Follow me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 3.08\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "95 % within 1.76 m (mark 3.00 m)",
+     "name": "distance",
+     "ok": true
+    },
+    {
+     "detail": "nearest 10.71 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 24.99 m from the person, 20.44 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 5.22 m/s, up 0.57, down 0.26",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.37,
+     1.76,
+     2.29
+    ],
+    "frames_sent": {
+     "0": 174,
+     "20": 85,
+     "76": 32,
+     "84": 1500,
+     "111": 146,
+     "287": 2890
+    },
+    "framing_deg": [
+     1.03,
+     3.08,
+     6.28
+    ],
+    "lean_deg": [
+     7.51,
+     17.06,
+     18.2
+    ],
+    "limits_s": {},
+    "measured_s": 60,
+    "nearest_m": 10.71,
+    "outside_s": 0,
+    "pack_mohm": 32.6,
+    "pictures": 900,
+    "ready_after_s": 43.5,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     0.33,
+     0.73
+    ],
+    "true_wind": [
+     0.0,
+     0.0
+    ],
+    "app_wind": [
+     0.3,
+     0.9
+    ],
+    "app_wind_error": 0.3
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    35,
+    100
+   ],
+   "passed": true,
+   "wall_s": 19
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "walk, wind",
+   "checks": [
+    {
+     "detail": "height 4.66 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Strong wind. I am flying slower.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 7.20\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "95 % within 4.88 m (mark 3.00 m)",
+     "name": "distance",
+     "ok": false
+    },
+    {
+     "detail": "nearest 10.50 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 28.96 m from the person, 21.53 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 5.77 m/s, up 0.69, down 0.46",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "Guard: landed, motors stopped (no height reading)"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.76,
+     4.88,
+     5.68
+    ],
+    "frames_sent": {
+     "0": 184,
+     "20": 85,
+     "76": 32,
+     "84": 1500,
+     "111": 154,
+     "287": 3054
+    },
+    "framing_deg": [
+     2.06,
+     7.2,
+     12.91
+    ],
+    "lean_deg": [
+     29.88,
+     44.99,
+     51.99
+    ],
+    "limits_s": {
+     "keep-out": 10.4,
+     "wind": 13
+    },
+    "measured_s": 60,
+    "nearest_m": 10.5,
+    "outside_s": 0,
+    "pack_mohm": 31.9,
+    "pictures": 900,
+    "ready_after_s": 43.8,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Strong wind. I am flying slower.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     11.9,
+     16.91
+    ],
+    "true_wind": [
+     13.6,
+     20.4
+    ],
+    "app_wind": [
+     14.3,
+     20.8
+    ],
+    "app_wind_error": 0.7
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    37,
+    99
+   ],
+   "passed": false,
+   "wall_s": 20
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "walk, gusts",
+   "checks": [
+    {
+     "detail": "height 4.97 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Strong wind. I am flying slower.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 9.37\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": false
+    },
+    {
+     "detail": "95 % within 8.89 m (mark 3.00 m)",
+     "name": "distance",
+     "ok": false
+    },
+    {
+     "detail": "nearest 10.56 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 26.27 m from the person, 21.88 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 5.24 m/s, up 0.52, down 0.68",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     1.25,
+     8.89,
+     10.87
+    ],
+    "frames_sent": {
+     "0": 176,
+     "20": 85,
+     "76": 33,
+     "84": 1500,
+     "111": 148,
+     "287": 2923
+    },
+    "framing_deg": [
+     2.73,
+     9.37,
+     12.23
+    ],
+    "lean_deg": [
+     35.74,
+     53.09,
+     58.05
+    ],
+    "limits_s": {
+     "keep-out": 20.5,
+     "speed": 0.5,
+     "wind": 35.4
+    },
+    "measured_s": 60,
+    "nearest_m": 10.56,
+    "outside_s": 0,
+    "pack_mohm": 32.2,
+    "pictures": 900,
+    "ready_after_s": 43.8,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Strong wind. I am flying slower.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     14.49,
+     17.4
+    ],
+    "true_wind": [
+     15.5,
+     24.2
+    ],
+    "app_wind": [
+     16.4,
+     24.8
+    ],
+    "app_wind_error": 0.9
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    37,
+    100
+   ],
+   "passed": false,
+   "wall_s": 19
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "run, calm",
+   "checks": [
+    {
+     "detail": "height 4.95 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Follow me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 3.72\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "nearest 10.43 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 42.70 m from the person, 19.87 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 5.45 m/s, up 0.57, down 0.37",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     1.46,
+     2.2,
+     2.57
+    ],
+    "frames_sent": {
+     "0": 174,
+     "20": 85,
+     "76": 32,
+     "84": 1500,
+     "111": 146,
+     "287": 2890
+    },
+    "framing_deg": [
+     0.59,
+     3.72,
+     5.22
+    ],
+    "lean_deg": [
+     8.41,
+     13.41,
+     19.41
+    ],
+    "limits_s": {
+     "keep-out": 44.6
+    },
+    "measured_s": 60,
+    "nearest_m": 10.43,
+    "outside_s": 0,
+    "pack_mohm": 32.8,
+    "pictures": 900,
+    "ready_after_s": 43.5,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     0.23,
+     0.43
+    ],
+    "true_wind": [
+     0.0,
+     0.0
+    ],
+    "app_wind": [
+     0.3,
+     0.8
+    ],
+    "app_wind_error": 0.3
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    37,
+    100
+   ],
+   "passed": true,
+   "wall_s": 19
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "run, wind",
+   "checks": [
+    {
+     "detail": "height 4.66 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Strong wind. I am flying slower.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 6.17\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "nearest 10.26 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 41.71 m from the person, 22.68 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 6.92 m/s, up 0.69, down 0.69",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     1.73,
+     9.72,
+     10.08
+    ],
+    "frames_sent": {
+     "0": 176,
+     "20": 85,
+     "76": 33,
+     "84": 1500,
+     "111": 147,
+     "287": 2914
+    },
+    "framing_deg": [
+     2.54,
+     6.17,
+     8.51
+    ],
+    "lean_deg": [
+     32.52,
+     52.17,
+     54.67
+    ],
+    "limits_s": {
+     "keep-out": 49.1,
+     "wind": 22.2
+    },
+    "measured_s": 60,
+    "nearest_m": 10.26,
+    "outside_s": 0,
+    "pack_mohm": 32.2,
+    "pictures": 900,
+    "ready_after_s": 43.8,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Strong wind. I am flying slower.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     11.47,
+     16.68
+    ],
+    "true_wind": [
+     13.6,
+     20.4
+    ],
+    "app_wind": [
+     14.1,
+     20.8
+    ],
+    "app_wind_error": 0.6
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    37,
+    100
+   ],
+   "passed": true,
+   "wall_s": 19
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "run, gusts",
+   "checks": [
+    {
+     "detail": "height 4.96 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Strong wind. I am flying slower.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 8.56\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": false
+    },
+    {
+     "detail": "nearest 10.16 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 41.64 m from the person, 24.49 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 6.28 m/s, up 0.47, down 0.54",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     1.81,
+     11.16,
+     12.86
+    ],
+    "frames_sent": {
+     "0": 175,
+     "20": 85,
+     "76": 33,
+     "84": 1500,
+     "111": 147,
+     "287": 2906
+    },
+    "framing_deg": [
+     2.17,
+     8.56,
+     13.76
+    ],
+    "lean_deg": [
+     37.4,
+     53.54,
+     56.91
+    ],
+    "limits_s": {
+     "keep-out": 48.9,
+     "speed": 9.5,
+     "wind": 25.9
+    },
+    "measured_s": 60,
+    "nearest_m": 10.16,
+    "outside_s": 0,
+    "pack_mohm": 32.4,
+    "pictures": 900,
+    "ready_after_s": 43.5,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Strong wind. I am flying slower.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     14.1,
+     16.16
+    ],
+    "true_wind": [
+     15.5,
+     24.1
+    ],
+    "app_wind": [
+     16.3,
+     24.8
+    ],
+    "app_wind_error": 0.8
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    32,
+    100
+   ],
+   "passed": false,
+   "wall_s": 19
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "orbit, calm",
+   "checks": [
+    {
+     "detail": "height 4.95 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Orbit right.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 1.09\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "95 % within 0.34 m (mark 3.00 m)",
+     "name": "distance",
+     "ok": true
+    },
+    {
+     "detail": "nearest 14.44 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 15.08 m from the person, 15.61 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 3.53 m/s, up 1.05, down 0.04",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.12,
+     0.34,
+     0.56
+    ],
+    "frames_sent": {
+     "0": 175,
+     "20": 85,
+     "76": 32,
+     "84": 1500,
+     "111": 147,
+     "287": 2899
+    },
+    "framing_deg": [
+     0.54,
+     1.09,
+     1.59
+    ],
+    "lean_deg": [
+     4.6,
+     8.61,
+     11.71
+    ],
+    "limits_s": {},
+    "measured_s": 60,
+    "nearest_m": 14.44,
+    "outside_s": 0,
+    "pack_mohm": 32.6,
+    "pictures": 900,
+    "ready_after_s": 43.8,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Orbit right.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     0.19,
+     0.39
+    ],
+    "true_wind": [
+     0.0,
+     0.0
+    ],
+    "app_wind": [
+     0.1,
+     0.4
+    ],
+    "app_wind_error": 0.1
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    37,
+    98
+   ],
+   "passed": true,
+   "wall_s": 19
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "orbit, wind",
+   "checks": [
+    {
+     "detail": "height 4.69 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Strong wind. I am flying slower.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 5.43\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "95 % within 1.19 m (mark 3.00 m)",
+     "name": "distance",
+     "ok": true
+    },
+    {
+     "detail": "nearest 14.18 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 15.31 m from the person, 15.16 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 4.83 m/s, up 1.19, down 0.27",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.48,
+     1.19,
+     1.92
+    ],
+    "frames_sent": {
+     "0": 175,
+     "20": 85,
+     "76": 33,
+     "84": 1499,
+     "111": 147,
+     "287": 2910
+    },
+    "framing_deg": [
+     1.12,
+     5.43,
+     10.97
+    ],
+    "lean_deg": [
+     31.54,
+     44.25,
+     48.21
+    ],
+    "limits_s": {},
+    "measured_s": 60,
+    "nearest_m": 14.18,
+    "outside_s": 0,
+    "pack_mohm": 32.2,
+    "pictures": 900,
+    "ready_after_s": 43.5,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Orbit right.",
+     "Strong wind. I am flying slower.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     11.33,
+     15.91
+    ],
+    "true_wind": [
+     13.6,
+     20.4
+    ],
+    "app_wind": [
+     14.2,
+     20.1
+    ],
+    "app_wind_error": 0.6
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    28,
+    98
+   ],
+   "passed": true,
+   "wall_s": 19
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "orbit, gusts",
+   "checks": [
+    {
+     "detail": "height 5.01 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Strong wind. I am flying slower.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 900 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 6.43\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "95 % within 5.52 m (mark 3.00 m)",
+     "name": "distance",
+     "ok": false
+    },
+    {
+     "detail": "nearest 13.16 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 14.92 m from the person, 15.33 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 5.05 m/s, up 1.13, down 0.52",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     0.5,
+     5.52,
+     7.28
+    ],
+    "frames_sent": {
+     "0": 176,
+     "20": 85,
+     "76": 33,
+     "84": 1500,
+     "111": 148,
+     "287": 2924
+    },
+    "framing_deg": [
+     1.88,
+     6.43,
+     13.24
+    ],
+    "lean_deg": [
+     36.54,
+     52.82,
+     57.94
+    ],
+    "limits_s": {
+     "keep-out": 12.1,
+     "wind": 32.1
+    },
+    "measured_s": 60,
+    "nearest_m": 13.16,
+    "outside_s": 0,
+    "pack_mohm": 32,
+    "pictures": 900,
+    "ready_after_s": 44,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Orbit right.",
+     "Strong wind. I am flying slower.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     13.98,
+     16.24
+    ],
+    "true_wind": [
+     15.5,
+     24.4
+    ],
+    "app_wind": [
+     16.3,
+     24.7
+    ],
+    "app_wind_error": 0.9
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    32,
+    98
+   ],
+   "passed": false,
+   "wall_s": 19
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "dronie, calm",
+   "checks": [
+    {
+     "detail": "height 4.93 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Follow me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 765 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 2.12\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "nearest 12.67 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "2 times",
+     "name": "comes to its end twice",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 13.14 m from the person, 19.81 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 8.04 m/s, up 2.43, down 1.50",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     18.67,
+     33.3,
+     33.41
+    ],
+    "farthest_m": 46.23,
+    "frames_sent": {
+     "0": 162,
+     "20": 85,
+     "76": 32,
+     "84": 1221,
+     "111": 136,
+     "287": 2685
+    },
+    "framing_deg": [
+     0.78,
+     2.12,
+     5.17
+    ],
+    "highest_m": 28.03,
+    "lean_deg": [
+     7.22,
+     24.53,
+     27.99
+    ],
+    "limits_s": {
+     "keep-out": 0.5,
+     "speed": 14.3
+    },
+    "measured_s": 51.1,
+    "nearest_m": 12.67,
+    "outside_s": 0,
+    "pack_mohm": 32.5,
+    "pictures": 765,
+    "ready_after_s": 43.4,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Dronie.",
+     "Dronie done.",
+     "Follow me.",
+     "Dronie.",
+     "Dronie done.",
+     "Follow me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     0.71,
+     1.9
+    ],
+    "true_wind": [
+     0.0,
+     0.0
+    ],
+    "app_wind": [
+     0.4,
+     1.9
+    ],
+    "app_wind_error": 0.4
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    32,
+    100
+   ],
+   "passed": true,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "dronie, wind",
+   "checks": [
+    {
+     "detail": "height 4.67 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Follow me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 766 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 4.94\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": true
+    },
+    {
+     "detail": "nearest 12.17 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "2 times",
+     "name": "comes to its end twice",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 12.38 m from the person, 13.66 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 7.94 m/s, up 2.39, down 1.50",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     18.14,
+     32.94,
+     33.13
+    ],
+    "farthest_m": 45.72,
+    "frames_sent": {
+     "0": 163,
+     "20": 85,
+     "76": 33,
+     "84": 1222,
+     "111": 137,
+     "287": 2700
+    },
+    "framing_deg": [
+     1.94,
+     4.94,
+     7.23
+    ],
+    "highest_m": 28.03,
+    "lean_deg": [
+     33.85,
+     44.71,
+     50.68
+    ],
+    "limits_s": {
+     "keep-out": 0.9,
+     "speed": 14.3
+    },
+    "measured_s": 51.1,
+    "nearest_m": 12.17,
+    "outside_s": 0,
+    "pack_mohm": 32.3,
+    "pictures": 766,
+    "ready_after_s": 43.4,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Dronie.",
+     "Dronie done.",
+     "Follow me.",
+     "Dronie.",
+     "Dronie done.",
+     "Follow me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     13.77,
+     16.73
+    ],
+    "true_wind": [
+     14.3,
+     20.4
+    ],
+    "app_wind": [
+     15.1,
+     19.7
+    ],
+    "app_wind_error": 0.8
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    32,
+    99
+   ],
+   "passed": true,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "dronie, gusts",
+   "checks": [
+    {
+     "detail": "height 4.98 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "shot: Follow me.",
+     "name": "keeps on filming",
+     "ok": true
+    },
+    {
+     "detail": "outside in 0 of 766 pictures, partly cut off in 0",
+     "name": "person in the picture",
+     "ok": true
+    },
+    {
+     "detail": "95 % of the pictures within 10.24\u00b0 (mark 8.00\u00b0)",
+     "name": "framing",
+     "ok": false
+    },
+    {
+     "detail": "nearest 12.53 m (keep-out 7.00 m)",
+     "name": "keep-out",
+     "ok": true
+    },
+    {
+     "detail": "2 times",
+     "name": "comes to its end twice",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 14.78 m from the person, 6.18 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 7.79 m/s, up 2.35, down 1.50",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "cut_s": 0,
+    "distance_m": [
+     20.37,
+     32.43,
+     32.59
+    ],
+    "farthest_m": 44.43,
+    "frames_sent": {
+     "0": 164,
+     "20": 85,
+     "76": 33,
+     "84": 1222,
+     "111": 138,
+     "287": 2714
+    },
+    "framing_deg": [
+     3.05,
+     10.24,
+     14.79
+    ],
+    "highest_m": 28.37,
+    "lean_deg": [
+     38.65,
+     51.48,
+     54.65
+    ],
+    "limits_s": {
+     "keep-out": 4.5,
+     "speed": 17.4,
+     "wind": 37.3
+    },
+    "measured_s": 51.1,
+    "nearest_m": 12.53,
+    "outside_s": 0,
+    "pack_mohm": 32,
+    "pictures": 766,
+    "ready_after_s": 43.5,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Dronie.",
+     "Strong wind. I am flying slower.",
+     "Dronie done.",
+     "Follow me.",
+     "Dronie.",
+     "Dronie done.",
+     "Follow me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     15.3,
+     16.25
+    ],
+    "true_wind": [
+     16.0,
+     21.3
+    ],
+    "app_wind": [
+     16.8,
+     21.9
+    ],
+    "app_wind_error": 0.7
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    32,
+    100
+   ],
+   "passed": false,
+   "wall_s": 18
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "lost phone, wind",
+   "checks": [
+    {
+     "detail": "height 2.45 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "name": "flies back the way it came",
+     "ok": true,
+     "detail": "SmartRTL 2.8 s after the phone went silent, 42 m away"
+    },
+    {
+     "name": "lands where it started",
+     "ok": true,
+     "detail": "0.48 m from the take-off point"
+    }
+   ],
+   "numbers": {},
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "SMART_RTL"
+   ],
+   "app_behind_simulator_ms": [
+    32,
+    97
+   ],
+   "passed": true,
+   "wall_s": 17
+  },
+  {
+   "drone": "Dragon-S",
+   "battery": "lipo",
+   "session": "tree, wind",
+   "checks": [
+    {
+     "detail": "height 2.45 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "4.00 m between the drone's middle and the nearest surface (mark 0.35 m)",
+     "name": "touches nothing",
+     "ok": true
+    },
+    {
+     "detail": "shot, 7.06 m away",
+     "name": "follows again",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 7.34 m from the person, 36.21 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 2.42 m/s, up 0.17, down 0.26",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "clearance_m": 4,
+    "cut_s": 0,
+    "distance_m": [
+     1.24,
+     4.84,
+     5.06
+    ],
+    "frames_sent": {
+     "0": 129,
+     "20": 85,
+     "76": 33,
+     "84": 900,
+     "111": 110,
+     "287": 2140
+    },
+    "framing_deg": [
+     1.5,
+     4.32,
+     7.72
+    ],
+    "lean_deg": [
+     18.81,
+     29.68,
+     31.88
+    ],
+    "limits_s": {
+     "keep-out": 34,
+     "obstacle": 1.3
+    },
+    "measured_s": 45,
+    "nearest_m": 4.35,
+    "outside_s": 0,
+    "pack_mohm": 17.9,
+    "pictures": 675,
+    "ready_after_s": 43.4,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-S is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "You are faster than I can follow. Please wait for me.",
+     "Landing. Keep your distance.",
+     "Landed after 1 minute."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     8.04,
+     9.74
+    ]
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    32,
+    97
+   ],
+   "passed": true,
+   "wall_s": 14
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "lost phone, wind",
+   "checks": [
+    {
+     "detail": "height 4.70 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "name": "flies back the way it came",
+     "ok": true,
+     "detail": "SmartRTL 2.5 s after the phone went silent, 82 m away"
+    },
+    {
+     "name": "lands where it started",
+     "ok": true,
+     "detail": "0.33 m from the take-off point"
+    }
+   ],
+   "numbers": {},
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "SMART_RTL"
+   ],
+   "app_behind_simulator_ms": [
+    32,
+    97
+   ],
+   "passed": true,
+   "wall_s": 26
+  },
+  {
+   "drone": "Dragon-L",
+   "battery": "lipo",
+   "session": "tree, wind",
+   "checks": [
+    {
+     "detail": "height 4.68 m, person found",
+     "name": "takes off",
+     "ok": true
+    },
+    {
+     "detail": "2.83 m between the drone's middle and the nearest surface (mark 0.50 m)",
+     "name": "touches nothing",
+     "ok": true
+    },
+    {
+     "detail": "shot, 13.12 m away",
+     "name": "follows again",
+     "ok": true
+    },
+    {
+     "detail": "landing",
+     "name": "\u201cland\u201d lands at once",
+     "ok": true
+    },
+    {
+     "detail": "landed, 13.26 m from the person, 36.30 m from the take-off point",
+     "name": "lands and stops its motors",
+     "ok": true
+    },
+    {
+     "detail": "0 other commands; fastest 4.99 m/s, up 0.72, down 0.36",
+     "name": "only velocity commands, none too fast",
+     "ok": true
+    }
+   ],
+   "numbers": {
+    "autopilot_texts": [
+     "PreArm: Accels inconsistent",
+     "PreArm: EKF attitude is bad",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "Guard: no GPS, optical flow in use",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "PreArm: Accels inconsistent",
+     "PreArm: Fence requires position",
+     "Guard: GPS in use",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: AHRS: waiting for home",
+     "PreArm: Fence requires position",
+     "PreArm: Gyros inconsistent",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate",
+     "PreArm: Fence enabled, need position estimate"
+    ],
+    "clearance_m": 2.83,
+    "cut_s": 0,
+    "distance_m": [
+     2.93,
+     12.97,
+     13.94
+    ],
+    "frames_sent": {
+     "0": 139,
+     "20": 85,
+     "76": 33,
+     "84": 900,
+     "111": 118,
+     "287": 2310
+    },
+    "framing_deg": [
+     3.43,
+     9.07,
+     15.32
+    ],
+    "lean_deg": [
+     32.86,
+     48.35,
+     51
+    ],
+    "limits_s": {
+     "keep-out": 31.9,
+     "obstacle": 16.1,
+     "wind": 12.3
+    },
+    "measured_s": 45,
+    "nearest_m": 9.93,
+    "outside_s": 0,
+    "pack_mohm": 32.3,
+    "pictures": 675,
+    "ready_after_s": 43.4,
+    "round_trip_ms": 40,
+    "said": [
+     "Dragon-L is ready.",
+     "Shall I take off? Say: Dragon, yes.",
+     "Starting. Stay where you are.",
+     "I see you.",
+     "2",
+     "1",
+     "Taking off.",
+     "Follow me.",
+     "Strong wind. I am flying slower.",
+     "I am limited by what I can see. Please wait for me.",
+     "Landing. Keep your distance.",
+     "Landed after 2 minutes."
+    ],
+    "state_at_end": "shot",
+    "wind_estimate": [
+     13.3,
+     16.38
+    ]
+   },
+   "modes": [
+    "STABILIZE",
+    "GUIDED",
+    "LAND"
+   ],
+   "app_behind_simulator_ms": [
+    32,
+    97
+   ],
+   "passed": true,
+   "wall_s": 15
+  }
+ ]
+}

@@ -78,6 +78,8 @@ public struct Preflight {
     /// Where the person to film is.
     enum PersonCheck: Equatable {
         case nobody, notSeen
+        /// The first hop films nobody.
+        case notNeeded
         case tooClose(Double, needed: Double)
         case tooFar(Double, most: Double)
         case good(Double)
@@ -268,6 +270,7 @@ public struct Preflight {
     private var personGate: Gate {
         switch person {
         case .nobody, .notSeen: return Gate(.person, .hint, "Nobody is chosen yet. Tap yourself in the picture, or press Start and stand in front of the camera.")
+        case .notNeeded: return Gate(.person, .hint, "First hop: nobody films or follows. Everybody stays 30 metres away.")
         case let .tooClose(d, need): return Gate(.person, .hint, String(format: "%.0f metres away. Step back to at least %.0f metres.", d, need.rounded(.up)))
         case let .tooFar(d, most): return Gate(.person, .hint, String(format: "%.0f metres away. Come closer than %.0f metres.", d, most))
         case let .good(d): return Gate(.person, .good, String(format: "In view, %.0f metres away.", d))

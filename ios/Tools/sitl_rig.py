@@ -22,6 +22,7 @@ REPO = Path(__file__).absolute().parents[2]
 for folder in ("sim", "ardupilot/tools", "ardupilot/tests"):
     sys.path.insert(0, str(REPO / folder))
 
+import publish_results  # noqa: E402
 from harness import Harness, SitlError, ml  # noqa: E402
 from load_params import wanted  # noqa: E402
 from test_config_sitl import NOT_IN_SIM, STAND_INS  # noqa: E402
@@ -229,3 +230,4 @@ def save(name: str, title: str, results: list[dict], text: str) -> None:
     data = {"what": title, "date": time.strftime("%Y-%m-%d", time.gmtime()), "software": software(), "results": results}
     (RESULTS / f"{name}.json").write_text(json.dumps(data, indent=1) + "\n")
     (RESULTS / f"{name}.md").write_text(f"# {title}\n\n{text}")
+    publish_results.main()

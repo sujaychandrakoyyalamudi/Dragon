@@ -226,8 +226,10 @@ public final class AutopilotClient: Autopilot {
             (position, moving) = (local + velocity * (t - at) - datum, velocity)
         }
         let state = VehicleState(time: t, position: position, velocity: moving, roll: Double(m.roll), pitch: Double(m.pitch), yaw: Double(m.yaw),
+                                 rollRate: Double(m.rollspeed), pitchRate: Double(m.pitchspeed),
                                  heightAboveGround: ground.flatMap { now - $0.time < 0.5 ? $0.height : nil })
-        guard state.position.isFinite, state.velocity.isFinite, state.roll.isFinite, state.pitch.isFinite, state.yaw.isFinite else { return }
+        guard state.position.isFinite, state.velocity.isFinite, state.roll.isFinite, state.pitch.isFinite, state.yaw.isFinite,
+              state.rollRate.isFinite, state.pitchRate.isFinite else { return }
         telemetry.state = state
         onState?(state)
     }
