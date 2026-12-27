@@ -26,13 +26,15 @@ typedef struct pod {
 typedef struct drone {
     uint8_t airframe;
     pod_t pod[7];
-    vec_t scanner;    /* middle of its base */
+    vec_t scanner;    /* middle of its base's outline, screw ears included */
     vec_t cable;      /* direction of its cable side */
     bool provisional; /* the airframe is still being changed */
 } drone_t;
 
-/* hardware/cad/README.md, section 2(d): metres; x forward, y right, z down. The four
- * corner boards of Dragon-L are still upright there; to be turned as here. */
+/* hardware/cad/README.md, section 2(d): metres; x forward, y right, z down. On both
+ * drones the CAD puts the axis that the scanner's head turns about over the drone's
+ * middle, with the cable side to the nose: the middle of the outline is then 3.9 mm
+ * behind it (lidar.part.txt). */
 #define UP {0, 0, -1}
 #define DOWN {0, 0, 1}
 #define NOSE {1, 0, 0}
@@ -40,27 +42,27 @@ typedef struct drone {
 #define S60 0.8660254037844386
 static const drone_t drones[2] = {
     {DL_AIRFRAME_S,
-     {{{0.0771, 0, -0.0030}, {1, 0, 0}, UP, 0},
-      {{0.0812, 0.1048, -0.0160}, {0.5, S60, 0}, DOWN, 45},
-      {{-0.0844, 0.1030, -0.0160}, {-0.5, S60, 0}, DOWN, 45},
-      {{-0.1341, 0, -0.0328}, {-1, 0, 0}, UP, 0},
-      {{-0.0812, -0.1048, -0.0160}, {-0.5, -S60, 0}, DOWN, 45},
-      {{0.0844, -0.1030, -0.0160}, {0.5, -S60, 0}, DOWN, 45},
-      {{-0.1288, -0.0204, -0.0656}, UP, NOSE, 0}},
-     {0.0295, 0, -0.0614},
-     RIGHT,
-     true},
+     {{{0.1021, 0, -0.0140}, {1, 0, 0}, UP, 0},
+      {{0.0992, 0.1048, -0.0160}, {0.5, S60, 0}, DOWN, 45},
+      {{-0.1024, 0.1030, -0.0160}, {-0.5, S60, 0}, DOWN, 45},
+      {{-0.1021, 0, -0.0140}, {-1, 0, 0}, UP, 0},
+      {{-0.0992, -0.1048, -0.0160}, {-0.5, -S60, 0}, DOWN, 45},
+      {{0.1024, -0.1030, -0.0160}, {0.5, -S60, 0}, DOWN, 45},
+      {{-0.0976, 0, -0.0696}, UP, NOSE, 0}},
+     {-0.0039, 0, -0.0670},
+     NOSE,
+     false},
     {DL_AIRFRAME_L,
      {{{0.1371, 0, -0.0095}, {1, 0, 0}, UP, 0},
-      {{0.1175, 0.1260, 0.0225}, {0.5, S60, 0}, UP, 45},
-      {{-0.1175, 0.1260, 0.0225}, {-0.5, S60, 0}, UP, 45},
+      {{0.1191, 0.1251, 0.0225}, {0.5, S60, 0}, UP, 45},
+      {{-0.1160, 0.1269, 0.0225}, {-0.5, S60, 0}, UP, 45},
       {{-0.1611, 0, -0.0388}, {-1, 0, 0}, UP, 0},
-      {{-0.1175, -0.1260, 0.0225}, {-0.5, -S60, 0}, UP, 45},
-      {{0.1175, -0.1260, 0.0225}, {0.5, -S60, 0}, UP, 45},
-      {{-0.1559, -0.0214, -0.0866}, UP, NOSE, 0}},
-     {0.0110, 0, -0.0834},
+      {{-0.1191, -0.1251, 0.0225}, {-0.5, -S60, 0}, UP, 45},
+      {{0.1160, -0.1269, 0.0225}, {0.5, -S60, 0}, UP, 45},
+      {{-0.1559, -0.0214, -0.0716}, UP, NOSE, 0}},
+     {-0.0039, 0, -0.0640},
      NOSE,
-     true}};
+     false}};
 
 /* The scanner's housing, STL-27L datasheet V0.3, pages 6 to 8. */
 #define BEAM_ABOVE_BASE 0.0270   /* 34.80 - 7.80 mm */

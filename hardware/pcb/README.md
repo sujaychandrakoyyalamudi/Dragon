@@ -128,9 +128,9 @@ One pod: VL53L7CX $10.00 (seen $8.18 to $14.23), socket $0.15, the rest $0.04.
 
 | What | How many (both drones) | Search for |
 |---|---|---|
-| Pod cables, Dragon-S | 7 of 150 or 200 mm | "STEMMA QT / Qwiic JST SH 4-pin cable", Adafruit 4401 (200 mm; check the length, the number was not confirmed) |
-| Pod cables, Dragon-L | 7 of 100 mm | Adafruit 4210 (100 mm) |
-| Spare cables | 3 of 200 mm | as above |
+| Pod cables, Dragon-S | 1 of 200 mm (port 0), 3 of 300 mm (ports 3, 5, 6), 3 of 400 mm (ports 1, 2, 4) | "STEMMA QT / Qwiic JST SH 4-pin cable" in that length. Part numbers were not confirmed: go by the length in the listing |
+| Pod cables, Dragon-L | 3 of 200 mm (ports 0, 1, 5), 4 of 300 mm (ports 2, 3, 4, 6) | as above |
+| Spare cables | 1 of each length | as above |
 | Flight-controller leads | 2 | one 200 mm Qwiic cable cut in half |
 | LiDAR lead | 1 per LiDAR | "JST ZH 1.5 mm 4-pin cable, plug on both ends, pin 1 to pin 1", 150 to 200 mm |
 | Phone lead (optional) | 1 | short USB-C to USB-C **data** cable; in flight the phone uses Bluetooth |
@@ -138,7 +138,11 @@ One pod: VL53L7CX $10.00 (seen $8.18 to $14.23), socket $0.15, the rest $0.04.
 | LiDAR socket J6 | 2 | JST B4B-ZR(LF)(SN) |
 | Wire, screws | | 22 AWG silicone wire; M1.6 screws for the pods, M2 for the board |
 
-Allow about $30 to $40. Cable lengths are provisional until the airframe design is final.
+Allow about $30 to $40. The pod cables are needed only for a drone that gets the ring of seven sensors. Their lengths
+follow the routes in the CAD ([hardware/cad/README.md](../cad/README.md), section 2(d)): on Dragon-S about 169, 299,
+373, 260, 355, 276 and 260 mm for ports 0 to 6, with 25 mm of slack, and on Dragon-L 141, 190, 278, 263, 261, 196
+and 280 mm. A 400 mm cable is long for this kind of bus: if a sensor drops out, lower the bus speed in the link
+board's firmware first (`BUS_HZ` in `firmware/link/esp/main/sensors.c`).
 
 **Three warnings:**
 

@@ -301,7 +301,7 @@ static void test_lidar_direction(void)
     static const struct {
         const char *layout;
         double x, y, yaw; /* the LiDAR's axis, and where its zero points */
-    } drones[] = {{"layout s", 0.0295, 0.0039, 0}, {"layout l", 0.0149, 0, -90}};
+    } drones[] = {{"layout s", 0, 0, -90}, {"layout l", 0, 0, -90}};
     static const sim_thing_t hands[] = {{0.5, 0, 0, 0, 0.05, 200}, {0, 0.5, 0, 0, 0.05, 200}};
     for (int d = 0; d < 2; d++) {
         for (int h = 0; h < 2; h++) {

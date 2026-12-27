@@ -365,8 +365,10 @@ Where they sit, in millimetres, is written in one place for each drone, `layouts
 height of the main plate's upper face, to the middle of the sensor's face; for the scanner to its beam, which is
 27 mm above its base. x is forward, y to the right, z down.
 
-**Both tables are provisional,** and `layout` says so behind the table's name: the frame of Dragon-S is being changed,
-and the CAD still shows an earlier version of Dragon-L, with its corner boards upright.
+**Both tables are those of the frames as they are drawn now.** On both drones the axis that the scanner's head turns
+about stands over the drone's middle, with its cable side to the nose, so its zero points to the left (yaw -90). While
+a frame is being changed, its table is marked provisional in its file, and `layout` then says so behind the table's
+name.
 
 - **To change them on one drone, without building:** `layout set 1 80 100 -20 60 0 45` puts sensor 1 80 mm forward,
   100 to the right, 20 up, looking to 60 degrees and turned by 45. `layout turn 1 on` adds the half turn of a board
@@ -390,9 +392,10 @@ A guard or a propeller tip in a sensor's view would be a false obstacle. Three w
 - For all drones: the last column of the layout table, for example `{0x01}` instead of `{0}`.
 
 On a corner board the zone at the left end of the top row looks highest. That is the one that may see a propeller
-tip on **Dragon-L**: by the CAD the propeller's circle starts 38 to 39 degrees above the sensor's axis, and the
-picture's upper corner ends at 39 degrees, or at 45 by ST's own numbers. If `layout learn` confirms it, write `{0x01}`
-for ports 1, 2, 4 and 5 there. Readings below 100 mm are ignored anyway (`ranging limits`).
+tip on **Dragon-L**: by the CAD the tips pass 83 mm from the sensor, 39 degrees above the horizon and 0.2 degrees
+inside the picture's upper corner, or deeper by ST's own numbers, which end at 45 degrees. If `layout learn` confirms
+it, write `{0x01}` for ports 1, 2, 4 and 5 there, or `{0x03, 0x01}` if the two zones next to it see them too. Readings
+below 100 mm are ignored anyway (`ranging limits`).
 
 ### How far the ring sees
 
@@ -440,12 +443,12 @@ reason to fly faster. Measure like this, propellers off:
 
   | Drone | Between the sensors, at | A line: blind up to | A post of 10 cm: blind up to | Seen at 1 m | At 2 m |
   |---|---|---|---|---|---|
-  | Dragon-S | 30 and 330 degrees | 0.66 m | under 0.25 m | +13 to -10 cm | +34 to -31 cm |
-  | Dragon-S | 90 and 270 degrees | 0.60 m | 0.30 m | +10 to -7 cm | +31 to -27 cm |
-  | Dragon-S | 150 and 210 degrees | 0.84 m | under 0.25 m | +13 to -10 cm | +34 to -31 cm |
-  | Dragon-L | 30 and 330 degrees | 0.89 m | 0.27 m | +9 to -13 cm | +29 to -34 cm |
-  | Dragon-L | 90 and 270 degrees | 0.85 m | 0.54 m | +1 to -5 cm | +21 to -26 cm |
-  | Dragon-L | 150 and 210 degrees | 0.96 m | 0.35 m | +9 to -13 cm | +29 to -34 cm |
+  | Dragon-S | 30 and 330 degrees | 0.70 m | under 0.25 m | +14 to -11 cm | +35 to -32 cm |
+  | Dragon-S | 90 and 270 degrees | 0.72 m | 0.41 m | +8 to -4 cm | +28 to -25 cm |
+  | Dragon-S | 150 and 210 degrees | 0.70 m | under 0.25 m | +14 to -11 cm | +35 to -32 cm |
+  | Dragon-L | 30 and 330 degrees | 0.90 m | 0.28 m | +8 to -13 cm | +29 to -34 cm |
+  | Dragon-L | 90 and 270 degrees | 0.84 m | 0.53 m | +1 to -6 cm | +22 to -26 cm |
+  | Dragon-L | 150 and 210 degrees | 0.98 m | 0.35 m | +8 to -13 cm | +29 to -34 cm |
 
   Exactly in these directions the visible band starts from nothing and grows with the distance. **With the 0.3 m of
   daylight the ring sees nothing there**, because its reach ends inside the triangles.

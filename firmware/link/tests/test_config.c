@@ -275,7 +275,7 @@ static void test_commands(void)
     CHECK(full.min_mm == 200 && full.max_mm == 12000 && full.bright == 220 && full.dark == 15 &&
           full.min_points == 2 && full.turns == 2);
     cfg.airframe = DL_AIRFRAME_L;
-    CHECK(dl_config_lidar(&cfg, DL_LIDAR_LD19).min_mm == 320);
+    CHECK(dl_config_lidar(&cfg, DL_LIDAR_LD19).min_mm == 280);
     const dl_op_lidar_filter_t bad_filter[] = {{19, 0, 0, 0, 0, 0},  {2001, 0, 0, 0, 0, 0},
                                                {0, 2499, 0, 0, 0, 0}, {0, 40001, 0, 0, 0, 0},
                                                {0, 0, 0, 0, 16, 0},  {0, 0, 0, 0, 0, 3}};

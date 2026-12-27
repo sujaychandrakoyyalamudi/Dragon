@@ -481,7 +481,7 @@ static void test_phone_side(void)
     CHECK(s.version == DL_PROTOCOL_VERSION && s.uptime_ms == 2010 && s.sensors_ok == 0x7F);
     CHECK((s.flags & DL_FLAG_FC_HEARD) && (s.flags & DL_FLAG_FC_ARMED) && (s.flags & DL_FLAG_PHONE_READY));
     CHECK(s.fc_age_ms == 10 && s.phone_age_ms == 0xFFFF && s.fc_sysid == 1);
-    CHECK(s.nearest_mm > 1200 && s.nearest_mm < 1400 && s.up_mm == 1300);
+    CHECK(s.nearest_mm > 1200 && s.nearest_mm < 1400 && s.up_mm == 1304); /* 1234 mm above a sensor 70 mm up */
     CHECK(dl_link_to_phone(&L, 2010, out, 182, &n) == DL_CHR_NUS_TX);
     unsigned sensors = 0;
     for (int i = 0; i < 7; i++) {
@@ -1065,7 +1065,9 @@ static void test_no_ring(void)
             continue;
         }
         CHECK((s.flags & DL_FLAG_LIDAR_OK) && !(s.flags & DL_FLAG_PRX_HELD));
-        CHECK_NEAR(s.nearest_mm, 4000, 30);
+        /* the wall is 4 m from the scanner's axis, which stands over the drone's middle; the nearest of the
+         * turn's points is the one that the noise (15 mm) made shortest */
+        CHECK(s.nearest_mm > 4000 - 60 && s.nearest_mm < 4000 + 15);
         dl_link_get_scene(&L, &scene);
         CHECK(scene.faces == 0 && count(DL_MSGID_DISTANCE_SENSOR) == 0);
         /* the wall lies in the three sectors ahead; one frame more ends each set */

@@ -61,8 +61,8 @@ Mux channels 0–5 are the ring, clockwise seen from above, starting at the nose
 (0 = front, 1 = front-right, 2 = rear-right, 3 = rear, 4 = rear-left,
 5 = front-left); channel 6 looks up; channel 7 is spare. Exact position and
 direction of each sensor are a per-airframe table in the firmware
-(`layouts/`), taken from the CAD (`hardware/cad/README.md`, section 2(d)) and
-marked provisional in INFO until the frames are final. Boards that hang upside
+(`layouts/`), taken from the CAD (`hardware/cad/README.md`, section 2(d)). INFO
+marks a table as provisional while its frame is being changed. Boards that hang upside
 down, the four corner sensors of Dragon-S, get their grids turned by half a turn
 as soon as the firmware has read them.
 
