@@ -253,10 +253,16 @@ three gaps that no setting closes, and they are now closed by a short script ins
 ## 9. Flying legally in the US (summary)
 
 Register as a recreational flyer and pass TRUST; mark both drones; fly with the Remote ID module (a self-built
-one does not qualify); keep the drone in sight; stay under 400 ft above the ground beneath it (the app caps
-height at 105 m above take-off on Dragon-L and 55 m on Dragon-S); never fly over people or moving vehicles;
-check airspace before each flight (LAANC where needed); no National Parks, wilderness areas or the Las Vegas
-Strip. Full report with sources: `research/us-regulations.md`.
+one does not qualify); keep the drone in sight; stay under 400 ft above the ground beneath it; fly in daylight
+only (the drones carry no lights); never fly over people or moving vehicles; check airspace before each flight
+(LAANC where needed); no National Parks, wilderness areas or the Las Vegas Strip. Full report with sources:
+`research/us-regulations.md`.
+
+How the app keeps to the 400 ft (122 m) rule, and where it cannot: it holds the drone at most 60 m (Dragon-L)
+or 8 m (Dragon-S) above your feet, and at most 105 m or 55 m above the take-off point. That covers slopes. It
+does not know the ground under the drone. **At a cliff or canyon rim, a drone that flies out past the edge is
+as high above the ground as the drop below it.** Keep it on your side of the edge, or lower the height limit
+in the app before you start.
 
 ## 10. Bill of materials
 

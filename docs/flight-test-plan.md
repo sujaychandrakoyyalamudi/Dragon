@@ -9,9 +9,20 @@ builds and flies ArduPilot multirotors look over the finished drone and be there
 model-flying club is the easy way to find one). Wear eye protection whenever props are on. Keep a fire-safe bag
 and a bucket of sand where you charge.
 
+**Before every flying day**, with the battery out:
+
+- Daylight only, between sunrise and sunset, and no rain or fog. The drones carry no lights, and the cameras and
+  sensors need light.
+- Try every motor screw and propeller nut with the tool. Replace a prop that has a nick or a white stress mark.
+- Legs, arms, guard and cradle: no cracks, nothing loose.
+- Battery strapped down, the strap's loose end tucked in, the battery lead and the small balance plug tied
+  inside the frame where no propeller can reach them.
+- Phone in the cradle with the thumbscrew tight and the second hold on.
+- Nobody within 30 m at take-off and landing, and never fly over people.
+
 | Stage | Where | Props | Phone on the drone |
 |---|---|---|---|
-| 0 Parts | desk | one, on a test stand | no |
+| 0 Parts (optional) | outdoors, on the ground, behind a barrier | one, on a test rig | no |
 | 1 Bench | desk | **off** | yes |
 | 2 First flights | empty field, short grass, wind under 4 m/s | on | old phone or a 210 g dummy first |
 | 3 Tuning | same, calm | on | dummy or phone |
@@ -20,20 +31,42 @@ and a bucket of sand where you charge.
 | 6 Tracking and commands | field | on | phone |
 | 7 Wind | open hilltop or beach, no people downwind | on | phone |
 
-## Stage 0: one motor of each type, before buying the rest
+## Stage 0 (optional): one motor of each type, before buying the rest
 
-Clamp one motor with its prop (Dragon-S: inside one ring guard) to a kitchen scale so that it pushes down on it,
-power it from the battery through the speed controller, and read thrust, volts and amperes.
+This test gives one number: the power a motor needs at hover thrust, which decides the flying time. You can
+skip it, because stage 2 reads the same from the first hover. Full throttle is **not** tested here. It is read
+from a flight log later, with nobody near.
 
-| | Thrust per motor in a hover | Expected power at that thrust | Full throttle on the LiPo pack |
-|---|---|---|---|
-| Dragon-S (2004, 90 mm prop in guard) | 186 g | 44 to 60 W | about 700 g |
-| Dragon-L (2807, 7-inch prop) | 338 g | 55 to 74 W | about 1,200 g |
+A propeller that breaks or comes off throws its blades outward, in the plane it spins in. The rig below is meant
+to keep that plane, and the motor, away from you.
 
-- **Pass:** power at hover thrust inside the range, full-throttle thrust not more than 10 % below the table.
-- **If hover power is above the range:** put your numbers into `sizing/bench/` and run `sizing/run_sizing.py`
+1. **Outdoors or in an empty garage, on the ground. Not at a desk.**
+2. Screw the motor with its own four screws to the top of a wooden post about 25 cm tall, and screw the post to
+   a board of about 30 x 30 cm. No clamps, tape or cable ties: they let go.
+3. Strap weights to the board until the rig weighs at least 3 kg (Dragon-S) or 4 kg (Dragon-L). That is more
+   than three times the motor's full thrust. Stand the rig on a kitchen scale and note the reading. The thrust
+   is how much the reading drops.
+4. Wire it as in the [build guide](build-guide.md): battery, a watt meter (about $15), speed controller, motor.
+   Connect the flight controller to the laptop with a USB cable at least 3 m long.
+5. **Prop off:** run the motor test in QGroundControl at 5 % and check that the right motor turns, in the right
+   direction. The test stops by itself after a few seconds. That is how you cut the power from a distance.
+6. Unplug the battery, fit the prop, and lay the phone on the ground, lower than the propeller, filming the
+   scale and the watt meter.
+7. Stand a sturdy table on its side, or a sheet of plywood at least 12 mm thick, between the rig and yourself.
+   Stay behind it, at least 3 m from the rig, in long trousers, shoes and eye protection. Nobody else nearby,
+   nothing loose within 2 m of the rig.
+8. Plug the battery in. Raise the test throttle in steps of 5 % until the scale shows the hover thrust in the
+   table. **Do not go above 50 %.** Unplug the battery before you go near the prop again.
+
+| | Thrust per motor in a hover | Expected power at that thrust |
+|---|---|---|
+| Dragon-S (2004, 90 mm prop, without the guard) | 186 g | 44 to 60 W |
+| Dragon-L (2807, 7-inch prop) | 338 g | 55 to 74 W |
+
+- **Pass:** power at hover thrust inside the range.
+- **If the power is above the range:** put your numbers into `sizing/bench/` and run `sizing/run_sizing.py`
   before buying. Flight time and wind strength scale with it.
-- Weigh every part as it arrives and compare with `hardware/cad/` mass table.
+- Weigh every part as it arrives and compare with the mass table in `hardware/cad/README.md`.
 
 ## Stage 1: bench, props off
 
@@ -94,7 +127,7 @@ A wall of cardboard boxes, 2 m wide and 2 m tall, in the open. Careful mode.
    act: do not use careful mode until the planner's reaction time has been raised and this test repeated.
 2. Fly sideways and backwards at the wall the same way.
 3. Put the wall between you and the drone and say "come back". It must go round or retrace, not through.
-4. Repeat 1 in bright sun and at dusk.
+4. Repeat 1 in bright sun and in deep shade.
 
 ## Stage 6: tracking and commands
 

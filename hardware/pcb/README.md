@@ -141,7 +141,7 @@ Allow about $30 to $40. Cable lengths are provisional until the airframe design 
 
 1. **Pod cables** must join pin 1 to pin 1. Some JST-SH cables have one end reversed. On a Qwiic cable the colours are black GND, red 3.3 V, blue SDA, yellow SCL. Pods are for 3.3 V only: never plug one into a 5 V port.
 2. **Flight-controller lead:** the names at socket FC are seen from this board, so TX goes to RX of the flight controller and RX to its TX. Pin 1 of the socket is empty.
-3. **LiDAR lead: test before use.** The socket has the order printed in the manual of the LD19: 1 TX, 2 PWM, 3 GND, 4 5V. **The order on the STL-27L could not be checked in its own manual**, only that it is described as compatible. With the power off, plug the cable into the board and use the beeper of the multimeter at its loose end: the contact that will meet the LiDAR's **P5V** pin must beep to the hole marked 5V, the one for **GND** to the hole marked GND. All four names are printed in full on the **underside**; go by those. The small "TX" and "5V" on the top are partly eaten by drill holes.
+3. **LiDAR lead: test before use.** The socket has the order printed in the manuals of the LD19 and of the STL-27L (data sheet V0.3): 1 TX, 2 PWM, 3 GND, 4 5V. The order is therefore confirmed on paper, but a cable can still be made the other way round. With the power off, plug the cable into the board and use the beeper of the multimeter at its loose end: the contact that will meet the LiDAR's **P5V** pin must beep to the hole marked 5V, the one for **GND** to the hole marked GND. All four names are printed in full on the **underside**; go by those. The small "TX" and "5V" on the top are partly eaten by drill holes.
 
    **If the cable is reversed,** 5 V lands on the LiDAR's data output and its ground runs only through resistors. The current limit (about 1.2 A) protects this board, and two 470 Ohm resistors protect the radio chip, but **neither protects the LiDAR: it can be destroyed**. If only 5 V and GND are swapped, it gets reversed supply voltage, with the same result.
 
@@ -338,7 +338,7 @@ Three notes on the reports. KiCad 7 prints an internal message ("Invalid polygon
 |---|---|---|
 | Sensor solder pads and orientation | ST DS13754 Rev 2 (VL53L5CX), opened; the same pads in SparkFun's production file for its VL53L5CX board | good for the L5CX; **not confirmed for the L7CX** |
 | Sensor pins, capacitors, resistors | ST DS13865 Rev 4 (VL53L7CX), extract. The handling of the pins RSVD5, RSVD6 and I2C_RST only from the L5CX sheet | fairly good |
-| LiDAR plug (ZH 1.5 mm, order TX, PWM, GND, P5V; data at most 3.5 V) | LD19 Development Manual V2.5 page 4 and LD19 Datasheet V1.0, opened (github.com/LudovaTech/lidar-ld19-tutorial, github.com/Myzhar/ldrobot-lidar-ros2) | good for the LD19; **not verified for the STL-27L** |
+| LiDAR plug (ZH 1.5 mm, order TX, PWM, GND, P5V; data at most 3.5 V) | LD19 Development Manual V2.5 page 4 and LD19 Datasheet V1.0, opened (github.com/LudovaTech/lidar-ld19-tutorial, github.com/Myzhar/ldrobot-lidar-ros2) | good for the LD19; the STL-27L data sheet V0.3 (DFRobot SEN0589) gives the same order |
 | STL-27L 0.29 A running, 0.54 A starting | data sheet as read by the firmware work | second-hand |
 | LiDAR socket 5.6 mm tall | distributor pages say 4.5, 5.5 and 5.6 mm | conflicting |
 | U1 limits 42 V and 45 V for 0.4 s; enable 1.18 V and 1.09 V with 1.5 and 5.5 uA | Diodes DS41980, extract. The start and stop voltages were calculated from these | fairly good |

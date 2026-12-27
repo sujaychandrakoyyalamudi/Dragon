@@ -134,7 +134,8 @@ this socket its colours do not mean what they usually mean:
 Red is a signal here, not 5 V, and yellow is ground. Put a piece of tape with "TX / RX / GND" on the lead when
 you make it.
 
-**The LiDAR lead.** The socket's order was taken from the manual of a sister model. Follow the cable test in
+**The LiDAR lead.** The socket's order agrees with the LiDAR's own data sheet, but a cable can still be made
+the other way round, and 5 V on the wrong pin destroys the LiDAR. Follow the cable test in
 hardware/pcb/README.md, section 4, before the LiDAR is ever plugged in.
 
 **The pod cables.** They must join pin 1 to pin 1. Some JST-SH cables are crossed. Check one with the beeper:
