@@ -108,7 +108,8 @@ Dragon-L). It cannot fly the drone. It does two things:
   4 m off its landing point in the simulator.
 - **Handset lost or its battery empty during a trip: the drone does not arm.** One setting lets you fly without a stop
   switch: `SERIAL6_PROTOCOL` -1, then restart the board. That is at your own risk: nobody can then stop the drone when
-  the phone has failed. It is not the default and should not stay that way.
+  the phone has failed. It is not the default and should not stay that way. This version of the app does not start
+  in that state either (`DSTOP` 5): it wants a stop switch that reports ready.
 
 **What the app reads.** The guard script sends the value `DSTOP` (`NAMED_VALUE_FLOAT`) once a second and at every
 change: 0 = not heard for 5 s, 1 = heard and both switches off, 2 = "land now" is on, 3 = "motors off" is on,
