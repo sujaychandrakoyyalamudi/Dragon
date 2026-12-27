@@ -107,6 +107,7 @@ enum ParameterFiles {
         .init("EK3_SRC2_VELZ", 0),
         .init("EK3_SRC2_YAW", 1),
         .init("EK3_SRC_OPTIONS", 0),
+        .init("EK3_FLOW_I_GATE", 1000),
         .init("INS_HNTCH_ENABLE", 1),
         .init("INS_HNTCH_MODE", 3),
         .init("INS_HNTCH_REF", 1),
