@@ -123,4 +123,7 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
         refresh(sys.argv[2])
     else:
-        sys.exit(1 if check() else 0)
+        import reserve              # the battery levels must fit the fence (reserve.py)
+        errors = check()
+        sys.argv.append("--check")
+        sys.exit(1 if errors + reserve.main() else 0)

@@ -14,11 +14,15 @@ from __future__ import annotations
 
 import math
 import shutil
+import sys
 from pathlib import Path
 
 from test_config_sitl import LAND, RTL, SHOT_SPEED, SMART_RTL, US_PER_DEG, Flight, param_set       # first: it adds sim/ to the module path
 import harness
 from harness import GUIDED, SitlError, ml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import reserve                  # noqa: E402  (ardupilot/tools/reserve.py)
 
 HIGH_FIELD = (40.0, -100.0, 500.0, 0.0)
 LOITER = 5
@@ -524,6 +528,41 @@ def battery_part_used(drone, params, rep):
                                                                            f"critical when {critical[0]:.0f} m from the start"))
 
 
+def battery_small_session(drone, params, rep):
+    """A flight that stays close and low, with the fence and the lower battery level that fit it (tools/reserve.py).
+
+    The level is reached at the far corner of that flight, after a way out that bent every few metres, and the rated
+    wind blows against the way home. The charge used from there to the landing must fit into the level.
+    """
+    radius, height = reserve.SMALL[drone[-1]]
+    level = reserve.reserve_mah(drone[-1], "liion", radius, height)
+    budget, wind = level - params["BATT_CRT_MAH"], by_drone(drone, 7, 11)
+    over = {"BATT_LOW_MAH": level, "FENCE_RADIUS": radius + params["FENCE_MARGIN"],       # a full pack: the counter decides
+            "FENCE_ALT_MAX": height + reserve.CEILING_BELOW_FENCE}
+    with Drone("battery_small", drone, params, over, speedup=25).ready(height) as h:
+        side = 1
+        while h.state.t_n < radius - 1.5:           # 3 s to one side, 3 s to the other: 1.5 times the straight way
+            h.fly(3, vn=2.0, ve=2.2 * side, until=lambda s: s.t_n > radius - 1.5)
+            side = -side
+        h.set_wind(wind, 180, 0.1)
+        h.fly(2400, until=lambda s: s.mode != GUIDED)
+        mode, used, t0 = h.state.mode, h.state.used_mah, h.state.t
+        low = h.text("attery", t0 - 3) is not None
+        critical = [None]
+        def watch(s):
+            if s.mode == LAND and critical[0] is None:
+                critical[0] = h.dist_home()
+        h.down(400, watch=watch)
+        home = h.state.used_mah - used
+        rep.add(f"close and low ({radius:.0f} m out, {height:.0f} m up) with BATT_LOW_MAH {level:.0f}: gets home on that reserve",
+                low and mode == SMART_RTL and not h.state.armed and h.dist_home() < 2 and home <= budget
+                and (critical[0] or 0) < 5,
+                f"low after {used:.0f} mAh, mode {mode}, way home {home:.0f} of {budget:.0f} mAh in {h.state.t - t0:.0f} s "
+                f"(formula {reserve.way_home_mah(drone[-1], 'liion', radius, height):.0f} mAh, "
+                f"{reserve.seconds_home(drone[-1], radius, height):.0f} s), down {h.dist_home():.1f} m from the start, "
+                + ("never critical" if critical[0] is None else f"critical when {critical[0]:.0f} m from the start"))
+
+
 def battery_full(drone, params, rep):
     """The voltage limits must not fire before the used charge does, also not during hard manoeuvres."""
     speed = SHOT_SPEED
@@ -750,7 +789,7 @@ def first_flights(drone, params, rep):
 
 
 BOTH = (stop_switch_arming, stop_switch_flight, stop_switch_return, stop_switch_tuning, return_speed, guard_gps_lost_low, guard_gps_lost_high, guard_landing_in_wind, guard_blocked_height_sensor, guard_landing_restart,
-        moving_home, walk_among_obstacles, obstacle_stop, obstacle_gaps, obstacle_arming, fence_breach, battery_part_used, battery_full, commands,
+        moving_home, walk_among_obstacles, obstacle_stop, obstacle_gaps, obstacle_arming, fence_breach, battery_part_used, battery_small_session, battery_full, commands,
         first_flights)
 ONLY_S = (guard_script_file,)                   # the same file and the same check on both drones
 

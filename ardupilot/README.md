@@ -14,6 +14,7 @@ What makes a Dragon a Dragon is in this folder:
 | `tools/load_params.py` | Writes the settings over USB and reads them back |
 | `tools/check_params.py` | Checks every name and value against ArduPilot's own parameter list (runs in CI) |
 | `tools/script_checksum.py` | Keeps the guard script and the settings in step (runs in CI) |
+| `tools/reserve.py` | The battery level a flight needs, from how far and how high it may go (rule P15; checked in CI with the settings) |
 | `tests/test_config_sitl.py` | Flies both drones in ArduPilot's simulator with these settings and checks the behaviour below |
 
 Everything here has been flown **only in the simulator**. The section "Not yet checked on hardware" lists what the
@@ -83,6 +84,7 @@ These come from simulator flights in which each rule was broken on purpose. They
 | P12 | Arm only from the phone, after it has sent heartbeats | The lost-phone failsafe starts only after it has heard the phone once |
 | P13 | Arm only when the guard script reports (`DGUARD` value once a second), `DSTOP` is 1 and the scanner's data is fresh | The flight controller refuses to arm when no obstacle data arrives at all, but the upward sensor alone satisfies it: a dead scanner must be caught by the link board or the app |
 | P14 | Once `DSTOP` has shown 2 or 3 in flight, somebody has used the stop switch: send no velocity, no mode and no return, also not after the 60 s of P2 and not when the value goes back to 1, until the motors are off | The return after 60 s would end a landing that somebody asked for: from the fence height the landing takes about that long |
+| P15 | Fence and battery level belong together. Before arming, set `FENCE_RADIUS`, `FENCE_ALT_MAX` and `BATT_LOW_MAH` for the limits of the flight at hand (`tools/reserve.py`; fence radius = the limit + `FENCE_MARGIN`, fence height = the limit + 5 m) and write the files' values back afterwards. Start with 30 m out and 15 m up on Dragon-S and 60 m and 40 m on Dragon-L; the owner may widen a flight up to the files' fence and is told what it costs. Never lower the level without the fence. On a walk in open country (P10) the radius is that of the fence round the moved home and the height is the app's greatest height above the owner's feet plus 5 m, while `FENCE_ALT_MAX` keeps the files' value because the ground rises; on a walk among obstacles the drone lands where it is, so the level is the formula's lowest | The files' level is for the far corner of the whole fence and costs every flight 1 to 2.5 minutes. With the smaller fence and its level both drones got home from the far corner of the smaller flight on the reserve (flown, Li-ion packs) |
 
 The optional laptop link (Wi-Fi, see `docs/dragon-link.md`) passes only Land and Brake to the flight controller and
 must not use system id 255, which is the phone's: QGroundControl uses 255 by default and would hide a dead phone.
@@ -138,8 +140,10 @@ flight-controller side has been flown in the simulator with the receiver's own d
 The flight controller counts the charge used since power-up and assumes the pack was full. So:
 
 - **Arm voltage** is 4.05 V per cell for Li-ion and 4.08 V for LiPo. A part-used pack is refused.
-- **Low** (return) is 33 % left by the counter (Li-ion), 44 % (LiPo, Dragon-S) or 50 % (LiPo, Dragon-L), or a resting
-  voltage of 3.50 V (Li-ion) or 3.73 V (LiPo) per cell. The return is slow, so it has to start early (table below).
+- **Low** (return) in the files is 33 % left by the counter (Li-ion), 44 % (LiPo, Dragon-S) or 50 % (LiPo, Dragon-L), or a
+  resting voltage of 3.50 V (Li-ion) or 3.73 V (LiPo) per cell. The return is slow, so it has to start early (table
+  below). That level is for the far corner of the whole fence. A flight that stays close and low gets a lower one
+  from the app, together with a smaller fence ("The level follows the fence" below).
 - **Critical** (land now) is 12 % (Li-ion) or 15 % (LiPo) by the counter, or 3.35 V / 3.66 V per cell at rest.
 - "At rest" means the flight controller adds back the voltage lost in the pack's resistance, which it estimates in flight.
 - `MOT_BAT_VOLT_MIN` and `MOT_BAT_CURR_MAX` hold the motors back before the pack sags too far. The wind figures in
@@ -168,6 +172,31 @@ All eight landed within 0.3 m of home. With the Li-ion packs the critical voltag
 the winding case, which changes nothing there. With the old levels and the slow return Dragon-L came down 11 m (Li-ion)
 and 57 m (LiPo) from home. The LiPo rows were flown without the voltage levels, because the simulator's battery curve
 does not fit a LiPo.
+
+**The level follows the fence.** Most flights stay far inside the fence, and the level for its far corner would cost
+each of them 1 to 2.5 minutes. So the app sets the fence and the level together for the flight at hand (rule P15), and
+`tools/reserve.py` is the one place that says how:
+
+```
+seconds home = metres from the start x 1.0        (a winding path is 1.5 times as long and is flown at 1.5 m/s)
+             + (height - LAND_ALT_LOW_M) / WP_SPD_DN + LAND_ALT_LOW_M / 0.5
+             + 8                                   (turning round, the wait above home, the motor stop)
+BATT_LOW_MAH = BATT_CRT_MAH + amps x seconds / 3.6, rounded up to 50, and at least 22 % of the pack
+amps         = 21.0 (S Li-ion), 17.6 (S LiPo), 13.8 (L Li-ion), 12.3 (L LiPo): from the flights of the table above
+```
+
+| Pack | Whole fence | Level | The flight the app starts with | Level | Minutes won |
+|---|---|---|---|---|---|
+| S Li-ion 3000 | 58 m out, 55 m up | 1000 | 30 m out, 15 m up | 700 | about 1 |
+| S LiPo 1800 | the same | 800 | the same | 550 | about 0.9 |
+| L Li-ion 4500 | 148 m out, 105 m up | 1500 | 60 m out, 40 m up | 1000 | about 2 |
+| L LiPo 2200 | the same | 1100 | the same | 700 | about 1.9 |
+
+Below 22 % the Li-ion voltage level acts anyway, so the Li-ion levels stop there. Flown with the Li-ion packs, the level
+reached at the far corner of the smaller flight after a way out that bent every few metres, rated wind against the way
+home: Dragon-S used 215 of the 340 mAh that the level leaves above "critical" (0.74 kg; its real mass follows with the
+model rerun), Dragon-L 305 of 460 mAh. Both landed at home and never reached "critical". The LiPo levels come from
+the formula and were not flown.
 
 ## Setting up a new flight controller
 
