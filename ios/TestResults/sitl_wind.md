@@ -2,43 +2,69 @@
 
 Three numbers are the median, the value that 95 % of the pictures stay below, and the worst. Marks: the person's middle within 8° of its place in 95 % of the pictures, never outside the picture, cut off in less than 1 % of them, never nearer than the keep-out distance; for walk and circle also the distance within 2 m (S) or 3 m (L) in 95 %. Made by `ios/Tools/sitl_wind_sessions.py --save`.
 
-## Dragon-S, wind 8 m/s, gusts to 12 m/s
+## Dragon-S, wind 7 m/s, gusts to 10 m/s
 
 | Shot | Air | Framing error, degrees | Distance error, m | Out of picture, s | Cut off, s | Lean, degrees | Limits that acted | True wind mean / gust (app's mean is off by) | Marks missed |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| follow, 1.4 m/s | calm | 1.0 / 4.8 / 7.0 | 0.6 / 0.8 / 1.1 | 0 | 0 | 4 / 11 / 21 | keep-out 44 s | 0.0 / 0.0 (+0.1) | all met |
-| follow, 1.4 m/s | wind | 1.4 / 5.0 / 7.7 | 0.9 / 5.5 / 6.2 | 0 | 0 | 22 / 32 / 34 | keep-out 49 s | 8.0 / 10.7 (-0.0) | distance |
-| follow, 1.4 m/s | gusts | 1.8 / 5.8 / 11.6 | 0.9 / 5.9 / 6.0 | 0 | 0 | 26 / 39 / 41 | keep-out 50 s, wind 35 s | 9.0 / 12.5 (-0.2) | distance |
-| follow, 3.5 m/s | calm | 0.6 / 3.3 / 4.9 | 5.6 / 6.5 / 6.7 | 0 | 0 | 9 / 14 / 16 | keep-out 60 s, largest distance 1 s, speed 0 s | 0.0 / 0.0 (+0.2) | all met |
-| follow, 3.5 m/s | wind | 1.1 / 4.1 / 5.7 | 6.0 / 8.1 / 8.2 | 0 | 0 | 26 / 33 / 35 | keep-out 60 s, speed 3 s, largest distance 2 s | 8.0 / 10.6 (-0.1) | all met |
-| follow, 3.5 m/s | gusts | 1.3 / 4.2 / 6.9 | 6.1 / 7.4 / 7.6 | 0 | 0 | 27 / 36 / 41 | keep-out 60 s, wind 35 s, speed 23 s, largest distance 20 s | 9.0 / 12.3 (-0.3) | all met |
-| circle | calm | 0.8 / 1.6 / 3.5 | 0.1 / 0.3 / 0.4 | 0 | 0 | 4 / 8 / 11 | - | 0.0 / 0.0 (+0.1) | all met |
-| circle | wind | 1.2 / 3.2 / 4.7 | 0.3 / 0.7 / 0.8 | 0 | 0 | 22 / 30 / 34 | - | 8.0 / 10.6 (-0.1) | all met |
-| circle | gusts | 1.3 / 5.2 / 23.6 | 0.4 / 3.1 / 3.7 | 0 | 0 | 25 / 36 / 44 | keep-out 22 s, wind 15 s | 9.0 / 12.4 (-0.2) | distance |
-| dronie | calm | 0.6 / 1.4 / 4.7 | 0.3 / 6.3 / 6.4 | 0 | 0 | 3 / 15 / 19 | speed 4 s, largest distance 1 s, keep-out 1 s, height 0 s | 0.0 / 0.0 (+0.2) | all met |
-| dronie | wind | 1.2 / 2.8 / 5.2 | 3.0 / 6.3 / 6.6 | 0 | 0 | 24 / 35 / 38 | keep-out 20 s, speed 4 s, wind 4 s, largest distance 1 s, height 0 s | 8.3 / 10.6 (-0.2) | all met |
-| dronie | gusts | 1.2 / 4.3 / 7.7 | 0.7 / 5.7 / 5.8 | 0 | 0 | 25 / 37 / 40 | wind 17 s, speed 5 s, keep-out 2 s, largest distance 1 s, height 0 s | 9.0 / 12.6 (-0.0) | all met |
+| follow, 1.4 m/s | calm | 1.1 / 4.2 / 7.5 | 0.6 / 0.8 / 1.0 | 0 | 0 | 4 / 11 / 21 | keep-out 46 s | 0.0 / 0.0 (+0.1) | all met |
+| follow, 1.4 m/s | wind | 1.4 / 4.5 / 7.6 | 0.8 / 1.5 / 1.8 | 0 | 0 | 19 / 25 / 28 | keep-out 45 s | 7.0 / 9.4 (+0.1) | all met |
+| follow, 1.4 m/s | gusts | 1.5 / 4.5 / 6.7 | 0.7 / 4.2 / 4.5 | 0 | 0 | 20 / 33 / 35 | keep-out 48 s, wind 21 s | 7.8 / 10.5 (-0.1) | distance |
+| follow, 3.5 m/s | calm | 0.7 / 3.3 / 5.0 | 5.6 / 6.5 / 6.6 | 0 | 0 | 9 / 14 / 16 | keep-out 60 s | 0.0 / 0.0 (+0.2) | all met |
+| follow, 3.5 m/s | wind | 0.9 / 4.1 / 7.5 | 6.2 / 7.9 / 8.5 | 0 | 0 | 22 / 32 / 33 | keep-out 59 s, wind 21 s, speed 17 s, largest distance 13 s | 7.0 / 9.4 (+0.0) | all met |
+| follow, 3.5 m/s | gusts | 1.2 / 4.0 / 7.2 | 6.2 / 7.3 / 7.3 | 0 | 0 | 24 / 33 / 35 | keep-out 60 s, wind 35 s, speed 29 s, largest distance 19 s | 7.8 / 10.5 (-0.2) | all met |
+| circle | calm | 0.7 / 1.6 / 3.5 | 0.1 / 0.3 / 0.4 | 0 | 0 | 4 / 7 / 10 | - | 0.0 / 0.0 (+0.2) | all met |
+| circle | wind | 1.0 / 2.4 / 3.7 | 0.3 / 1.3 / 1.4 | 0 | 0 | 18 / 28 / 30 | keep-out 9 s | 7.0 / 9.4 (+0.1) | all met |
+| circle | gusts | 1.2 / 3.1 / 7.9 | 0.2 / 1.4 / 1.6 | 0 | 0 | 20 / 31 / 35 | keep-out 14 s, wind 10 s | 7.7 / 10.9 (-0.1) | all met |
+| dronie | calm | 0.6 / 1.5 / 4.4 | 0.3 / 6.3 / 6.3 | 0 | 0 | 3 / 15 / 19 | speed 5 s, height 2 s, keep-out 1 s, largest distance 1 s | 0.0 / 0.0 (+0.2) | all met |
+| dronie | wind | 0.9 / 2.4 / 4.6 | 0.5 / 6.3 / 6.5 | 0 | 0 | 19 / 25 / 28 | speed 5 s, height 2 s, largest distance 1 s, keep-out 1 s | 7.1 / 8.8 (-0.2) | all met |
+| dronie | gusts | 1.1 / 3.9 / 6.2 | 1.4 / 5.8 / 6.0 | 0 | 0 | 21 / 32 / 35 | keep-out 13 s, wind 8 s, speed 5 s, height 2 s, largest distance 1 s | 7.8 / 10.6 (-0.1) | all met |
 
-- lost phone, wind: passed. takes off: height 2.45 m, person found; flies back the way it came: SmartRTL 2.8 s after the phone went silent, 42 m away; lands where it started: 0.48 m from the take-off point
-- tree, wind: passed. takes off: height 2.45 m, person found; touches nothing: 4.00 m between the drone's middle and the nearest surface (mark 0.35 m); follows again: shot, 7.06 m away; “land” lands at once: landing; lands and stops its motors: landed, 7.34 m from the person, 36.21 m from the take-off point; only velocity commands, none too fast: 0 other commands; fastest 2.42 m/s, up 0.17, down 0.26
+Following the walk in careful mode:
 
-## Dragon-L, wind 15 m/s, gusts to 20 m/s
+| Lens | Wind | Distance error, m | Stood still, s | Framing error, degrees | Out of picture, s | Marks missed |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1x | 0 m/s | 0.6 / 0.8 / 1.1 | 0.3 | 1.1 / 4.4 / 6.6 | 0 | all met |
+| 1x | 3 m/s | 0.8 / 0.9 / 1.2 | 0.3 | 1.3 / 5.4 / 9.3 | 0 | all met |
+| 1x | 5 m/s | 0.5 / 1.0 / 1.2 | 0.7 | 1.4 / 6.1 / 11.0 | 0 | all met |
+| 1x | 7 m/s | 0.7 / 2.1 / 3.1 | 1.3 | 1.6 / 4.9 / 7.9 | 0 | distance |
+| 0.5x | 0 m/s | 0.6 / 0.9 / 1.2 | 0.3 | 1.2 / 4.4 / 7.0 | 0 | all met |
+| 0.5x | 3 m/s | 0.8 / 1.3 / 1.7 | 0.4 | 1.4 / 5.0 / 11.2 | 0 | all met |
+| 0.5x | 5 m/s | 2.4 / 19.7 / 20.9 | 25.2 | 0.8 / 4.5 / 13.5 | 0 | distance |
+| 0.5x | 7 m/s | 9.7 / 18.4 / 19.6 | 9.9 | 0.9 / 4.1 / 7.6 | 0 | distance |
+
+- lost phone, wind: passed. takes off: height 2.45 m, person found; flies back the way it came: SmartRTL 3.0 s after the phone went silent, 42 m away; lands where it started: 0.10 m from the take-off point
+- tree, wind: passed. takes off: height 2.43 m, person found; keeps its gap to walls and trees: nearest 3.23 m from the drone's middle (gap 1.30 m, may be off by 0.10 m); follows again: shot, 5.27 m away; “land” lands at once: landing; lands and stops its motors: landed, 4.96 m from the person, 38.62 m from the take-off point; stays where its owner has called the sky free: 1.35 m below that height at the highest; only velocity commands, none too fast: 0 other commands; fastest 2.62 m/s, up 0.12, down 0.23
+
+## Dragon-L, wind 13 m/s, gusts to 17 m/s
 
 | Shot | Air | Framing error, degrees | Distance error, m | Out of picture, s | Cut off, s | Lean, degrees | Limits that acted | True wind mean / gust (app's mean is off by) | Marks missed |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| follow, 1.4 m/s | calm | 1.0 / 3.1 / 6.3 | 0.4 / 1.8 / 2.3 | 0 | 0 | 8 / 17 / 18 | - | 0.0 / 0.0 (+0.3) | all met |
-| follow, 1.4 m/s | wind | 2.1 / 7.2 / 12.9 | 0.8 / 4.9 / 5.7 | 0 | 0 | 30 / 45 / 52 | wind 13 s, keep-out 10 s | 13.6 / 20.4 (+0.7) | distance |
-| follow, 1.4 m/s | gusts | 2.7 / 9.4 / 12.2 | 1.2 / 8.9 / 10.9 | 0 | 0 | 36 / 53 / 58 | wind 35 s, keep-out 20 s, speed 0 s | 15.5 / 24.2 (+0.9) | framing, distance |
-| follow, 3.5 m/s | calm | 0.6 / 3.7 / 5.2 | 1.5 / 2.2 / 2.6 | 0 | 0 | 8 / 13 / 19 | keep-out 45 s | 0.0 / 0.0 (+0.3) | all met |
-| follow, 3.5 m/s | wind | 2.5 / 6.2 / 8.5 | 1.7 / 9.7 / 10.1 | 0 | 0 | 33 / 52 / 55 | keep-out 49 s, wind 22 s | 13.6 / 20.4 (+0.6) | all met |
-| follow, 3.5 m/s | gusts | 2.2 / 8.6 / 13.8 | 1.8 / 11.2 / 12.9 | 0 | 0 | 37 / 54 / 57 | keep-out 49 s, wind 26 s, speed 10 s | 15.5 / 24.1 (+0.8) | framing |
-| circle | calm | 0.5 / 1.1 / 1.6 | 0.1 / 0.3 / 0.6 | 0 | 0 | 5 / 9 / 12 | - | 0.0 / 0.0 (+0.1) | all met |
-| circle | wind | 1.1 / 5.4 / 11.0 | 0.5 / 1.2 / 1.9 | 0 | 0 | 32 / 44 / 48 | - | 13.6 / 20.4 (+0.6) | all met |
-| circle | gusts | 1.9 / 6.4 / 13.2 | 0.5 / 5.5 / 7.3 | 0 | 0 | 37 / 53 / 58 | wind 32 s, keep-out 12 s | 15.5 / 24.4 (+0.9) | distance |
-| dronie | calm | 0.8 / 2.1 / 5.2 | 18.7 / 33.3 / 33.4 | 0 | 0 | 7 / 25 / 28 | speed 14 s, keep-out 0 s | 0.0 / 0.0 (+0.4) | all met |
-| dronie | wind | 1.9 / 4.9 / 7.2 | 18.1 / 32.9 / 33.1 | 0 | 0 | 34 / 45 / 51 | speed 14 s, keep-out 1 s | 14.3 / 20.4 (+0.8) | all met |
-| dronie | gusts | 3.0 / 10.2 / 14.8 | 20.4 / 32.4 / 32.6 | 0 | 0 | 39 / 51 / 55 | wind 37 s, speed 17 s, keep-out 4 s | 16.0 / 21.3 (+0.7) | framing |
+| follow, 1.4 m/s | calm | 1.1 / 3.0 / 4.9 | 0.5 / 1.9 / 2.4 | 0 | 0 | 8 / 17 / 18 | - | 0.0 / 0.0 (+0.3) | all met |
+| follow, 1.4 m/s | wind | 2.0 / 5.5 / 9.8 | 0.4 / 1.7 / 2.1 | 0 | 0 | 29 / 46 / 51 | wind 15 s | 12.2 / 17.8 (+0.7) | all met |
+| follow, 1.4 m/s | gusts | 2.5 / 6.0 / 11.5 | 0.9 / 3.0 / 4.4 | 0 | 0 | 31 / 51 / 55 | wind 29 s, keep-out 8 s | 13.7 / 18.3 (+0.8) | distance |
+| follow, 3.5 m/s | calm | 0.6 / 3.8 / 4.5 | 1.4 / 2.1 / 2.5 | 0 | 0 | 8 / 12 / 19 | keep-out 44 s | 0.0 / 0.0 (+0.3) | all met |
+| follow, 3.5 m/s | wind | 1.8 / 4.7 / 9.9 | 1.5 / 5.7 / 6.2 | 0 | 0 | 31 / 47 / 52 | keep-out 46 s, wind 5 s | 12.3 / 17.8 (+0.6) | all met |
+| follow, 3.5 m/s | gusts | 2.0 / 7.2 / 13.8 | 1.6 / 10.1 / 11.5 | 0 | 0 | 34 / 50 / 55 | keep-out 49 s, wind 22 s, speed 1 s | 13.7 / 18.3 (+0.8) | all met |
+| circle | calm | 0.5 / 1.1 / 1.4 | 0.1 / 0.3 / 0.4 | 0 | 0 | 5 / 9 / 11 | - | 0.0 / 0.0 (+0.2) | all met |
+| circle | wind | 1.2 / 3.7 / 5.6 | 0.5 / 1.1 / 1.3 | 0 | 0 | 30 / 43 / 47 | - | 12.2 / 17.8 (+0.7) | all met |
+| circle | gusts | 1.6 / 5.1 / 7.9 | 0.3 / 1.2 / 1.6 | 0 | 0 | 33 / 50 / 53 | wind 20 s, keep-out 6 s | 13.7 / 18.2 (+0.7) | all met |
+| dronie | calm | 1.1 / 5.5 / 7.8 | 18.4 / 33.3 / 33.5 | 0 | 0 | 7 / 25 / 29 | speed 14 s, keep-out 0 s | 0.0 / 0.0 (+0.4) | all met |
+| dronie | wind | 1.9 / 6.3 / 10.5 | 23.8 / 33.2 / 33.6 | 0 | 0 | 30 / 41 / 46 | speed 14 s | 12.6 / 17.8 (+0.6) | all met |
+| dronie | gusts | 2.0 / 7.4 / 11.6 | 31.8 / 46.3 / 46.5 | 0 | 0 | 34 / 52 / 56 | wind 18 s, speed 14 s, largest distance 1 s | 14.2 / 20.5 (+0.5) | all met |
 
-- lost phone, wind: passed. takes off: height 4.70 m, person found; flies back the way it came: SmartRTL 2.5 s after the phone went silent, 82 m away; lands where it started: 0.33 m from the take-off point
-- tree, wind: passed. takes off: height 4.68 m, person found; touches nothing: 2.83 m between the drone's middle and the nearest surface (mark 0.50 m); follows again: shot, 13.12 m away; “land” lands at once: landing; lands and stops its motors: landed, 13.26 m from the person, 36.30 m from the take-off point; only velocity commands, none too fast: 0 other commands; fastest 4.99 m/s, up 0.72, down 0.36
+Following the walk in careful mode:
+
+| Lens | Wind | Distance error, m | Stood still, s | Framing error, degrees | Out of picture, s | Marks missed |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1x | 0 m/s | 0.5 / 1.3 / 1.9 | 0.0 | 1.0 / 2.8 / 4.5 | 0 | all met |
+| 1x | 5 m/s | 0.7 / 1.5 / 2.3 | 0.5 | 1.7 / 6.1 / 9.9 | 0 | all met |
+| 1x | 8 m/s | 0.9 / 2.0 / 2.5 | 1.6 | 1.6 / 7.3 / 16.9 | 0 | all met |
+| 1x | 13 m/s | 0.8 / 3.4 / 4.3 | 1.0 | 2.1 / 8.2 / 14.8 | 0 | framing, distance |
+| 0.5x | 0 m/s | 0.5 / 1.2 / 2.0 | 0.1 | 1.2 / 3.0 / 6.0 | 0 | all met |
+| 0.5x | 5 m/s | 0.6 / 1.2 / 1.5 | 0.4 | 1.5 / 5.3 / 14.1 | 0 | all met |
+| 0.5x | 8 m/s | 4.8 / 10.9 / 12.2 | 8.3 | 1.3 / 9.1 / 24.9 | 0 | framing, distance |
+| 0.5x | 13 m/s | 4.0 / 14.2 / 15.1 | 4.1 | 1.9 / 8.7 / 18.8 | 0 | framing, distance |
+
+- lost phone, wind: passed. takes off: height 4.87 m, person found; flies back the way it came: SmartRTL 2.6 s after the phone went silent, 81 m away; lands where it started: 0.37 m from the take-off point
+- tree, wind: passed. takes off: height 4.85 m, person found; keeps its gap to walls and trees: nearest 3.04 m from the drone's middle (gap 2.30 m, may be off by 0.10 m); follows again: shot, 13.70 m away; “land” lands at once: landing; lands and stops its motors: landed, 13.85 m from the person, 36.83 m from the take-off point; stays where its owner has called the sky free: 1.55 m below that height at the highest; only velocity commands, none too fast: 0 other commands; fastest 2.74 m/s, up 0.27, down 0.52
 

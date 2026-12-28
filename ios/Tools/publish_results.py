@@ -30,8 +30,9 @@ def sessions(data: dict) -> str:
     failed = [f"- {r['session']}, {r['drone']}: " + "; ".join(f"{c['name']} ({c['detail']})" for c in r["checks"] if not c["ok"])[:300] for r in results if not r["passed"]]
     usual = {d: Counter(r["battery"] for r in results if r["drone"] == d).most_common(1)[0][0] for d in ("Dragon-S", "Dragon-L")}
     text = (f"**Whole flights and failures: {len(results) - len(failed)} of {len(results)} passed**, {len(names)} sessions, "
-            f"{' and '.join(f'{d} with its {PACK[b]} pack' for d, b in usual.items())} where nothing else is said: {'; '.join(names)}. (P1 to P15 are the rules in [ardupilot/README.md](../ardupilot/README.md).) Every check: "
-            f"[sitl_sessions.md](TestResults/sitl_sessions.md). {flown(data)}\n")
+            f"{' and '.join(f'{d} with its {PACK[b]} pack' for d, b in usual.items())} where nothing else is said. All of them, with every check: "
+            "[sitl_sessions.md](TestResults/sitl_sessions.md). (P1 to P15 in their names are the rules in [ardupilot/README.md](../ardupilot/README.md).) "
+            f"{flown(data)}\n")
     longest = [f"- {r['drone']}, {PACK[r['battery']]} pack, phone dead a second before the app would have turned back because of its long path: {c['detail']}."
                for r in results for c in r["checks"] if c["name"] == "before the battery makes it land"]
     return text + ("\n" + "\n".join(longest) + "\n" if longest else "") + ("\nFailed:\n\n" + "\n".join(failed) + "\n" if failed else "")

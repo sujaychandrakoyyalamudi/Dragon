@@ -186,9 +186,9 @@ back because of its battery, in still air; in brackets, in the strongest wind th
 <!-- end of packs -->
 
 The app itself is set to start back about half a minute earlier, so that the drone should stand on the ground when the flight controller
-would take over. The drone's own speed counts as wind, too: following you at a walk against the wind adds 1.4 m/s. What hovering really takes the app
-measures after every take-off. It says it after the *First hop*, later only if it is *too much*, and *Drone, Readings* shows it. A
-drone that takes that much has less time in the air than the table says, and should fly only in less wind.
+would take over. The drone's own speed counts as wind, too: following you at a walk against the wind adds 1.4 m/s. What hovering really
+takes the app measures after every take-off. It says it after the *First hop*, later only if it is *too much*, and *Drone, Readings* shows
+it. A drone that takes that much has less time in the air than the table says, and should fly only in less wind.
 
 **How far it may go.** *Close and low* is how the app starts: a flight is set to stay within 30 m of the start and below 15 m with
 Dragon-S, within 60 m and below 40 m with Dragon-L. *Settings, How far it may go* allows up to 58 m and 55 m with Dragon-S, 148 m and 105 m
@@ -297,9 +297,9 @@ seconds, it sees your arms but does not hear you. Two landings begin while it st
 and when Dragon-S stands beside something and its scanner has failed. It would drift against it, and has only about three seconds.
 
 **It is set not to come down on anybody it sees.** While somebody is right below it, within 1.5 m (Dragon-S) or 2.5 m (Dragon-L) on the
-ground, it is meant to keep its height and to warn again every twelve seconds, until they have moved away, or you say “land”, or somebody uses
-the stop switch. Somebody who goes out of its sight there still counts for 30 seconds. Step aside soon: while it waits it may drift by a metre or two
-in a minute, and with a dead scanner it does not see the wall beside it.
+ground, it is meant to keep its height and to warn again every twelve seconds, until they have moved away, or you say “land”, or somebody
+uses the stop switch. Somebody who goes out of its sight there still counts for 30 seconds. Step aside soon: while it waits it may drift by
+a metre or two in a minute, and with a dead scanner it does not see the wall beside it.
 
 Do not rely on this. While the drone warns, its camera goes on looking at you. **It does not notice somebody else who walks under it from
 the side**: it only knows where its camera last saw them, if it saw them at all. So look yourself, and call them away. Whether the camera
@@ -330,15 +330,16 @@ and no sensor here sees wires, thin branches or glass. The ring sensors, an opti
 
 **Careful** and **open field.** In *Careful* the drone is set to fly no faster than its sensors can see. In the simulator, in calm air, Dragon-S
 made 2.7 m/s, and Dragon-L 2.2 m/s in sunshine and 2.8 m/s in shade: enough for a walk or a slow jog. (The checklist names the upper
-limit, which is a little higher.) It goes round what it sees, and stops if it finds no way. It says “I am limited by what I can see” when
-you run away from it. In *Open field* you promise that nothing is in the way; the drone then does not slow down.
+limit, which is a little higher.) It is meant to go round what it sees, and to stop if it finds no way. It says “I am limited by what I can
+see” when you run away from it. In *Open field* you promise that nothing is in the way; the drone then does not slow down.
 
 **What *Careful* is not good at.** These are known limits, flown in the simulator (table in section 7):
 
-- **In wind take the 1x lens.** The 0.5x lens gives no depth, so only the scanning LiDAR sees the way ahead. Its level plane leans with
-  the drone, and with the wind from behind it passes over everything. The drone then stands still, often for 20 seconds, until it sees its
-  way again, and you walk off: Dragon-S from about 3 m/s of wind on, Dragon-L from about 8 m/s. With the 1x lens both followed a walk up to the
-  strongest wind of their packs. The checklist reminds you. In sunshine the 0.5x lens also makes them slower, 1.9 and 1.6 m/s.
+- **In wind take the 1x lens.** The 0.5x lens gives no depth, so only the scanning LiDAR sees the way ahead. Its level plane leans with the
+  drone, and with the wind from behind it passes over everything. The drone then stands still, up to 25 seconds at a time, until it sees its
+  way again, and you walk off: Dragon-S from 3 to 5 m/s of wind on, Dragon-L from about 8 m/s. With the 1x lens both followed a walk up to
+  the strongest wind of their packs, at most about 4 m off the distance asked for. The checklist reminds you. In sunshine the 0.5x lens also
+  makes them slower, 1.9 and 1.6 m/s.
 - **Sharp corners.** When you turn by 90 degrees, Dragon-S looks first and then flies the new way. In wind it pauses for up to two seconds,
   gets up to 5 m farther away than you asked for, and catches up by itself.
 - **Runners** get away from it, above all against the wind.
@@ -349,9 +350,9 @@ you run away from it. In *Open field* you promise that nothing is in the way; th
   the thing, the app does not know of it either. So **do not leave it hovering beside things**.
 - **A wall beside it, and then the scanner fails.** The drone drifts a little all the time, and now it no longer notices. In the core's own
   simulation it was within 0.3 m of the wall after 8 seconds (Dragon-S) or 21 seconds (Dragon-L) at the shortest, and after 3 or 10 seconds
-  if it had been squeezed between the wall and a person. That is why the app is set to stop within half a second and to give the drone to the
-  flight controller after two, or to land it. **One case is left open:** somebody stands right below it at that moment. Then it waits until they have
-  stepped aside, and may meanwhile drift against the wall. So step aside quickly.
+  if it had been squeezed between the wall and a person. That is why the app is set to stop within half a second and to give the drone to
+  the flight controller after two, or to land it. **One case is left open:** somebody stands right below it at that moment. Then it waits
+  until they have stepped aside, and may meanwhile drift against the wall. So step aside quickly.
 - **A covered height sensor.** Dirt or a wet leaf on the sensor that looks down makes it say that the ground is close. Until the drone
   stops believing it, it can climb above the height that you have called free: in the core's own simulation by 0.7 m (Dragon-S) or 1.4 m
   (Dragon-L), and by 2 m when the sensor got stuck at one value. It believes a sensor that goes wrong little by little; then only its greatest
@@ -405,11 +406,11 @@ battery gets low or the drone gets out of its area and the app has not acted bef
 In strong wind the beginning of such a return looks rough: the drone turns its nose homewards at once and leans far, Dragon-L for a moment
 by more than 50 degrees (seen in the simulator, near the end of its Li-ion pack).
 
-**How long a path may get.** The flight controller flies back slowly, because it sees nothing: along its own path it makes about
-1.4 m/s. The app adds up that path all the time, without the loops, which the flight controller leaves out. It is set to
-turn back while the battery should still last for the whole way home, the landing and 30 seconds more, and says “The way back along my path is getting
-long for this battery”. If you walk over ever new ground, that happens after the path that the table in section 3 gives for each
-pack. With *I walk on* there is no such limit. The plan editor warns about paths that are too long.
+**How long a path may get.** The flight controller flies back slowly, because it sees nothing: along its own path it makes about 1.4 m/s.
+The app adds up that path all the time, without the loops, which the flight controller leaves out. It is set to turn back while the battery
+should still last for the whole way home, the landing and 30 seconds more, and says “The way back along my path is getting long for this
+battery”. If you walk over ever new ground, that happens after the path that the table in section 3 gives for each pack. With *I walk on*
+there is no such limit. The plan editor warns about paths that are too long.
 
 **The wind** on the screen is worked out from how far the drone leans. It is right within about 2 m/s and reads low when
 the wind comes from the side of the phone, because the drone then leans less.
@@ -451,7 +452,7 @@ The simulated person raises both arms some seconds later if you say nothing.
 |---|---|
 | Everything the app decides: messages to the flight controller and the link board, settings, flight states with every failsafe, speech commands, arm signs, plans, obstacle points, battery and wind estimates | 300 unit tests, on Linux and on Apple's machines with Xcode 26 and 27 |
 | The same code flying ArduCopter 4.7.3 with the drones' real settings, both drones | simulated flights on Linux, results below |
-| The part that runs in the app in real time | a simulated flight with each drone in real time, on Linux and on one of Apple's machines, with the commands of section 6: status five times a second, longest gap 0.26 s on Linux and 0.5 s on the busy Mac |
+| The part that runs in the app in real time | a simulated flight with each drone in real time, on Linux and on one of Apple's machines, with the commands of section 6: status five times a second, longest gap 0.25 s on Linux, and less than a second on the busy Mac |
 | The app as a whole | built for the iPhone on Apple's machines, with Xcode 26 and 27. Its seven tests pass in Apple's iPhone simulator, which has no camera, no Bluetooth and nobody's finger: record a film and level it, the direction of the picture, all screens for both drones, status on the screen, the part that notices a finger, the tones of the count, the texts that ask for permissions |
 
 **Never checked, because it needs a real iPhone and a real drone.** Go through this list at home and in the field, and do not
@@ -497,37 +498,55 @@ the mark of 10 comes from; no real drone has confirmed it.
 
 ### Results of the simulated flights
 
-How to read the misses in strong wind: the drones then fly farther away from you than asked, on purpose. The core keeps room
-for a gust that pushes the drone towards you. You are smaller in the picture, but not cut off. In the strongest gusts
-Dragon-L also does not hold the picture as steady as it should.
+How to read the misses in strong wind: the drones then fly farther away from you than asked, on purpose. The core keeps room for a gust that
+pushes the drone towards you. You are smaller in the picture, but not cut off. In *Careful*, in strong wind, Dragon-L also does not hold the
+picture as steady as it should. The flights do not repeat exactly: the same matrix, flown twice with the same app, passed 38 and 36 of 44;
+the table shows the second time.
 
 <!-- results: written by ios/Tools/publish_results.py from ios/TestResults -->
 
-**Whole flights and failures: 56 of 56 passed**, 28 sessions, Dragon-S with its Li-ion pack and Dragon-L with its Li-ion pack where nothing else is said: follow, circle, come back; plan; until the battery is low; first flights; stop and hold; P1 app hangs; P1 velocity commands get lost; P1 phone dies; P1 app starts again in the air; P2 laptop brakes, then lands; P2 nobody gives orders; P6 roof; P7 landing in wind; P8 satellites lost, low; P8 satellites lost, high; P8 start without satellites; P9 moving return point, phone dies; P10 settings left over; P13 no guard script; wrong safety setting; too few satellites; edge of the area; too much wind; person gone; person found again; careful mode in full sunshine; tree in the way; circle cut by a house. (P1 to P15 are the rules in [ardupilot/README.md](../ardupilot/README.md).) Every check: [sitl_sessions.md](TestResults/sitl_sessions.md). Flown on 2026-12-27 with `core` d27e49d, `ios/DragonKit/Sources` d64ed74, `ardupilot/params` 1fb7d27, `ardupilot/scripts` 5fbc43a, `sim` 4327f84.
+**Whole flights and failures: 133 of 133 passed**, 68 sessions, Dragon-S with its LiPo pack and Dragon-L with its Li-ion pack where nothing else is said. All of them, with every check: [sitl_sessions.md](TestResults/sitl_sessions.md). (P1 to P15 in their names are the rules in [ardupilot/README.md](../ardupilot/README.md).) Flown on 2026-12-28 with `core` 35eabee, `ios/DragonKit/Sources` e083dd0, `ardupilot/params` d22aefe, `ardupilot/scripts` d8a3ff3, `sim` d22aefe.
 
-**Filming in wind: 20 of 28 passed**, LiPo packs. Wind, the strongest that these allow: . The numbers are what 95 % of the pictures stay below: how far the person is from their place in the picture (72° wide), and how far the drone is from its distance. Bold: beyond the mark of 8°, or of 2 m (S) and 3 m (L). The person was out of the picture for 0 seconds in all flights together.
+- Dragon-S, LiPo pack, phone dead a second before the app would have turned back because of its long path: 132 m of path took 79 s, the app had reckoned with 92 s; 585 mAh were left until “critical”.
+- Dragon-L, Li-ion pack, phone dead a second before the app would have turned back because of its long path: 857 m of path took 438 s, the app had reckoned with 573 s; 509 mAh were left until “critical”.
+- Dragon-L, LiPo pack, phone dead a second before the app would have turned back because of its long path: 234 m of path took 140 s, the app had reckoned with 161 s; 932 mAh were left until “critical”.
+
+**Filming in wind: 26 of 28 passed**, LiPo packs. Wind, the strongest that these allow: Dragon-S 7 m/s with gusts to 10, Dragon-L 13 m/s with gusts to 17. The numbers are what 95 % of the pictures stay below: how far the person is from their place in the picture (72° wide), and how far the drone is from its distance. Bold: beyond the mark of 8°, or of 2 m (S) and 3 m (L). The person was out of the picture for 0 seconds in all flights together.
 
 | Shot | Air | S: off its place | S: off its distance | L: off its place | L: off its distance |
 | --- | --- | --- | --- | --- | --- |
-| following a walk, 1.4 m/s | calm | 4.8° | 0.8 m | 3.1° | 1.8 m |
-| following a walk, 1.4 m/s | wind | 5.0° | **5.5 m** | 7.2° | **4.9 m** |
-| following a walk, 1.4 m/s | gusts | 5.8° | **5.9 m** | **9.4°** | **8.9 m** |
-| following a run, 3.5 m/s | calm | 3.3° | - | 3.7° | - |
-| following a run, 3.5 m/s | wind | 4.1° | - | 6.2° | - |
-| following a run, 3.5 m/s | gusts | 4.2° | - | **8.6°** | - |
+| following a walk, 1.4 m/s | calm | 4.2° | 0.8 m | 3.0° | 1.9 m |
+| following a walk, 1.4 m/s | wind | 4.5° | 1.5 m | 5.5° | 1.7 m |
+| following a walk, 1.4 m/s | gusts | 4.5° | **4.2 m** | 6.0° | **3.0 m** |
+| following a run, 3.5 m/s | calm | 3.3° | - | 3.8° | - |
+| following a run, 3.5 m/s | wind | 4.1° | - | 4.7° | - |
+| following a run, 3.5 m/s | gusts | 4.0° | - | 7.2° | - |
 | circle | calm | 1.6° | 0.3 m | 1.1° | 0.3 m |
-| circle | wind | 3.2° | 0.7 m | 5.4° | 1.2 m |
-| circle | gusts | 5.2° | **3.1 m** | 6.4° | **5.5 m** |
-| dronie | calm | 1.4° | - | 2.1° | - |
-| dronie | wind | 2.8° | - | 4.9° | - |
-| dronie | gusts | 4.3° | - | **10.2°** | - |
+| circle | wind | 2.4° | 1.3 m | 3.7° | 1.1 m |
+| circle | gusts | 3.1° | 1.4 m | 5.1° | 1.2 m |
+| dronie | calm | 1.5° | - | 5.5° | - |
+| dronie | wind | 2.4° | - | 6.3° | - |
+| dronie | gusts | 3.9° | - | 7.4° | - |
 
-- Dragon-S, lost phone, wind: passed; SmartRTL 2.8 s after the phone went silent, 42 m away; 0.48 m from the take-off point.
-- Dragon-S, tree, wind: passed; .
-- Dragon-L, lost phone, wind: passed; SmartRTL 2.5 s after the phone went silent, 82 m away; 0.33 m from the take-off point.
-- Dragon-L, tree, wind: passed; .
+**The same walk in *Careful*: 10 of 16 passed.** With the 1x lens the pictures come with depth, with the 0.5x lens only the scanning LiDAR sees the way ahead. “Stood still” is the longest time in one piece.
 
-All numbers: [sitl_wind.md](TestResults/sitl_wind.md). Flown on 2026-12-27 with `core` d27e49d, `ios/DragonKit/Sources` d64ed74, `ardupilot/params` 1fb7d27, `ardupilot/scripts` 5fbc43a, `sim` 4327f84.
+| Lens | S: wind | S: off its distance | S: stood still | L: wind | L: off its distance | L: stood still |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1x | 0 m/s | 0.8 m | 0 s | 0 m/s | 1.3 m | 0 s |
+| 1x | 3 m/s | 0.9 m | 0 s | 5 m/s | 1.5 m | 0 s |
+| 1x | 5 m/s | 1.0 m | 1 s | 8 m/s | 2.0 m | 2 s |
+| 1x | 7 m/s | **2.1 m** | 1 s | 13 m/s | **3.4 m** | 1 s |
+| 0.5x | 0 m/s | 0.9 m | 0 s | 0 m/s | 1.2 m | 0 s |
+| 0.5x | 3 m/s | 1.3 m | 0 s | 5 m/s | 1.2 m | 0 s |
+| 0.5x | 5 m/s | **19.7 m** | 25 s | 8 m/s | **10.9 m** | 8 s |
+| 0.5x | 7 m/s | **18.4 m** | 10 s | 13 m/s | **14.2 m** | 4 s |
+
+- Dragon-S, lost phone, wind: passed; SmartRTL 3.0 s after the phone went silent, 42 m away; 0.10 m from the take-off point.
+- Dragon-S, tree, wind: passed; nearest 3.23 m from the drone's middle (gap 1.30 m, may be off by 0.10 m).
+- Dragon-L, lost phone, wind: passed; SmartRTL 2.6 s after the phone went silent, 81 m away; 0.37 m from the take-off point.
+- Dragon-L, tree, wind: passed; nearest 3.04 m from the drone's middle (gap 2.30 m, may be off by 0.10 m).
+
+All numbers: [sitl_wind.md](TestResults/sitl_wind.md). Flown on 2026-12-28 with `core` 35eabee, `ios/DragonKit/Sources` e083dd0, `ardupilot/params` d22aefe, `ardupilot/scripts` d8a3ff3, `sim` d22aefe.
 
 <!-- end of results -->
 
