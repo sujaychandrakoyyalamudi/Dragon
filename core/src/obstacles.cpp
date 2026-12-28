@@ -27,12 +27,6 @@ constexpr double kJump = 3.0;            // m that no vehicle flies between two 
 
 Vec2 xy(Vec3 v) { return {v.x, v.y}; }
 
-double distance_to_segment(Vec2 p, Vec2 a, Vec2 b) {
-    const Vec2 ab = b - a, ap = p - a;
-    const double len = dot(ab, ab);
-    return norm(ap - (len > 1e-12 ? clamp(dot(ap, ab) / len, 0, 1) : 0.0) * ab);
-}
-
 int32_t cell_index(double x) { return static_cast<int32_t>(std::floor(x / kCellSize)); }
 
 }  // namespace
@@ -193,7 +187,10 @@ void Flown::unlink(int i) {
     place_[i].links = 0;
 }
 
-void Flown::visit(Vec3 p, double spacing) {
+void Flown::visit(Vec3 p, double spacing, bool returning) {
+    if (returning && !returning_)
+        for (int i = 0; i < size_; ++i) place_[i].tried = false;
+    returning_ = returning;
     if (here_ >= 0 && norm(p - last_) > kJump) here_ = -1;
     last_ = p;
     spacing_ = spacing;
@@ -211,6 +208,7 @@ void Flown::visit(Vec3 p, double spacing) {
         else unlink(at);
         place_[at].pos = p;
         place_[at].links = 0;
+        place_[at].tried = returning;
         time_[at] = static_cast<float>(kFar);
         then_[at] = -1;
     }
@@ -248,7 +246,7 @@ double Flown::reach(Vec3 from, Vec3 u) const {
     }
     // The vehicle is mostly between two places: the way begins at the next one.
     int b = 0;
-    while (b * kBin < spacing_ && !(flown >> b & 1)) ++b;
+    while (b < kBins && b * kBin < spacing_ && !(flown >> b & 1)) ++b;
     int end = 0;
     for (; b < kBins && (flown >> b & 1); ++b) end = b;
     return end * kBin;

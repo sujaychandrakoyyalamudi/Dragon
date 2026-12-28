@@ -203,12 +203,11 @@ class Detector:
     rng: random.Random
     lens: tuple
     miss: float = 0.05
-    appearance: bool = False                # whether the app supplies a similarity to the subject
     _drift: dict = field(default_factory=dict)
     _bias: tuple = ()
 
     def detect(self, people: list[Person], hidden: set, cam: Pose, dt: float, obstacles: Obstacles | None = None):
-        """[(person index, x0, y0, x1, y1, confidence, appearance, truncated), ...]"""
+        """[(person index, x0, y0, x1, y1, confidence, truncated), ...]"""
         rng, (w, h) = self.rng, self.lens
         if not self._bias:
             self._bias = tuple(rng.gauss(0, 0.015) for _ in range(4))
@@ -244,10 +243,99 @@ class Detector:
             if size * 360 / (2 * h) < rng.uniform(8, 16):
                 continue                    # too small for the detector, in lines of a 360 line image
             cut = (1 if x0 <= -w else 0) | (2 if y0 <= -h else 0) | (4 if x1 >= w else 0) | (8 if y1 >= h else 0)
-            like = max(0.0, min(1.0, rng.gauss(0.78, 0.1) if i == 0 else rng.gauss(0.32, 0.12))) if self.appearance else math.nan
-            out.append((i, x0, y0, x1, y1, max(0.3, min(0.98, rng.gauss(0.88, 0.05))), like, cut))
+            out.append((i, x0, y0, x1, y1, max(0.3, min(0.98, rng.gauss(0.88, 0.05))), cut))
         rng.shuffle(out)
         return out
+
+
+class Looks:
+    """What the app says about the looks of everybody in a picture (Looks in Appearance.swift), as numbers from 0 to 1: who comes into the picture is
+    compared at once, everybody every 0.15 s, or once a second while there is only the person and no doubt about them.  In that case the number is at
+    least 0.5.  After a gap, or once somebody covers a part of them, there is a doubt until a comparison gives 0.6 or the core has followed them for 3 s.
+    How well a comparison tells people apart is assumed: nothing has been measured on a phone yet.  One in ten comes to nothing."""
+
+    KINDS = {"app": "as it works in good light: 0.78 +- 0.1 for the person, 0.32 +- 0.12 for others",
+             "dim": "the same in poor light: only 0.45 to 0.55 for the person",
+             "late": "the person looks different after a gap: 0.3 to 0.4 for a second, then rising to 0.7 in another",
+             "blank": "it cannot tell: 0.5 for everybody", "none": "nothing at all: NaN"}
+
+    def __init__(self, kind: str, learned: float, rng: random.Random):
+        self.kind, self.learned, self.rng = kind, learned, rng      # learned: s, when it has learned what the person looks like
+        self.pictures: list = []            # the last three: (t, boxes, scores, which of them were compared)
+        self.compared = self.company = self.owner_seen = self.back = -math.inf
+        self.followed: tuple | None = (0.0, 0.0, True)      # since when, until when, no doubt that it is the person
+
+    def comparison(self, i: int, t: float) -> float:
+        rng = self.rng
+        if rng.random() < 0.1:
+            return math.nan
+        if i:
+            return max(0.0, min(1.0, rng.gauss(random.Random(i).gauss(0.32, 0.08), 0.09)))
+        if self.kind == "dim":
+            return rng.uniform(0.45, 0.55)
+        if self.kind == "late" and t - self.back < 1:
+            return rng.uniform(0.3, 0.4)
+        return max(0.0, min(1.0, rng.gauss(0.78, 0.1) if self.kind == "app" else 0.35 + 0.35 * min(t - self.back - 1, 1.0) + rng.gauss(0, 0.03)))
+
+    @staticmethod
+    def overlap(a, b) -> float:
+        w, h = min(a[3], b[3]) - max(a[1], b[1]), min(a[4], b[4]) - max(a[2], b[2])
+        area = lambda d: (d[3] - d[1]) * (d[4] - d[2])  # noqa: E731
+        return w * h / (area(a) + area(b) - w * h) if w > 0 and h > 0 else 0.0
+
+    def unbroken(self, t: float) -> bool:
+        return self.followed is not None and self.followed[1] >= max((p[0] for p in self.pictures if p[0] < t), default=math.inf)
+
+    def same(self, t: float) -> bool:
+        return self.unbroken(t) or (self.followed is not None and t - self.followed[1] <= 0.25 and t - self.company > 1.0)
+
+    def scores(self, t: float, found: list, place: tuple[float, float]) -> list[float]:
+        """For the boxes of Detector.detect(); place: where the core expects the person in the picture."""
+        if self.kind == "none" or t < self.learned:
+            return [math.nan] * len(found)
+        if self.kind == "blank":
+            return [0.5] * len(found)
+        old = self.pictures[-1] if self.pictures else (0, [], [], [])
+        scores = [math.nan] * len(found)
+        for i, d in enumerate(found):
+            before = [j for j, q in enumerate(old[1]) if self.overlap(q, d) > 0.3]
+            if len(before) == 1 and sum(self.overlap(q, old[1][before[0]]) > 0.3 for q in found) == 1:
+                scores[i] = old[2][before[0]]
+        if len(found) > 1:
+            self.company = t
+        expected = math.isfinite(place[0])
+        away = [math.hypot((d[1] + d[3]) / 2 - (place[0] if expected else 0), (d[2] + d[4]) / 2 - (place[1] if expected else 0)) for d in found]
+        certain = self.followed is not None and self.followed[2] and self.same(t)
+        if any(d[0] == 0 for d in found):
+            if 0.3 < t - self.owner_seen < math.inf:
+                self.back = t
+            self.owner_seen = t
+        calm = certain and t - self.followed[0] >= 2.5 and len(found) == 1 and scores[0] > 0.6
+        due = t - self.compared >= (1.0 if calm else 0.15) - 1e-6
+        if due and found:
+            self.compared = t
+        fresh = [False] * len(found)
+        for i in sorted(range(len(found)), key=away.__getitem__)[:4]:
+            if (due or math.isnan(scores[i])) and not math.isnan(like := self.comparison(found[i][0], t)):
+                scores[i], fresh[i] = like, True
+        self.pictures = [*self.pictures[-2:], (t, found, scores, fresh)]
+        out = []
+        for i, d in enumerate(found):
+            alone = away[i] < d[4] - d[2] and all(j == i or (away[j] > 2 * away[i] and self.overlap(d, q) == 0) for j, q in enumerate(found))
+            like = 0.5 if math.isnan(scores[i]) else scores[i]
+            out.append(max(like, 0.5) if certain and expected and alone else like)
+        return out
+
+    def learn(self, t: float, k: int, tracking: bool):
+        """The core has followed the box k of that picture, or nobody (-1)."""
+        if not tracking or k < 0 or not self.pictures or self.pictures[-1][0] != t:
+            return
+        _, found, scores, fresh = self.pictures[-1]
+        if any(j != k and self.overlap(q, found[k]) > 0 for j, q in enumerate(found)):
+            self.followed = None
+            return
+        since = self.followed[0] if self.unbroken(t) else t
+        self.followed = since, t, (self.same(t) and self.followed[2]) or t - since > 3.0 or (fresh[k] and scores[k] >= 0.6)
 
 
 # ------------------------------------------------------------------------------------------------- obstacles

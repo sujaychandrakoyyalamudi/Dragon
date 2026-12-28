@@ -28,14 +28,17 @@ public:
     static constexpr int kPlaces = 2048;
     void clear() { size_ = next_ = 0; here_ = -1; }
     void rebase(Vec3 pivot, Vec3 shift, double turn);
-    void visit(Vec3 p, double spacing);           // the vehicle is at p now
+    void visit(Vec3 p, double spacing, bool returning);  // the vehicle is at p now
     double reach(Vec3 from, Vec3 u) const;        // m that it can fly from there in the direction u (unit vector) beside such places
-    // Seconds from here to the goal along these places at `speed`; straight(p) are the seconds straight on from a place p.
+    // Seconds from here to the goal along these places at `speed`; straight(p) are the seconds straight on from a place p.  On its
+    // way back the vehicle goes straight on from places that it knew before: one that it has found since may be a dead end.  But it may
+    // go down again where it has climbed.
     template <class F>
     double plan(const F& straight, double speed) {
         if (here_ < 0) return kFar;
         for (int i = 0; i < size_; ++i) {
-            time_[i] = static_cast<float>(straight(place_[i].pos));
+            const bool closed = place_[i].tried && std::hypot(place_[i].pos.x - last_.x, place_[i].pos.y - last_.y) > kAbove;
+            time_[i] = static_cast<float>(closed ? kFar : straight(place_[i].pos));
             then_[i] = -1;
         }
         relax(speed);
@@ -45,7 +48,8 @@ public:
 
 private:
     static constexpr int kLinks = 8;
-    struct Place { Vec3 pos; int16_t link[kLinks]; int links; };
+    static constexpr double kAbove = 1.0;         // m to the side: still the same place, only higher or lower
+    struct Place { Vec3 pos; int16_t link[kLinks]; int links; bool tried; };  // tried: found on this way back
     void relax(double speed);
     void unlink(int i);
 
@@ -55,6 +59,7 @@ private:
     int size_ = 0, next_ = 0, here_ = -1;
     Vec3 last_{};                                 // where the vehicle was at the last visit
     double spacing_ = 0.5;
+    bool returning_ = false;
 };
 
 // Bounded set of the points that the sensors saw lately, one for each 0.5 m cell.
@@ -98,7 +103,8 @@ private:
 // Tells points on the ground from obstacles.
 class Ground {
 public:
-    Ground(const dr_vehicle_state& veh, bool person, Vec3 feet, double thickness) : veh_(veh), thickness_(thickness) {
+    // What is as high as the vehicle is no ground, however low that may be.
+    Ground(const dr_vehicle_state& veh, bool person, Vec3 feet, double thickness) : veh_(veh), thickness_(std::min(thickness, veh.agl)) {
         // The person stands on the ground too: with both places the slope between them is known.
         const Vec2 to{feet.x - veh.pos.x, feet.y - veh.pos.y};
         far_ = norm(to);

@@ -64,8 +64,9 @@ private:
     bool nearest_ = false, blocked_ = false, direct_ = true, blind_ = false;  // what the planner found in the last step
     double aside_ = 0;                   // rad, from the way that was asked for to the one that the limits leave
     double blind_t_ = 0;                 // s that the vehicle has held because it does not see the way, without going down
+    double kept_ = 0;                    // s that other people have kept it from getting on
     double silent_ = 0;                  // s that the scanner has not reported
-    bool low_ = false;                   // a way-point was higher than allowed
+    uint32_t cut_ = 0;                   // limits beyond which the next way-point is
     Station shot_, item_shot_, back_;
 
     dr_plan_item items_[DR_PLAN_MAX_ITEMS]{};

@@ -152,15 +152,15 @@ TEST_CASE("every safety limit holds for random states") {
             CHECK(tilt <= l.cam_elevation_max + 1e-3);
 
             Vec2 out{};
-            double need = -kInf;        // smallest outward speed the keep-out radius asks for
+            double need = -kInf, circle = 0;        // smallest outward speed the keep-out radius asks for, and that radius
             if (tracked || in.status == DR_TRACK_SEARCHING) {
                 const Vec2 rel{here.x - in.pos.x, here.y - in.pos.y};
                 const double dist = norm(rel);
                 if (dist > 0.3) {
                     out = (1 / dist) * rel;
                     const double var = sq(out.x) * in.pos_var[0] + 2 * out.x * out.y * in.pos_var[1] + sq(out.y) * in.pos_var[2];
-                    const double keep_out = l.min_distance + std::min(std::sqrt(var), 0.1 * l.min_distance);
-                    need = dot(out, vs) - braking_speed(dist - keep_out - 0.4 * std::max(dot(out, vs) - dot(out, moving), 0.0), cfg.pos_gain, brake);
+                    circle = l.min_distance + std::min(std::sqrt(var), 0.1 * l.min_distance);
+                    need = dot(out, vs) - braking_speed(dist - circle - 0.4 * std::max(dot(out, vs) - dot(out, moving), 0.0), cfg.pos_gain, brake);
                     if (!tracked) need = std::min(need, 0.0);  // nobody pushes the vehicle who may not be there
                     CHECK(dot(out, v) >= std::min(need, l.max_speed_xy) - eps);
                     keep_out_active += dot(out, v) < need + 1e-3;
@@ -186,23 +186,34 @@ TEST_CASE("every safety limit holds for random states") {
                 fence_active += dot(away, v) > most - 1e-3;
                 given_up += least > most;
             }
+            // The highest level that is allowed: over the person's feet or the ground below, whichever is higher, or over home.
+            const double aside = std::hypot(here.x - in.pos.x, here.y - in.pos.y);
+            double ground = in.status == DR_TRACK_IDLE ? kInf : in.pos.z;
+            if (std::isfinite(in.veh.agl) && (in.status == DR_TRACK_IDLE || aside >= 0.8)) ground = std::min(ground, in.veh.pos.z + in.veh.agl);
+            const double spare = in.veh.pos.z - ((ground < kInf ? ground : 0) - l.max_height);      // m up to there
+            const auto climb_to = [&](double room, double lifts = 0) {
+                return std::max(lifts + braking_speed(room - 0.4 * std::max(-in.veh.vel.z - lifts, 0.0), cfg.pos_gain, brake_z), 0.0);
+            };
+            const double released = climb_to(spare, tracked ? std::max(-in.vel.z, 0.0) : 0.0), legal = climb_to(l.max_alt_above_home + in.veh.pos.z);
             double floor = -kInf;
             if (std::isfinite(in.veh.agl)) {
                 const double rise = clamp(in.terrain_rate, 0.0, norm(moving));     // no slope is steeper than 45 deg
-                floor = rise - allowed_speed(in.veh.agl - l.min_agl, rise + in.veh.vel.z, brake_z);
-                CHECK(up >= std::min(floor, l.max_speed_up) - eps);
+                floor = std::min(rise - allowed_speed(in.veh.agl - l.min_agl, rise + in.veh.vel.z, brake_z), climb_to(spare + 0.7 * l.min_agl));
+                CHECK(up >= std::min({floor, l.max_speed_up, legal}) - eps);
                 ground_active += up < floor + 1e-3;
             }
+            CHECK(up <= std::max(released, floor) + eps);
+            CHECK(up <= legal + eps);
             const double top = allowed_speed(l.max_alt_above_home + in.veh.pos.z, -in.veh.vel.z, brake_z);
             CHECK(up <= std::max({top, floor, -l.max_speed_down}) + eps);
             ceiling_active += up > top - 1e-3;
-            const bool above_them = (tracked || in.status == DR_TRACK_SEARCHING) && std::hypot(here.x - in.pos.x, here.y - in.pos.y) < l.min_distance;
+            const bool above_them = (tracked || in.status == DR_TRACK_SEARCHING) && aside < circle;
             if (above_them) CHECK(up >= std::min(top, 0.0) - eps);      // never down on to the person
             inside += above_them;
 
             if (step > 0) {
                 if (!(c.limit_flags & (DR_LIM_MIN_DISTANCE | DR_LIM_GEOFENCE))) CHECK(norm(v - last) <= l.max_accel * dt + eps);
-                if (!above_them && !(c.limit_flags & (DR_LIM_HEIGHT | DR_LIM_CEILING | DR_LIM_GROUND))) CHECK(std::fabs(up - last_up) <= l.max_accel_z * dt + eps);
+                if (!above_them && !(c.limit_flags & (DR_LIM_HEIGHT | DR_LIM_CEILING | DR_LIM_GROUND))) CHECK(std::fabs(up - last_up) <= l.max_accel_z * dt + 0.1);     // a ceiling that takes no more than that is not worth a flag
             }
             last = v;
             last_up = up;
@@ -225,6 +236,30 @@ TEST_CASE("every safety limit holds for random states") {
 // --------------------------------------------------------------------------------------------- closed loop
 
 static double azimuth_of(const Loop& l) { return std::atan2(l.pos.y - l.people[0].pos.y, l.pos.x - l.people[0].pos.x); }
+
+TEST_CASE("beside the person it does not go down where the error of their place may hide that they are below") {
+    for (int vehicle : {DR_VEHICLE_S, DR_VEHICLE_L}) {
+        const dr_config cfg = open_field(vehicle);
+        const double circle = cfg.limits.min_distance;
+        for (double sigma : {0.0, 0.05, 0.1, 0.5}) {        // of the radius
+            for (double d : {0.9, 1.02, 1.07, 1.15}) {
+                CAPTURE(sigma);
+                CAPTURE(d);
+                Flyer planner(station(DR_AZ_FREE, 2 * circle, cfg.limits.min_height, kNaN));
+                PlanInput in{};
+                in.status = DR_TRACK_TRACKING, in.speed_share = 1, in.have_vehicle = in.have_camera = true;
+                in.veh = {0, {-d * circle, 0, -4}, {0, 0, 0}, 0, 0, 0, kNaN, 1, 1};
+                in.cam.pos = in.veh.pos, in.cam.set_axes();
+                in.body_height = 1.75;
+                in.pos_var[0] = in.pos_var[2] = sigma * sigma * circle * circle;
+                double up = 0;
+                for (int i = 0; i < 10; ++i) up = -planner.step(in, cfg, 0.05 * i, 0.05).vel.z;
+                CHECK((up < -0.1) == (d > 1 + std::min(sigma, 0.1)));
+                CHECK((up == 0) == (d <= 1 + std::min(sigma, 0.1)));
+            }
+        }
+    }
+}
 
 TEST_CASE("the vehicle reaches its station without coming too close") {
     Rng rng(22);

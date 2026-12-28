@@ -49,6 +49,7 @@ struct Task {
     Vec2 via{};                   // kPoint: next point on the way
     double speed = 0;             // m/s, limit for this task; 0 = none
     double lowest = kFar;         // m above the subject at the end of the way, for a station that sinks on the way
+    double floor = kFar;          // NED z below which it does not go for this task
     double exact = 1.0;           // m, on top of the clearance: how close to a goal inside an obstacle the vehicle has to get
     double known = 0;             // m/s: up to this the way is free, because the vehicle has flown it before
     bool fresh = false;           // the goal is not the one of the last step
@@ -74,16 +75,37 @@ struct PlanInput {
     double course;
     bool course_valid;
     double speed_share;       // of max_speed_xy that the wind leaves
+    // Where the rangefinder may see something that stands on the ground, veh.agl is NaN, and these are what it reads and the NED z of the
+    // last ground that it has seen.
+    double reading = kUnknown, last_ground = kUnknown;
+    double stands_at = kUnknown;  // NED z of the ground at the person's feet: level without the allowance for their distance
+    const Bystander* others = nullptr;     // everybody else who is or was in the picture
+    int other_count = 0;
 
+    static constexpr double kUnknown = std::numeric_limits<double>::quiet_NaN();
     bool tracked() const { return status == DR_TRACK_TRACKING || status == DR_TRACK_COASTING; }
     bool expected() const { return tracked() || status == DR_TRACK_SEARCHING; }  // pos is where they are or should be
     bool flying() const { return have_vehicle && veh.armed && veh.guided; }
     double feet() const { return std::isfinite(level) ? level : pos.z; }
-    // NED z of the person's feet or of the ground below the vehicle, whichever is higher; kFar when neither is known.  Whoever stands
-    // right below is not the ground, although the rangefinder may see their head.
-    double ground() const {
-        const bool known = status != DR_TRACK_IDLE, above_them = known && std::hypot(pos.x - veh.pos.x, pos.y - veh.pos.y) < kUnderneath;
-        return std::min(known ? feet() : kFar, std::isfinite(veh.agl) && !above_them ? veh.pos.z + veh.agl : kFar);
+    // m from the vehicle to whatever is right below; NaN = unknown.
+    double below() const { return std::isfinite(veh.agl) ? veh.agl : reading; }
+    // NED z of the ground below the vehicle; kFar when that is not known.  Whoever stands right below is not the ground, although the
+    // rangefinder may see their head.
+    double ground_below() const {
+        const bool above_them = status != DR_TRACK_IDLE && std::hypot(pos.x - veh.pos.x, pos.y - veh.pos.y) < kUnderneath;
+        const double z = std::isfinite(veh.agl) ? veh.pos.z + veh.agl : last_ground;
+        return std::isfinite(z) && !above_them ? z : kFar;
+    }
+    // NED z of the highest level that is allowed: over the person's feet or the ground below, whichever is higher, or over home when neither
+    // is known.
+    double top(const dr_limits& lim) const {
+        const double z = std::min(status != DR_TRACK_IDLE ? feet() : kFar, ground_below());
+        return std::max((z < kFar ? z : 0.0) - lim.max_height, -lim.max_alt_above_home);
+    }
+    // NED z of the ground below as well as it is known: from the rangefinder, or else as high as the person's feet, or as home.
+    double guessed_ground() const {
+        const double z = ground_below();
+        return z < kFar ? z : status == DR_TRACK_IDLE ? 0.0 : std::isfinite(stands_at) ? stands_at : feet();
     }
 };
 
@@ -91,6 +113,7 @@ class Planner {
 public:
     void disengage() { flying_ = false; }        // the next command starts from the measured velocity
     void rebase() { glances_ = 0; }              // the autopilot's position has jumped
+    void new_clock() { disengage(); rebase(); glance_t_ = -kFar; }
     dr_command step(const PlanInput& in, const Task& task, const ObstacleMap& map, const dr_config& cfg, double t, double dt);
     bool above() const { return navigator_.above(); }
     const Route& route() const { return route_; }
@@ -100,11 +123,13 @@ public:
     }
     double stand_off(const PlanInput& in, double h, double frame_x, double frame_y, const dr_limits& lim) const;
     double off_station() const { return off_; }  // m to the place that the shot asks for; without the height when something below is in the way
+    double kept_off() const { return kept_; }    // s that other people have kept the vehicle from getting on
     // Fastest that the sensors allow in the direction u, in the wind of the last seconds; `looking`: the camera is turned that way.
     double cruise(Vec2 u, bool looking, const ObstacleMap& map, const dr_config& cfg, double t) const;
     // Along a way that the vehicle has flown before; slower when nothing would see what has come there since.
     static double again(const ObstacleMap& map, double t) { return map.alive(3, t) ? 2.0 : 1.0; }
     static constexpr double kSink = 0.5;         // m/s, straight down near obstacles: there only the rangefinder looks
+    static constexpr double kLift = 0.7;         // of min_agl: so far above the ceiling it goes to keep that over a hedge or a car
     static constexpr double kLookAside = deg(12);   // from the camera's direction: there its depth covers the way
     static constexpr double kLooked = 6.0;       // s that a look of the scanner at the way counts, so what it showed has to be remembered as long
 
@@ -158,13 +183,14 @@ private:
     double off_ = kFar, off_flat_ = kFar;
     bool held_ = false;       // an obstacle at the edge of its margin has shaped the last command
     double pinned_ = 0;       // s that one has kept the vehicle from moving
+    double kept_ = 0;         // the same for the circle of somebody else
 
     Navigator navigator_;
     double vain_ = 0;         // s of nodding without getting on, for a vehicle that has to go down as well ...
     Vec2 vain_at_{};          // ... from here
     bool resting_ = false;    // from nodding: it goes down
     Route route_{};           // of the newest step
-    Barrier barrier_[3 * kMaxCells + 2]{};
+    Barrier barrier_[3 * kMaxCells + 2 * kMaxOthers + 2]{};
 
     bool cam_ready_ = false, cam_idle_ = false;
     double cam_ref_ = 0, cam_lag_ = 0, cam_trim_ = 0;

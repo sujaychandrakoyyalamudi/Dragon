@@ -18,11 +18,15 @@ struct dr_core {
     Planner planner;
     dr_subject subject{};
     double now = 0;        // time of the last step
+    double odd = kNever;   // time of a step after it that was not believed
     double elevation = 0;  // last command to the cradle
     bool stepped = false;
 
+    static constexpr double kNever = -1e18, kFarOff = 5.0;
     // Samples far from the time of the last step are glitches.
-    bool plausible(double t) const { return sane(t, 1e12) && (!stepped || std::fabs(t - now) <= 5.0); }
+    bool plausible(double t) const { return sane(t, 1e12) && (!stepped || (t >= now - kFarOff && t <= now + kAhead)); }
+    double latest() const { return stepped ? now + kUsual : kFar; }      // of a sample whose time is beyond doubt
+    static constexpr double kUsual = 0.1;        // s, twice the time between two steps
 };
 
 namespace {
@@ -71,7 +75,7 @@ dr_config checked(const dr_config* in) {
     fix(l.cam_elevation_max, l.cam_elevation_min, kPi, std::max(d.cam_elevation_max, l.cam_elevation_min));
     fix(l.max_cam_rate, 0.05, 20, d.max_cam_rate);
     fix(l.max_tilt, 0.1, 1.4, d.max_tilt);
-    fix(c.vehicle_radius, 0.02, 5, def.vehicle_radius);
+    fix(c.vehicle_radius, 0.02, 2, def.vehicle_radius);
     fix(c.obstacle_margin, 0, 20, def.obstacle_margin);
     fix(c.obstacle_radius, 0, 5, def.obstacle_radius);
     fix(c.obstacle_self_radius, 0, 5, def.obstacle_self_radius);
@@ -98,9 +102,10 @@ dr_config checked(const dr_config* in) {
     return c;
 }
 
+// NED z of the ground below the vehicle; NaN if unknown.
 double ground_z(const dr_core& c, double t) {
     dr_vehicle_state s;
-    return c.history.vehicle_at(t, kMaxExtrapolation, s) ? s.pos.z + s.agl : kNaN;      // NaN if unknown
+    return !c.history.vehicle_at(t, kMaxExtrapolation, s) ? kNaN : std::isfinite(s.agl) ? s.pos.z + s.agl : c.history.ground();
 }
 
 void publish(dr_core& c, const Track& k, int status, double t) {
@@ -214,8 +219,7 @@ void dr_core_set_config(dr_core* c, const dr_config* cfg) {
 void dr_core_set_vehicle(dr_core* c, const dr_vehicle_state* in) {
     if (!c || !in || !c->plausible(in->t) || !sane(in->pos, 1e6) || !sane(in->vel, 200)) return;
     if (!dragon::sane(in->roll, 10) || !dragon::sane(in->pitch, 10) || !dragon::sane(in->yaw, 1e3)) return;
-    dr_vehicle_state s = *in;
-    if (!(s.agl >= 0 && s.agl < 1e4)) s.agl = kNaN;
+    const dr_vehicle_state& s = *in;
     Vec3 pivot, shift;
     double turn = 0;
     if (c->history.absorb_reset(s, pivot, shift, turn)) {
@@ -224,14 +228,14 @@ void dr_core_set_vehicle(dr_core* c, const dr_vehicle_state* in) {
         c->mission.rebase(pivot, shift, turn);
         c->planner.rebase();
     }
-    c->history.add_vehicle(s);
+    c->history.add_vehicle(s, c->tracker.locked() ? c->tracker.level() : kNaN, c->latest());
 }
 
 void dr_core_set_camera(dr_core* c, const dr_camera_attitude* in) {
     if (!c || !in || !c->plausible(in->t) || !dragon::sane(in->elevation, 10) || !dragon::sane(in->roll, 10)) return;
     dr_camera_attitude a = *in;
     if (!dragon::sane(a.yaw, 1e3)) a.yaw = kNaN;
-    c->history.add_camera(a);
+    c->history.add_camera(a, c->latest());
 }
 
 int32_t dr_core_lock(dr_core* c, double t, const dr_detection* det, int32_t count, int32_t index) {
@@ -276,12 +280,18 @@ dr_command dr_core_step(dr_core* c, double t) {
     none.mode = c->mission.mode();
     none.cam_elevation = c->elevation;
     if (!dragon::sane(t, 1e12)) return none;
+    // The time of a step far from the last one is wrong, unless the next one goes on from there.
+    if (c->stepped && (t < c->now - 1.0 || t > c->now + kAhead) && !(t > c->odd && t < c->odd + dr_core::kFarOff)) {
+        c->odd = t;
+        return none;
+    }
+    c->odd = dr_core::kNever;
     if (c->stepped && t < c->now - 1.0) {  // the caller restarted its clock: nothing stored is valid any more
         c->history.clear();
-        c->tracker.release();
+        c->tracker.forget();
         c->map.clear();
         c->mission.new_clock();
-        c->planner.disengage();
+        c->planner.new_clock();
         c->stepped = false;
     }
     double dt = c->stepped ? std::max(t - c->now, 0.0) : 0.0;
@@ -295,6 +305,8 @@ dr_command dr_core_step(dr_core* c, double t) {
     in.status = c->tracker.update_status(t);
     in.have_vehicle = c->history.vehicle_at(t, 0.5, in.veh);
     in.terrain_rate = in.have_vehicle ? c->history.terrain_rate() : 0.0;
+    in.reading = c->history.below();
+    in.last_ground = c->history.ground();
     in.have_camera = c->history.pose_at(t, 0.5, in.cam);
     if (!in.have_camera) in.cam.az = in.veh.yaw;
     const Track k = c->tracker.predicted(t);
@@ -303,16 +315,20 @@ dr_command dr_core_step(dr_core* c, double t) {
     in.vel = k.vel();
     const double climb = Tracker::kSlope * std::hypot(in.vel.x, in.vel.y);
     in.vel.z = clamp(in.vel.z, -climb, climb);      // they only climb when they walk
-    in.level = c->tracker.level() + kUnsure * std::max(std::hypot(in.pos.x - in.veh.pos.x, in.pos.y - in.veh.pos.y) - kNear, 0.0);
+    in.stands_at = c->tracker.level();
+    in.level = in.stands_at + kUnsure * std::max(std::hypot(in.pos.x - in.veh.pos.x, in.pos.y - in.veh.pos.y) - kNear, 0.0);
     in.body_height = c->tracker.body_height(k);
     in.pos_var[0] = k.P[0][0];
     in.pos_var[1] = k.P[0][1];
     in.pos_var[2] = k.P[1][1];
     in.course = c->tracker.course();
     in.course_valid = c->tracker.course_valid();
+    Bystander others[kMaxOthers];
+    in.others = others;
+    in.other_count = c->tracker.bystanders(t, others);
 
     if (in.have_vehicle && !in.veh.armed) c->map.flown.clear();  // another flight may begin somewhere else
-    else if (in.have_vehicle) c->map.flown.visit(in.veh.pos, 2.5 * c->cfg.vehicle_radius);
+    else if (in.have_vehicle) c->map.flown.visit(in.veh.pos, 2.5 * c->cfg.vehicle_radius, c->mission.returning());
     // What the vehicle has flown over is out of view when it comes down on the other side.
     // Somebody who walks by is soon forgotten.  But a hedge, too, is in view for a moment only when it takes a nod to see it.
     const double brief = c->cfg.careful ? Planner::kLooked + 0.5 : 3.0, memory = c->cfg.careful ? std::max(c->cfg.obstacle_memory, brief) : c->cfg.obstacle_memory;
@@ -320,6 +336,7 @@ dr_command dr_core_step(dr_core* c, double t) {
     const Task task = c->mission.begin(in, c->map, c->cfg, t, dt);
     dr_command cmd = c->planner.step(in, task, c->map, c->cfg, t, dt);
     c->mission.finish(in, c->planner, c->map, c->cfg, dt, cmd);
+    if (c->history.doubt_begins()) cmd.events |= DR_EVT_RANGEFINDER;
     c->tracker.look_for_lost(c->mission.returning());
     publish(*c, k, in.status, t);
     if (finite(cmd)) {
@@ -340,7 +357,7 @@ void dr_core_obstacles(dr_core* c, int32_t source, int32_t frame, double t, cons
     CameraPose cam;
     if (!c->history.vehicle_at(t, kMaxExtrapolation, veh)) return;
     if (frame == DR_FRAME_CAMERA && !c->history.pose_at(t, kMaxExtrapolation, cam)) return;
-    c->map.heard(source, t);
+    c->map.heard(source, c->stepped ? std::min(t, c->now) : t);
 
     const Track k = c->tracker.predicted(t);
     const int status = c->tracker.update_status(t);

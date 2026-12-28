@@ -21,6 +21,7 @@ constexpr double kGravity = 9.81;
 constexpr double kChord = deg(50);         // part of an arc around the subject that counts as a straight way
 constexpr double kCornerCut = 0.3;         // m off a corner of the way
 constexpr double kBackOut = 0.5;           // m/s, away from something that is too close
+constexpr double kGiveWay = 1.0;           // m/s, out of the circle of somebody else, on top of their own speed
 constexpr double kObstacleGain = 1.5;      // 1/s, room to an obstacle -> speed; critically damped with kVehicleLag
 constexpr double kTouch = 0.3;             // m between the propellers and an obstacle when all margin is used up
 constexpr double kDrifting = 0.3;          // m/s: whoever comes closer to an obstacle more slowly does not have to fly over it or under it
@@ -48,6 +49,8 @@ constexpr double kVain = 4.5, kVainWay = 2.0;     // s of nodding for less than 
 constexpr double kCore = 0.75;             // share of the clearance that things above and below have to keep to the side, so that a wall
                                            // alongside does not stop a climb; more than 1 / sqrt(2): diagonally the full clearance stays
 constexpr double kDipTime = 1.0;           // s, average of the vehicle's attitude for the scan plane
+constexpr double kNoticed = 0.1;           // m/s less than it would climb: then the ceiling is worth a word
+constexpr double kTooLow = 0.8;            // of min_agl: nearer to the ground it does not go on where it must not climb any more
 
 Vec2 xy(Vec3 v) { return {v.x, v.y}; }
 
@@ -60,7 +63,7 @@ Vec2 lean_acceleration(const dr_vehicle_state& s) {
 
 // Closest velocity to `wanted` in the speed disc that keeps the first n barriers, those from `from` on relaxed by
 // `slack`.  False if there is none.  Takes in the most violated barrier until all are kept: the closest velocity lies on
-// its boundary then.
+// its boundary then.  Should more of them meet in one point than there is room for, the answer is to stop.
 bool closest(Vec2 wanted, const Barrier* c, int n, int from, double slack, double vmax, Vec2& v) {
     constexpr double kTolerance = 1e-7;
     const auto bound = [&](int i) { return c[i].b + (i >= from ? slack : 0.0); };
@@ -90,29 +93,33 @@ bool closest(Vec2 wanted, const Barrier* c, int n, int from, double slack, doubl
             k = 0;
             for (int m : used)
                 if (dot(c[m].a, v) > bound(m) - 10 * kTolerance) used[k++] = m;
-            if (k > 60) return true;
+            if (k > 60) break;
         }
         used[k++] = i;
     }
+    v = {0, 0};
     return true;
 }
 
 }  // namespace
 
 Vec2 closest_allowed(Vec2 wanted, Barrier* c, int n, double vmax, uint32_t& flags) {
-    Vec2 v{0, 0};
+    Vec2 v{0, 0}, found;        // v keeps all groups so far
     for (int from = 0, to = 0; from < n; from = to) {
         double least = 0;
         for (; to < n && c[to].group == c[from].group; ++to) least = std::min(least, c[to].b);
-        if (closest(wanted, c, to, from, 0, vmax, v)) continue;
+        // From between two people it would have to shoot out sideways: together they ask for no more speed than one of them alone.
+        const double fastest = c[from].flag == DR_LIM_BYSTANDER && least < 0 ? std::min(std::max(norm(v), -least), vmax) : vmax;
+        if (closest(wanted, c, to, from, 0, fastest, found)) { v = found; continue; }
         double lo = 0, hi = vmax - least;
         for (int i = 0; i < 40; ++i) {
             const double mid = 0.5 * (lo + hi);
-            (closest(wanted, c, to, from, mid, vmax, v) ? hi : lo) = mid;
+            if (closest(wanted, c, to, from, mid, fastest, found)) hi = mid, v = found;
+            else lo = mid;
         }
         for (int i = from; i < to; ++i) c[i].b += hi;
     }
-    closest(wanted, c, n, n, 0, vmax, v);
+    if (closest(wanted, c, n, n, 0, vmax, found)) v = found;    // it can fail when they leave no more than one point
     if (norm(v - wanted) > 1e-9)
         for (int i = 0; i < n; ++i)
             if (dot(c[i].a, v) > c[i].b - 1e-6) flags |= c[i].flag;
@@ -451,11 +458,31 @@ double beside(double room, double closing, const dr_config& cfg) {
 }
 }  // namespace
 
-enum { kNoCloser, kOffInner, kPerson, kOff, kFence };      // groups of horizontal limits, the most important first
+namespace {
+// Direction from a person to the vehicle.  Right above them it is the one from which the camera looks.
+Vec2 away_from(const PlanInput& in, Vec2 person) {
+    const Vec2 rel = xy(in.veh.pos) - person;
+    const double d = norm(rel);
+    return d > 0.3 ? (1 / d) * rel : Vec2{-std::cos(in.cam.az), -std::sin(in.cam.az)};
+}
+Vec2 away_from(const PlanInput& in) { return away_from(in, xy(in.pos)); }
+// Radius of their circle on that side, with an allowance for the error of their place.
+double circle(const double (&v)[3], Vec2 out, const dr_limits& lim) {
+    const double var = sq(out.x) * v[0] + 2 * out.x * out.y * v[1] + sq(out.y) * v[2];
+    return lim.min_distance + std::min(std::sqrt(std::max(var, 0.0)), 0.1 * lim.min_distance);
+}
+double circle(const PlanInput& in, Vec2 out, const dr_limits& lim) { return circle(in.pos_var, out, lim); }
+double circle(const Bystander& p, Vec2 out, const dr_limits& lim) { return circle(p.var, out, lim) + p.error; }
+}  // namespace
 
-// Fills barrier_ with the horizontal limits and says how many there are.  Not getting closer to an obstacle comes first, then getting out of
-// the inner part of the margin around it, because the position drifts.  Then the keep-out radius of the subject, then getting away from an
-// obstacle altogether, then the geofence.  `push`: the largest speed that one of them asks for.
+enum { kOffInner, kNoCloser, kNotInto, kPerson, kGivesWay, kOff, kFence };      // groups of horizontal limits, the most important first
+
+// Fills barrier_ with the horizontal limits and says how many there are.  Keeping out of the inner part of the margin around obstacles comes
+// first, because the position drifts: from between several of them the vehicle makes for the middle.  Then not getting closer to an obstacle
+// at all; not the other way round, or it could not leave a corner any more, where every way out leads closer to some place on one of the walls.
+// Then nobody else is approached inside their keep-out radius: that the vehicle can always do, it only has to stay where it is.  Then the
+// keep-out radius of the subject, then giving way to the others, then getting away from an obstacle altogether, then the geofence.
+// `push`: the largest speed that one of them asks for.
 int Planner::barriers(const PlanInput& in, const Space& space, const dr_config& cfg, double& push) {
     const dr_limits& lim = cfg.limits;
     const Vec2 pos = xy(in.veh.pos), measured = xy(in.veh.vel);
@@ -469,24 +496,37 @@ int Planner::barriers(const PlanInput& in, const Space& space, const dr_config& 
             if (apart >= r || far < apart || far < 0.05) return;
             const Vec2 a = (1 / far) * to;
             const double b = beside(far - r + (group == kOffInner ? (1 - kInner) * (space.radius - cfg.vehicle_radius) : 0.0), dot(a, measured), cfg);
-            if (group == kNoCloser ? b < lim.max_speed_xy : b < 0) barrier_[n++] = {a, group == kNoCloser ? std::max(b, 0.0) : b, DR_LIM_OBSTACLE, group};
+            if (group == kOff ? b < 0 : b < lim.max_speed_xy) barrier_[n++] = {a, group == kNoCloser ? std::max(b, 0.0) : b, DR_LIM_OBSTACLE, group};
             if (group == kOff) push = std::max(push, -b);
         });
     };
-    obstacles(kNoCloser);
+    const auto others = [&](int group) {
+        for (int i = 0; i < in.other_count; ++i) {
+            const Bystander& p = in.others[i];
+            const Vec2 out = away_from(in, p.pos);
+            // Behind somebody who walks it needs room to stop when they do, see follow().
+            const double away = dot(out, p.vel), ahead = std::max(-away, 0.0);
+            const double room = norm(pos - p.pos) - circle(p, out, lim) - kReaction * ahead - sq(ahead) / (2 * lim.max_accel);
+            const double need = away - std::max(approach(room, away - dot(out, measured), cfg.pos_gain, brake, true), -kGiveWay);
+            if (group == kNotInto && need > -lim.max_speed_xy) barrier_[n++] = {-1.0 * out, std::max(-need, 0.0), DR_LIM_BYSTANDER, group};
+            if (group == kGivesWay && need > 0 && p.seen) {
+                barrier_[n++] = {-1.0 * out, -need, DR_LIM_BYSTANDER, group};
+                push = std::max(push, need);
+            }
+        }
+    };
     obstacles(kOffInner);
+    obstacles(kNoCloser);
+    others(kNotInto);
     if (space.keep_out > 0) {
-        const Vec2 rel = pos - xy(in.pos);
-        const double d = norm(rel);
-        const Vec2 out = d > 0.3 ? (1 / d) * rel : Vec2{-std::cos(in.cam.az), -std::sin(in.cam.az)};
-        const double var = sq(out.x) * in.pos_var[0] + 2 * out.x * out.y * in.pos_var[1] + sq(out.y) * in.pos_var[2];
-        const double keep_out = lim.min_distance + std::min(std::sqrt(std::max(var, 0.0)), 0.1 * lim.min_distance);
-        const double away = dot(out, xy(in.vel));
-        double need = away - approach(d - keep_out, away - dot(out, measured), cfg.pos_gain, brake, true);
+        const Vec2 out = away_from(in);
+        const double away = dot(out, xy(in.vel)), room = norm(pos - xy(in.pos)) - circle(in, out, lim);
+        double need = away - approach(room, away - dot(out, measured), cfg.pos_gain, brake, true);
         if (!in.tracked()) need = std::min(need, 0.0);  // it does not give way to somebody who may not be there
         barrier_[n++] = {-1.0 * out, -need, DR_LIM_MIN_DISTANCE, kPerson};
         push = std::max(push, need);
     }
+    others(kGivesWay);
     obstacles(kOff);
     const double r = norm(pos);
     if (r > 0.1) barrier_[n++] = {(1 / r) * pos, approach(lim.max_radius_from_home - r, dot(pos, measured) / r, cfg.pos_gain, brake, in.tracked()), DR_LIM_GEOFENCE, kFence};
@@ -503,6 +543,9 @@ void Planner::keep_clear(const PlanInput& in, const Task& task, const Space& spa
     double push = 0;
     uint32_t by = 0;
     const int n = barriers(in, space, cfg, push);
+    // Towards ground that rises it does not go on where it must not climb any more.
+    if (in.veh.agl < kTooLow * lim.min_agl && in.veh.pos.z < kTouch - lim.max_alt_above_home && task.known <= 0)
+        v = std::max(1 - lim.max_accel * dt / std::max(norm(v_), 1e-6), 0.0) * v_;
     v = closest_allowed(v, barrier_, n, lim.max_speed_xy, by);
     held_ = (by & DR_LIM_OBSTACLE) != 0;
     flags |= by;
@@ -526,6 +569,11 @@ void Planner::keep_clear(const PlanInput& in, const Task& task, const Space& spa
         const double low = -in.vel.z - braking_speed(in.feet() - in.veh.pos.z - lim.min_height, gain, brake_z);
         if (up < low) { up = low; flags |= DR_LIM_HEIGHT; }
     }
+    if (const double low = -approach(task.floor - in.veh.pos.z, in.veh.vel.z, gain, brake_z, true); up < low) { up = low; flags |= DR_LIM_HEIGHT; }
+    // The highest level allowed rises with the person.  It does not push the vehicle down.
+    const double lifts = tracked ? std::max(-in.vel.z, 0.0) : 0.0;
+    const double highest = std::max(lifts + approach(in.veh.pos.z - space.top, -in.veh.vel.z - lifts, gain, brake_z, true), 0.0);
+    if (up > highest) { flags |= up > highest + kNoticed ? top_flags(cfg) : 0; up = highest; }
     double roof = kFar, floor = -kFar;
     space.each([&](const Obstacle& o) {
         const Vec2 to = xy(o.pos) - pos;
@@ -554,17 +602,22 @@ void Planner::keep_clear(const PlanInput& in, const Task& task, const Space& spa
         if (floor > -0.1) off_ = off_flat_;  // this is as low as it gets
     }
     double low = floor;
-    if (std::isfinite(in.veh.agl)) {
+    if (const double below = in.below(); std::isfinite(below)) {
         const double rise = clamp(in.terrain_rate, 0.0, norm(measured));    // steeper than 45 deg is no slope but the edge of a car or a hedge
-        const double ground = rise - approach(in.veh.agl - lim.min_agl, rise + in.veh.vel.z, gain, brake_z, tracked);
+        const double lift = approach(in.veh.pos.z - space.top + kLift * lim.min_agl, -in.veh.vel.z, gain, brake_z, false);
+        const double ground = std::min(rise - approach(below - lim.min_agl, rise + in.veh.vel.z, gain, brake_z, tracked), lift);
         if (up < ground) { up = ground; flags |= DR_LIM_GROUND; }
         low = std::max(low, ground);
     }
     // Squeezed: stay in the middle.  But what only forbids it to come closer is not pushed out of the way.
     if (low > roof) up = low > floor || (floor > 0 && roof < 0) ? 0.5 * (low + roof) : 0.0;
     // Something behind it, or that it cannot see there, may keep it from getting out of the way of somebody who walks at it.  Then it does
-    // not come down on them either, for nothing but the legal ceiling.
-    if (up < 0 && in.expected() && norm(pos - xy(in.pos)) < lim.min_distance) { up = std::max(up, std::min(ceiling, 0.0)); flags |= DR_LIM_MIN_DISTANCE; }
+    // not come down on them either, for nothing but the legal ceiling.  And nothing lifts it through that one.
+    uint32_t beside = in.expected() && norm(pos - xy(in.pos)) < circle(in, away_from(in), lim) ? DR_LIM_MIN_DISTANCE : 0;
+    for (int i = 0; i < in.other_count; ++i)
+        if (const Bystander& p = in.others[i]; norm(pos - p.pos) < circle(p, away_from(in, p.pos), lim)) beside |= DR_LIM_BYSTANDER;
+    if (up < 0 && beside) { up = std::max(up, std::min(ceiling, 0.0)); flags |= beside; }
+    up = std::min(up, std::max(ceiling, 0.0));
     if (up > lim.max_speed_up || up < -lim.max_speed_down) flags |= DR_LIM_SPEED;
     up = clamp(up, -lim.max_speed_down, lim.max_speed_up);
 }
@@ -665,7 +718,7 @@ dr_command Planner::step(const PlanInput& in, const Task& task, const ObstacleMa
             lean_ = thrust_ = lean;     // it hovered until now, so this is the wind
             slow_ = measured;
             dip_ = (1 / kGravity) * lean;
-            pinned_ = nod_ = vain_ = 0;
+            pinned_ = kept_ = nod_ = vain_ = 0;
             navigator_.reset();
             flying_ = true;
         }
@@ -678,10 +731,8 @@ dr_command Planner::step(const PlanInput& in, const Task& task, const ObstacleMa
         lean_var_ += w * ((1 - w) * dot(change, change) - lean_var_);
         dip_ = dip_ + w_dip * ((1 / kGravity) * lean - dip_);
 
-        const double ground = in.ground();
         const Space space{map, cfg.vehicle_radius + cfg.obstacle_margin, in.tracked(), in.pos, in.body_height,
-                          in.expected() ? 1.1 * lim.min_distance : 0.0, lim.max_radius_from_home,
-                          std::max(-lim.max_alt_above_home, ground < kFar ? ground - lim.max_height : cfg.careful ? -lim.max_height : -kFar),
+                          in.expected() ? 1.1 * lim.min_distance : 0.0, lim.max_radius_from_home, in.top(lim),
                           worst_sigma(in.pos_var[0], in.pos_var[1], in.pos_var[2])};
         double fastest = std::max(in.speed_share * lim.max_speed_xy, std::min(1.0, lim.max_speed_xy));
         Wish wish{};
@@ -758,6 +809,9 @@ dr_command Planner::step(const PlanInput& in, const Task& task, const ObstacleMa
         sway_ = nod_ > 0 ? ((nod_high_ ? 1 : -1) * kNodTime / (2 * kPi * follow_) * std::sin(2 * kPi * nod_ / kNodTime)) * nod_push_ : Vec2{};
         if (nod_ > 0) { v = v + sway_; cmd.limit_flags |= DR_LIM_NOD; }
         keep_clear(in, task, space, cfg, t, dt, v, up, cmd.limit_flags);
+        // Whoever stands in the way will go on: that is no reason to look for another one.
+        kept_ = moving && (cmd.limit_flags & DR_LIM_BYSTANDER) && hoped > kInPlace && norm(v) < 0.25 * hoped ? kept_ + dt : 0;
+        if (kept_ > 0) navigator_.wait(dt);
         v_ = nod_ > 0 ? v - sway_ : v;
         if (nod_ > 0 && norm(v_) > norm(steady)) v_ = steady;     // what a limit takes from a nod is not made up for
         pinned_ = moving && (held_ || (bent & DR_LIM_OBSTACLE)) && hoped > kInPlace && norm(v_) < 0.25 * std::min(hoped, most) ? pinned_ + dt : 0;

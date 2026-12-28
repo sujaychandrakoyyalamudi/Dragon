@@ -123,6 +123,7 @@ struct Loop {
     std::vector<bool> hidden;
     Vec3 pos, vel{0, 0, 0};
     double yaw = 0, el = -0.2, t = 0, noise = 0;
+    double fps = 20, missed = 0;        // pictures a second, and the share of the boxes that the detector misses
     int armed = 1, guided = 1, ticks = 0;
     double roll = 0, pitch = 0, agl = kNaN;     // the lean that the wind asks for; the vehicle adds that of its own acceleration
     int seen = -1;              // person the core matched in the last frame
@@ -194,6 +195,8 @@ struct Loop {
             out.insert(out.begin() + static_cast<long>(at), noisy(seen_as, rng, noise));
             who.insert(who.begin() + static_cast<long>(at), static_cast<int>(i));
         }
+        for (size_t i = missed > 0 ? out.size() : 0; i-- > 0;)
+            if (rng.uniform(0, 1) < missed) out.erase(out.begin() + static_cast<long>(i)), who.erase(who.begin() + static_cast<long>(i));
         return out;
     }
     void face(int person) {
@@ -243,15 +246,17 @@ struct Loop {
         if (ticks % 2 == 0) telemetry();
         if (reach > 0 && !silent && ticks % 10 == 0) look_around();
         if (depth && ticks % 10 == 0) dr_core_obstacles(core, 1, DR_FRAME_NED, t, nullptr, 0);
-        if (ticks % 5 == 0) {
+        if (std::floor(ticks * fps / 100) > std::floor((ticks - 1) * fps / 100)) {
             std::vector<int> who;
             const std::vector<dr_detection> d = detections(who);
             const int k = dr_core_frame(core, t, d.data(), static_cast<int>(d.size()));
             seen = k >= 0 ? who[static_cast<size_t>(k)] : -1;
+        }
+        if (ticks % 5 == 0) {
             cmd = dr_core_step(core, t);
             subject = dr_core_subject(core);
             dr_core_mission(core, &mission);
-            for (int bit = 0; bit < 6; ++bit)
+            for (int bit = 0; bit < 7; ++bit)
                 if (cmd.events >> bit & 1) news.push_back({t, 1 << bit, mission.item});
         }
     }

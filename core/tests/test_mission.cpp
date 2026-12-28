@@ -583,6 +583,29 @@ TEST_CASE("coming back round a wall: not back and forth between two ways") {
     CHECK(f.t - begin < 50);
 }
 
+TEST_CASE("coming back round a wall: not back to the place in front of it where it has just been") {
+    for (int vehicle : {DR_VEHICLE_S, DR_VEHICLE_L}) {
+        INFO("vehicle ", vehicle);
+        const double k = vehicle ? 1.6 : 1;
+        Flight f(vehicle, {0, 0, -2 * k}, {20 * k, 0, 0});
+        for (double y = -8 * k; y <= 8 * k; y += 0.5) f.trunks.push_back({12, y, 0.3, 20});
+        f.careful(6, 3 * k);
+        dr_core_set_mode(f.core, DR_MODE_RETURN);
+        double hold = 0;            // on the way round nothing sees the way for a while
+        int back = 0;
+        for (int phase = f.mission.return_phase; phase != DR_RET_ARRIVED && f.t < 100; phase = f.mission.return_phase) {
+            if (hold == 0 && std::fabs(f.pos.y) > 5 * k) hold = f.t + 5;
+            f.stiff = f.t < hold;
+            f.tick();
+            back += f.mission.return_phase == DR_RET_TRAIL && phase != DR_RET_TRAIL;
+        }
+        CHECK(hold > 0);
+        CHECK(back == 0);
+        CHECK(f.mission.return_phase == DR_RET_ARRIVED);
+        CHECK(f.t < 60);
+    }
+}
+
 TEST_CASE("coming back to a person out of sight: along the way they walked, then looking around, then giving up") {
     Flight f;
     f.set_shot(tripod());
@@ -622,14 +645,27 @@ TEST_CASE("coming back to a person out of sight: along the way they walked, then
     f.run(3);
     CHECK(norm(f.vel) < 0.05);
 
-    // Found again while it looks around.
-    dr_core_set_mode(f.core, DR_MODE_RETURN);
-    f.run(1);
-    CHECK(f.mission.return_phase != DR_RET_FAILED);
-    f.hidden[0] = false;
-    f.people[0].pos = f.pos + Vec3{9, 3, -f.pos.z};
-    CHECK(f.until(DR_EVT_ARRIVED, 60));
-    CHECK(f.distance() == doctest::Approx(f.cfg.return_distance).epsilon(0.2));
+    // Found again while it looks around: near the last place whoever is there alone, farther away who looks like them.
+    f.people[0].vel = {0, 0, 0};
+    for (const double looks : {kNaN, 0.5, 0.8}) {
+        for (const double far : {3.0, 9.0}) {
+            CAPTURE(looks);
+            CAPTURE(far);
+            f.hidden[0] = true;
+            f.news.clear();
+            dr_core_set_mode(f.core, DR_MODE_HOLD);
+            f.run(f.cfg.lost_time + 1);
+            dr_core_set_mode(f.core, DR_MODE_RETURN);
+            f.run(3);
+            CHECK(f.mission.return_phase != DR_RET_FAILED);
+            f.hidden[0] = false;
+            f.people[0].appearance = looks;
+            const double away = std::atan2(f.pos.y - last.y, f.pos.x - last.x) + 1;
+            f.people[0].pos = last + far * Vec3{std::cos(away), std::sin(away), 0};
+            CHECK(f.until(DR_EVT_ARRIVED, 60) == (looks > 0.6 || far < 5));
+            if (f.count(DR_EVT_ARRIVED)) CHECK(f.distance() == doctest::Approx(f.cfg.return_distance).epsilon(0.2));
+        }
+    }
 }
 
 TEST_CASE("nobody to come back to") {
@@ -667,10 +703,7 @@ TEST_CASE("the home point lies beside the person, and stays where they were last
     f.run(0.1);
     CHECK(f.mission.home_valid);
     f.hidden[0] = false;
-    f.people[0].pos = f.pos + Vec3{0, -8, -f.pos.z};
-    f.face(0);
-    f.t += 1;
-    f.telemetry();
+    f.people[0].pos = f.pos + Vec3{8 * std::cos(f.yaw), 8 * std::sin(f.yaw), -f.pos.z};
     REQUIRE(f.lock(0));                         // somebody else
     dr_core_mission(f.core, &f.mission);
     CHECK_FALSE(f.mission.home_valid);
@@ -878,7 +911,7 @@ TEST_CASE("when careful the vehicle climbs at its usual speed up to what the own
         f.set_shot(down);
         fly(1);
         CHECK_FALSE(stopped());
-        fly(100);
+        fly(130);                                   // at 0.5 m/s, where nothing looks down
         CHECK(-f.pos.z == doctest::Approx(usual).epsilon(0.04));
         down.height_rate = -0.4, down.duration = 4;
         f.set_shot(down);
@@ -892,6 +925,89 @@ TEST_CASE("when careful the vehicle climbs at its usual speed up to what the own
         f.set_shot(station(DR_AZ_FREE, d, usual + 2, kNaN));
         fly(8);
         CHECK(-f.pos.z == doctest::Approx(usual + 2).epsilon(0.03));
+    }
+}
+
+TEST_CASE("a climb ends at the ceiling, also when the task changes on the way or something below has pushed") {
+    for (int vehicle : {DR_VEHICLE_S, DR_VEHICLE_L}) {
+        const bool large = vehicle == DR_VEHICLE_L;
+        for (int careful : {1, 0}) {
+            for (double before : {1.5, 1.0, 0.5, 0.2}) {        // m below the ceiling
+                for (int change : {0, 1, 2, 3, 4}) {
+                    INFO("vehicle ", vehicle, ", careful ", careful, ", ", before, " m below, change ", change);
+                    const double ceiling = careful ? 9 : 12, fastest = dr_vehicle_config(vehicle).limits.max_speed_up;
+                    Flight f(vehicle, {0, 0, large ? -2.5 : -1.5}, {large ? 14.0 : 5.0, 0, 0});
+                    f.cfg.limits.max_height = 12;
+                    f.configure(f.cfg);
+                    if (careful) f.careful(6, ceiling);
+                    dr_shot rocket = station(DR_AZ_FREE, large ? 14 : 5, large ? 2.5 : 1.5, kNaN);
+                    rocket.height_rate = 5;
+                    f.set_shot(rocket);
+                    while (-f.pos.z < ceiling - before && f.t < 60) f.tick();
+                    CHECK(f.vel.z < 0);
+                    if (change == 0) dr_core_set_mode(f.core, DR_MODE_HOLD);
+                    if (change == 1) f.set_shot(tripod());
+                    if (change == 2) {
+                        REQUIRE(f.plan({path_item(1, 0, 1, 3)}, {{0, -30, -40}}) == 0);
+                        f.start();
+                    }
+                    if (change == 3) f.agl = 0.3;               // a parasol
+                    if (change == 4) {                          // it takes over from the pilot in a fast climb
+                        f.guided = 0;
+                        f.run(0.1);
+                        f.guided = 1;
+                        f.pos.z = before - ceiling;
+                        f.vel.z = -fastest;
+                    }
+                    double top = 0;
+                    for (int i = 0; i < 1000; ++i) {
+                        f.tick();
+                        if (change == 3 && i == 150) f.agl = kNaN;
+                        top = std::max(top, -f.pos.z);
+                    }
+                    CHECK(top < ceiling + 0.1 + (change == 3 ? 0.7 * f.cfg.limits.min_agl : change == 4 ? std::max(0.4 * fastest - before, 0.0) : 0.0));
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("a path stays below the same heights as a shot") {
+    for (int vehicle : {DR_VEHICLE_S, DR_VEHICLE_L}) {
+        for (bool person : {true, false}) {
+            struct Case { int careful; double ceiling, most; };
+            for (const Case& c : {Case{1, 20, 8}, Case{1, 5, 8}, Case{0, 3, 8}}) {
+                CAPTURE(vehicle);
+                CAPTURE(person);
+                CAPTURE(c.careful);
+                CAPTURE(c.ceiling);
+                Loop f({0, 0, -4}, vehicle);
+                f.cfg.limits.max_height = c.most;
+                f.configure(f.cfg);
+                if (c.careful) f.careful(6, c.ceiling);
+                f.depth = true;
+                f.add({{15, 0, 0}});
+                f.face(0);
+                if (person) REQUIRE(f.lock(0));
+                f.run(0.5);
+                const std::vector<Vec3> way{{0, 12, -30}, {-6, 12, -30}};
+                const dr_plan_item i = path_item(1, 0, 2, 2);
+                REQUIRE(dr_core_set_plan(f.core, &i, 1, way.data(), 2) == 0);
+                dr_core_plan_start(f.core, f.t);
+                double top = 0;
+                uint32_t flags = 0;
+                for (int k = 0; k < 4000; ++k) {
+                    f.tick();
+                    top = std::max(top, -f.pos.z);
+                    flags |= f.cmd.limit_flags;
+                }
+                const double most = c.careful ? std::min(c.ceiling, c.most) : c.most;
+                CHECK(top == doctest::Approx(most).epsilon(0.03));
+                CHECK((flags & DR_LIM_HEIGHT) != 0);
+                CHECK(((flags & DR_LIM_CAREFUL_CEILING) != 0) == (most < c.most));      // more height helps only there
+                CHECK(f.count(DR_EVT_PLAN_DONE) == 1);
+            }
+        }
     }
 }
 

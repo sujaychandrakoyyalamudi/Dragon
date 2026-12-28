@@ -52,7 +52,8 @@ typedef struct {
     dr_vec3 pos;          /* NED position, m */
     dr_vec3 vel;          /* NED velocity, m/s */
     double  roll, pitch, yaw;
-    double  agl;          /* height above the ground below, m (rangefinder); NaN = unknown */
+    double  agl;          /* height above the ground below, m (rangefinder); NaN = unknown.  0.05 or less means the same.  A reading that does
+                             not follow when the vehicle rises or sinks is not used either, see DR_EVT_RANGEFINDER */
     int32_t armed;        /* non-zero when motors are armed */
     int32_t guided;       /* non-zero when the autopilot accepts our setpoints */
 } dr_vehicle_state;
@@ -71,7 +72,18 @@ typedef struct {
 typedef struct {
     double xn_min, yn_min, xn_max, yn_max;  /* bounding box, tangent coordinates */
     double confidence;                      /* 0..1 from the detector */
-    double appearance;                      /* 0..1 similarity to the locked subject, 0.5 = cannot tell; NaN = unknown */
+    double appearance;                      /* 0..1 similarity to the locked subject, 0.5 = cannot tell; NaN = unknown.  It decides who may be
+                                               the subject after more than 0.5 s out of sight: from 0.6 on anybody who can have walked there by
+                                               then; below 0.4 nobody; in between, or unknown, only somebody within 5 m of the way on which the
+                                               subject was.  After coast_time it takes three pictures in a row, for a score in between half a
+                                               second of them, and unless it is 0.6 or more nobody else may come into question.
+                                               There is a second look whenever somebody else may have taken their place: after more than 0.5 s out of
+                                               sight, while another box overlaps theirs that by its size is less than 5 m nearer or farther away, and
+                                               after any missed picture if somebody of about their size was within a body height of them in the picture
+                                               in the last second.  From then on whoever falls below 0.4 on average (over 0.5 s) is given up again, and
+                                               so is whoever scores 0.15 less than somebody else there who has 0.6 or more (over 1 s): for 2.5 s, and on
+                                               until they have 0.6 or more themselves, but no longer than 12 s.  Compare often in that time.
+                                               Below appearance_min it is not the subject, not even in plain view */
     double range_m;                         /* direct range to subject (LiDAR/depth); NaN = none */
     double range_sigma_m;                   /* 1-sigma of range_m */
     int32_t truncated;                      /* bit0 left, bit1 top, bit2 right, bit3 bottom edge of frame cut the box */
@@ -112,12 +124,15 @@ typedef struct {
 
 /* Safety envelope around the *estimated* subject.  Keep-out, geofence, ceiling
  * and ground limits override the acceleration limits.  If they contradict each
- * other: keep-out before geofence, ground clearance before ceiling. */
+ * other: max_alt_above_home before everything else, keep-out before geofence,
+ * min_agl before max_height, but only by up to 0.7 * min_agl. */
 typedef struct {
-    double min_distance;          /* keep-out radius around the subject, m (never fly over the person); stations stay 15 % outside it */
+    double min_distance;          /* keep-out radius around the subject, m (never fly over the person); stations stay 15 % outside it.  Around
+                                     everybody else in the picture as well, and until 10 s after they stood there last, or walked 3 s ago */
     double max_distance;          /* m */
-    double min_height;            /* above the subject's feet, m */
-    double max_height;            /* above the subject's feet, m */
+    double min_height;            /* above the subject's feet, m; way-points: above the ground below as well */
+    double max_height;            /* m above the subject's feet or the ground below, whichever is higher (above home while neither is known);
+                                     for way-points as well as for shots.  A climb slows down so that it ends there */
     double max_alt_above_home;    /* hard ceiling, m.  The defaults (S 55, L 105) stay 5 m below the flight controller's own fence:
                                      the app may lower this, but must never raise it */
     double max_radius_from_home;  /* geofence radius, m */
@@ -184,8 +199,8 @@ typedef struct {
                                      0 = "open field": the owner declares the space free.  What the sensors report is avoided all the same */
     double careful_ceiling;       /* m above the person's feet.  Nothing on the vehicle looks up: when careful it climbs at its usual speed
                                      up to here and no higher, with DR_LIM_CAREFUL_CEILING, until the owner releases more height by a
-                                     larger number.  Way-points count from the person's feet or the ground below, whichever is higher.
-                                     Default: S 3 m, L 5 m, not less than the height of the take-off, which must not go beyond it either.
+                                     larger number.  Default: S 3 m, L 5 m, not less than the height of the take-off, which must not go
+                                     beyond it either.
                                      max_height and max_alt_above_home hold all the same */
     double scan_height;           /* m, of the scanner's plane above the lowest point of the vehicle */
     double scan_lean;             /* rad by which the scanner's beam may rise above that plane, all round; its data sheet allows 0.5 to 2 deg */
@@ -217,7 +232,8 @@ enum {  /* bits of dr_command.limit_flags: which limits are shaping the command 
     DR_LIM_CAREFUL_CEILING = 1 << 12, /* set together with DR_LIM_HEIGHT, or with DR_EVT_BLOCKED: only careful_ceiling keeps the vehicle from
                                        going higher, for a shot, a way-point or over an obstacle.  Tell the owner how to release more */
     DR_LIM_CAREFUL_SINK = 1 << 13,  /* careful: it goes down more slowly than asked, because only the rangefinder looks there.  No reason to worry */
-    DR_LIM_NOD          = 1 << 14   /* careful: it speeds up and slows down for a moment so that the scanner sees the whole height of its way */
+    DR_LIM_NOD          = 1 << 14,  /* careful: it speeds up and slows down for a moment so that the scanner sees the whole height of its way */
+    DR_LIM_BYSTANDER    = 1 << 15   /* the same circle around somebody else who is or was in the picture: it waits, goes round them or gives way */
 };
 
 enum {  /* bits of dr_command.events: raised for one step only */
@@ -226,7 +242,9 @@ enum {  /* bits of dr_command.events: raised for one step only */
     DR_EVT_ARRIVED       = 1 << 2,
     DR_EVT_RETURN_FAILED = 1 << 3,
     DR_EVT_BLOCKED       = 1 << 4,  /* no way round found; holding */
-    DR_EVT_WIND_LIMIT    = 1 << 5
+    DR_EVT_WIND_LIMIT    = 1 << 5,
+    DR_EVT_RANGEFINDER   = 1 << 6   /* agl does not follow the vehicle when that rises or sinks: a dirty or stuck rangefinder.  It is not
+                                       used until it does again.  Tell the owner to land and to clean it */
 };
 
 typedef struct {
@@ -367,7 +385,8 @@ void       dr_core_set_camera(dr_core *c, const dr_camera_attitude *a);
 int32_t    dr_core_lock(dr_core *c, double t_frame, const dr_detection *detections, int32_t count, int32_t index);
 
 /* Per video frame: all person detections in that frame, captured at t_frame.
- * Call it for frames without detections too.  At most 64 detections are used.
+ * Call it for frames without detections too, and also while nobody is locked or the subject is lost: the vehicle keeps clear of everybody
+ * whom it knows, of up to 12 people besides the subject.  At most 64 detections are used.
  * Returns the index associated with the subject, or -1. */
 int32_t    dr_core_frame(dr_core *c, double t_frame, const dr_detection *detections, int32_t count);
 

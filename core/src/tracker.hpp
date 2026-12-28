@@ -6,7 +6,6 @@
 namespace dragon {
 
 constexpr int kStates = 7;           // feet position (3), velocity (3), log of the apparent-height scale
-constexpr int kMaxOthers = 12;       // other people followed at the same time
 constexpr int kMaxDetections = 64;   // per frame
 constexpr int kProven = 5;           // frames next to the subject after which a person cannot be the subject
 constexpr double kHeadRadius = 0.11;    // m
@@ -38,10 +37,20 @@ struct Track {
     Posture posture;
     Vec2 pace;             // m/s, velocity averaged over a second: does the person walk?
     double trend_u, trend_v, trend;  // averaged normalised innovations; trend is about 1 for a good motion model
+    double like;           // to the subject, averaged; NaN = unknown
     int hits;              // frames matched
+    int run;               // of them in a row, without a gap, and none in which they looked wrong ...
+    double came;           // ... and when that began
     int together;          // frames matched while the subject was matched to somebody else
+    double other_since;    // when that was enough to know that this is not the subject, infinite before
+    double proven;         // when it was enough for the last time
+    double guarded;        // until when the vehicle keeps clear of them, whoever they are; before all time = a first look, nothing yet
+    double far;            // m to the side of the camera when last seen
+    bool guess;            // that this is still the same person, after a gap, or after a part of them or of the subject was covered by the other
+    double beside;         // when last seen beside the subject: from then on it may be the other way round
     bool used;
 
+    bool other() const { return other_since < 1e17; }
     Vec3 pos() const { return {x[0], x[1], x[2]}; }
     Vec3 vel() const { return {x[3], x[4], x[5]}; }
 };
@@ -89,6 +98,7 @@ public:
 
     int lock(double t, const CameraPose& cam, double ground_z, const dr_detection* det, int n, int index);
     void release() { locked_ = false; }
+    void forget();              // everybody: the caller's clock has jumped
     int frame(double t, const CameraPose& cam, double ground_z, const dr_detection* det, int n);
 
     // Status at time t.  LOST is remembered until the next lock, or until the subject is found when it is still looked for.
@@ -96,6 +106,7 @@ public:
     void look_for_lost(bool on) { looking_ = on; }
     void update_course(const Track& now, bool tracking, double dt);
     Track predicted(double t) const { Track k = subject_; predict(k, t); return k; }
+    int bystanders(double t, Bystander out[kMaxOthers]) const;     // everybody else, as far as they are known: how many
     void rebase(Vec3 pivot, Vec3 shift, double turn);
 
     bool locked() const { return locked_; }
@@ -114,6 +125,9 @@ public:
     bool innovate(const Track& k, const Measurement& z, const CameraPose& cam, Innovation& best) const;
     static void update(Track& k, const Innovation& in);
     bool start(Track& k, const Measurement& z, const CameraPose& cam, double t, double ground_z) const;
+    bool within_reach(const Track& k, const Measurement& z, const CameraPose& cam) const;
+    // `before`: seen from where they were before somebody was last taken for them.
+    bool may_be(Vec3 place, double like, double t, Vec3 eye, bool before = false) const;
 
 private:
     void propagate(Track& k, double dt, bool coasting) const;
@@ -123,15 +137,28 @@ private:
     void assign(int n, bool known_people);
     void settle_hidden(double t, const CameraPose& cam);
     int reacquire(double t, const CameraPose& cam, int n);
+    void remember(double t, bool away);
+    void guard(Track& k, double t, Vec3 eye) const;
+    bool mistaken(double t, int n, Vec3 eye) const;
 
     dr_config cfg_{};
     Track subject_{};
     Track others_[kMaxOthers]{};
     bool locked_ = false, lost_ = false, looking_ = false;
     double locked_t_ = 0;
-    double frame_t_ = 0;
+    double frame_t_ = -1e18;
     double course_ = 0, level_ = 0;
     Vec3 seen_from_{}, own_{};  // of the camera: last place, and velocity averaged over a second
+    Vec3 last_{};               // where the subject was last seen ...
+    Vec2 went_{};               // ... and how they walked, m/s
+    Track before_{};            // the same three before somebody was last taken for the subject, whom nobody had seen for a while
+    Vec3 last_before_{};
+    Vec2 went_before_{};
+    double found_t_ = -1e18;    // when that was
+    double look_t_ = -1e18, stored_t_ = -1e18;  // the same whenever somebody else may have taken their place; when these were kept
+    bool sure_ = true;          // that it was no mistake
+    double beside_t_ = -1e18;   // when somebody else was last seen beside them in the picture
+    int missed_ = 0;            // pictures since the last one with the subject, the newest one included
     bool course_valid_ = false;
     int turn_dir_ = 0;
 

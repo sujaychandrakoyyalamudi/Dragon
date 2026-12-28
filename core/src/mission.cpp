@@ -14,6 +14,7 @@ constexpr double kLineClimb = 1.5;        // 1/s, height off the line -> climb r
 constexpr double kTrailExact = 3.5;       // m on top of the clearance: the trail is only as good as the estimates were, far away
 constexpr double kGiveUp = 3.0;           // s without getting closer to a way-point nearby that limits keep out of reach
 constexpr double kGiveUpStuck = 8.0;      // s without any way to a way-point, a second attempt included
+constexpr double kBesideThem = 1.5;       // of min_distance: a way-point that near is as good as reached when somebody stands beside it
 constexpr double kGlide = 1.0;            // steepest way down at the end of the way back
 constexpr double kTrailSpare = 0.5;       // of min_distance, between the drone and the head of a person who is still there
 constexpr double kTrailLook = deg(-10);
@@ -33,13 +34,16 @@ constexpr double kCreep = 0.5;            // ... with this, m/s
 constexpr double kOwnClosed = 30.0;       // s until its own way is tried again from its end or after something stood in it, or the direct one after it was held there
 constexpr double kArrived = 0.5;          // m, and the same in m/s for the averaged velocity ...
 constexpr double kArrivedTime = 1.0;      // ... for this many seconds
-constexpr double kNearBlind = 3.0;        // s of holding without sight not far from the person: that is near enough ...
+constexpr double kNearBlind = 3.0;        // s of holding without sight, or beside other people, not far from the person: that is near enough ...
 constexpr double kNearHeight = 1.0;       // ... when it is not higher than so many m above the end of the way back
 constexpr double kLeanHigh = 0.85, kLeanLow = 0.6;
+constexpr double kMost = 1e4, kMostAside = 1.5;    // m, rad, m/s or s in a plan; tangent units from the middle of the picture
 
 Vec2 xy(Vec3 v) { return {v.x, v.y}; }
 
 bool finite(const Vec3& v, double limit) { return sane(v.x, limit) && sane(v.y, limit) && sane(v.z, limit); }
+
+bool nearby(Vec3 p, const PlanInput& in) { return norm(xy(p) - xy(in.veh.pos)) < 3.0; }
 
 // A way-point beyond the limits is replaced by the nearest place inside.
 Vec3 limited(Vec3 p, const PlanInput& in, const dr_limits& lim) {
@@ -52,7 +56,8 @@ Vec3 limited(Vec3 p, const PlanInput& in, const dr_limits& lim) {
         const Vec2 out = d > 0.3 ? (1 / d) * rel : (1 / std::max(norm(here), 0.1)) * here;
         if (d < keep) p.x = in.pos.x + keep * out.x, p.y = in.pos.y + keep * out.y;
     }
-    if (std::isfinite(in.veh.agl) && norm(xy(p) - xy(in.veh.pos)) < 3.0) p.z = std::min(p.z, in.veh.pos.z + in.veh.agl - lim.min_agl - 0.1);
+    if (std::isfinite(in.below()) && nearby(p, in))
+        p.z = std::min(p.z, std::max(in.veh.pos.z + in.below() - lim.min_agl - 0.1, in.top(lim) - Planner::kLift * lim.min_agl));
     return p;
 }
 
@@ -74,7 +79,7 @@ int Mission::set_plan(const dr_plan_item* items, int n, const Vec3* points, int 
     if (!items || n < 1 || n > DR_PLAN_MAX_ITEMS) return -1;
     if (m < 0 || m > DR_PLAN_MAX_POINTS || (m > 0 && !points)) return -2;
     for (int i = 0; i < m; ++i)
-        if (!finite(points[i], 1e5)) return -3;
+        if (!finite(points[i], kMost)) return -3;
     for (int i = 0; i < n; ++i) {
         const dr_plan_item& it = items[i];
         if (it.kind < DR_ITEM_SHOT || it.kind > DR_ITEM_RETURN) return -4;
@@ -82,15 +87,16 @@ int Mission::set_plan(const dr_plan_item* items, int n, const Vec3* points, int 
         if (it.kind == DR_ITEM_SHOT) {
             const dr_shot& s = it.shot;  // NaN means "keep" in the first three
             for (double v : {s.distance, s.height, s.azimuth})
-                if (std::isinf(v)) return -6;
-            for (double v : {s.distance_rate, s.height_rate, s.azimuth_rate, s.duration, s.frame_x, s.frame_y})
-                if (!sane(v, 1e5)) return -6;
+                if (!std::isnan(v) && !sane(v, kMost)) return -6;
+            for (double v : {s.distance_rate, s.height_rate, s.azimuth_rate, s.duration})
+                if (!sane(v, kMost)) return -6;
+            if (!sane(s.frame_x, kMostAside) || !sane(s.frame_y, kMostAside) || s.azimuth_ref < DR_AZ_WORLD || s.azimuth_ref > DR_AZ_FREE) return -6;
         }
         if (it.kind != DR_ITEM_PATH) continue;
         if (it.path_first < 0 || it.path_count < 1 || it.path_count > m || it.path_first > m - it.path_count) return -7;
         if (it.path_frame != DR_PATH_WORLD && it.path_frame != DR_PATH_SUBJECT) return -8;
         if (!(it.speed > 0 && it.speed < 1e3)) return -9;
-        if (it.aim < DR_AIM_SUBJECT || it.aim > DR_AIM_AHEAD || (it.aim == DR_AIM_POINT && !finite(it.aim_point, 1e5))) return -10;
+        if (it.aim < DR_AIM_SUBJECT || it.aim > DR_AIM_AHEAD || (it.aim == DR_AIM_POINT && !finite(it.aim_point, kMost))) return -10;
     }
     std::copy(items, items + n, items_);
     std::copy(points, points + m, points_);
@@ -164,12 +170,14 @@ void Mission::stop_plan(int mode) {
 template <class Point>
 bool Mission::along(Line& line, int n, const Point& point, double exact, double speed, const PlanInput& in, const dr_config& cfg, double dt, Task& task) {
     const dr_limits& lim = cfg.limits;
-    const double around = std::max(kPassed, exact + cfg.vehicle_radius + cfg.obstacle_margin), wide = direct_ ? std::max(kPassed, exact) : around;
+    double around = std::max(kPassed, exact + cfg.vehicle_radius + cfg.obstacle_margin);
+    const double wide = direct_ ? std::max(kPassed, exact) : around;
+    if (kept_ > 0) around = std::max(around, kBesideThem * lim.min_distance);
     const Vec3 pos = in.veh.pos;
     const double now = norm(in.veh.vel), brake = kBrakeShare * lim.max_accel;
     const auto at = [&](int i) { return limited(point(i), in, lim); };
 
-    if (!direct_) line.from = pos;      // after a detour straight on, not back to the old line
+    if (!direct_ || kept_ > 0) line.from = pos;     // after a detour, and round somebody who stands there, straight on and not back to the old line
     Vec3 b{}, leg{};
     double len = 0, left = 0, gap = 0;  // m: length of this leg, still to go along it, straight to its end
     if (blocked_) line.stuck += dt;
@@ -284,10 +292,13 @@ Task Mission::run_item(const PlanInput& in, const ObstacleMap& map, const dr_con
     Task task{};
     if (it.kind == DR_ITEM_RETURN) return come_back(in, map, cfg, t, dt);
     if (it.kind == DR_ITEM_PATH) {
-        const double ground = in.ground(), top = cfg.careful ? (ground < kFar ? ground : 0.0) - std::max(cfg.careful_ceiling, cfg.limits.min_height) : -kFar;
+        // Neither higher than allowed nor too low over the ground.  Where the rangefinder sees that, it may be lower farther on; but
+        // where it is a guess, nothing would show that it is wrong.
+        const double top = in.top(cfg.limits), floor = in.guessed_ground() - std::max(cfg.limits.min_height, cfg.limits.min_agl);
         const auto point = [&](int i) {
             Vec3 p = origin_ + points_[it.path_first + i];
             p.z = std::max(p.z, top);
+            if (!std::isfinite(in.veh.agl) || nearby(p, in)) p.z = std::min(p.z, floor);
             return p;
         };
         if (it.aim == DR_AIM_POINT) {
@@ -296,7 +307,11 @@ Task Mission::run_item(const PlanInput& in, const ObstacleMap& map, const dr_con
         }
         task.keep_looking = true;
         if (in.flying() && !along(path_, it.path_count, point, 1.0, it.speed, in, cfg, dt, task)) go_on_ = true;
-        low_ = !go_on_ && origin_.z + points_[it.path_first + path_.next].z < top;
+        task.floor = floor;
+        if (!go_on_) {
+            const double asked = origin_.z + points_[it.path_first + path_.next].z;
+            cut_ = asked < top ? Planner::top_flags(cfg) : asked > point(path_.next).z ? DR_LIM_HEIGHT : 0;
+        }
         // Where only the camera's depth could see the way, the camera looks there until the next way-point.
         if (blind_t_ > kLookAhead && map.alive(1, t)) ahead_ = path_.next;
         if (it.aim == DR_AIM_AHEAD || ahead_ == path_.next) {
@@ -561,7 +576,7 @@ void Mission::watch_wind(PlanInput& in, const dr_config& cfg, double dt) {
 
 Task Mission::begin(PlanInput& in, const ObstacleMap& map, const dr_config& cfg, double t, double dt) {
     events_ = 0;
-    low_ = false;
+    cut_ = 0;
     if (!in.flying()) dt = 0;  // clocks stand still while the autopilot does not listen
     watch_wind(in, cfg, dt);
     blind_t_ = std::max(blind_t_ + (!blind_ ? -dt : in.veh.vel.z > 0.5 * Planner::kSink ? 0.0 : dt), 0.0);     // on its way down it gets on
@@ -609,9 +624,10 @@ void Mission::finish(const PlanInput& in, const Planner& planner, ObstacleMap& m
     blocked_ = route.blocked;
     blind_ = route.blind;
     aside_ = route.aside;
+    kept_ = planner.kept_off();
     if (route.news) events_ |= DR_EVT_BLOCKED;
     if (share_ < 1) cmd.limit_flags |= DR_LIM_TILT;
-    if (low_) cmd.limit_flags |= DR_LIM_HEIGHT | DR_LIM_CAREFUL_CEILING;
+    cmd.limit_flags |= cut_;
     if (const Vec2 to = route.next - xy(in.veh.pos); !direct_ && norm(to) > 1.0) look_az_ = wrap(std::atan2(to.y, to.x) + route.aside);
 
     if (returning() && phase_ == DR_RET_DIRECT && cmd.valid) {
@@ -621,7 +637,8 @@ void Mission::finish(const PlanInput& in, const Planner& planner, ObstacleMap& m
         slow_rel_ = slow_rel_ + w * (xy(in.veh.vel) - xy(in.vel) - slow_rel_);
         const double left = std::fabs(norm(xy(in.veh.pos) - xy(in.pos)) - cfg.return_distance);
         const bool there = planner.off_station() < std::max(kArrived, 0.12 * cfg.return_distance) || nearest_ ||
-                           (blind_t_ > kNearBlind && left < 0.6 * cfg.return_distance && in.feet() - in.veh.pos.z < cfg.return_height + kNearHeight);
+                           (std::max(blind_t_, kept_) > kNearBlind && left < 0.6 * cfg.return_distance &&
+                            in.feet() - in.veh.pos.z < cfg.return_height + kNearHeight);
         settled_ = there && std::min(norm(slow_), norm(slow_rel_)) < kArrived ? settled_ + dt : 0.0;
         if (settled_ >= kArrivedTime) {
             set_phase(DR_RET_ARRIVED);

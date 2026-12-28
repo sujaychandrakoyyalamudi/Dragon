@@ -24,7 +24,7 @@ struct Sprinter {
     bool stiff = false;                 // it does not lean for it, or does not say so
     dr_command cmd{};
 
-    explicit Sprinter(int vehicle) : cfg(dr_vehicle_config(vehicle)) { cfg.limits.max_radius_from_home = 1e4; }
+    explicit Sprinter(int vehicle) : cfg(dr_vehicle_config(vehicle)) { cfg.limits.max_radius_from_home = 1e4, cfg.limits.max_height = 100; }
     // Scanner and camera together: the one sees its plane from afar, the other what is above it and below, and that may come closer.
     double both() const { return std::min(cap(cfg.scan_range), stopping_speed(cfg.depth_range - cfg.vehicle_radius - 0.5 * cfg.obstacle_margin, cfg.obstacle_brake, cfg.obstacle_react)); }
     double cap(double reach) const { return std::min(cfg.limits.max_speed_xy, stopping_speed(reach - cfg.vehicle_radius - cfg.obstacle_margin, cfg.obstacle_brake, cfg.obstacle_react)); }
@@ -321,7 +321,7 @@ TEST_CASE("where the vehicle has been it may go without seeing the way, slowly")
             const auto fly = [&](double seconds, std::initializer_list<int> alive, Vec3 want) {
                 for (int i = 0; i < seconds * 20; ++i) {
                     s.speed_after(0.05, alive, want);
-                    s.map.flown.visit(s.pos, 2.5 * s.cfg.vehicle_radius);
+                    s.map.flown.visit(s.pos, 2.5 * s.cfg.vehicle_radius, false);
                 }
                 return -s.vel.x;
             };
@@ -353,9 +353,9 @@ TEST_CASE("the way back along the places flown is the shortest that is known, an
     std::vector<Vec3> corner{{0, 0, -3}, {30, 0, -3}, {40, 0, -3}, {40, 10, -3}, {30, 10, -3}, {30, 0, -3}, {30, -20, -3}};
     for (size_t i = 0; i + 1 < corner.size(); ++i) {
         const Vec3 leg = corner[i + 1] - corner[i];
-        for (double s = 0; s < norm(leg); s += 0.05) f.visit(corner[i] + (s / norm(leg)) * leg, 0.5);
+        for (double s = 0; s < norm(leg); s += 0.05) f.visit(corner[i] + (s / norm(leg)) * leg, 0.5, false);
     }
-    f.visit(corner.back(), 0.5);
+    f.visit(corner.back(), 0.5, false);
     static Vec3 way[512];
     const auto home = [](Vec3 p) { return std::hypot(p.x, p.y) / 0.01; };       // seconds straight on from p: hardly any speed
     CHECK(f.plan(home, 2.0) == doctest::Approx(25).epsilon(0.1));               // 20 m + 30 m, not round the square
@@ -389,9 +389,37 @@ TEST_CASE("the way back along the places flown is the shortest that is known, an
     // A reset of the autopilot's position takes them along; a jump that it did not announce leaves no way across.
     f.rebase({30, -12, -3}, {5, 6, 1}, kPi / 2);
     CHECK(f.reach({35, -6, -2}, {-1, 0, 0}) >= 7.0);
-    f.visit({500, 0, -2}, 0.5);
-    f.visit({500.5, 0, -2}, 0.5);
+    f.visit({500, 0, -2}, 0.5, false);
+    f.visit({500.5, 0, -2}, 0.5, false);
     CHECK(f.plan(home, 2.0) > 4e4);
+}
+
+TEST_CASE("on its way back the vehicle leaves its own way only at places that it knew before") {
+    static Flown f;
+    f.clear();
+    const auto fly = [&](Vec3 a, Vec3 b, bool returning) {
+        for (double s = 0; s <= 1; s += 0.05 / norm(b - a)) f.visit(a + s * (b - a), 0.5, returning);
+    };
+    static Vec3 way[512];
+    const auto on = [](Vec3 p) { return (30 - p.x) / 0.03; };       // seconds straight on: to the north, with hardly any speed
+    fly({0, 0, -3}, {0, 10, -3}, false);
+    fly({0, 10, -3}, {2, 10, -3}, false);
+    fly({2, 10, -3}, {0, 5, -3}, false);
+    // Back: 8 m to the north into a dead end and out again to the west.  The place nearest to the goal is the end of the dead end.
+    fly({0, 5, -3}, {8, 5, -3}, true);
+    fly({8, 5, -3}, {0, 5, -3}, true);
+    fly({0, 5, -3}, {0, 0, -3}, true);
+    CHECK(f.plan(on, 2.0) == doctest::Approx(on({2, 10, -3}) + 6).epsilon(0.02));
+    int n = f.route(way, 512);
+    REQUIRE(n > 5);
+    CHECK(norm(way[n - 1] - Vec3{2, 10, -3}) < 0.6);
+    // On the next way back it is a place like the others.
+    fly({0, 0, -3}, {0, 1, -3}, false);
+    fly({0, 1, -3}, {0, 0, -3}, true);
+    CHECK(f.plan(on, 2.0) == doctest::Approx(on({8, 5, -3}) + 6.5).epsilon(0.02));
+    n = f.route(way, 512);
+    REQUIRE(n > 5);
+    CHECK(norm(way[n - 1] - Vec3{8, 5, -3}) < 0.6);
 }
 
 TEST_CASE("the memory of the places flown is bounded, and stays right when it is full") {
@@ -406,7 +434,7 @@ TEST_CASE("the memory of the places flown is bounded, and stays right when it is
         v = (1 / norm(v)) * v;
         p = p + 0.05 * v;
         path.push_back(p);
-        f.visit(p, 0.5);
+        f.visit(p, 0.5, false);
         if (i % 2000 != 1999) continue;
         // To the place where it was 30 m ago: never longer than back along that way, never shorter than the straight line.
         const Vec3 goal = path[path.size() - 600];
@@ -636,7 +664,7 @@ TEST_CASE("points in the three frames land in the same place") {
     Rng rng(42);
     for (int i = 0; i < 400; ++i) {
         Eye e;
-        e.veh.pos = {rng.uniform(-50, 50), rng.uniform(-50, 50), -rng.uniform(5, 50)};
+        e.veh.pos = {rng.uniform(-50, 50), rng.uniform(-50, 50), -1000};
         e.veh.roll = rng.uniform(-0.6, 0.6), e.veh.pitch = rng.uniform(-0.6, 0.6), e.veh.yaw = rng.uniform(-kPi, kPi);
         e.veh.agl = 1000;
         const double tilt = rng.uniform(-1.2, 0.5);
@@ -816,7 +844,7 @@ TEST_CASE("closest_allowed relaxes groups of limits as little as possible, the l
 
 TEST_CASE("nothing remembered is ever approached faster than the stopping law allows") {
     Rng rng(44);
-    long beside = 0, active = 0, under = 0;
+    long beside = 0, active = 0, under = 0, deep = 0, nearer = 0;
 #ifdef DRAGON_SLOW_BUILD
     constexpr int kRuns = 400;
 #else
@@ -846,12 +874,13 @@ TEST_CASE("nothing remembered is ever approached faster than the stopping law al
         in.body_height = 1.75;
         in.pos_var[0] = in.pos_var[2] = 0.05;
         const int kind = rng.below(3);
+        const double free = rng.below(2) ? cfg.vehicle_radius + 0.7 * cfg.obstacle_margin + 0.3 : 0;        // half of the time nothing is very near
         for (int i = rng.below(rng.below(3) ? 30 : 600); i > 0; --i) {
             const double a = rng.uniform(-kPi, kPi), d = rng.uniform(0, 8);
             const Vec3 p = kind == 0 ? Vec3{rng.uniform(-8, 8), rng.uniform(-8, 8), rng.uniform(-5, 5)}                        // anywhere
                          : kind == 1 ? Vec3{d * std::cos(a), d * std::sin(a), rng.uniform(-1, 1)}                               // all round
                                      : Vec3{3, rng.uniform(-8, 8), rng.uniform(-4, 4)};                                         // a wall
-            map.add(in.veh.pos + p, rng.uniform(0, 0.3), 0, in.veh.pos);
+            if (std::hypot(p.x, p.y) > free) map.add(in.veh.pos + p, rng.uniform(0, 0.3), 0, in.veh.pos);
         }
         Task task;
         if (rng.below(2)) {
@@ -876,7 +905,10 @@ TEST_CASE("nothing remembered is ever approached faster than the stopping law al
             const Vec2 v{c.vel.x, c.vel.y};
             for (double x : {v.x, v.y, c.vel.z, c.yaw_rate, c.cam_elevation}) REQUIRE(std::isfinite(x));
             CHECK(norm(v) <= l.max_speed_xy * (1 + 1e-6));
-            double worst = -kInf;
+            // Out of the inner part of the margin it goes at once, away from what is deepest in it.  Only then it may come nearer to something else,
+            // and never as near as to that: `depth` is how fast it wants to get away from the deepest, `inside` the worst excess over the law
+            // that lets the vehicle stop where the inner part begins.
+            double worst = -kInf, depth = 0, inside = -kInf;
             bool above_too_close = false, below_too_close = false, above_near = false, below_near = false;
             const Vec2 flown{in.veh.vel.x, in.veh.vel.y};
             map.each([&](const Obstacle& o) {
@@ -886,6 +918,9 @@ TEST_CASE("nothing remembered is ever approached faster than the stopping law al
                 if (std::fabs(above) < need && far >= std::fabs(above) && far > 0.05) {
                     const double room = far - need, a = cfg.obstacle_brake, s = cfg.obstacle_react, closing = dot((1 / far) * to, v);
                     worst = std::max(worst, closing - (room <= 0 ? 0.0 : -a * s + std::sqrt(a * a * s * s + 2 * a * room)));
+                    const double left = room + 0.4 * cfg.obstacle_margin - 0.4 * std::max(dot((1 / far) * to, flown), 0.0);       // the vehicle answers 0.4 s late
+                    depth = std::max(depth, std::min(0.5, -left));
+                    inside = std::max(inside, closing - (left <= 0 ? -std::min(0.5, -left) : -a * s + std::sqrt(a * a * s * s + 2 * a * (room + 0.4 * cfg.obstacle_margin))));
                     ++beside;
                     const double short_of = far - cfg.vehicle_radius - 0.3, fast = dot((1 / far) * to, flown);     // too late to stop before it
                     if (fast > 0 && fast * 0.4 + fast * fast / (2 * a) > short_of) (above > 0 ? above_near : below_near) = true;
@@ -894,8 +929,10 @@ TEST_CASE("nothing remembered is ever approached faster than the stopping law al
                     if (norm(o.pos - in.veh.pos) < need) (above > 0 ? above_too_close : below_too_close) = true;
                 }
             });
-            CHECK(worst <= 1e-5);
-            active += worst > -1e-3;
+            if (depth <= 0) CHECK(worst <= 1e-5);
+            CHECK(inside <= depth + 1e-5);
+            active += depth <= 0 && worst > -1e-3;
+            deep += depth > 0, nearer += worst > 1e-3;
             if (above_too_close && !below_near) CHECK(-c.vel.z <= 1e-6);
             if (below_too_close && !above_near) CHECK(-c.vel.z >= -1e-6);
             under += above_too_close + below_too_close;
@@ -903,8 +940,10 @@ TEST_CASE("nothing remembered is ever approached faster than the stopping law al
             in.veh.pos = in.veh.pos + 0.05 * in.veh.vel;
         }
     }
-    MESSAGE(beside << " obstacles beside the vehicle, the filter at its limit in " << active << " steps; " << under << " close above or below");
-    CHECK(active > kRuns);
+    MESSAGE(beside << " obstacles beside the vehicle, the filter at its limit in " << active << " steps; " << under << " close above or below; " << deep << " steps too near to something, in " << nearer << " of them it comes nearer to something else");
+    CHECK(active > kRuns / 4);
+    CHECK(deep > kRuns);
+    CHECK(nearer > kRuns / 10);
     CHECK(under > kRuns);
 }
 
@@ -1136,6 +1175,46 @@ TEST_CASE("between a wall and a person the vehicle neither drifts into the wall 
         CHECK(f.distance() < f.cfg.limits.min_distance);
         CHECK(lowest > before - 0.1);
         CHECK(f.clearance > f.cfg.vehicle_radius + (large ? 1.0 : 0.55));
+    }
+}
+
+TEST_CASE("the vehicle comes out of a corner that it has drifted into, whoever stands under it, and does not touch the walls of a narrow gap") {
+    for (const int vehicle : {DR_VEHICLE_S, DR_VEHICLE_L}) {
+        const bool large = vehicle == DR_VEHICLE_L;
+        const dr_config c = dr_vehicle_config(vehicle);
+        const double inner = c.vehicle_radius + 0.6 * c.obstacle_margin;       // so near it comes to things for the person's sake, and no nearer
+        for (const double angle : {60.0, 90.0, 120.0, 0.0}) {                  // between two walls behind it; 0: they are parallel, on its left and right
+            for (const bool near : {false, true}) {
+                CAPTURE(vehicle);
+                CAPTURE(angle);
+                CAPTURE(near);
+                Loop f({0, 0, large ? -9.0 : -4.0}, vehicle);
+                f.add({{near ? 1.0 : large ? 14.0 : 5.0, 0, 0}});
+                f.face(0);
+                f.set_shot(tripod());
+                f.careful(6);
+                // It is 0.7 of that distance from both walls (0.8 and 1.2 in the gap), and the position drifts: further into the corner, or to one side.
+                const double half = 0.5 * deg(angle), gap = angle > 0 ? 0.7 * inner : inner;
+                for (double s = 0; s <= 20; s += 0.3)
+                    for (const double side : {-1.0, 1.0}) {
+                        const Vec2 corner{-(gap + 0.2) / std::sin(std::max(half, 0.1)), 0};
+                        const Vec2 at = angle > 0 ? corner + s * Vec2{std::cos(half), side * std::sin(half)} : Vec2{s - 10, side * (gap + 0.2) + 0.2 * inner};
+                        f.trunks.push_back({at.x, at.y, 0.2, 100});
+                    }
+                const auto fly = [&](double seconds) {
+                    f.clearance = 1e9;
+                    for (int i = 0; i < 100 * seconds; ++i) f.agl = -f.pos.z, f.tick();
+                };
+                fly(1);
+                f.lock(0);
+                f.drift = angle > 0 ? Vec2{0.06, 0} : Vec2{0, 0.04};
+                fly(8);
+                CHECK(f.clearance > 0.6 * inner);
+                fly(60);
+                CHECK(f.clearance > (angle > 0 ? 0.85 * inner : 0.6 * inner));
+                CHECK(-f.pos.z > (large ? 8.9 : 3.9));
+            }
+        }
     }
 }
 

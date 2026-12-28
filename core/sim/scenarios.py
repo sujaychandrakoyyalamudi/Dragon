@@ -18,7 +18,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "python"))
 import dragon_core as dc  # noqa: E402
 from vehicle import DRAGON_L, DRAGON_S, PointMass  # noqa: E402
-from world import LENSES, Cradle, Depth, Detector, Obstacles, Person, Ring, Scanner, camera_pose, in_sight, true_box  # noqa: E402
+from world import LENSES, Cradle, Depth, Detector, Looks, Obstacles, Person, Ring, Scanner, camera_pose, in_sight, true_box  # noqa: E402
 
 CONTROL_DT = 0.05
 LOCK_AT = 1.0           # s, when the user taps on himself
@@ -55,7 +55,7 @@ def by(size: Size, small, large):
 class Scenario:
     name: str
     text: str
-    seconds: float
+    seconds: float                      # or (S, L)
     path: tuple                         # subject: ((t, (speed, heading deg)), ...); heading 0 = away from the vehicle's start; speed (S, L) or one for both
     shot: dict = field(default_factory=dict)        # arguments of dragon_core.shot; distances in shares of Size.distance/height
     start: tuple = (1.0, 1.0)           # distance and height at the start, in shares of the shot's
@@ -63,8 +63,10 @@ class Scenario:
     posture: tuple = ((0, "stand"),)
     weave: float = 0.0
     hidden: tuple = ()                  # ((from, to), ...) subject behind a tree
-    passers: tuple = ()                 # ((time, offset n, offset e, speed, heading), ...) relative to the subject at that time
-    appearance: bool = False
+    passers: tuple = ()                 # ((time, offset n, offset e, speed, heading, later changes as in path ...), ...) relative to the subject at that time;
+                                        # or size -> such a tuple
+    under: float | None = None          # a second person stays under the drone, so many m beside the beam of its rangefinder, and never comes into the picture
+    looks: str | None = None            # see Looks; this scenario is flown with it whatever the run is for
     windy: bool = False
     wind: tuple | None = None           # (direction it blows from, 0 = from ahead, 90 = from the right; m/s for S and for L, one per seed)
     drift: float | None = None          # direction as for the wind (0 = ahead, 90 = to the right) in which its position drifts away under it, with DRIFT
@@ -92,7 +94,19 @@ class Scenario:
 
 WALK = 1.4
 RUN = (2.8, 3.8)        # Dragon-S is limited to 4 m/s and cannot follow a fast runner
-EVENTS = ("ITEM", "DONE", "ARRIVED", "FAILED", "BLOCKED", "WIND")
+EVENTS = ("ITEM", "DONE", "ARRIVED", "FAILED", "BLOCKED", "WIND", "RANGEFINDER")
+STROLL = 0.8            # m/s
+UNSEEN = "nothing looks there any more: what it remembers moves with the error of its position, and is forgotten after 15 s.  The app has to end the flight before"
+FEET = "somebody so near that their feet are out of the picture is taken to be 1 to 2.6 m farther away"
+BELOW = "nothing on the drone sees somebody below it, unless they stand in the one narrow beam of the rangefinder"
+
+
+def through_the_gap(*people):
+    """People who walk between the drone and a person whom it follows at a stroll, as passers: (when they are in the middle, share of the way from the
+    person to the drone where they pass, m/s, from the left or not)."""
+    return lambda size: tuple((t - 5, 5 * STROLL - share * size.distance, (-5 if left else 5) * speed, speed, 90 if left else 270) for t, share, speed, left in people)
+
+
 SCENARIOS = {s.name: s for s in (
     Scenario("follow", "from behind on a winding path, a 4 s stop and a 90 deg turn", 70, ((0, (0, 0)), (3, (WALK, 0)), (30, (0, 0)), (34, (WALK, 0)), (48, (WALK, 90))),
              dict(azimuth_ref=dc.AZ_COURSE, distance=1, height=1, azimuth=math.pi), weave=0.5),
@@ -113,9 +127,26 @@ SCENARIOS = {s.name: s for s in (
     Scenario("occlusion", "hidden for 1 s, 2 s and 5 s while walking", 60, ((0, (0, 0)), (3, (WALK, 20))),
              dict(azimuth_ref=dc.AZ_COURSE, distance=1.1, height=1, azimuth=math.pi), hidden=((14, 15), (24, 26), (38, 43)),
              needs=dict(in_frame=95.0, distance=35.0)),     # in 5 s out of sight the person walks on for 7 m: the drone stops by design and has to catch up
-    Scenario("crossing", "three passers-by walk between the camera and the subject, no appearance score", 50, ((0, (0, 0)), (3, (0.8, 0)), (30, (0, 0))),
+    Scenario("crossing", "three passers-by walk between the camera and the subject, and all look the same to the app", 50, ((0, (0, 0)), (3, (0.8, 0)), (30, (0, 0))),
              dict(azimuth_ref=dc.AZ_COURSE, distance=1.1, height=0.8, azimuth=math.pi),
-             passers=((9, -1.2, -7.0, 1.4, 90), (18, -1.5, 8.0, 1.3, 270), (32, -1.1, -7.0, 1.1, 90))),
+             passers=((9, -1.2, -7.0, 1.4, 90), (18, -1.5, 8.0, 1.3, 270), (32, -1.1, -7.0, 1.1, 90)), looks="blank"),
+    Scenario("two_pass", "two people walk one after the other between the drone and the person, at half the distance and near the drone", 45, ((0, (0, 0)), (3, (STROLL, 0))),
+             dict(azimuth_ref=dc.AZ_COURSE, distance=1, height=1, azimuth=math.pi), passers=through_the_gap((14, 0.5, 1.3, True), (24, 0.75, 1.0, False)),
+             needs=dict(distance=None, behind=15.0),      # it gives way and goes round them: that is what it is meant to do
+             known=dict(S=dict(beside_towards=FEET)), known_blind=dict(S=dict(beside_towards=FEET))),
+    Scenario("five_pass", "five people walk past in a loose group between the drone and the person and behind them, in both directions", 50, ((0, (0, 0)), (3, (STROLL, 0))),
+             dict(azimuth_ref=dc.AZ_COURSE, distance=1, height=1, azimuth=math.pi),
+             passers=through_the_gap((14, 0.35, 1.2, True), (15, 0.7, 1.3, True), (16.5, 0.55, 1.0, False), (18, 0.8, 1.1, True), (19, -0.3, 1.2, False)),
+             needs=dict(distance=None, behind=15.0)),
+    Scenario("over_them", "the person walks past somebody who stands beside the way: the drone behind them would fly over that one", (50, 70), ((0, (0, 0)), (3, (STROLL, 0))),
+             dict(azimuth_ref=dc.AZ_COURSE, distance=1, height=1, azimuth=math.pi), passers=((4, 6.0, 1.2, 0, 0),),
+             needs=dict(distance=None, behind=15.0)),
+    # From 6 m to the lowest height that a shot may ask for, 1 m (S) and 2 m (L), with a second person of 1.75 m under the drone whom the camera never sees.
+    *(Scenario("head" + suffix, "asked for its lowest height with somebody right under it whom the camera never sees" + more, 45, ((0, (0, 0)),), dict(azimuth_ref=dc.AZ_FREE, distance=1, height=0.4),
+               start=(1.0, (6.0, 3.0)), careful=True, ceiling=(8, 15), needs=dict(height=None, head=(0.9, 1.8)), known={k: dict(head=BELOW) for k in "SL"} if suffix != "_in_beam" else {},
+               known_blind=dict(S=dict(head=BELOW, ground="the ring takes the body beside it for something above it"), L=dict(head=BELOW)) if suffix != "_in_beam" else {}, **who)
+      for suffix, more, who in (("_in_beam", ": they stay in the beam of the rangefinder", dict(under=0.0)), ("_beside_beam", ", 0.3 m beside the beam of the rangefinder", dict(under=0.3)),
+                                ("_still", ": they stand still, the drone wanders in the wind", dict(passers=lambda size: ((0, -size.distance, 0, 0, 0),))))),
     Scenario("gusts", "follow in the vehicle's design wind with turbulence and gusts", 70, ((0, (0, 0)), (3, (WALK, 0)), (35, (WALK, 60))),
              dict(azimuth_ref=dc.AZ_COURSE, distance=1.2, height=1, azimuth=math.pi), windy=True, hard=True),
     Scenario("posing", "stands, lifts the arms, sits down, crouches", 55, ((0, (0, 0)),),
@@ -221,6 +252,12 @@ def wall_near_behind(size):
     return [], [(-size.distance - by(size, 1.35, 2.35) - 0.2, 0, 60, 0.4, 90, 0, 30)]
 
 
+def corner_behind(size):
+    """Two walls that meet behind the drone on its right."""
+    d, gap = size.distance, by(size, 1.35, 2.35) + 0.2
+    return [], [(-d - gap, 0, 60, 0.4, 90, 0, 40), (-d, gap, 60, 0.4, 0, 0, 40)]
+
+
 def low_hedge(size):
     return beside(size, 1.0, by(size, 1.6, 3.6), gap=(1.0, 1.0))
 
@@ -266,6 +303,23 @@ def film(size):
             dc.item(dc.ITEM_PATH, tag=3, path_first=0, path_count=5, speed=by(size, 2, 4), aim=dc.AIM_SUBJECT), dc.item(dc.ITEM_RETURN, tag=4)], path
 
 
+def looks_away(size):
+    """Along a line beside the person with the camera on a place behind the drone, then after the person."""
+    far, reach = by(size, (5.0, 7.0), (11.0, 12.0))
+    there = (-size.distance - 0.64 * reach, -0.5 * far - 0.77 * reach, 1.0)
+    follow = dc.shot(dc.AZ_COURSE, distance=size.distance, height=size.height, azimuth=math.pi)
+    return ([dc.item(dc.ITEM_PATH, tag=1, path_first=0, path_count=1, speed=by(size, 0.65, 1.4), aim=dc.AIM_POINT, aim_point=there),
+             dc.item(dc.ITEM_SHOT, follow, tag=2, duration=60)], [(-size.distance, -far, size.height)])
+
+
+def through_that_picture(size):
+    """The stranger of looks_away(): walks across where the camera looks, and runs back when it turns to the person."""
+    far, reach = by(size, (5.0, 7.0), (11.0, 12.0))
+    x, y = -size.distance - 0.64 * reach, -0.5 * far - 0.77 * reach
+    speed, ahead, heading = 1.2, 4.5, 140.0         # in the middle of the picture after so many seconds
+    return ((3.0, x - speed * ahead * math.cos(D(heading)), y - speed * ahead * math.sin(D(heading)), speed, heading, (11.0, (3.0, heading + 180))),)
+
+
 def lost_film(size):
     follow = dc.shot(dc.AZ_COURSE, distance=size.distance, height=size.height, azimuth=math.pi)
     return [dc.item(dc.ITEM_SHOT, dc.shot(dc.AZ_FREE, hold=1), tag=1, duration=12), dc.item(dc.ITEM_SHOT, follow, tag=2, duration=60)], []
@@ -278,21 +332,22 @@ STANDS = "nothing sees what is behind it, so it does not get out of the way: it 
 RUNS_AWAY = "a leaning vehicle's scan plane sees less far, so into a headwind it follows at its speed cap and a runner gets away"
 UP_TO_IT = ((0, (0, 0)), (3, ((0.5, 1.625), 180)), (11, (0, 180)))      # the person walks up to 1 m from it, then stands still
 HIDES = "hides the legs of a person behind it, who is then taken to be smaller or farther away"
-UNSEEN = "nothing looks there any more: what it remembers moves with the error of its position, and is forgotten after 15 s.  The app has to end the flight before"
 DRIFTED = "after 10 s of drift, and more so with a person on the other side, less than the planned gap is left when the scanner fails"
 ROUND_THE_CORNER = ((0, (0, 0)), (2, (WALK, 0)), (22, (WALK, 90)), (31, (0, 90)))
 OBSTACLE_SCENARIOS = {s.name: s for s in (
     Scenario("trees", "follow along a path with trunks on alternating sides", 60, ((0, (0, 0)), (3, (1.1, 0)), (48, (0, 0))), FOLLOW, world=tree_row,
-             needs=dict(distance=35.0), known={"S": dict(distance=WAITS)}),
+             needs=dict(distance=35.0), known={k: dict(distance=WAITS) for k in "SL"}),
     Scenario("wall_behind", "drone leads, flying backwards into a wall; the person stops in front of it", 45,
              ((0, (0, 180)), (3, (1.0, 180)), (18, (0, 180))), dict(azimuth_ref=dc.AZ_COURSE, distance=1, height=1, azimuth=0.0), world=wall_behind,
              known_blind={k: dict(person=STANDS) for k in "SL"}),
     Scenario("pillar", "come back with a pillar in the way", 45, ((0, (0, 0)),), HOLD, start=(2.1, 1.0), world=pillar, actions=((3, "return"),),
-             events=dict(ARRIVED=1, BLOCKED=(0, 1)), needs=dict(in_frame=90.0)),    # it may have to stop and look; and on the way round the camera looks for a moment where it flies
+             events=dict(ARRIVED=1, BLOCKED=(0, 1)), needs=dict(in_frame=90.0),     # it may have to stop and look; and on the way round the camera looks for a moment where it flies
+             known_blind={"S": dict(obstacle="it then hovers beside the pillar, and " + UNSEEN)}),
     Scenario("corner", "person walks round a building and is lost; come back", 90, ROUND_THE_CORNER, HOLD, world=building, actions=((29, "return"),),
              events=dict(ARRIVED=1)),
     Scenario("trap", "come back out of a dead end", 90, ((0, (0, 0)),), HOLD, start=(1.7, 1.0), world=trap, actions=((3, "return"),),
-             events=dict(ARRIVED=1, BLOCKED=(0, 1)), needs=dict(person=0.8)),   # S has 0.6 m to spare between the fence and the person: the fence comes first
+             events=dict(ARRIVED=1, BLOCKED=(0, 1)), needs=dict(person=0.8),    # S has 0.6 m to spare between the fence and the person: the fence comes first
+             known={"L": {m: "leaning into the wind its scan plane looks over the fence on that side, so in some winds it takes more than these 86 s to find the way out" for m in ("arrival", "events", "in_frame")}}),
     # They stay right below a drone that would have to climb over the walls to get away.
     Scenario("cornered", "walls on three sides of the drone, the person walks up and stays right below it for 45 s", 70,
              ((0, (0, 0)), (2, (((5 - 0.2) / 9, (14 - 0.2) / 9), 180)), (11, (0, 180)), (56, (1.0, 0))), dict(azimuth_ref=dc.AZ_FREE, distance=1, height=1), start=(1.0, 2.0),
@@ -313,6 +368,10 @@ OBSTACLE_SCENARIOS = {s.name: s for s in (
                needs=dict(person=None, in_frame=None, picture=None, range=None),        # they walk under it
                known={k: dict(obstacle=UNSEEN) for k in "SL"} if fails else {}, known_blind={k: dict(obstacle=UNSEEN, time_left=DRIFTED) for k in "SL"})
       for suffix, more, fails in (("", "", None), ("_blind", ", and the scanner fails", 2.0))),
+    # Every way out of a corner leads nearer to some place on one of the walls.
+    Scenario("in_corner", "in a corner of two walls, with a person who stands 1 m away, 70 s, while its position drifts into the corner", 82, UP_TO_IT,
+             dict(azimuth_ref=dc.AZ_FREE, distance=1, height=1), start=(1.0, 2.4), world=corner_behind, ceiling=(8, 16), drift=135,
+             needs=dict(person=None, in_frame=None, picture=None, range=None), known_blind={k: dict(obstacle=UNSEEN, time_left=DRIFTED) for k in "SL"}),
     *(Scenario("under" + suffix, f"hovers {high} m (S) or {2 * high} m (L) high with a failed scanner while the person stands {near} m beside the point below for a minute{more}, then steps aside", 84,
                ((0, (0, 0)), (2, (((5 - near) / 9, (14 - near) / 9), 180)), (11, (0, 180)), (71, (1.0, 90)), (77, (0, 90))), HOLD, start=(1.0, high / 2.5), careful=True, ceiling=(8, 16), fails=3.0, aside=71.0,
                needs=dict(person=None, in_frame=None, picture=None, range=None))        # they walk under it
@@ -320,7 +379,7 @@ OBSTACLE_SCENARIOS = {s.name: s for s in (
     Scenario("steep", "in careful mode ahead of a hiker on a 45 % slope: the hill rises behind the drone like a wall", 50, ((0, (0, 0)), (3, (0.8, 0))),
              dict(azimuth_ref=dc.AZ_COURSE, distance=1, height=0.6, azimuth=0.0), start=(1.0, 1.6), slope=0.45, settle=16.0, careful=True, dim=True, ceiling=(8, 16),
              needs=dict(height=None, person=0.99),          # as in lead_uphill; it passes them at the edge of its circle
-             known={"S": dict(distance="it knows the slope only along the line to the person: beside that it takes the hill for a wall, and stays beside and behind them")}),
+             known={k: dict(distance="it knows the slope only along the line to the person: beside that it takes the hill for a wall, and stays beside and behind them") for k in "SL"}),
     Scenario("cage", "come back out of a closed cage: impossible", 90, ((0, (0, 0)),), HOLD, start=(1.8, 1.0), world=cage, actions=((3, "return"),),
              ceiling=(8, 8), events=dict(BLOCKED=None, FAILED=(0, 1)), needs=dict(in_frame=90.0),    # it looks for a way out where the person is not
              known_blind={"S": dict(obstacle="nothing sees the fence any more, and in 80 s of waiting it drifts towards it with the error of its position")}),
@@ -353,6 +412,9 @@ OBSTACLE_SCENARIOS = {s.name: s for s in (
     Scenario("downwind", "100 m out and back in careful mode, on the way back the wind blows from behind", 260, ((0, (0, 0)),), HOLD, careful=True,
              plan=far_out, actions=((2, "plan"),), wind=(180, (4, 7, 2, 6, 5), (4, 8, 12, 6, 10)), events=dict(ITEM=2, DONE=1, ARRIVED=1),
              needs=dict(in_frame=None, picture=None, over_ceiling=1.0)),    # looks along the way where it must; 100 m away it knows the person's height less well
+    Scenario("looks_away", "flies along beside the person with the camera on something else, a stranger walks through that picture, then on after the person", 45,
+             ((0, (0, 0)), (16, (1.0, 60))), HOLD, plan=looks_away, passers=through_that_picture, actions=((2, "plan"),), events=dict(ITEM=2),
+             needs=dict(in_frame=None, picture=None, astray=1.0)),
     Scenario("lost_film", "person walks behind a building during a shot of the plan", 80, ROUND_THE_CORNER, HOLD, plan=lost_film, world=building, actions=((2, "plan"),),
              hidden=((25, 42),), events=dict(ITEM=2, ARRIVED=1)),
     # On its way down it passes over what it has not seen with 0.5 m to spare, less the error of the scanner.
@@ -419,7 +481,7 @@ def configure(sc: Scenario, size: Size, gear: str = "scanner") -> dc.Config:
     return cfg
 
 
-def fly(sc: Scenario, size: Size, vehicle, seed: int = 1, config: dc.Config | None = None, gear: str = "scanner") -> dict:
+def fly(sc: Scenario, size: Size, vehicle, seed: int = 1, config: dc.Config | None = None, gear: str = "scanner", looks: str = "app") -> dict:
     """Run a scenario.  Returns columns sampled at 20 Hz; everything about people and distances is truth."""
     gear = sc.gear or gear
     rng = random.Random(seed * 7919 + 17)
@@ -428,7 +490,7 @@ def fly(sc: Scenario, size: Size, vehicle, seed: int = 1, config: dc.Config | No
     core = dc.Core(cfg)
     shot, lens = shot_for(sc, size), LENSES[size.lens]
     d0 = (shot.distance if math.isfinite(shot.distance) else size.distance) * sc.start[0]
-    h0 = 0.0 if sc.takeoff else (shot.height if math.isfinite(shot.height) else size.height) * sc.start[1]
+    h0 = 0.0 if sc.takeoff else (shot.height if math.isfinite(shot.height) else size.height) * (by(size, *sc.start[1]) if isinstance(sc.start[1], tuple) else sc.start[1])
     dt, s = vehicle.dt, vehicle.state
     t0, yaw0 = s.t, s.t_yaw
     cy, sy = math.cos(yaw0), math.sin(yaw0)
@@ -457,7 +519,11 @@ def fly(sc: Scenario, size: Size, vehicle, seed: int = 1, config: dc.Config | No
         if what == "plan":
             items, points = sc.plan(size)
             datum = s.n - s.t_n, s.e - s.t_e, s.d - s.t_d       # the app knows places in the autopilot's coordinates
-            assert core.set_plan(items, [(*(a + b for a, b in zip(place(x, y), datum)), -(base + h) + datum[2]) for x, y, h in points]) == 0
+            in_ned = lambda x, y, h: (*(a + b for a, b in zip(place(x, y), datum)), -(base + h) + datum[2])     # noqa: E731
+            for i in items:
+                if i.aim == dc.AIM_POINT:
+                    i.aim_point = dc.Vec3(*in_ned(i.aim_point.x, i.aim_point.y, i.aim_point.z))
+            assert core.set_plan(items, [in_ned(*p) for p in points]) == 0
             core.plan_start(t)
         elif what == "next":
             core.plan_next()
@@ -473,16 +539,27 @@ def fly(sc: Scenario, size: Size, vehicle, seed: int = 1, config: dc.Config | No
             return -s.t_d - terrain(s.t_n, s.t_e)
         return float(obstacles.cast((s.t_n, s.t_e, s.t_d), np.array([[0.0, 0.0, 1.0]]), 200, ground=True)[0])
 
+    def beam(up):
+        """Where the beam of the rangefinder, which leans with the vehicle, passes the height `up`."""
+        r, p, y = s.t_roll, s.t_pitch, s.t_yaw
+        far = (-s.t_d - up) / (math.cos(r) * math.cos(p))
+        return (s.t_n + far * (math.cos(r) * math.sin(p) * math.cos(y) + math.sin(r) * math.sin(y)),
+                s.t_e + far * (math.cos(r) * math.sin(p) * math.sin(y) - math.sin(r) * math.cos(y)))
+
     def rangefinder():
-        """What it measures: the distance to the ground or to a roof, or to somebody who stands in its beam."""
-        return min([above()] + [-s.t_d - q.up - q.height for q in people if math.hypot(s.t_n - q.n, s.t_e - q.e) < 0.2])
+        """What it measures, as a height: that above the ground or a roof, or above the head of somebody who stands in its beam."""
+        in_beam = [q for q in people if math.dist(beam(q.up + q.height), (q.n, q.e)) < 0.2]
+        return min([above()] + [-s.t_d - q.up - q.height for q in in_beam])
 
     def world_path(path):
         return [(t, (by(size, *v) if isinstance(v, tuple) else v, h + math.degrees(yaw0))) for t, (v, h) in path]
 
     people = [Person(origin, world_path(sc.path), terrain, height=rng.gauss(1.76, 0.03), posture=sc.posture, posture_time=rng.uniform(0.6, 2.5), weave=sc.weave)]
-    waiting = sorted(sc.passers)
-    detector = Detector(rng, lens, sc.miss, sc.appearance)
+    if sc.under is not None:
+        people.append(Person((s.t_n, s.t_e), world_path(((0, (0, 0)),)), terrain, height=1.75))
+    waiting = sorted(sc.passers(size) if callable(sc.passers) else sc.passers)
+    detector = Detector(rng, lens, sc.miss)
+    app = Looks(sc.looks or looks, LOCK_AT + 3.0, random.Random(seed + 500))
     cradle = Cradle(rng, (cfg.limits.cam_elevation_min, cfg.limits.cam_elevation_max))
     fps = rng.choice((15, 20, 30))
     latency = rng.uniform(0.06, 0.14)
@@ -500,23 +577,31 @@ def fly(sc: Scenario, size: Size, vehicle, seed: int = 1, config: dc.Config | No
     associated = -1
     log: dict[str, list] = {k: [] for k in (
         "t status dist height want_dist want_height x y inside visible true_n true_e veh_n veh_e est_n est_e est_sigma acc agl roll tilt "
-        "yaw_rate speed flags wrong range_err vel_err valid cmd_n cmd_e cmd_up image_h est_vn est_ve est_h alt true_alt over_land clear mode item phase events eta stored ceiling").split()}
+        "yaw_rate speed flags wrong range_err vel_err valid cmd_n cmd_e cmd_up image_h est_vn est_ve est_h alt true_alt over_land clear mode item phase events eta stored ceiling nobody "
+        "beside known towards head down").split()}
     ref = dict(dist=None, height=None, t=0.0)
     top, rate, braking = size.frame.takeoff
     climb = min(top, cfg.careful_ceiling if cfg.careful else math.inf) if sc.takeoff else 0.0     # the app never asks for more
     flown = False           # the take-off is over
     last_cmd = None
+    met: dict = {}          # person -> pictures in a row, time of the last one, and when the core had three of them
+    expected = math.nan, math.nan   # where in the picture the core expects the person
     clear = math.inf        # smallest distance between the vehicle and an obstacle since the last row
 
-    while (t := vehicle.state.t - t0) < sc.seconds:
+    seconds = by(size, *sc.seconds) if isinstance(sc.seconds, tuple) else sc.seconds
+    while (t := vehicle.state.t - t0) < seconds:
         s = vehicle.step()
         t = s.t - t0
         for p in people:
             p.step(t, dt)
+        if sc.under is not None:
+            q = people[1]
+            n, e = beam(q.up + q.height)
+            q.n, q.e = n - sc.under * math.sin(s.t_yaw), e + sc.under * math.cos(s.t_yaw)
         while waiting and t >= waiting[0][0]:
-            _, dn, de, speed, heading = waiting.pop(0)
+            _, dn, de, speed, heading, *later = waiting.pop(0)
             q = people[0]
-            people.append(Person((q.n + dn * cy - de * sy, q.e + dn * sy + de * cy), world_path(((0, (speed, heading)),)), terrain, height=rng.gauss(1.72, 0.08)))
+            people.append(Person((q.n + dn * cy - de * sy, q.e + dn * sy + de * cy), world_path(((0, (speed, heading)), *later)), terrain, height=rng.gauss(1.72, 0.08)))
         while commands and commands[0][0] <= t:
             _, elevation_cmd, v, yaw_rate = commands.popleft()
             if v:
@@ -568,8 +653,12 @@ def fly(sc: Scenario, size: Size, vehicle, seed: int = 1, config: dc.Config | No
                 core.obstacles(*args)
         while frames and frames[0][0] <= t:
             _, stamp, found = frames.popleft()
-            dets = [dc.detection(*f[1:6], f[6], truncated=f[7]) for f in found]
+            dets = [dc.detection(*f[1:6], like, truncated=f[6]) for f, like in zip(found, app.scores(stamp, found, expected))]
             who = [f[0] for f in found]
+            for i in who:
+                pictures, last, since = met.get(i, (0, -math.inf, t))
+                pictures = pictures + 1 if stamp - last < 0.3 else 1
+                met[i] = pictures, stamp, t if pictures <= 3 else since
             if not locked:
                 if stamp >= LOCK_AT and 0 in who and core.lock(stamp, dets, who.index(0)) >= 0:
                     locked = True
@@ -577,10 +666,12 @@ def fly(sc: Scenario, size: Size, vehicle, seed: int = 1, config: dc.Config | No
             else:
                 k = core.frame(stamp, dets)
                 associated = who[k] if k >= 0 else associated
+                app.learn(stamp, k, core.subject().status == dc.TRACKING)
 
         if t >= due["control"]:
             due["control"] += CONTROL_DT
             c = core.step(t)
+            expected = c.pred_xn, c.pred_yn
             commands.append((t + 0.03, c.cam_elevation, None if climb and not flown else (c.vel.x, c.vel.y, c.vel.z) if c.valid else (0, 0, 0), c.yaw_rate if c.valid else 0))
             q, est = people[0], core.subject()
             dist, height = math.hypot(s.t_n - q.n, s.t_e - q.e), -s.t_d - q.up
@@ -599,16 +690,23 @@ def fly(sc: Scenario, size: Size, vehicle, seed: int = 1, config: dc.Config | No
             v = q.velocity
             visible = 0 not in hidden and (not obstacles or sum(in_sight(q, cam, obstacles)) >= 6)
             mission = core.mission()
+            # Whom the core can know: seen in three pictures, not more than 3 s ago.  Then it needs a moment to stop.
+            near = {math.hypot(p.n - s.t_n, p.e - s.t_e): p for i, p in enumerate(people) if i and i in met and met[i][0] >= 3 and t - met[i][1] < 3 and t - met[i][2] > 0.2}
             row = dict(
                 t=t, status=est.status, dist=dist, height=height, want_dist=want_d, want_height=want_h, x=x, y=y,
                 inside=box is not None and box.inside(lens), visible=visible, true_n=q.n, true_e=q.e, veh_n=s.t_n, veh_e=s.t_e,
                 est_n=est.pos.x - s.n + s.t_n, est_e=est.pos.y - s.e + s.t_e, est_sigma=est.pos_sigma,
                 acc=math.hypot(c.vel.x - last_cmd[0], c.vel.y - last_cmd[1]) / (t - last_cmd[2]) if last_cmd and t > last_cmd[2] else 0.0, agl=above(),
-                roll=roll, tilt=tilt, yaw_rate=c.yaw_rate, speed=math.hypot(s.t_vn, s.t_ve), flags=c.limit_flags, wrong=associated > 0,
+                roll=roll, tilt=tilt, yaw_rate=c.yaw_rate, speed=math.hypot(s.t_vn, s.t_ve), flags=c.limit_flags, wrong=associated > 0 and est.status == dc.TRACKING,
                 range_err=math.hypot(est.pos.x - s.n, est.pos.y - s.e) - dist if locked else 0.0, vel_err=math.hypot(est.vel.x - v[0], est.vel.y - v[1]) if locked else 0.0,
                 valid=c.valid, cmd_n=c.vel.x, cmd_e=c.vel.y, cmd_up=-c.vel.z, image_h=box.y1 - box.y0 if box else 0.0, est_vn=est.vel.x, est_ve=est.vel.y, est_h=est.pos.z - s.d, alt=-s.d, true_alt=-s.t_d, over_land=-s.t_d - terrain(s.t_n, s.t_e),
                 clear=clear, mode=c.mode, item=mission.item, phase=mission.return_phase, events=c.events, eta=mission.return_eta, stored=mission.obstacle_count,
-                ceiling=min(cfg.careful_ceiling, cfg.limits.max_height) if cfg.careful else cfg.limits.max_height)
+                ceiling=min(cfg.careful_ceiling, cfg.limits.max_height) if cfg.careful else cfg.limits.max_height,
+                nobody=min(math.hypot(est.pos.x - s.n + s.t_n - p.n, est.pos.y - s.e + s.t_e - p.e) for p in people),
+                head=min((-s.t_d - p.up - p.height for p in people if math.hypot(p.n - s.t_n, p.e - s.t_e) < cfg.vehicle_radius + 0.2), default=math.inf), down=s.t_vd,
+                beside=min((math.hypot(p.n - s.t_n, p.e - s.t_e) for p in people[1:]), default=math.inf), known=min(near, default=math.inf),
+                # m/s, commanded towards them within 0.9 of the circle
+                towards=max(((c.vel.x * (p.n - s.t_n) + c.vel.y * (p.e - s.t_e)) / d for d, p in near.items() if 0.3 < d < 0.9 * cfg.limits.min_distance and c.valid), default=0.0))
             clear = math.inf
             last_cmd = (c.vel.x, c.vel.y, t) if c.valid else None
             for key, value in row.items():

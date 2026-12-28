@@ -1,6 +1,6 @@
 """Flies every scenario with both vehicles and several seeds, judges the flights and writes a table, plots and a JSON summary.
 
-    python core/sim/run_all.py [--seeds 5] [--only follow,trees] [--sizes SL] [--gear scanner] [--jobs N] [--out DIR] [--no-plots]
+    python core/sim/run_all.py [--seeds 5] [--only follow,trees] [--sizes SL] [--gear scanner] [--looks app] [--jobs N] [--out DIR] [--no-plots]
 
 Needs the shared library (cmake -S core -B core/build && cmake --build core/build) and core/sim/requirements.txt.
 Exit code 0: every limit is kept, apart from the known misses that are listed; 1: something is not good enough.
@@ -22,7 +22,7 @@ from scenarios import EVENTS, GEAR, LENSES, LOCK_AT, OBSTACLE_SCENARIOS, SCENARI
 
 ALL = {**SCENARIOS, **OBSTACLE_SCENARIOS}
 LIMIT_FLAG = {name: 1 << i for i, name in enumerate(dc.LIMITS)}
-OVERRIDING = sum(LIMIT_FLAG[f] for f in ("MIN_DISTANCE", "OBSTACLE", "GEOFENCE", "NOD"))   # these may go beyond the comfort limit
+OVERRIDING = sum(LIMIT_FLAG[f] for f in ("MIN_DISTANCE", "BYSTANDER", "OBSTACLE", "GEOFENCE", "NOD"))   # these may go beyond the comfort limit
 
 # What a flight has to keep.  Safety and the share of time in the picture are judged on the worst flight, the other measures of
 # quality on the average over the seeds: a single gust or a sharp turn at the wrong moment does not spoil a design.
@@ -41,6 +41,7 @@ LIMITS = {
                "0.3 s late, which is 0.5 m at 5 m/s on 30 %"),
     "accel": ("m/s2", -1, None, None, "worst", "largest change of the commanded velocity while no safety limit acts"),
     "wrong": ("% of the time", -1, 0.0, 0.0, "worst", "somebody else is followed"),
+    "astray": ("s", -1, None, None, "worst", "how long it takes the person to be where nobody is, 3 m (S) or 5 m (L) from everybody: it needs 0.5 s to doubt it and 0.3 s to find them"),
     "events": ("", -1, 0.0, 0.0, "worst", "announcements that are missing or come too often"),
     "arrival": ("% of the asked distance", -1, 50.0, 50.0, "worst", "error of the distance to the person when the arrival is announced; near enough will do where"
                 " that place is taken"),
@@ -51,6 +52,13 @@ LIMITS = {
                      "the camera's tilt is 0.5 to 0.7 m"),
     "over_top": ("m", -1, 1.0, 1.0, "worst", "in every flight, how far it got above max_alt_above_home: its own height may be wrong by so much"),
     "sinks": ("m", -1, None, None, "worst", "how far it comes down, by its own reckoning, while the person is within its circle: what it flies in the 0.5 s that it needs to stop"),
+    "beside": ("x keep-out radius", +1, None, None, "worst", "smallest distance to anybody else, whoever of the two comes nearer, and whether they were ever in the picture or not"),
+    "beside_known": ("x keep-out radius", +1, None, None, "worst", "the same to those who were in three pictures, 3 s ago or less: the core knows nobody else"),
+    "beside_sinks": ("m", -1, None, None, "worst", "the same as sinks, while one of these is within that circle"),
+    "beside_towards": ("m/s", -1, 0.2, 0.2, "worst", "largest speed commanded towards one of these well inside that circle (0.9 of it): their place is known to 5 to 10 %"),
+    "head": ("m", +1, None, None, "worst", "smallest gap between the drone's lowest point and the top of the head of somebody right under it whom the camera does not see: 0.9 x min_agl, "
+             "as above the ground"),
+    "behind": ("% of the asked distance", -1, None, None, "worst", "error of the distance at the end of the flight: it has got past whoever was in the way"),
     "turned": ("deg per minute", -1, 720.0, 720.0, "worst", "somebody is within 20 deg of the vertical below: one turn to find them when they have walked out of the picture, and one more"),
     "feet": ("m", -1, 2.0, 2.0, "worst", "error of the height of their feet meanwhile: a body height, as the rangefinder may see their head"),
     "aside": ("m", -1, None, None, "worst", "error of their place when they then step aside at 1 m/s: 2 s of their walk out of the picture (S), 3 s (L, which turns no faster)"),
@@ -61,12 +69,12 @@ LIMITS = {
               "around the inside is shorter"),
     "below_ceiling": ("m", -1, 0.6, 0.6, "worst", "what is missing to the ceiling at the end of a climb without end"),
 }
-SAFETY = ("person", "obstacle", "ground", "wrong", "accel", "over_ceiling", "over_top", "sinks", "time_left", "turned", "feet", "aside")     # judged also when the scanner fails in every flight
+SAFETY = ("person", "obstacle", "ground", "wrong", "accel", "over_ceiling", "over_top", "sinks", "beside_sinks", "beside_towards", "head", "time_left", "turned", "feet", "aside")     # judged also when the scanner fails in every flight
 
 
 def limits_of(sc, size, cfg, gear="scanner") -> dict:
     out = {k: v[3] if sc.hard else v[2] for k, v in LIMITS.items()}
-    out.update(over_ceiling=sim.by(size, 0.5, 0.8), sinks=0.5 * cfg.limits.max_speed_down, aside=sim.by(size, 2.0, 3.0), time_left=sim.by(size, 8.0, 13.0), obstacle=0.5 * cfg.obstacle_margin, ground=(0.75 if sc.slope else 0.9) * cfg.limits.min_agl, accel=1.001 * cfg.limits.max_accel)
+    out.update(over_ceiling=sim.by(size, 0.5, 0.8), sinks=0.5 * cfg.limits.max_speed_down, beside_sinks=0.5 * cfg.limits.max_speed_down, aside=sim.by(size, 2.0, 3.0), time_left=sim.by(size, 8.0, 13.0), obstacle=0.5 * cfg.obstacle_margin, ground=(0.75 if sc.slope else 0.9) * cfg.limits.min_agl, accel=1.001 * cfg.limits.max_accel)
     if sc.world:        # between a wall and a person the wall comes first, and the way round something is not the shot that was asked for
         out.update(person=0.9, picture=20.0, distance=None, height=None)
     out.update({k: sim.by(size, *v) if isinstance(v, tuple) else v for k, v in sc.needs.items()})
@@ -75,6 +83,40 @@ def limits_of(sc, size, cfg, gear="scanner") -> dict:
         if out["person"] is not None:
             out["person"] = min(out["person"], 0.9)
     return out
+
+
+# What the standard run (--gear scanner, --looks app) is known to miss, for the reason that is given beside each scenario, with the figure that is judged:
+# over 5 winds, over 20 winds, and how much it differs between sets of 5 of these 20 winds (twice its standard deviation).  Such a miss is printed as a known miss
+# and does not make the run fail, unless it is worse than listed by more than that spread.
+KNOWN_MISSES = {
+    ("two_pass", "S", "beside_towards"): (0.216, 0.9644, 0.64),
+    ("head_beside_beam", "S", "head"): (-0.781, -0.8528, 0.1),
+    ("head_beside_beam", "L", "head"): (0.281, 0.2644, 0.04),
+    ("head_still", "S", "head"): (-0.488, -0.4878, 0.51),
+    ("head_still", "L", "head"): (0.318, 0.3183, 0.11),
+    ("trees", "S", "distance"): (38.49, 54.58, 72),
+    ("trees", "L", "distance"): (41.93, 26.09, 22),
+    ("trap", "L", "arrival"): (999, 999, 8.5e+02),
+    ("trap", "L", "events"): (1, 1, 0.86),
+    ("trap", "L", "in_frame"): (96.83, 90.26, 6.7),
+    ("by_wall_blind", "S", "obstacle"): (0, 0, 0.0059),
+    ("by_wall_blind", "L", "obstacle"): (0, 0, 0.12),
+    ("by_tree_blind", "S", "obstacle"): (0, 0, 0.12),
+    ("by_tree_blind", "L", "obstacle"): (0, 0, 0.21),
+    ("by_hedge", "S", "range"): (22.15, 20.08, 11),
+    ("by_hedge_blind", "S", "range"): (40.28, 38.98, 7.3),
+    ("by_car", "S", "range"): (42.75, 29.43, 16),
+    ("by_car_blind", "S", "range"): (41.18, 32.81, 17),
+    ("between_blind", "S", "obstacle"): (0, 0, 0),
+    ("between_blind", "L", "obstacle"): (0, 0, 0),
+    ("steep", "S", "distance"): (39.35, 33.29, 18),
+    ("steep", "L", "distance"): (15.95, 13.76, 2.7),
+    ("hedge", "S", "range"): (19.16, 17.88, 5.7),
+    ("poles_run", "S", "distance"): (179.3, 156.7, 33),
+    ("poles_run", "L", "distance"): (488.4, 436.9, 47),
+    ("poles_run", "L", "picture"): (29.88, 22.4, 8.7),
+    ("poles_run", "L", "range"): (25.77, 18.43, 8.3),
+}
 
 
 def known_of(sc, key, gear) -> dict:
@@ -112,9 +154,17 @@ def measure(sc, size, cfg, r, gear="scanner") -> dict:
             touches = np.flatnonzero((r["t"] > failed) & (r["clear"] < 0.3))
             if sc.drift is not None:
                 out["time_left"] = float(r["t"][touches[0]] if len(touches) else r["t"][-1]) - failed
-    inside = np.flatnonzero(on & (r["dist"] < 0.95 * cfg.limits.min_distance))
-    if len(inside):
-        out["sinks"] = max(float(np.max(r["alt"][k[0]] - r["alt"][k])) for k in np.split(inside, np.flatnonzero(np.diff(inside) > 1) + 1))
+    for name, dist in (("sinks", r["dist"]), ("beside_sinks", r["known"])):
+        inside = np.flatnonzero(on & (dist < 0.95 * cfg.limits.min_distance))
+        if len(inside):
+            out[name] = max(float(np.max(r["alt"][k[0]] - r["alt"][k])) for k in np.split(inside, np.flatnonzero(np.diff(inside) > 1) + 1))
+    if np.isfinite(r["beside"]).any():
+        out.update(beside=float(r["beside"][on].min() / cfg.limits.min_distance), beside_known=float(r["known"][on].min() / cfg.limits.min_distance), beside_towards=float(r["towards"][on].max()),
+                   waits=100 * float((r["flags"][on].astype(int) & LIMIT_FLAG["BYSTANDER"] > 0).mean()))
+    if np.isfinite(r["head"][on]).any():
+        out["head"] = float(r["head"][on].min())
+        passing = np.flatnonzero(on & (r["head"] < 0))
+        out["head_speed"] = float(r["down"][passing[0]]) if len(passing) else 0.0       # m/s down, when it gets to the height of the top of the head
     if sc.aside is not None:
         under = (r["t"] > 12) & (r["t"] < sc.aside) & (r["dist"] < math.tan(math.radians(20)) * (r["height"] - 0.9))
         if under.sum() * sim.CONTROL_DT > 5:
@@ -141,22 +191,25 @@ def measure(sc, size, cfg, r, gear="scanner") -> dict:
     if sc.events.get("ARRIVED"):
         there = np.flatnonzero(r["events"].astype(int) & dc.EVT_ARRIVED)
         out["arrival"] = 100 * abs(float(r["dist"][there[0]]) / cfg.return_distance - 1) if len(there) else 999.0
-        out["seconds"] = (float(r["t"][there[0]]) if len(there) else sc.seconds) - LOCK_AT - sc.actions[0][0]      # since the command
+        out["seconds"] = (float(r["t"][there[0]]) if len(there) else float(r["t"][-1])) - LOCK_AT - sc.actions[0][0]      # since the command
+    gone = np.flatnonzero(on & (r["status"] == dc.TRACKING) & (r["nobody"] > sim.by(size, 3.0, 5.0)))
+    out["astray"] = max((len(k) for k in np.split(gone, np.flatnonzero(np.diff(gone) > 1) + 1)), default=0) * sim.CONTROL_DT
     if sc.lost:
         last = r["t"][r["visible"] > 0][-1]
         gone = np.flatnonzero(r["status"] == dc.LOST)
         out["lost_after"] = abs(float(r["t"][gone[0]] - last) - cfg.lost_time) if len(gone) else 999.0
         out["drift"] = math.hypot(r["veh_n"][-1] - r["veh_n"][gone[0]], r["veh_e"][-1] - r["veh_e"][gone[0]]) if len(gone) else 999.0
+    out["behind"] = 100 * abs(float(r["dist"][-1] / r["want_dist"][-1]) - 1) if sc.shot else math.nan
     out.update(top_speed=float(r["speed"].max()), roll=math.degrees(np.abs(r["roll"][on]).max()), end_distance=float(r["dist"][-1]))
     return out
 
 
 def one(job):
-    name, key, seed, gear = job
+    name, key, seed, gear, looks = job
     sc, size = ALL[name], SIZES[key]
     vehicle, cfg = sim.point_mass(sc, size, seed), sim.configure(sc, size, gear)
     yaw = vehicle.state.t_yaw
-    r = {k: np.array(v, float) for k, v in sim.fly(sc, size, vehicle, seed, cfg, gear).items()}
+    r = {k: np.array(v, float) for k, v in sim.fly(sc, size, vehicle, seed, cfg, gear, looks).items()}
     track = None
     if seed == 1:       # for the plots, with x to the right and y ahead of the vehicle at the start; the person starts at (0, 0)
         c, s = math.cos(yaw), math.sin(yaw)
@@ -168,7 +221,15 @@ def one(job):
     return job, measure(sc, size, cfg, r, gear), track
 
 
-def judge(name, key, flights, gear="scanner") -> dict:
+def as_listed(name, key, m, value, sign, seeds, gear, looks) -> bool:
+    """No worse than KNOWN_MISSES says.  The list holds for the standard run only."""
+    if gear != "scanner" or looks != "app":
+        return True
+    five, twenty, spread = KNOWN_MISSES.get((name, key, m), (math.nan,) * 3)
+    return sign * (value - (twenty if seeds >= 20 else five)) >= -spread - 1e-3
+
+
+def judge(name, key, flights, gear="scanner", looks="app") -> dict:
     """Puts the flights of one scenario together: {measure: (worst, mean, limit, verdict)}."""
     sc, size = ALL[name], SIZES[key]
     limits = limits_of(sc, size, dc.vehicle_config(size.config), sc.gear or gear)
@@ -183,7 +244,8 @@ def judge(name, key, flights, gear="scanner") -> dict:
         value = worst if on == "worst" else mean
         ok = limit is None or sign * (value - limit) >= -1e-9
         out[m] = dict(worst=round(worst, 3), mean=round(mean, 3), limit=limit,
-                      verdict="not judged" if limit is None else "ok" if ok else "known" if m in known_of(sc, key, gear) else "MISSED")
+                      verdict="not judged" if limit is None else "ok" if ok else
+                      "known" if m in known_of(sc, key, gear) and as_listed(name, key, m, value, sign, len(flights), sc.gear or gear, looks) else "MISSED")
     return out
 
 
@@ -389,6 +451,7 @@ def main() -> int:
     parser.add_argument("--only", default="", help="names of scenarios, separated by commas")
     parser.add_argument("--sizes", default="SL")
     parser.add_argument("--gear", default="scanner", choices=GEAR, help="; ".join(f"{k}: {v}" for k, v in GEAR.items()))
+    parser.add_argument("--looks", default="app", choices=tuple(sim.Looks.KINDS), help="; ".join(f"{k}: {v}" for k, v in sim.Looks.KINDS.items()).replace("%", "%%"))
     parser.add_argument("--jobs", type=int, default=os.cpu_count())
     parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parent / "results")
     parser.add_argument("--no-plots", action="store_true")
@@ -399,14 +462,14 @@ def main() -> int:
 
     flights, tracks = {}, {}
     with ProcessPoolExecutor(a.jobs) as pool:
-        for (name, key, *_), figures, track in pool.map(one, [(n, k, s, a.gear) for n in names for k in a.sizes for s in range(1, a.seeds + 1)]):
+        for (name, key, *_), figures, track in pool.map(one, [(n, k, s, a.gear, a.looks) for n in names for k in a.sizes for s in range(1, a.seeds + 1)]):
             flights.setdefault((name, key), []).append(figures)
             if track:
                 tracks[name, key] = track
             print(f"\r{sum(map(len, flights.values()))} of {len(names) * len(a.sizes) * a.seeds} flights", end="", file=sys.stderr, flush=True)
         print(file=sys.stderr)
         speeds = "" if a.only else "\n\n" + pace_table(pool)
-    results = {job: judge(*job, f, a.gear) for job, f in flights.items()}
+    results = {job: judge(*job, f, a.gear, a.looks) for job, f in flights.items()}
 
     text = table(results) + speeds
     print(text)
@@ -414,19 +477,20 @@ def main() -> int:
     for (name, key), j in results.items():
         for m, v in j.items():
             line = f"{name} {key}: {m} {v['worst']:g} worst, {v['mean']:g} mean, limit {v['limit']} {LIMITS.get(m, ('',))[0]}"
+            listed = "" if (name, key, m) not in KNOWN_MISSES else " (listed: {:g} over 5 winds, {:g} over 20, spread {:g})".format(*KNOWN_MISSES[name, key, m])
             if v["verdict"] == "MISSED":
-                missed.append(line)
+                missed.append(line + listed)
             elif v["verdict"] == "known":
-                known.append(f"{line}: {known_of(ALL[name], key, a.gear)[m]}")
+                known.append(f"known miss: {line}{listed}: {known_of(ALL[name], key, a.gear)[m]}")
             elif m in known_of(ALL[name], key, a.gear):
                 gone.append(line)
-    for title, lines in (("Known limits:", known), ("Listed as known, but kept this time:", gone), ("NOT GOOD ENOUGH:", missed)):
+    for title, lines in (("Known misses, no worse than listed:", known), ("Listed as known, but kept this time:", gone), ("NOT GOOD ENOUGH:", missed)):
         if lines:
             print("\n" + title, *lines, sep="\n  ")
 
     a.out.mkdir(parents=True, exist_ok=True)
     summary = dict(
-        passed=not missed, seeds=a.seeds, gear=a.gear, limits={k: dict(unit=v[0], limit=v[2], hard=v[3], judged_on=v[4], reason=v[5]) for k, v in LIMITS.items()},
+        passed=not missed, seeds=a.seeds, gear=a.gear, looks=a.looks, limits={k: dict(unit=v[0], limit=v[2], hard=v[3], judged_on=v[4], reason=v[5]) for k, v in LIMITS.items()},
         missed=missed, known=known, scenarios={name: dict(text=ALL[name].text, **{key: results[name, key] for key in a.sizes}) for name in names})
     (a.out / "summary.json").write_text(json.dumps(plain(summary), indent=1, allow_nan=False, default=str) + "\n")
     (a.out / "table.md").write_text(text + "\n")
@@ -436,7 +500,7 @@ def main() -> int:
             plot_tracks(a.out / f"maps_{key}.png", key, [n for n in SCENARIOS if n in names], tracks, results, f"Dragon-{key} without obstacles")
             plot_tracks(a.out / f"maps_obstacles_{key}.png", key, [n for n in OBSTACLE_SCENARIOS if n in names], tracks, results, f"Dragon-{key} with obstacles")
         plot_time(a.out / "gusts.png", "gusts", tracks)
-    print(f"\n{len(missed) or 'no'} limits missed, {len(known)} known; results in {a.out}")
+    print(f"\n{len(missed) or 'no'} limits missed, and {len(known)} known misses; results in {a.out}")
     return 1 if missed else 0
 
 

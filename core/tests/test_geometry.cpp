@@ -116,11 +116,16 @@ TEST_CASE("history interpolates, extrapolates a little and refuses the rest") {
     CHECK(h.vehicle_at(4.45, 0.5, s));
     CHECK(near(s.pos.x, v.x * 4.2, 1e-9));  // moves on for 0.2 s at most
     CHECK_FALSE(h.vehicle_at(-0.3, 0.2, s));
-    h.add_vehicle(flying(3.0, v, 0));       // late sample: ignored
-    CHECK(h.newest_vehicle().t == doctest::Approx(4.0));
-    h.add_vehicle(flying(1.0, v, 0));       // the clock went back: start again
-    CHECK(h.newest_vehicle().t == 1.0);
-    CHECK_FALSE(h.vehicle_at(3.0, 0.5, s));
+    for (double late : {3.0, 1.0}) {        // ignored, however late: a caller that starts its clock again shows that by its steps
+        h.add_vehicle(flying(late, v, 0));
+        CHECK(h.newest_vehicle().t == doctest::Approx(4.0));
+    }
+    // A stamp ahead of the time does not keep out the samples that follow.
+    h.add_vehicle(flying(4.3, v, 0), kNaN, 4.1);
+    CHECK(h.newest_vehicle().t == 4.3);
+    h.add_vehicle(flying(4.04, v, 0), kNaN, 4.14);
+    CHECK(h.newest_vehicle().t == 4.04);
+    CHECK(h.vehicle_at(2.0, 0.2, s));
 }
 
 TEST_CASE("history keeps the last ten seconds of a 25 Hz stream") {
@@ -137,15 +142,101 @@ TEST_CASE("the slope of the ground follows from altitude and rangefinder") {
         History h;
         for (int i = 0; i < 50; ++i) {
             const double t = 0.04 * i, up = 0.4 * t;            // climbing at 0.4 m/s over rising ground
-            h.add_vehicle(flying(t, {1, 0, -0.4}, 0, 3 + up - rise * t));
+            h.add_vehicle(flying(t, {1, 0, -0.4}, 0, 5 + up - rise * t));
         }
         dr_vehicle_state last = h.newest_vehicle();
-        CHECK(-last.pos.z - last.agl == doctest::Approx(2 + rise * last.t));
+        CHECK(-last.pos.z - last.agl == doctest::Approx(rise * last.t));
         CHECK(h.terrain_rate() == doctest::Approx(rise).epsilon(0.001));
     }
     History unknown;
     for (int i = 0; i < 50; ++i) unknown.add_vehicle(flying(0.04 * i, {1, 0, 0}, 0));
     CHECK(unknown.terrain_rate() == 0);
+}
+
+namespace {
+// A vehicle over some ground, with a rangefinder that says what the test wants.
+struct Over {
+    History h;
+    double t = 0, up = 3, x = 0, feet = 0;      // feet: height of the person's
+    int doubts = 0;
+    // Flies on for a while; reading(up, x, t) in m.
+    template <class F>
+    void fly(double seconds, double climb, double speed, F&& reading) {
+        for (int i = 0; i < seconds * 25; ++i) {
+            t += 0.04, up += 0.04 * climb, x += 0.04 * speed;
+            h.add_vehicle({t, {x, 0, -up}, {speed, 0, -climb}, 0, 0, 0, reading(up, x, t), 1, 1}, -feet);
+            doubts += h.doubt_begins();
+        }
+    }
+    double agl() const { return h.newest_vehicle().agl; }
+    double ground() const { return -h.ground(); }
+};
+}  // namespace
+
+TEST_CASE("a rangefinder is believed as long as its reading goes with the vehicle") {
+    const auto flat = [](double up, double, double) { return up; };
+    SUBCASE("one that is stuck is doubted when the vehicle rises or sinks, and believed again when it follows") {
+        for (double climb : {0.5, -0.5}) {
+            for (double stuck : {3.0, 0.3}) {
+                Over o;
+                o.fly(3, 0, 0, flat);
+                CHECK(o.agl() == doctest::Approx(3));
+                o.fly(20, 0, 0, [&](double, double, double) { return stuck; });
+                CHECK(o.doubts == 0);                       // standing still nobody can tell ...
+                CHECK(o.h.below() == stuck);
+                CHECK(o.ground() == doctest::Approx(0));    // ... but that the ground has risen by 2.7 m is not believed
+                CHECK(std::isfinite(o.agl()) == (stuck == 3.0));
+                o.fly(3, climb, 0, [&](double, double, double) { return stuck; });
+                CHECK(o.doubts == 1);
+                CHECK(std::isnan(o.h.below()));
+                CHECK(std::isnan(o.h.ground()));
+                o.fly(5, -climb, 0, [&](double, double, double) { return stuck; });
+                CHECK(o.doubts == 1);
+                CHECK(std::isnan(o.h.below()));
+                o.fly(2.5, climb, 0, flat);
+                CHECK(o.agl() == doctest::Approx(o.up));
+                CHECK(o.ground() == doctest::Approx(0));
+                CHECK(o.doubts == 1);
+            }
+        }
+    }
+    SUBCASE("neither noise nor the 10 Hz of the message make it doubtful, whatever the vehicle does") {
+        Rng rng(5);
+        Over o;
+        double held = 3, due = 0;
+        for (int i = 0; i < 400; ++i)
+            o.fly(rng.uniform(0.2, 2), clamp(rng.uniform(-2.5, 2.5), (1.2 - o.up) / 2, (8 - o.up) / 2), rng.uniform(-3, 3), [&](double up, double, double t) {
+                if (t >= due) held = up + rng.gauss(0.03), due = t + 0.1;
+                return held;
+            });
+        CHECK(o.doubts == 0);
+        CHECK(std::fabs(o.ground()) < 0.5);
+    }
+    SUBCASE("a hedge, a car, a table are below, but they are not the ground") {
+        Over o;
+        o.fly(2, 0, 2, flat);
+        o.fly(1, 0, 2, [](double up, double, double) { return up - 1.6; });
+        CHECK(o.h.below() == doctest::Approx(1.4));
+        CHECK(std::isnan(o.agl()));
+        CHECK(o.ground() == doctest::Approx(0));
+        CHECK(o.h.terrain_rate() == 0);
+        o.fly(1, 0.6, 2, [](double up, double, double) { return up - 1.6; });      // it rises to keep its clearance: the reading follows
+        CHECK(o.doubts == 0);
+        o.fly(2, 0, 2, flat);
+        CHECK(o.agl() == doctest::Approx(o.up));
+    }
+    SUBCASE("on a hillside the ground rises with the person's feet") {
+        for (double slope : {0.3, -0.3}) {
+            Over o;
+            for (int i = 0; i < 40; ++i) {
+                o.feet = slope * (o.x + 1);
+                o.fly(1, 1.5 * slope, 1.5, [&](double up, double x, double) { return up - slope * x; });
+                CHECK(o.agl() == doctest::Approx(3).epsilon(0.01));
+            }
+            CHECK(o.doubts == 0);
+            CHECK(o.ground() == doctest::Approx(slope * o.x));
+        }
+    }
 }
 
 TEST_CASE("a jump of the autopilot's estimate moves the history along") {

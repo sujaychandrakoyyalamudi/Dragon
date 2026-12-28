@@ -43,9 +43,9 @@ class Airframe:
     jerk_z: float = 5.0
 
 
-DRAGON_S = Airframe("Dragon-S", 0.841, 0.0242, 0.55, 4 * math.pi / 4 * 0.0899 ** 2, 4.0, math.radians(35), 3.5, 1.0, 0.127, 0.094,
+DRAGON_S = Airframe("Dragon-S", 0.912, 0.0280, 0.55, 4 * math.pi / 4 * 0.0899 ** 2, 4.0, math.radians(35), 3.5, 1.0, 0.127, 0.094,
                     (0.014, 0.041, 0.088), 0.12, (2.5, 2.0, 1.0))
-DRAGON_L = Airframe("Dragon-L", 1.393, 0.0205, 0.25, 4 * math.pi / 4 * 0.1778 ** 2, 12.0, math.radians(55), 4.0, 1.5, 0.131, 0.091,
+DRAGON_L = Airframe("Dragon-L", 1.400, 0.0261, 0.25, 4 * math.pi / 4 * 0.1778 ** 2, 12.0, math.radians(55), 4.0, 1.5, 0.131, 0.091,
                     (0.123, 0.041, 0.084), 0.16, (5.0, 3.0, 1.5))
 
 

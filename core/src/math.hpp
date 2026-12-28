@@ -114,4 +114,20 @@ inline double steady_turn(double error, int& direction) {
 
 constexpr double kUnderneath = 0.8;     // m, whoever is this near to the point below the vehicle may stand in the beam of the rangefinder
 
+inline double distance_to_segment(Vec2 p, Vec2 a, Vec2 b) {
+    const Vec2 ab = b - a, ap = p - a;
+    const double len = dot(ab, ab);
+    return norm(ap - (len > 1e-12 ? clamp(dot(ap, ab) / len, 0, 1) : 0.0) * ab);
+}
+
+constexpr int kMaxOthers = 12;       // people besides the subject who are followed at the same time
+
+// One of them, as far as the planner has to know them.
+struct Bystander {
+    Vec2 pos, vel;        // NED, at the time of the step
+    double var[3];        // xx, xy, yy of the place
+    double error;         // m by which they may be nearer than that, because nobody knows how tall they are
+    bool seen;            // a moment ago
+};
+
 }  // namespace dragon
