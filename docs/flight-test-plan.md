@@ -253,7 +253,9 @@ Each of these has been flown in the simulator; here you check that the real dron
 
 ## Stage 5: obstacles
 
-A wall of cardboard boxes, 2 m wide and 2 m tall, in the open. Careful mode.
+A wall of cardboard boxes, 2 m wide and 2 m tall, in the open. Careful mode, with the 1x lens: the 0.5x lens
+gives the app no depth, and in wind the simulated drone then stood still for up to 25 s at a time and lost
+the person it followed.
 
 1. Approach at 0.5 m/s, then 1 m/s, then the speed the mode flies in sun (Dragon-S 2.6 m/s; Dragon-L
    2.2 m/s, with the camera looking at the wall). Measure where it stops with a tape laid on the ground: no closer than 1.3 m (Dragon-S) or 2.3 m
@@ -270,7 +272,8 @@ Before the first flight in which the drone follows you, do the "looks like you" 
 walking through the picture. The app must score you above 40 % (better 60 %) every time you come back into the
 picture and the others below 40 %. If it does not, let the drone only hover and film ("Stay there"): a
 drone that takes somebody else for you does not know where you are. Nobody has measured these scores with
-real pictures yet.
+real pictures yet. The comparison goes mostly by clothes: among people dressed like you use "Stay there" as
+well, and after you were out of the drone's sight, look whether it has really found you.
 
 1. Follow at a walk, then a jog, in the open. The person stays in frame; distance stays inside the set range.
 2. Each shot once: lead, side, orbit, dronie, rocket, helix, tripod, top-down.

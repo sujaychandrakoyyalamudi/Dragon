@@ -329,12 +329,12 @@ Those that say most about how near it comes to people and things:
 
 ## Limits
 
-- **Nothing here has flown for real.** Vehicle, sensors, delays and detector are models. The app's tests (`ios/`) flew this core in ArduPilot's own simulator: 95 of 95 sessions, its built-in
-  plan 30 of 30 in up to 10 m/s of wind, and 25 of 28 of its flights in wind (Dragon-S 4.4 m off its distance on a walk in gusts and 2.9 m in a circle, mark 2 m; Dragon-L 10.7 deg off its direction in a dronie in gusts, mark 8).
-  That was the state before the last repairs (never down on to the person, drift, somebody right below, ceiling). From this folder these were checked there: landing beside the person, the return with
+- **Nothing here has flown for real.** Vehicle, sensors, delays and detector are models. The app's tests (`ios/`) flew this state of the core in ArduPilot's own simulator on 28 December 2026: 133 of 133 whole
+  flights and failures (68 sessions, among them a stranger in the picture, somebody in the way, somebody below, walls all round, a silent scanner and the edge of the area), 26 of 28 flights filming in wind (on a walk in gusts
+  Dragon-S was 4.2 m and Dragon-L 3.0 m off the distance, marks 2 m and 3 m), and 10 of 16 walks in careful mode in wind. With the 0.5x lens, which gives no depth, the drone stood still there for up to 25 s at a time
+  and was up to 19.7 m (S) and 14.2 m (L) off its distance, from 5 m/s (S) and 8 m/s (L) of wind on (`ios/README.md`, section 7). Measured there at an earlier state of the core, and not again since: landing beside the person, the return with
   a wall behind, 60 s above the person (yaw 0 deg, feet within 0.3 m), and the nod: with the project's parameters the flight code follows it by 78 to 80 %, the model here by 61 to 65 %. With the parameters for first flights (25 deg of lean, 1.5 m/s2, soft jerk) it cannot nod: then the
-  drone flies only where the camera looks. The core here is newer than those flights. Older than the repairs, and not measured again, are: the 40 flights of the built-in plan, those with the 0.5x
-  lens, the sway in an orbit and while hovering, the corners, and how far off `return_eta` is.
+  drone flies only where the camera looks. The same holds for the flights of the built-in plan in wind, the sway in an orbit and while hovering, the corners, and how far off `return_eta` is.
 - **Nothing on the drone sees somebody below it**, unless they stand in the one narrow beam of the rangefinder. Flown: from 6 m down to its lowest height, with somebody of 1.75 m right below who is never in the picture. In the
   beam: it stops 1.00 m (S) and 1.98 m (L) above their head. 0.3 m beside the beam: Dragon-S comes down past their head and touches them, at up to 0.5 m/s (0.7 m/s in open field), in 20 of 20 flights; Dragon-L ends 0.3 m above
   it, because its lowest height is 2 m. When they stand still while the drone wanders in the wind, the beam comes off their head and Dragon-S goes on down in 6 of 20 flights. Dragon-S may only be asked for less than about

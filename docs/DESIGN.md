@@ -181,12 +181,23 @@ because it also slows for what it has not seen yet. Speeds it really flew in its
 | Phone depth alone (the scanner has failed) | 2.3 m/s, only where the camera looks | 1.5 m/s, only where the camera looks |
 | Ring alone (the scanner has failed, ring fitted) | holds its place | holds its place |
 
+The app's flights through ArduPilot's simulator gave much the same: 2.7 / 2.7 m/s (Dragon-S) and
+2.2 / 2.8 m/s (Dragon-L) with scanner and phone depth, 1.9 / 2.9 and 1.6 / 2.8 m/s with the scanner alone
+(`ios/README.md`) [sim].
+
 When the scanner fails in flight the app stops the shot and ends the flight: it retraces its own path or lands.
+In its simulated flights it commanded zero speed within 0.5 s and handed over or began to land after 2 to
+8 s; where somebody stood in the way home and nothing was close beside the drone, after up to 22 s [sim]. One
+case is open: while somebody stands right below the drone it waits for them to step aside, and can meanwhile
+drift against what is beside it.
 
 So careful mode follows a walk and a slow jog. When the drone leans into a headwind
 its scan plane points at the ground sooner and it sees less far, so a runner gets away from it; it then follows
-at its cap. All of these speeds rest on a model, and stage 5 of the flight tests measures the real stopping
-distance before careful mode is used near anything that matters.
+at its cap. With the wind from behind the leaning plane passes over everything, and with the 0.5x lens there is
+no phone depth to fill in: from about 5 m/s of wind (Dragon-S) and 8 m/s (Dragon-L) the drone then stood still
+for up to 25 s at a time and fell 10 to 20 m behind a walk [sim]. In wind, careful mode needs the 1x lens. All
+of these speeds rest on a model, and stage 5 of the flight tests measures the real stopping distance before
+careful mode is used near anything that matters.
 
 In "open field" mode the user has declared the area clear; Dragon-S then flies up to 4 m/s and Dragon-L up to 12 m/s.
 
@@ -285,6 +296,11 @@ Where other people keep walking across the owner, the drone can take one of them
 and change back. In 1,500 simulated flights with one to three such people, and with scores as the app sends
 them, whom it followed changed six times or more within ten seconds in 152 flights [sim: `core/README.md`].
 
+The comparison goes mostly by clothes. In the app's simulated flights somebody who differed from the owner only
+a third as much as a stranger does walked through the picture while the camera looked elsewhere: Dragon-S went
+on with them in 27 of 48 flights and Dragon-L in 3 of 48; with an ordinary stranger neither did
+[sim: `ios/README.md`]. Among people dressed like the owner only *Stay there* is the right shot.
+
 **Commands without a remote.**
 
 | Channel | Range | Examples |
@@ -354,7 +370,8 @@ three gaps that no setting closes, and they are now closed by a short script ins
 - The drone can take somebody else for its owner, above all when the comparison of looks does not work: poor
   light, similar clothes, a person far away. Then it follows them, and its circle guards them and not the
   owner. Where people walk across the owner it can change between them and the owner several times within
-  seconds.
+  seconds, and somebody dressed like the owner was followed in more than half of Dragon-S's simulated flights
+  made to try that.
 - Nothing on either drone sees a person below it, apart from one narrow beam, and nobody who was never in
   the camera's picture is known to it. A drone asked to fly lower than head height can come down on
   somebody.
