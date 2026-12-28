@@ -172,12 +172,12 @@ TEST_CASE("every safety limit holds for random states") {
             if (home > 0.1) {
                 const Vec2 away = (1 / home) * here;
                 const double most = allowed_speed(l.max_radius_from_home - home, dot(away, moving), brake);
-                double least = -l.max_speed_xy;     // what the keep-out radius leaves possible
+                double least = -l.max_speed_xy;     // what the keep-out radius leaves possible at twice the speed that one of the two asks for
                 if (tracked && need > -l.max_speed_xy) {
                     least = kInf;
-                    const double n = std::min(need, l.max_speed_xy), side = std::sqrt(std::max(sq(l.max_speed_xy) - n * n, 0.0));
+                    const double fast = std::min(std::max({0.5, 2 * need, -2 * most}), l.max_speed_xy), n = std::min(need, fast), side = std::sqrt(std::max(sq(fast) - n * n, 0.0));
                     for (int k = 0; k < 720; ++k) {
-                        const Vec2 g{l.max_speed_xy * std::cos(k * kPi / 360), l.max_speed_xy * std::sin(k * kPi / 360)};
+                        const Vec2 g{fast * std::cos(k * kPi / 360), fast * std::sin(k * kPi / 360)};
                         if (dot(out, g) >= n) least = std::min(least, dot(away, g));
                     }
                     for (double s : {-side, side}) least = std::min(least, dot(away, n * out + s * Vec2{-out.y, out.x}));

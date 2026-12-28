@@ -42,7 +42,7 @@ void ObstacleMap::clear() {
     free_ = 0;
     newest_ = oldest_ = -1;
     size_ = 0;
-    for (double& t : heard_) t = -kFar;
+    for (double& t : heard_) t = kNever;
     flown.clear();
 }
 
@@ -434,12 +434,12 @@ Route Navigator::find(double t, const dr_vehicle_state& veh, Vec3 goal, Vec2 via
     const bool beyond = norm(end - xy(goal)) > 0;
     via = inside(via);
     const double straight = norm(end - pos);
-    const auto restart = [&] { travelled_ = 0; best_ = length_ = kFar; best_t_ = t; planned_ = -kFar; };
+    const auto restart = [&] { travelled_ = 0; best_ = length_ = kFar; best_t_ = t; planned_ = kNever; };
     const auto open_way = [&] { restart(); blocked_ = announced_ = false; retry_ = kRetry; };
     if (fresh_) {
         fresh_ = over_ = false;
-        doubt_ = -kFar;
-        for (double& o : other_) o = -kFar;
+        doubt_ = kNever;
+        for (double& o : other_) o = kNever;
         open_way();
     }
     travelled_ += moved;
@@ -518,7 +518,7 @@ Route Navigator::find(double t, const dr_vehicle_state& veh, Vec3 goal, Vec2 via
         const Route round = r;
         const double length = length_;
         const bool shorter = look(kPlanSpare, false) && r.length < length - kOtherWay;
-        planned_ = -kFar;
+        planned_ = kNever;
         r = round;
         if (shorter) {
             best_t_ = t;

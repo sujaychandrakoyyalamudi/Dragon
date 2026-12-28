@@ -22,7 +22,7 @@ struct dr_core {
     double elevation = 0;  // last command to the cradle
     bool stepped = false;
 
-    static constexpr double kNever = -1e18, kFarOff = 5.0;
+    static constexpr double kFarOff = 5.0;
     // Samples far from the time of the last step are glitches.
     bool plausible(double t) const { return sane(t, 1e12) && (!stepped || (t >= now - kFarOff && t <= now + kAhead)); }
     double latest() const { return stepped ? now + kUsual : kFar; }      // of a sample whose time is beyond doubt
@@ -285,7 +285,7 @@ dr_command dr_core_step(dr_core* c, double t) {
         c->odd = t;
         return none;
     }
-    c->odd = dr_core::kNever;
+    c->odd = kNever;
     if (c->stepped && t < c->now - 1.0) {  // the caller restarted its clock: nothing stored is valid any more
         c->history.clear();
         c->tracker.forget();

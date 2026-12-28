@@ -13,10 +13,11 @@ struct Barrier {
     double b;
     uint32_t flag;
     int group;
+    double asks = kFar;     // m/s away from whatever it is, before others made it give way
 };
 
-// Closest velocity to `wanted` inside the speed disc and all barriers.  Groups are ordered by importance; one that
-// cannot be met together with those before it is relaxed by the same amount for all its members, as little as possible.
+// Closest velocity to `wanted` inside the speed disc and all barriers.  Groups are ordered by importance.  One that cannot be met together
+// with those before it at a speed that it is worth gives up as little as possible, and only what the slowest way out needs.
 // flags collects the barriers that changed the result.
 Vec2 closest_allowed(Vec2 wanted, Barrier* barriers, int n, double max_speed, uint32_t& flags);
 
@@ -30,7 +31,7 @@ double corner_speed(double bend, double far, double accel);
 // A shot in progress.  A tripod until something else is chosen.
 struct Station {
     dr_shot shot{DR_AZ_FREE, 1, NAN, NAN, NAN, 0, 0, 0, 0, 0, 0};
-    double since = 0;      // when it was selected
+    double since = kNever; // when it was selected
     double clock = 0;      // s that its rates have run
     bool resolved = false;
     double distance = 0, height = 0, azimuth = 0;  // azimuth is NaN until it can be resolved
@@ -113,7 +114,7 @@ class Planner {
 public:
     void disengage() { flying_ = false; }        // the next command starts from the measured velocity
     void rebase() { glances_ = 0; }              // the autopilot's position has jumped
-    void new_clock() { disengage(); rebase(); glance_t_ = -kFar; }
+    void new_clock() { disengage(); rebase(); glance_t_ = kNever; }
     dr_command step(const PlanInput& in, const Task& task, const ObstacleMap& map, const dr_config& cfg, double t, double dt);
     bool above() const { return navigator_.above(); }
     const Route& route() const { return route_; }
@@ -155,7 +156,7 @@ private:
     double careful_sink(Vec2 v, const PlanInput& in, const Space& space, const dr_config& cfg, double t) const;
     double sinking(Vec2 way, double up, Vec2 v, const PlanInput& in, const Task& task, const Space& space, const dr_config& cfg, double t) const;
     static double downhill(const PlanInput& in, const Task& task);
-    int barriers(const PlanInput& in, const Space& space, const dr_config& cfg, double& push);
+    int barriers(const PlanInput& in, const Space& space, const dr_config& cfg);
     void keep_clear(const PlanInput& in, const Task& task, const Space& space, const dr_config& cfg, double t, double dt, Vec2& v, double& up,
                     uint32_t& flags);
     void aim(const PlanInput& in, const Task& task, const dr_config& cfg, double dt, dr_command& cmd);
@@ -172,7 +173,7 @@ private:
     static constexpr int kGlances = 60;
     Glance glance_[kGlances]{};
     int glances_ = 0;
-    double glance_t_ = 0;
+    double glance_t_ = kNever;
     Vec2 lay_{};              // m/m, like dip_, but of the last tenth of a second
     double nod_ = 0;          // s since a nod began; 0 = none
     Vec2 nod_push_{}, nod_from_{};      // m/s2 and m/s: largest acceleration of this nod, velocity when it began

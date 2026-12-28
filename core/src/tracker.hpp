@@ -12,6 +12,7 @@ constexpr double kHeadRadius = 0.11;    // m
 constexpr double kFootReach = 0.12;     // m from the body axis to toes or heel; makes a person seen from above look taller
 constexpr double kBodyDepth = 0.12;     // m from the body axis to the surface a range sensor sees
 constexpr double kTrackingTime = 0.5;   // s without a detection that still count as tracking
+constexpr double kForever = 1e18;
 
 // What the box height of a person did lately, as log(measured / expected).
 struct Posture {
@@ -32,25 +33,26 @@ struct Track {
     double x[kStates];
     double P[kStates][kStates];
     double t;              // time of the estimate
-    double last_seen;
+    double last_seen = kNever;
     double upright, upright_var;     // height scale of this person when standing; 0 unless a measured range has shown it
     Posture posture;
+    double size;           // of their last box against the expected one, as a logarithm: half hidden, or somebody else?
     Vec2 pace;             // m/s, velocity averaged over a second: does the person walk?
     double trend_u, trend_v, trend;  // averaged normalised innovations; trend is about 1 for a good motion model
     double like;           // to the subject, averaged; NaN = unknown
     int hits;              // frames matched
     int run;               // of them in a row, without a gap, and none in which they looked wrong ...
-    double came;           // ... and when that began
+    double came = kNever;  // ... and when that began
     int together;          // frames matched while the subject was matched to somebody else
-    double other_since;    // when that was enough to know that this is not the subject, infinite before
-    double proven;         // when it was enough for the last time
-    double guarded;        // until when the vehicle keeps clear of them, whoever they are; before all time = a first look, nothing yet
+    double other_since = kForever;   // when that was enough to know that this is not the subject
+    double proven = kNever;          // when it was enough for the last time
+    double guarded = kNever;         // until when the vehicle keeps clear of them, whoever they are; never = a first look, nothing yet
     double far;            // m to the side of the camera when last seen
     bool guess;            // that this is still the same person, after a gap, or after a part of them or of the subject was covered by the other
-    double beside;         // when last seen beside the subject: from then on it may be the other way round
+    double beside = kNever;          // when last seen beside the subject: from then on it may be the other way round
     bool used;
 
-    bool other() const { return other_since < 1e17; }
+    bool other() const { return other_since < kForever; }
     Vec3 pos() const { return {x[0], x[1], x[2]}; }
     Vec3 vel() const { return {x[3], x[4], x[5]}; }
 };
@@ -84,7 +86,8 @@ struct Innovation {
     double m2;     // squared Mahalanobis distance, including a penalty for a dropped edge
     double cost;   // -2 log likelihood
     int use;            // edges used: bit 0 head, bit 1 feet
-    double size_error;  // log(measured / expected box height), NaN if not measured
+    double size;        // log(measured / expected box height)
+    double size_error;  // the same, NaN if it says nothing about the posture
     Vec3 view;          // its derivative for the person's place
     double step_limit;  // change of size_error in 2 s that neither noise nor a wrong place can explain
     bool ranged;   // the last row is a measured range
@@ -97,7 +100,7 @@ public:
     void configure(const dr_config& c) { cfg_ = c; }
 
     int lock(double t, const CameraPose& cam, double ground_z, const dr_detection* det, int n, int index);
-    void release() { locked_ = false; }
+    void release();             // the subject is somebody like everybody else
     void forget();              // everybody: the caller's clock has jumped
     int frame(double t, const CameraPose& cam, double ground_z, const dr_detection* det, int n);
 
@@ -139,14 +142,16 @@ private:
     int reacquire(double t, const CameraPose& cam, int n);
     void remember(double t, bool away);
     void guard(Track& k, double t, Vec3 eye) const;
+    double fit(const Track& k, const Measurement& z, const CameraPose& cam) const;
+    void keep(const Track& k, int det, double t, Vec3 eye);
     bool mistaken(double t, int n, Vec3 eye) const;
+    double own_looks() const { return compared_ >= look_t_ ? subject_.like : NAN; }     // since somebody else may have taken their place
 
     dr_config cfg_{};
     Track subject_{};
     Track others_[kMaxOthers]{};
     bool locked_ = false, lost_ = false, looking_ = false;
-    double locked_t_ = 0;
-    double frame_t_ = -1e18;
+    double locked_t_ = kNever, frame_t_ = kNever;
     double course_ = 0, level_ = 0;
     Vec3 seen_from_{}, own_{};  // of the camera: last place, and velocity averaged over a second
     Vec3 last_{};               // where the subject was last seen ...
@@ -154,10 +159,11 @@ private:
     Track before_{};            // the same three before somebody was last taken for the subject, whom nobody had seen for a while
     Vec3 last_before_{};
     Vec2 went_before_{};
-    double found_t_ = -1e18;    // when that was
-    double look_t_ = -1e18, stored_t_ = -1e18;  // the same whenever somebody else may have taken their place; when these were kept
+    double found_t_ = kNever;   // when that was
+    double look_t_ = kNever, stored_t_ = kNever;  // the same whenever somebody else may have taken their place; when these were kept
     bool sure_ = true;          // that it was no mistake
-    double beside_t_ = -1e18;   // when somebody else was last seen beside them in the picture
+    double compared_ = kNever;  // when whoever is followed last had a score
+    double beside_t_ = kNever;  // when somebody else was last seen beside them in the picture
     int missed_ = 0;            // pictures since the last one with the subject, the newest one included
     bool course_valid_ = false;
     int turn_dir_ = 0;

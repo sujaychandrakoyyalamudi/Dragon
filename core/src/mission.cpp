@@ -129,10 +129,10 @@ void Mission::new_clock() {
     new_subject();
     if (mode_ == DR_MODE_PLAN || mode_ == DR_MODE_RETURN) set_mode(DR_MODE_HOLD);
     item_ = -1;
-    shot_.since = 0;
+    shot_.since = kNever;
     share_ = 1;
     leaning_ = 0;
-    own_closed_ = held_ = weighed_ = -kFar;
+    own_closed_ = held_ = weighed_ = kNever;
     own_least_ = kFar;
 }
 

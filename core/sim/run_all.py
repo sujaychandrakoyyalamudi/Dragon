@@ -89,8 +89,8 @@ def limits_of(sc, size, cfg, gear="scanner") -> dict:
 # over 5 winds, over 20 winds, and how much it differs between sets of 5 of these 20 winds (twice its standard deviation).  Such a miss is printed as a known miss
 # and does not make the run fail, unless it is worse than listed by more than that spread.
 KNOWN_MISSES = {
-    ("two_pass", "S", "beside_towards"): (0.216, 0.9644, 0.64),
-    ("head_beside_beam", "S", "head"): (-0.781, -0.8528, 0.1),
+    ("two_pass", "S", "beside_towards"): (0.216, 0.9409, 0.56),
+    ("head_beside_beam", "S", "head"): (-0.77, -0.9862, 0.19),
     ("head_beside_beam", "L", "head"): (0.281, 0.2644, 0.04),
     ("head_still", "S", "head"): (-0.488, -0.4878, 0.51),
     ("head_still", "L", "head"): (0.318, 0.3183, 0.11),
@@ -100,7 +100,7 @@ KNOWN_MISSES = {
     ("trap", "L", "events"): (1, 1, 0.86),
     ("trap", "L", "in_frame"): (96.83, 90.26, 6.7),
     ("by_wall_blind", "S", "obstacle"): (0, 0, 0.0059),
-    ("by_wall_blind", "L", "obstacle"): (0, 0, 0.12),
+    ("by_wall_blind", "L", "obstacle"): (0, 0, 0.16),
     ("by_tree_blind", "S", "obstacle"): (0, 0, 0.12),
     ("by_tree_blind", "L", "obstacle"): (0, 0, 0.21),
     ("by_hedge", "S", "range"): (22.15, 20.08, 11),
@@ -109,13 +109,13 @@ KNOWN_MISSES = {
     ("by_car_blind", "S", "range"): (41.18, 32.81, 17),
     ("between_blind", "S", "obstacle"): (0, 0, 0),
     ("between_blind", "L", "obstacle"): (0, 0, 0),
-    ("steep", "S", "distance"): (39.35, 33.29, 18),
+    ("steep", "S", "distance"): (39.41, 33.3, 18),
     ("steep", "L", "distance"): (15.95, 13.76, 2.7),
     ("hedge", "S", "range"): (19.16, 17.88, 5.7),
     ("poles_run", "S", "distance"): (179.3, 156.7, 33),
-    ("poles_run", "L", "distance"): (488.4, 436.9, 47),
-    ("poles_run", "L", "picture"): (29.88, 22.4, 8.7),
-    ("poles_run", "L", "range"): (25.77, 18.43, 8.3),
+    ("poles_run", "L", "distance"): (486.7, 438.1, 48),
+    ("poles_run", "L", "picture"): (26.71, 21.64, 7.9),
+    ("poles_run", "L", "range"): (26.02, 18.92, 8.7),
 }
 
 

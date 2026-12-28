@@ -174,7 +174,7 @@ struct Route {
 class Navigator {
 public:
     void reset() { fresh_ = true; }        // another goal
-    void replan() { planned_ = -kFar; }      // another goal, on the way round the same things
+    void replan() { planned_ = kNever; }     // another goal, on the way round the same things
     void wait(double dt) { best_t_ += dt; }  // the vehicle had to hold: that does not mean that this way is no good
     bool above() const { return above_; }    // it has flown over something and is not down again
     // `via` is a point on the way that the vehicle would take without obstacles.  `pinned`: something stops it there.
@@ -194,16 +194,16 @@ private:
 
     bool fresh_ = true;
     double travelled_ = 0;              // m by the goal
-    double best_ = kFar, best_t_ = 0;   // shortest way so far
+    double best_ = kFar, best_t_ = kNever;  // shortest way so far
     double length_ = kFar;              // m, the way in the last step
     double other_[3]{};                 // times when the way turned out to be closed and another one was taken
     int others_ = 0;
-    double planned_ = -kFar;            // time of the plan
+    double planned_ = kNever;           // time of the plan
     bool over_ = false, above_ = false, blocked_ = false, low_ = false, announced_ = false;
     double level_ = 0;                  // height to fly over something
     double climbed_ = 0;                // m to the goal where it began to rise
-    double blocked_t_ = 0, retry_ = 0;  // s until another attempt after no way was found
-    double doubt_ = -kFar;              // until then the straight way is not trusted
+    double blocked_t_ = kNever, retry_ = 0;  // s until another attempt after no way was found
+    double doubt_ = kNever;             // until then the straight way is not trusted
 
     Vec2 origin_{};                     // the vehicle's place when it was planned; centre of the grid
     double step_ = kCellSize;           // m between two nodes; more for a large vehicle, whose window has to be larger too

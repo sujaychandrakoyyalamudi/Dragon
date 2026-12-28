@@ -571,7 +571,7 @@ TEST_CASE("how soon somebody whose looks are in doubt after a gap is followed ag
 
 TEST_CASE("whoever was taken for the person without looking right gives way to somebody who does, for 12 s") {
     for (int vehicle : {DR_VEHICLE_S, DR_VEHICLE_L}) {
-        for (double looks : {0.5, 0.7}) {               // of the one who was taken: neither right nor wrong, or right
+        for (double looks : {0.5, 0.7, kNaN}) {         // of the one who was taken: neither right nor wrong, right, or not compared
             for (double later : {1.0, 5.0, 10.0, 14.0}) {       // s after that the person comes back into the picture
                 INFO(kNames[vehicle], ", looks ", looks, ", the person is back after ", later);
                 Watch w({0, 0, -3}, vehicle, deg(-12));
@@ -590,12 +590,63 @@ TEST_CASE("whoever was taken for the person without looking right gives way to s
                 REQUIRE(w.f.seen == 1);
                 w.f.hidden[0] = false;
                 w.look(0.8);
-                const bool in_doubt = (looks < 0.6 && later < 11) || later < 2;
+                const bool in_doubt = (!(looks >= 0.6) && later < 11) || later < 2;
                 CHECK(w.f.seen == (in_doubt ? 0 : 1));
                 if (in_doubt) CHECK(w.error(0) < 1);
             }
         }
     }
+}
+
+TEST_CASE("the person who comes into view again just where somebody walks past is found again") {
+    // For one picture, or from then on, they hide the passer-by, whose track goes on with their box.
+    for (int vehicle : {DR_VEHICLE_S, DR_VEHICLE_L}) {
+        for (double pace : {0.7, 1.4}) {
+            for (double beside : {-0.4, 0.0, 0.4}) {
+                for (double hidden : {0.05, 3.0}) {
+                    INFO(kNames[vehicle], ", ", beside, " m beside somebody who walks ", pace, " m/s and is hidden for ", hidden, " s");
+                    Watch w({0, 0, -3}, vehicle, deg(-10));
+                    w.f.add({{10, 0, 0}});
+                    w.f.add({{9.5, beside - 6 * pace, 0}, {0, pace, 0}});
+                    w.f.people[0].appearance = 0.92, w.f.people[1].appearance = 0.3;
+                    w.look(0.2);
+                    REQUIRE(w.f.lock(0));
+                    w.look(1.8);
+                    w.f.hidden[0] = true;
+                    w.look(4);
+                    CHECK(w.f.seen == -1);
+                    w.f.hidden[0] = false, w.f.hidden[1] = true;
+                    w.look(hidden);
+                    w.f.hidden[1] = false;
+                    w.look(3.05 - hidden);
+                    CHECK(w.f.seen == 0);
+                    CHECK(w.error(0) < 1);
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("a box without a score in which somebody goes on who looked wrong is not the person's") {
+    // Two people whom the picture hardly keeps apart, and only every fourth picture is compared.
+    int strangers = 0, pictures = 0;
+    for (int seed = 1; seed <= 40; ++seed) {
+        Watch w({0, 0, -3}, seed % 2 ? DR_VEHICLE_S : DR_VEHICLE_L, deg(-12));
+        w.f.rng = Rng(static_cast<unsigned long>(seed));
+        w.f.noise = 0.04;
+        w.f.add({{10, 0, 0}});
+        w.f.add({{10.1, 0.1, 0}});
+        w.f.people[0].appearance = 0.9;
+        w.look(0.05);
+        REQUIRE(w.f.lock(0));
+        for (int k = 0; k < 120; ++k, ++pictures) {
+            w.f.people[0].appearance = k % 4 ? kNaN : 0.9, w.f.people[1].appearance = k % 4 ? kNaN : 0.1;
+            w.look(0.05);
+            strangers += w.f.seen == 1;
+        }
+    }
+    MESSAGE("somebody else followed in " << strangers << " of " << pictures << " pictures");
+    CHECK(strangers < 0.16 * pictures);
 }
 
 TEST_CASE("the person given up by mistake is followed again as soon as they look right, whoever was taken for them meanwhile") {
@@ -744,17 +795,38 @@ TEST_CASE("a stamp ahead of the time does not keep out what comes after it, nor 
     }
 }
 
-TEST_CASE("after a restart of the clock a careful orbit goes on like at the first start") {
-    double turned[2] = {};
-    for (int again : {0, 1}) {
+TEST_CASE("with a clock at or below zero and nobody in any picture the vehicle stays where it is") {
+    for (int vehicle : {DR_VEHICLE_S, DR_VEHICLE_L}) {
+        for (bool careful : {false, true}) {
+            for (double start : {100.0, 0.0, -1000.0}) {
+                for (Vec3 at : {Vec3{1, 0.5, -2.5}, Vec3{0, 0, -2.5}}) {
+                    INFO(kNames[vehicle], careful ? ", careful" : "", ", clock from ", start, ", ", at.x, " m from home");
+                    Loop f(at, vehicle);
+                    if (careful) f.careful(6);
+                    f.t = start;
+                    uint32_t flags = 0;
+                    for (int i = 0; i < 1000; ++i) f.tick(), flags |= f.cmd.limit_flags;
+                    CHECK(f.cmd.valid == 1);
+                    CHECK((flags & DR_LIM_BYSTANDER) == 0);
+                    CHECK(std::hypot(f.pos.x - at.x, f.pos.y - at.y) < 0.02);
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("after a restart of the clock, or with one that began below zero, a careful orbit goes on like at the first start") {
+    double turned[3] = {};
+    for (int again : {0, 1, 2}) {
         Loop f({-6, 0, -2.5});
+        if (again == 2) f.t = -1000;
         f.careful(6, 3);
         f.add({{0, 0, 0}});
         f.face(0);
         REQUIRE(f.lock(0));
         dr_shot orbit = station(DR_AZ_WORLD, 6, 2.5, kNaN);
         orbit.azimuth_rate = 0.3;
-        if (again) {
+        if (again == 1) {
             f.t = 500;
             f.set_shot(orbit);
             f.run(10);
@@ -773,6 +845,7 @@ TEST_CASE("after a restart of the clock a careful orbit goes on like at the firs
     }
     CHECK(turned[0] > 3);
     CHECK(turned[1] == doctest::Approx(turned[0]).epsilon(0.1));
+    CHECK(turned[2] == doctest::Approx(turned[0]).epsilon(0.1));
 }
 
 // ------------------------------------------------------------------------------------- settings and plans

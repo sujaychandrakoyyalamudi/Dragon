@@ -9,6 +9,7 @@
 namespace dragon {
 
 constexpr double kPi = 3.14159265358979323846;
+constexpr double kNever = -1e18;       // a time before every one that is accepted: the caller's clock may start anywhere, also below zero
 
 constexpr double deg(double d) { return d * kPi / 180.0; }
 inline double sq(double x) { return x * x; }

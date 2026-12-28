@@ -72,7 +72,9 @@ typedef struct {
 typedef struct {
     double xn_min, yn_min, xn_max, yn_max;  /* bounding box, tangent coordinates */
     double confidence;                      /* 0..1 from the detector */
-    double appearance;                      /* 0..1 similarity to the locked subject, 0.5 = cannot tell; NaN = unknown.  It decides who may be
+    double appearance;                      /* 0..1 similarity to the locked subject, 0.5 = cannot tell; NaN = unknown.  Between two comparisons
+                                               repeat the last result for that person, for 1 s at most; NaN only for somebody never compared, or
+                                               the core may take somebody close beside them for the subject in between.  It decides who may be
                                                the subject after more than 0.5 s out of sight: from 0.6 on anybody who can have walked there by
                                                then; below 0.4 nobody; in between, or unknown, only somebody within 5 m of the way on which the
                                                subject was.  After coast_time it takes three pictures in a row, for a score in between half a
@@ -381,12 +383,13 @@ void       dr_core_set_vehicle(dr_core *c, const dr_vehicle_state *s);
 void       dr_core_set_camera(dr_core *c, const dr_camera_attitude *a);
 
 /* Lock onto detections[index] as the subject (index -1 = release the lock).
+ * Everybody else whom the vehicle keeps clear of stays known, also through a new lock.
  * Returns index when locked; -1 when released or refused (bad box, no vehicle or camera data for t_frame). */
 int32_t    dr_core_lock(dr_core *c, double t_frame, const dr_detection *detections, int32_t count, int32_t index);
 
 /* Per video frame: all person detections in that frame, captured at t_frame.
  * Call it for frames without detections too, and also while nobody is locked or the subject is lost: the vehicle keeps clear of everybody
- * whom it knows, of up to 12 people besides the subject.  At most 64 detections are used.
+ * whom it knows, of up to 12 people besides the subject (those nearest to the vehicle).  At most 64 detections are used.
  * Returns the index associated with the subject, or -1. */
 int32_t    dr_core_frame(dr_core *c, double t_frame, const dr_detection *detections, int32_t count);
 

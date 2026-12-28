@@ -217,10 +217,15 @@ ones give way, as little as possible. The order: out of the inner 60 % of the ma
 (0.66 m for S, 1.22 m for L from the propellers); not getting closer to an obstacle; not into anybody else's circle, nor closer to them inside it (2.9); out of the person's circle; out of everybody else's; out of the rest of the margin; the geofence. The filter comes after the
 acceleration limit and may override it. Sets DR_LIM_OBSTACLE. More than 60 limits at once are not solved: then the vehicle stops.
 
+**How fast out of the way.** Two limits with a narrow angle between them can be kept only by flying fast along the gap: between two posts, or between a person and a wall, that was the top speed of the vehicle (before: 4 m/s for S and 12 m/s for L in open field, and 1 m/s in careful mode straight at
+somebody inside their circle, because the speed that this person asked for was taken as the measure for the way out from between the posts). So each group of limits is kept with no more speed than the largest single request in it: 0.5 m/s for obstacles, their pace and 1 m/s for people. Only to get out of
+the person's way past something else, or back over the geofence, it may be twice that. What such a speed cannot keep gives way, as little as the slowest way out needs.
+
 **Drift.** The position wanders, so a vehicle that "stands" beside a wall moves towards it by some cm/s, and the wall that it remembers moves with it.
 - As long as nothing is within the inner margin, no obstacle is approached faster than the stopping law allows. When something is, getting away from it comes first: what is deepest in the inner margin is never approached, and nothing else can
   become nearer than that. (Until v49 the vehicle was not allowed to get closer to any place within its whole margin first. In a corner every way out leads nearer to some place on one of the two walls, so it stood still there and the
   drift carried it into a wall: with a person 1 m away in 9 of 20 flights with Dragon-S and 3 of 20 with Dragon-L, scanner working.)
+- The way out may lead towards somebody, also inside their circle: at 0.5 m/s at most, and no farther than to where nothing is within the inner margin any more. With people first the vehicle stood still in the corner again.
 - Out of the inner margin it goes at up to 0.2 m/s also where no sensor looks: it was there before it drifted. (Until v30 the person's circle came
   first and nothing moved without sight: hovering between a wall and a person both drones touched the wall within half a minute in 9 of 10 flights.)
 - Whoever comes nearer to an obstacle at less than 0.3 m/s can stop in front of it: that is no reason to go over it or under it. Nor are the parts of a wall
@@ -397,20 +402,23 @@ Vehicle tilt = acos(cos(roll) * cos(pitch)). If tilt > 0.85 * max_tilt for 1 s: 
 below 1 m/s), DR_LIM_TILT, DR_EVT_WIND_LIMIT once; back by 10 % per second when tilt < 0.6 * max_tilt.
 
 ### 2.9 Who is the person, and everybody else (`tracker.cpp`)
-- **In the picture.** Up to 12 other people get tracks of their own, also while nobody is locked or the subject is lost. The cheapest pairs of tracks and boxes are found first, then two of them exchange their boxes where that is cheaper.
+- **In the picture.** Up to 12 other people get tracks of their own, also while nobody is locked or the subject is lost. When there are more, those nearest to the vehicle keep them, whether they are in the picture or were just in it. The cheapest pairs of tracks and boxes are found first, then two of them exchange their boxes where that is cheaper.
 - **After more than 0.5 s out of sight** the subject is not looked for at a place in the picture but in metres. The `appearance` score decides: from 0.6 on anybody within the reach of a walk since then; below 0.4 nobody; in between, or unknown, only within 5 m
   of the way on which the subject was (its last place and up to 5 s of its walk). After `coast_time` it takes three pictures in a row, for a score in between half a second of comparisons, and nobody else in the picture who comes into question. (Before,
   a prediction up to 87 degrees off the axis was matched in the picture: a stranger 9 to 21 m away was taken in 16 of 20 flights.)
 - **The second look.** After such a gap, while another box overlaps the subject's that by its size is less than 5 m nearer or farther away (and at most twice or half as tall, or cut by the edge of the picture), and after any missed picture if somebody of about their size (a factor of 2) was within a body height of them in the last second. It is a count of pictures, not a time: at 15 a
-  second one missed picture is a gap of 0.13 s, and one in 20 is missed. From then on whoever is below 0.4 on average over 0.5 s is given up, and so is whoever is 0.15 below somebody else there who has 0.6 or more over 1 s. For 2.5 s, and on until they have 0.6 themselves, at most
+  second one missed picture is a gap of 0.13 s, and one in 20 is missed. From then on whoever is below 0.4 on average over 0.5 s is given up, and so is whoever is 0.15 below somebody else there who has 0.6 or more over 1 s. For 2.5 s, and on until they have 0.6 themselves (no score does not count as 0.6), at most
   12 s. The search then goes on from the state before the mix-up, and whoever was seen beside the wrong one only may be the right one again.
+- **Somebody else's track that suddenly looks right.** Whoever was known as another person and all at once scores 0.6 and 0.3 more than their average before may be the owner who came back just where that person walked past: the track counts as new, and the subject may be found in it. (Before, an owner
+  who came back beside somebody hidden for one picture was never found again.) A box without a score is not the subject's when the track of somebody with less than 0.4 on average fits it better.
 - **Found where nobody stands.** When the subject is out of sight again for 0.5 s within a second after it was found, and somebody with 0.6 is elsewhere in the picture, the core goes back as well. (A turn of the camera had made pictures of two people into
   one: the vehicle flew to a place 14 to 30 m from anybody.)
 - **The circle around everybody.** Whoever was in three pictures, or in that of the lock, has the subject's circle: not into it, room to stop behind them when they walk, never towards them inside it, never down in it. Until 3 s after the last picture when they walked, 10 s when they
-  stood (slower than 0.5 m/s). Their distance comes from the height of the box for a body of 1.75 m, so 11 % of it are added: that covers people from 1.56 m up.
-- **Inside such a circle already** the vehicle goes out of it at their own speed plus 1 m/s at most, only for people who are in the picture now, and not towards anybody nearer. Between two people it does not shoot out sideways: together they ask for no more speed than one of
-  them. Where circles, walls and what it cannot see leave no way it holds its place and its height. A shot or a path that is held waits: it slides round one person, and the route finder does not look for a way round a group.
-- `lock()` starts anew: everybody else in that picture is known at once.
+  stood (slower than 0.5 m/s). Their distance comes from the height of the box for a body of 1.75 m, so 11 % of it are added: that covers people from 1.56 m up. A new lock does not end that, except for whoever is locked, nor does somebody else who comes into the picture near that place: after a missed picture a box of another size (by 30 %) more than 0.5 m and 15 % of the distance away starts
+  a track of its own.
+- **Inside such a circle already** the vehicle goes out of it at their own speed plus 1 m/s at most, only for people who are in the picture now, and not towards anybody nearer, nor towards anybody at all because they seem to walk away: the pace of a passer-by is known from a few pictures only. Between two people it does not shoot out sideways: together they ask for no more speed than one of
+  them (2.2). Where circles, walls and what it cannot see leave no way it holds its place and its height. A shot or a path that is held waits: it slides round one person, and the route finder does not look for a way round a group.
+- `lock()` starts anew for the subject. Everybody else in that picture is known at once, and who was known before stays so, the former subject among them.
 
 ## 3. Tests
 Unit tests: `tests/test_obstacles.cpp`, `tests/test_mission.cpp`, `tests/test_wrong_inputs.cpp`, `tests/test_bystanders.cpp`. Flights with models of the ring, the scanner and the

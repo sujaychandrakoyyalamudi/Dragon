@@ -267,13 +267,15 @@ TEST_CASE("on its way down the vehicle passes over what it does not see with roo
                 down.lift = lift;
                 down.speed_after(8, {1, 3}, {9, 0, 9});
                 double on = 0, sunk = 0;
-                for (int i = 0; i < 9 * 20; ++i) on += down.speed_after(0.05, {1, 3}, {9, 0, 9}), sunk += down.cmd.vel.z;
-                CHECK(on / (9 * 20) > (nose_up < -15 && lift > 0 ? 0.7 : 0.9));     // so steep a plane does not look at the way ahead
+                constexpr int kSteps = 72 * 20;     // 48 nods: where in a nod the average begins must not matter
+                for (int i = 0; i < kSteps; ++i) on += down.speed_after(0.05, {1, 3}, {9, 0, 9}), sunk += down.cmd.vel.z;
+                CHECK(on / kSteps > (nose_up < -15 && lift > 0 ? 0.7 : 0.9));     // so steep a plane does not look at the way ahead
                 return sunk / on;
             };
             // The camera sees the way ahead, not what is below it; then a little of that as well.
-            const double alone = slope(deg(10));
-            if (nose_up > -15) CHECK(std::fabs(alone - clamp(std::tan(deg(-nose_up)) - (down.cfg.vehicle_radius + 0.5) / 6, 0, 0.3)) < 0.02);
+            const double alone = slope(deg(10)), seen = clamp(std::tan(deg(-nose_up)) - (down.cfg.vehicle_radius + 0.5) / 6, 0, 0.3);
+            if (nose_up > -15) CHECK(alone < seen + 0.002);     // no steeper than it sees ...
+            if (nose_up > -15) CHECK(alone > seen - 0.02);      // ... and not much flatter
             const double both = slope(0);
             CHECK(both > 0.2);
             CHECK(both < 0.31);

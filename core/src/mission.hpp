@@ -72,7 +72,7 @@ private:
     dr_plan_item items_[DR_PLAN_MAX_ITEMS]{};
     Vec3 points_[DR_PLAN_MAX_POINTS]{};
     int count_ = 0, item_ = -1;
-    double start_ = 0;                   // time from which the plan runs
+    double start_ = kNever;              // time from which the plan runs
     bool begun_ = false, go_on_ = false; // the item has begun; it is over
     bool hover_ = true;                  // WAIT stays here instead of at a station around the subject
     double clock_ = 0, progress_ = 0;
@@ -99,7 +99,7 @@ private:
     double own_eta_ = kFar;                // s
     double own_new_ = kFar, own_least_ = kFar;  // s from here to the end now and when it was last taken, for a person who stands at ...
     Vec3 own_for_{};
-    double own_closed_ = -kFar, held_ = -kFar, weighed_ = -kFar;  // times when something stood in it, when the direct way was closed, and
+    double own_closed_ = kNever, held_ = kNever, weighed_ = kNever;  // times when something stood in it, when the direct way was closed, and
                                                                   // when they were compared
 
     double share_ = 1, leaning_ = 0;     // of the speed limit; s of leaning too much

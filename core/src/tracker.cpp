@@ -63,6 +63,8 @@ constexpr double kGap = 0.3, kLongGap = 1.0;       // s without a picture of som
 constexpr double kKnown = 3.0;            // s that somebody out of sight is remembered as somebody else
 
 // Keeping clear of everybody else.
+constexpr double kSamePlace = 0.5;        // m, on top of kRangeError: whoever is seen there after a gap is the one who was
+constexpr double kOtherSize = 0.3;        // logarithm: a third more or a quarter less than the size of their last box may be somebody else's
 constexpr int kMet = 3;                   // pictures that show somebody: one may be a slip of the detector
 constexpr double kPasses = 3.0, kStays = 10.0;    // s that the vehicle keeps clear of them after the last one: of who walked, and of who stood
 constexpr double kSmall = 1.56;           // m, height of a small adult: whoever is no taller is nearer than the height of their box says ...
@@ -306,6 +308,7 @@ bool Tracker::innovate(const Track& k, const Measurement& z, const CameraPose& c
         in.view = view;
         in.across = norm(k.pace) < kStill && norm(own_) < kParallax;
         in.step_limit = step_limit;
+        in.size = size_error;
         in.size_error = whole && (use & 2) && !steep ? size_error : kNaN;
         if (in.cost < best.cost) best = in;
     }
@@ -555,8 +558,6 @@ bool Tracker::start(Track& k, const Measurement& z, const CameraPose& cam, doubl
     k.hits = 1;
     k.run = z.appearance < kLooksWrong ? 0 : 1;
     k.came = t;
-    k.other_since = kInf;
-    k.guarded = k.beside = k.proven = -kInf;
     k.used = true;
     return true;
 }
@@ -565,6 +566,36 @@ int Tracker::lock(double t, const CameraPose& cam, double ground_z, const dr_det
     Track k{};
     const Measurement z = measure(det[index]);
     if (!z.ok || !start(k, z, cam, t, ground_z)) return -1;
+    // The user picked one of the people in this picture, so the rest are known to be somebody else.  Of whomever the vehicle keeps clear already it
+    // does so further on, except of the one who was picked: whose track goes on in that box.
+    release();
+    const double gap = std::max(kGap, std::min(t - frame_t_, kLongGap) + 1e-6);
+    n = std::min(n, kMaxDetections);
+    const int mine = std::min(index, n - 1);    // the one who was picked counts wherever they are in the list
+    for (int j = 0; j < n; ++j) z_[j] = j == mine ? z : measure(det[j]), row_of_[j] = -1;
+    for (int i = 0; i <= kMaxOthers; ++i) {
+        det_of_[i] = -1;
+        for (int j = 0; j < n; ++j) cost_[i][j] = kInf;
+        if (i == 0) continue;
+        Track& o = others_[i - 1];
+        const bool there = o.used && t - o.last_seen <= gap;
+        o.used = false;
+        o.other_since = t;
+        if (!there) continue;
+        predict(o, t);
+        for (int j = 0; j < n; ++j)
+            if (z_[j].ok) cost_[i][j] = fit(o, z_[j], cam);
+    }
+    assign(n, true);
+    if (row_of_[mine] > 0) others_[row_of_[mine] - 1].guarded = kNever;
+    for (int j = 0; j < n; ++j) {
+        Track o;
+        if (j == mine || !z_[j].ok || z_[j].confidence < kMinConfidence || overlap(det[j], det[index]) > 0.7 || !start(o, z_[j], cam, t, ground_z)) continue;
+        o.other_since = t;
+        guard(o, t, cam.pos);
+        if (row_of_[j] < 0) keep(o, j, t, cam.pos);
+        else o.guarded = std::max(o.guarded, others_[row_of_[j] - 1].guarded), others_[row_of_[j] - 1] = o;
+    }
     subject_ = k;
     level_ = k.x[2];
     last_ = k.pos();
@@ -573,7 +604,7 @@ int Tracker::lock(double t, const CameraPose& cam, double ground_z, const dr_det
     own_ = {};
     locked_ = true;
     locked_t_ = t;
-    found_t_ = look_t_ = stored_t_ = beside_t_ = -kInf;
+    found_t_ = look_t_ = stored_t_ = beside_t_ = kNever;
     sure_ = true;
     missed_ = 0;
     lost_ = false;
@@ -581,23 +612,42 @@ int Tracker::lock(double t, const CameraPose& cam, double ground_z, const dr_det
     turn_dir_ = 0;
     course_ = std::atan2(cam.pos.y - k.x[1], cam.pos.x - k.x[0]);
     frame_t_ = t;
-    // The user picked one of the people in this frame, so the rest are known to be somebody else.
-    int slot = 0;
-    for (Track& o : others_) o.used = false, o.guarded = -kInf;
-    for (int i = 0; i < std::min(n, kMaxDetections) && slot < kMaxOthers; ++i) {
-        const Measurement q = measure(det[i]);
-        if (i == index || !q.ok || q.confidence < kMinConfidence || overlap(det[i], det[index]) > 0.7) continue;
-        if (!start(others_[slot], q, cam, t, ground_z)) continue;
-        others_[slot].other_since = t;
-        guard(others_[slot++], t, cam.pos);
-    }
     return index;
+}
+
+void Tracker::release() {
+    if (locked_) {
+        Track k = subject_;
+        k.other_since = kForever;
+        guard(k, k.last_seen, seen_from_);
+        keep(k, -1, k.last_seen, seen_from_);
+    }
+    locked_ = false;
 }
 
 void Tracker::forget() {
     release();
-    frame_t_ = -1e18;
-    for (Track& o : others_) o.used = false, o.guarded = -kInf;
+    frame_t_ = kNever;
+    for (Track& o : others_) o.used = false, o.guarded = kNever;
+}
+
+// Keeps this person in mind, who is in that box if it is not negative: in a free place, or in that of whoever is farthest from the vehicle now, if
+// that is farther than they are.
+void Tracker::keep(const Track& k, int det, double t, Vec3 eye) {
+    const auto far = [&](const Track& o) { return std::hypot(o.x[0] - eye.x, o.x[1] - eye.y); };
+    int slot = 0;
+    double most = far(k);
+    for (int i = 1; i <= kMaxOthers; ++i) {
+        Track o = others_[i - 1];
+        if (!o.used && t > o.guarded) { slot = i; break; }
+        predict(o, t);
+        if (far(o) > most) slot = i, most = far(o);
+    }
+    if (!slot) return;
+    if (det_of_[slot] >= 0) row_of_[det_of_[slot]] = -1;
+    others_[slot - 1] = k;
+    det_of_[slot] = det;
+    if (det >= 0) row_of_[det] = slot;
 }
 
 void Tracker::guard(Track& k, double t, Vec3 eye) const {
@@ -665,6 +715,12 @@ void Tracker::settle_hidden(double t, const CameraPose& cam) {
     }
 }
 
+// How well this box shows the person of the track, the less the better; infinite if they cannot be the same.
+double Tracker::fit(const Track& k, const Measurement& z, const CameraPose& cam) const {
+    Innovation in{};
+    return innovate(k, z, cam, in) && in.m2 <= sq(cfg_.gate_sigma) && within_reach(k, z, cam) ? in.cost : kInf;
+}
+
 int Tracker::frame(double t, const CameraPose& cam, double ground_z, const dr_detection* det, int n) {
     if (t <= frame_t_ || (locked_ && t < subject_.t)) return -1;
     const double unseen = t - subject_.last_seen, dt = t - frame_t_;
@@ -688,7 +744,12 @@ int Tracker::frame(double t, const CameraPose& cam, double ground_z, const dr_de
         z_[j] = measure(det[j]);
         row_of_[j] = -1;
     }
-    Innovation in{};
+    // A box without a score in which somebody goes on who looked wrong until now is not the subject's.
+    const auto wrong = [&](const Measurement& z, double fits) {
+        for (const Track& o : others_)
+            if (o.used && o.like < kLooksWrong && t - o.last_seen <= gap && fit(o, z, cam) < fits) return true;
+        return false;
+    };
     for (int i = 0; i <= kMaxOthers; ++i) {
         const Track& k = i ? others_[i - 1] : subject_;
         det_of_[i] = -1;
@@ -697,10 +758,11 @@ int Tracker::frame(double t, const CameraPose& cam, double ground_z, const dr_de
             if (!z_[j].ok || (i ? !k.used : searching)) continue;
             const double like = z_[j].appearance;  // towards the subject
             if (i == 0 ? like < least_like : like >= kLooksRight && t - k.last_seen > gap) continue;
-            if (!innovate(k, z_[j], cam, in) || in.m2 > sq(cfg_.gate_sigma) || !within_reach(k, z_[j], cam)) continue;
+            const double fits = fit(k, z_[j], cam);
+            if (fits == kInf || (i == 0 && std::isnan(like) && wrong(z_[j], fits))) continue;
             if (Track there; i == 0 && coasting && (!start(there, z_[j], cam, t, ground_z) || !may_be(there.pos(), like, t, cam.pos))) continue;
             const double match = std::isfinite(like) ? 2 * std::max(i ? 1 - like : like, 0.05) : 1.0;
-            cost_[i][j] = in.cost - 4 * std::log(match) - 2 * std::log(z_[j].confidence);
+            cost_[i][j] = fits - 4 * std::log(match) - 2 * std::log(z_[j].confidence);
         }
     }
     assign(n, true);
@@ -726,23 +788,46 @@ int Tracker::frame(double t, const CameraPose& cam, double ground_z, const dr_de
     for (int i = 0; i <= kMaxOthers; ++i) {
         Track& k = i ? others_[i - 1] : subject_;
         if (det_of_[i] < 0) continue;
-        if (i && t - k.last_seen > gap) {
-            const double since = k.other_since;
-            if (start(k, z_[det_of_[i]], cam, t, ground_z)) k.other_since = since, k.guess = true, guard(k, t, cam.pos);
+        const Measurement& z = z_[det_of_[i]];
+        const double without = t - k.last_seen;     // s
+        Innovation in{};
+        const bool fits = innovate(k, z, cam, in);
+        // After a missed picture their box has another size, and by that they would be more than a step away.
+        const auto elsewhere = [&] {
+            Track there;
+            if (!(fits && std::fabs(in.size - k.size) > kOtherSize && z.has_top && z.has_bottom && start(there, z, cam, t, ground_z))) return false;
+            const double far = std::hypot(there.x[0] - cam.pos.x, there.x[1] - cam.pos.y);
+            return std::hypot(there.x[0] - k.x[0], there.x[1] - k.x[1]) > kSamePlace + kRangeError * far + kWalks * without;
+        };
+        if (i && (without > gap || (without > 1.5 * dt && elsewhere()))) {
+            Track was = k;
+            if (!start(k, z, cam, t, ground_z)) continue;
+            k.other_since = was.other_since;
+            k.guess = true;
+            guard(k, t, cam.pos);
+            // It may be another person who has come into the picture.  Unless they are where this one was, the vehicle keeps clear of that place too.
+            if (std::hypot(k.x[0] - was.x[0], k.x[1] - was.x[1]) < kSamePlace + kRangeError * k.far) k.guarded = std::max(k.guarded, was.guarded);
+            else was.used = false, keep(was, -1, t, cam.pos);
             continue;
         }
-        if (!innovate(k, z_[det_of_[i]], cam, in)) continue;
+        if (!fits) continue;
         if (i == 0 && (coasting || crossed || (missed_ > 1 && t - beside_t_ < kBesideTime))) remember(t, coasting);
         update(k, in);
         if (!in.ranged) stand_on(k, cam, ground_z, dt);
-        const double like = z_[det_of_[i]].appearance;
+        const double like = z.appearance;
         k.last_seen = t;
+        k.size = in.size;
         ++k.hits;
         k.run = like < kLooksWrong ? 0 : k.run + 1;
         if (k.run <= 1) k.came = t;
+        if (i && like >= kLooksRight && like - k.like > 2 * kLooksBetter) k.guess = true, k.together = 0;      // the subject may have taken their place
         if (std::isfinite(like))
             k.like = std::isfinite(k.like) ? k.like + std::max(1.0 / k.hits, std::min(1.0, dt / (i ? kLikeOthers : kLikeTime))) * (like - k.like) : like;
-        if (i == 0) last_ = k.pos(), went_ = k.pace, missed_ = 0, sure_ = sure_ || (t - look_t_ >= kSecondLook && !(k.like < kLooksRight));
+        if (i == 0) {
+            last_ = k.pos(), went_ = k.pace, missed_ = 0;
+            if (std::isfinite(like)) compared_ = t;
+            sure_ = sure_ || (t - look_t_ >= kSecondLook && own_looks() >= kLooksRight);
+        }
         // Innovations that keep pointing the same way mean that the person changes speed.
         const double w = std::min(1.0, dt / kTrendTime);
         const double range_rows = in.n > 1 ? in.nu[1] / std::sqrt(in.row_var[1]) : 0.0;
@@ -768,37 +853,25 @@ int Tracker::frame(double t, const CameraPose& cam, double ground_z, const dr_de
         if (!fresh || !start(k, z_[j], cam, t, ground_z)) continue;
         k.far = std::hypot(k.x[0] - cam.pos.x, k.x[1] - cam.pos.y);
         k.together = result >= 0 ? 1 : 0;
-        // In the place of whoever is needed least: not in view, and to be kept clear of for the shortest time, or else farthest away.
-        int i = 0;
-        for (int m = 1; m < kMaxOthers; ++m) {
-            const Track &a = others_[m], &b = others_[i];
-            if (a.used != b.used ? b.used : a.used ? a.far > b.far : a.guarded < b.guarded) i = m;
-        }
-        if (others_[i].used && others_[i].far <= k.far) continue;
-        if (det_of_[i + 1] >= 0) row_of_[det_of_[i + 1]] = -1;
-        others_[i] = k;
-        row_of_[j] = i + 1;
-        det_of_[i + 1] = j;
+        keep(k, j, t, cam.pos);
     }
     if (nobody) return -1;
     if (mistaken(t, n, cam.pos)) {
-        for (Track& o : others_)        // who was taken for them stays known as somebody else, unless they look right after all
-            if (result >= 0 && !o.used) {
-                o = subject_;
-                o.other_since = locked_t_;
-                o.guess = true;
-                guard(o, t, cam.pos);
-                row_of_[result] = static_cast<int>(&o - others_) + 1;
-                break;
-            }
+        if (result >= 0) {      // who was taken for them stays known as somebody else, unless they look right after all
+            Track o = subject_;
+            o.other_since = locked_t_;
+            o.guess = true;
+            guard(o, t, cam.pos);
+            keep(o, result, t, cam.pos);
+        }
         subject_ = before_;
         last_ = last_before_;
         went_ = went_before_;
         predict(subject_, t);
         for (Track& o : others_)        // that they were seen next to the wrong one says nothing, and whoever was beside both may be the right one
-            if (o.other_since >= stored_t_ || (o.beside >= stored_t_ && o.other_since > locked_t_)) o.together = 0, o.other_since = kInf;
+            if (o.other_since >= stored_t_ || (o.beside >= stored_t_ && o.other_since > locked_t_)) o.together = 0, o.other_since = kForever;
             else if (o.proven >= stored_t_) o.together = 0, o.guess = true;
-        found_t_ = look_t_ = stored_t_ = -kInf;
+        found_t_ = look_t_ = stored_t_ = kNever;
         sure_ = true;
         missed_ = 1;
         return t - subject_.last_seen > cfg_.coast_time ? reacquire(t, cam, n) : -1;
@@ -828,7 +901,7 @@ bool Tracker::mistaken(double t, int n, Vec3 eye) const {
     if (subject_.last_seen == t && !sure_ && t - look_t_ < kDoubt) {
         if (subject_.like < kLooksWrong && z_[det_of_[0]].appearance < kLooksWrong) return true;
         for (const Track& o : others_)
-            if (o.used && o.last_seen == t && o.run >= kInARow && o.like >= std::max(kLooksRight, subject_.like + kLooksBetter) && may_be(o.pos(), o.like, t, eye, true)) return true;
+            if (o.used && o.last_seen == t && o.run >= kInARow && o.like >= std::max(kLooksRight, own_looks() + kLooksBetter) && may_be(o.pos(), o.like, t, eye, true)) return true;
     }
     if (subject_.last_seen - found_t_ > kProbation || t - subject_.last_seen <= kTrackingTime) return false;
     for (int j = 0; j < n; ++j)
@@ -845,7 +918,8 @@ int Tracker::reacquire(double t, const CameraPose& cam, int n) {
     for (int j = 0; j < n; ++j) {
         if (!z_[j].ok || z_[j].confidence < kMinConfidence) continue;
         const Track* o = row_of_[j] > 0 ? &others_[row_of_[j] - 1] : nullptr;
-        const double like = o ? o->like : z_[j].appearance;
+        // What is remembered of their looks may speak against them.  To speak for them this picture has to show it: it may be somebody else by now.
+        const double like = !o ? z_[j].appearance : o->like >= kLooksRight && std::isnan(z_[j].appearance) ? kNaN : o->like;
         if ((o && o->other() && !(o->guess && like >= kLooksRight)) || like < kLooksWrong) continue;
         ++candidates;
         if (!o || o->run < kInARow || z_[j].confidence < kReacquireConfidence || !may_be(o->pos(), like, t, cam.pos)) continue;
@@ -864,12 +938,13 @@ int Tracker::reacquire(double t, const CameraPose& cam, int n) {
     subject_.x[6] = subject_.upright = upright;
     subject_.upright_var = upright_var;
     subject_.together = 0;
+    if (std::isfinite(subject_.like)) compared_ = t;
     last_ = subject_.pos();
     went_ = subject_.pace;
     lost_ = false;
     missed_ = 0;
     o.used = false;
-    o.guarded = -kInf;
+    o.guarded = kNever;
     return best;
 }
 
