@@ -1,0 +1,2 @@
+# In addition to sdkconfig.defaults, for the Seeed XIAO ESP32-S3 prototype.
+CONFIG_XIAO_ESP32S3=y

@@ -1,0 +1,152 @@
+partdown 3
+// The tilting frame behind the phone's screen: the fixed jaw for the camera end, the hub on the tilt axis and the bridge for the clamp screw, in one print.
+part "Cradle frame" {
+  material "PA12"
+  color "#2b2e33"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+
+  use phone = part("phone.part")
+  param tube_d = 4 mm in 3 mm..5 mm "Rail tube diameter"
+  param tube_z = 17.5 mm in 15 mm..19 mm "Rail tubes above and below the axis"
+  param tube_ahead = 4 mm in 3 mm..5 mm "Rail tubes ahead of the axis"
+  param tube_gap = 0.3 mm in 0.1 mm..0.5 mm "Play for glue round the tubes"
+  param lug_in = 12.4 mm in 12 mm..16 mm "Hub plates, inner faces from the middle"
+  param lug_thick = 3.2 mm in 3 mm..4 mm "Hub plate thickness"
+  // why: the clamp's pull bends the jaws most here, behind the screen. The walls are made for a pull of 100 N, over three times the spring's.
+  param aft_wall = 4.6 mm in 2 mm..6 mm "Jaw wall behind the screen"
+  param jaw_wall = 4 mm in 1.5 mm..6 mm "Jaw's end wall at its root, behind the screen"
+  param front_wall = 2.2 mm in 1.5 mm..5 mm "Jaw's end wall in front of the phone"
+  param hook = 50 deg in 35 deg..60 deg "How far the hooks reach round the corners"
+  param nut_at = 57 mm in 54 mm..60 mm "Clamp nut, outer end from the middle"
+
+  // The pivot: a flat-sided key on the hanger reaches this far into the left hub plate, and the bearing sits outside it.
+  let key_deep = 1.5 mm
+  let key_d = 7 mm
+  let key_flat = 4.6 mm
+  let bearing_wide = 2.5 mm
+
+  let corner_x = 75 mm - phone.corner_r
+  let corner_z = phone.width / 2 - phone.corner_r
+  let edge = corner_x + phone.corner_r
+  // Forward distances from the tilt axis: the aft lip, the plateau's front with its gap, and the front lip.
+  let aft_lip = phone.axis_gap - 2.8 mm
+  let lip_front = phone.axis_gap + phone.thick + phone.plateau_high + 0.8 mm + 1 mm
+  let hole_d = tube_d + tube_gap
+  // The channel's inner corner is cut off, and the rubber pads' corners with it.
+  let inner_cut = 1.4 mm
+
+  // One hook: a channel that runs round the phone's corner. The rubber pad sits in it.
+  sketch hook_section on xy(corner_z) {
+    channel = polygon([[-edge + 2.5 mm, -aft_lip + aft_wall], [-edge - jaw_wall, -aft_lip + aft_wall], [-edge - 1.5 mm - jaw_wall, -aft_lip + aft_wall - 1.5 mm], [-edge - 1.5 mm - jaw_wall, -aft_lip - 3 mm], [-edge - 1.5 mm - front_wall, -lip_front - 2 mm], [-edge + 2.5 mm, -lip_front - 2 mm], [-edge + 2.5 mm, -lip_front], [-edge - 1.5 mm, -lip_front], [-edge - 1.5 mm, -aft_lip - inner_cut], [-edge - 1.5 mm + inner_cut, -aft_lip], [-edge + 2.5 mm, -aft_lip]])
+  }
+  hook_round = revolve(hook_section, axis: y, at: -corner_x, angle: hook)
+  hook_straight = extrude(hook_section, 7 mm, down: true)
+
+  // The socket that takes the end of a rail tube.
+  sketch socket_plan on yz(-edge - 1.5 mm - jaw_wall) {
+    outline = circle(d: 7.4 mm, center: [-tube_ahead, tube_z]) & rect(12 mm, 12 mm, center: [-aft_lip + 6 mm, tube_z])
+  }
+  socket = extrude(socket_plan, 14.2 mm + jaw_wall)
+
+  // The hub plates' sleeves and the bridge's sleeve on that tube.
+  sketch sleeve_plan on yz(lug_in) { outline = circle(d: 7.2 mm, center: [-tube_ahead, tube_z]) & rect(12 mm, 12 mm, center: [-aft_lip + 6 mm, tube_z]) }
+  hub_sleeve = extrude(sleeve_plan, 8 mm)
+  bridge_sleeve = extrude(sleeve_plan, 9 mm, from: nut_at - 7 mm - lug_in)
+  far_sleeve = mirror(hub_sleeve, across: yz)
+
+  // why: it runs outside the tubes, since the servo's tray needs the room inside them. This strip only holds the jaw, hub and bridge at the right distance until the tubes are glued in. The tubes carry the load.
+  sketch strip_plan on yz(-edge) { outline = rect(2.8 mm, 1.2 mm, center: [-tube_ahead, tube_z + hole_d / 2 + 0.5 mm]) }
+  strip = extrude(strip_plan, edge + nut_at)
+
+  // why: the hook's pull goes round this corner into the tube. Without the web it would tear there first.
+  sketch corner_plan on xz(aft_lip - aft_wall) { outline = polygon([[-edge + 5 mm, corner_z + 8.4 mm], [-edge + 12.7 mm, tube_z + 2.4 mm], [-edge + 12.7 mm, tube_z], [-edge + 1 mm, tube_z], [-edge + 1 mm, corner_z]]) }
+  corner_web = extrude(corner_plan, aft_wall)
+
+  lower_half = mirror(hook_round + hook_straight + corner_web + socket + hub_sleeve + bridge_sleeve + far_sleeve + strip, across: xy)
+
+  // The two hub plates, from tube to axis to tube.
+  sketch lug_plan on yz(lug_in) {
+    arms = stroke([[-tube_ahead, tube_z], [0, 0], [-tube_ahead, -tube_z]], width: 6.5 mm)
+    boss = circle(d: 13 mm)
+    outline = arms + boss
+  }
+  servo_lug = extrude(lug_plan, lug_thick)
+  bearing_lug = mirror(servo_lug, across: yz)
+  sketch pivot_boss_plan on yz(-lug_in - lug_thick) { outline = circle(d: 13 mm) }
+  pivot_boss = extrude(pivot_boss_plan, key_deep + bearing_wide - lug_thick, down: true)
+
+  // The tie at the camera end, with the seat of one silicone pad.
+  sketch tie_plan on yz(-edge + 6 mm) {
+    bar = rect(2.4 mm, 2 * tube_z - 4.4 mm, center: [-aft_lip + 1.2 mm, 0])
+    seat_block = rect(3.2 mm, 9 mm, center: [-aft_lip + 0.8 mm, 0])
+    outline = bar + seat_block
+  }
+  tie = extrude(tie_plan, 7 mm)
+
+  // The bridge that holds the clamp nut, with the seat of the other pad.
+  sketch bridge_plan on yz(nut_at - 6 mm) {
+    bar = rect(5.4 mm, 2 * tube_z - 4.4 mm, center: [-aft_lip + 2.7 mm, 0])
+    nut_block = rect(11 mm, 9.5 mm, center: [-aft_lip - 0.8 mm + 5.5 mm, 0], corner: [1.5 mm, 1.5 mm, 0, 0])
+    outline = bar + nut_block
+  }
+  bridge = extrude(bridge_plan, 6 mm)
+
+  // The stop: a tube round the clamp screw, through the sliding jaw. The knob comes to rest on its end.
+  // why: from there on, only the spring presses on the jaw, however hard a hand turns the knob.
+  let stop_end = phone.length - 65 mm
+  sketch stop_plan on yz(nut_at) { outline = circle(d: 5.4 mm, center: [-2.5 mm, 0]) }
+  stop = extrude(stop_plan, stop_end - nut_at)
+  sketch stop_foot_plan on yz(nut_at) { outline = circle(d: 8.4 mm, center: [-2.5 mm, 0]) }
+  stop_foot = extrude(stop_foot_plan, 2 mm, draft: 30 deg)
+
+  // Tubes run through everything but the jaw's end wall.
+  sketch tube_plan on yz(nut_at + 5 mm) { outline = circle(d: hole_d, center: [-tube_ahead, tube_z]) + circle(d: hole_d, center: [-tube_ahead, -tube_z]) }
+  tube_holes = cut(tube_plan, depth: nut_at + 5 mm + edge + 1.5 mm)
+
+  // The clamp screw's locknut sits in this pocket. The screw pulls it against the outer wall.
+  frame nut_axis = place(origin: [nut_at - 6 mm, -2.5 mm, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  sketch nut_plan on nut_axis { outline = ngon(6, across: 5.7 mm) }
+  nut_pocket = cut(nut_plan, depth: 4.2 mm)
+  sketch screw_plan on nut_axis { outline = circle(d: 3.4 mm) }
+  screw_hole = cut(screw_plan)
+
+  // The frame slides onto the pivot through this slot, and the bearing goes in from outside.
+  // why: the hanger's key fits the slot only while the frame looks straight down. At every angle that the servo reaches, the frame stays on the key, even if the nut and the bearing are lost.
+  sketch key_room_plan on yz(-lug_in) { outline = circle(d: key_d + 0.4 mm) }
+  key_room = cut(key_room_plan, depth: key_deep)
+  sketch bearing_plan on yz(-lug_in) { outline = circle(d: 6.05 mm) }
+  bearing_seat = cut(bearing_plan, depth: key_deep + bearing_wide + 0.5 mm)
+  sketch key_way_plan on yz(-lug_in) { outline = rect(10 mm, key_flat + 0.4 mm, center: [5 mm, 0]) }
+  key_way = cut(key_way_plan, depth: key_deep + bearing_wide + 0.5 mm)
+  // A shallow way for the servo arm's hub, on the other side.
+  sketch hub_way_plan on yz(lug_in + 0.8 mm) { outline = rect(10 mm, 7.8 mm, center: [5 mm, 0]) }
+  hub_way = cut(hub_way_plan, depth: 1 mm)
+
+  // The servo arm lies against the inside of the other plate. Its hub shows through the round hole, and two screws hold it through the slot.
+  sketch horn_plan on yz(lug_in + lug_thick) {
+    hub_hole = circle(d: 8.6 mm)
+    screw_slot = turn(slot(from: [0, 7.2 mm], to: [0, 11.3 mm], width: 2.2 mm), atan2(tube_ahead, tube_z))
+    outline = hub_hole + screw_slot
+  }
+  horn_holes = cut(horn_plan, depth: lug_thick + 1 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame bearing = place(origin: [-lug_in - key_deep - bearing_wide, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame high_tube = place(origin: [-edge - 1.5 mm, -tube_ahead, tube_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame low_tube = place(origin: [-edge - 1.5 mm, -tube_ahead, -tube_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame camera_pad = place(origin: [-edge + 9.5 mm, -aft_lip - 0.8 mm, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame bridge_pad = place(origin: [nut_at - 3 mm, -aft_lip - 0.8 mm, 0], z: [0, -1, 0], x: [1, 0, 0])
+  frame clamp_nut = place(origin: [nut_at - 1.8 mm, -2.5 mm, 0], z: [1, 0, 0], x: [0, 1, 0])
+  // The strap round the phone and both tubes, between the hub and the bridge.
+  frame strap = place(origin: [nut_at - 13.5 mm, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  // The jaw slides along this, from its place for a 150 mm phone.
+  frame slide = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  // Tilt is counted upward from level.
+  frame axis = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  frame axle = place(origin: [-lug_in - key_deep - bearing_wide - 0.5 mm, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  frame shim = place(origin: [-lug_in - key_deep - bearing_wide, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+  let screw_lean = atan2(tube_ahead, tube_z)
+  frame arm_screw_a = place(origin: [lug_in + lug_thick, -7.2 mm * sin(screw_lean), 7.2 mm * cos(screw_lean)], z: [1, 0, 0], x: [0, 1, 0])
+  frame arm_screw_b = place(origin: [lug_in + lug_thick, -11.3 mm * sin(screw_lean), 11.3 mm * cos(screw_lean)], z: [1, 0, 0], x: [0, 1, 0])
+}

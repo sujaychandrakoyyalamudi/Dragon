@@ -1,0 +1,28 @@
+partdown 3
+// The tilt servo as a simple block at true size. Its origin is where the output shaft's axis meets the middle of the hanger.
+part "Tilt servo" {
+  material "6061-T6"
+  color "#3a5f8a"
+  bought
+  designation "KST X08H Plus digital servo, 8 mm thick, with its arm and screws"
+  mass 9.5 g
+  param case_long = 23.5 mm in 20 mm..26 mm "Case length"
+  param case_thick = 8 mm in 7 mm..10 mm "Case thickness"
+  param case_high = 16.8 mm in 14 mm..20 mm "Case height along the shaft"
+  param spline_high = 3.2 mm in 2 mm..5 mm "Output spline height"
+  // rough: the shaft's distance from the end of the case isn't in the shops' data. Measure it when the servo arrives.
+  param shaft_from_end = 5.75 mm in 4 mm..8 mm "Shaft center to case end"
+  // why: this is the middle of the room that the tilting frame leaves free between straight down and 55 degrees up.
+  param lean = 17.5 deg in 0..60 deg "Servo tips back from level"
+  param case_floor = -7.4 mm in -12 mm..0 mm "Case bottom from the middle"
+  // The case lies with its long end up and back.
+  sketch case_plan on yz(case_floor) { outline = turn(rect(case_long, case_thick, center: [case_long / 2 - shaft_from_end, 0], corner: 0.8 mm), lean) }
+  body = extrude(case_plan, case_high)
+  // rough: the maker's lugs, 3 mm at each end, are drawn in the middle of the case.
+  sketch lug_plan on yz(case_floor + 7 mm) { outline = turn(rect(case_long + 6 mm, 3 mm, center: [case_long / 2 - shaft_from_end, 0], corner: 1 mm), lean) }
+  lugs = extrude(lug_plan, 3 mm)
+  sketch spline_plan on yz(case_floor + case_high) { outline = circle(d: 4 mm) }
+  spline = extrude(spline_plan, spline_high)
+  color spline "#d8b25a"
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

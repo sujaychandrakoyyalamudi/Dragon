@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>The app steers the drone through its Bluetooth board.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>The iPhone is the drone's camera: it films, and it finds you in the picture so that the drone can follow you.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Only for rehearsals: the app connects to the drone simulator on your computer.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Shows where you are when you draw a flight path, and tells the drone where it is when it cannot see enough satellites.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>You steer the drone by voice. The iPhone recognises your commands itself and sends the sound nowhere.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>The motion sensors tell where the camera looks and how much it shakes.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Copies films and photos to your photo library when you ask for it.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>You steer the drone by voice. The iPhone recognises your commands itself and sends the sound nowhere.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+		<string>bluetooth-central</string>
+	</array>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+</dict>
+</plist>

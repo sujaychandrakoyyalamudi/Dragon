@@ -1,0 +1,30 @@
+{
+ "note": "wind_ms: 1 m/s under the lower of the mean winds held in turbulence and in gusts with 20 % of the pack left. gust_ms: wind_ms times the gust ratio of that pack's sweep, rounded down. Written by sim/make_report.py; read by ardupilot/tools/reserve.py and the app's tables.",
+ "dragon_s_lipo": {
+  "wind_ms": 7,
+  "gust_ms": 10,
+  "held_ms": {
+   "steady": 11.0,
+   "turbulent": 9.0,
+   "gusts": 8.0
+  }
+ },
+ "dragon_l_liion": {
+  "wind_ms": 10,
+  "gust_ms": 14,
+  "held_ms": {
+   "steady": 15.0,
+   "turbulent": 11.0,
+   "gusts": 11.0
+  }
+ },
+ "dragon_l_lipo": {
+  "wind_ms": 13,
+  "gust_ms": 17,
+  "held_ms": {
+   "steady": 18.0,
+   "turbulent": 14.0,
+   "gusts": 15.0
+  }
+ }
+}

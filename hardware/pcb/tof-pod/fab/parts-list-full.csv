@@ -1,0 +1,7 @@
+References,Quantity per board,Value,Manufacturer,Manufacturer part,LCSC part,Part number status,Alternate,Footprint,What it does,Fitted by
+C1,1,4.7uF 10V,Samsung,CL05A475MP5NRNC,C23733,unverified - confirm when ordering,any 4.7 uF X5R 6.3 V or 10 V 0402,C_0402_1005Metric,"Sensor supply AVDD, storage for the laser pulses",assembly service
+C2 C3,2,100nF,Samsung,CL05B104KO5NNNC,C1525,unverified - confirm when ordering,any 100 nF X7R 16 V 0402,C_0402_1005Metric,Sensor supply AVDD; Sensor supply IOVDD,assembly service
+J1,1,Dragon Link,JST,SM04B-SRSS-TB(LF)(SN),C160404,unverified - confirm when ordering,any JST-SH-type 1.0 mm 4-pin side-entry SMD socket with the same drawing,JST_SH_SM04B-SRSS-TB_Horizontal,"Cable to a sensor port: 1 GND, 2 3.3 V, 3 SDA, 4 SCL",assembly service
+R1 R2,2,2.2k,UNI-ROYAL,0402WGF2201TCE,C25879,unverified - confirm when ordering,any 1 % 0402 resistor of this value,R_0402_1005Metric,I2C SDA pull-up; I2C SCL pull-up,assembly service
+R3 R4 R5 R6,4,47k,UNI-ROYAL,0402WGF4702TCE,C25792,unverified - confirm when ordering,any 1 % 0402 resistor of this value,R_0402_1005Metric,LPn high: the I2C port of the sensor is on; I2C_RST low: no reset; INT pull-up; Pin C2 (RSVD6) pull-up,assembly service
+U1,1,VL53L7CX,STMicroelectronics,VL53L7CXV0GC/1,C5270520,unverified - confirm when ordering,"VL53L5CXV0GC/1 (same pads and driver, narrower 45 x 45 degree view)",VL53L7CX_LGA16,"8 x 8 zone distance sensor, 60 x 60 degree view",assembly service

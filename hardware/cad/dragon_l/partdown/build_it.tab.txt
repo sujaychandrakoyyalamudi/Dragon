@@ -1,0 +1,1273 @@
+{
+ "title": "Build it",
+ "about": "Order, cut and assemble the drone",
+ "show": "build",
+ "format": "4.160",
+ "cut": {
+  "cnc_router": {
+   "sheet": [
+    "400 mm",
+    "300 mm"
+   ]
+  }
+ },
+ "buy": [
+  {
+   "name": "{material} prints from an online service, MJF or SLS",
+   "parts": [
+    "foot.part",
+    "battery_tray.part",
+    "link_bracket.part",
+    "receiver_bracket.part",
+    "nut_bar.part",
+    "sky_mast.part",
+    "nose_pod.part",
+    "hanger.part",
+    "cradle_frame.part",
+    "cradle_jaw.part",
+    "cradle_plate.part",
+    "servo_strap.part"
+   ],
+   "note": "For: {parts}. About {parts.mass as mass} in all."
+  },
+  {
+   "name": "{material} prints from an online service",
+   "parts": [
+    "leg_tip.part",
+    "pad_camera.part",
+    "pad_port.part",
+    "window_liner.part"
+   ],
+   "note": "For: {parts}"
+  },
+  {
+   "name": "{material}, cut to outline",
+   "parts": [
+    "bottom_plate.part",
+    "arm.part",
+    "clamp_plate.part",
+    "top_plate.part"
+   ],
+   "note": "Bottom 2.5 mm, arms 5 mm (four), clamp and top plates 2 mm."
+  },
+  {
+   "name": "{material}, 8 mm outside, 6 mm inside, 1 m",
+   "size": [
+    "1 m",
+    "8 mm",
+    "8 mm"
+   ],
+   "color": "#1b1c1f",
+   "holdable": [
+    "40 mm",
+    0
+   ],
+   "kerf": "1 mm",
+   "pieces": [
+    {
+     "part": "legs",
+     "name": "Leg"
+    }
+   ],
+   "step": {
+    "title": "Cut the legs",
+    "note": "Wrap tape round each cut line and use a fine blade.\nWear a dust mask and wet the cut. Carbon dust is harmful. Smooth the ends with wet sandpaper.",
+    "do": {
+     "tool": "hacksaw",
+     "in": "vise"
+    }
+   }
+  },
+  {
+   "name": "{material}, 4 mm outside, 3 mm inside, 0.5 m",
+   "size": [
+    "0.5 m",
+    "4 mm",
+    "4 mm"
+   ],
+   "color": "#1b1c1f",
+   "holdable": [
+    "40 mm",
+    0
+   ],
+   "kerf": "1 mm",
+   "pieces": [
+    {
+     "part": "cradle.rails",
+     "name": "Cradle tube"
+    }
+   ],
+   "step": {
+    "title": "Cut the two cradle tubes",
+    "note": "Same way as the legs. Cut both to the same length.",
+    "do": {
+     "tool": "hacksaw",
+     "in": "vise"
+    }
+   }
+  },
+  {
+   "name": "{material} sheet, {grip_pad.high as length} thick",
+   "parts": [
+    "grip_pad.part"
+   ],
+   "note": "A piece 50 × 120 mm. Under a LiPo pack, 2 mm thick instead"
+  },
+  {
+   "name": "Slow epoxy glue",
+   "note": "For the tubes, and to seal the carbon's edges"
+  },
+  {
+   "name": "Flexible glue",
+   "note": "For the soft pads and foot tips"
+  },
+  {
+   "name": "Medium threadlocker",
+   "note": "Only for screws that touch nothing but metal and carbon. Keep it off all plastic"
+  },
+  {
+   "name": "Double-sided foam tape, 1 mm",
+   "note": "For the satellite receiver, the flow sensor and the stop switch's receiver"
+  },
+  {
+   "name": "Silicone wire",
+   "note": "12 AWG for the battery lead, 28 AWG for the stop switch's receiver"
+  },
+  {
+   "name": "Braided sleeve, 8 mm wide, 1.5 m",
+   "note": "For every wire that crosses a carbon edge: the battery lead, the motors' wires and the stop switch's receiver"
+  },
+  {
+   "name": "Servo extension lead, 3 wires, 150 mm",
+   "note": "The servo's own lead is only about 100 mm long"
+  },
+  {
+   "name": "Sensor cables, 4 wires with a JST-SH plug at both ends, 200 mm",
+   "count": 3,
+   "note": "Option, only with the short-range sensors: nose and the two front ones. Sold as Qwiic or STEMMA QT cables"
+  },
+  {
+   "name": "Sensor cables, the same, 300 mm",
+   "count": 4,
+   "note": "Option, for the two rear, the tail and the upward sensor"
+  },
+  {
+   "name": "Rosin-core solder and heat-shrink tube"
+  },
+  {
+   "name": "Small cable ties, 2 mm wide",
+   "count": 35
+  },
+  {
+   "name": "Hook-and-loop cable tie, 8 mm wide",
+   "note": "For the battery wires at the tail"
+  },
+  {
+   "name": "6S1P Li-ion pack, 4500 mAh, XT60 plug",
+   "note": "Made of six 21700 cells that are each rated for 45 A, on wires of 12 AWG. At most 75 × 65 × 43 mm. This is the standard pack"
+  },
+  {
+   "name": "6S LiPo pack, 2200 mAh, 70C or more, XT60 plug",
+   "note": "Option, instead of the Li-ion pack. At most 110 × 46 × 36 mm. It needs its own tray, foam and straps' places"
+  },
+  {
+   "name": "Balance charger, and a battery bag that is meant to resist fire"
+  },
+  {
+   "name": "Current limiter for the first power-up",
+   "note": "Sold as a smoke stopper, with an XT60 plug"
+  }
+ ],
+ "tools": [
+  "2 mm hex key, 100 mm long",
+  "1.3 mm and 1.5 mm hex keys",
+  "5.5 mm wrench",
+  "4 mm wrench",
+  "Soldering iron",
+  "Fine hacksaw",
+  "Small vise",
+  "Calipers",
+  "Ruler and small set square",
+  "Scissors",
+  "Sandpaper, 240 grit",
+  "Dust mask and safety glasses",
+  "Kitchen scale",
+  "8 mm wrench"
+ ],
+ "before": [
+  {
+   "title": "Measure the bought parts first",
+   "note": "Compare the servo, the scanner, the rubber balls and the motors' screw holes with this model before you order any prints. Sellers change parts.\nChange a size here if yours differs."
+  },
+  {
+   "title": "Check your phone's corners",
+   "note": "Print the phone's outline at full size from its file and lay your phone on it. The corners must match within about half a millimeter, since the jaws hold only there.\nThe frame is drawn for a phone 150 mm long, like the 16 Pro and the 17 Pro. For a 15 Pro, set the phone's length to 146.6 mm before you order the frame, or file 3 mm off its stop tube. The thumbscrew's knob stands on that tube, which sets how hard the phone is pressed."
+  },
+  {
+   "title": "Check the scanner's screw holes",
+   "note": "The maker's drawing gives the spacing of the three holes. Their place in the outline was scaled from the picture. Print the outline of the top plate at full size, hold your scanner on it, and move the holes in the design if they don't match."
+  },
+  {
+   "title": "Choose the battery tray",
+   "note": "The tray comes in two sizes, one for the Li-ion pack and one for the LiPo pack. Order the one for your pack, or both."
+  },
+  {
+   "title": "Measure the stop switch's receiver",
+   "note": "Its size and its antenna's length are rough here, since the maker gives no drawing. There is room for a board of 15 × 22 mm and two antennas up to 60 mm long."
+  },
+  {
+   "title": "Take the cradle from Dragon-S if you built it first",
+   "note": "One cradle serves both drones. Then skip its steps here, from the pivot screw to the four rubber balls.\nTo take it off, undo its two front screws from above and its two rear ones from below. The rear ones stay in the cradle and fit here too. Leave the four 4 mm spacers and the servo's extension lead on Dragon-S. Leave the jaw and its thumbscrew on the cradle, since a leg of this drone stands in the way of taking the screw out.\nThis drone needs its own nose frame, its nut bar with two locknuts, and two M3 × 12 screws."
+  },
+  {
+   "title": "Order the prints and plates",
+   "note": "Send the print files to a service for PA12 nylon (MJF or SLS), and the soft parts for TPU 90A.\nSend the flat outlines to a carbon cutting service with the thickness of each. They're drawn at finished size, so the service allows for its own cutter."
+  },
+  {
+   "title": "What can still hurt you",
+   "note": "The checks here are meant to lower these risks. They don't end them.\nThe propellers are open on all sides, and they cut deeply.\nThe drone can fall on a person. A pierced, crushed or shorted battery can burn. Nothing sees what's above the drone.\nHave somebody with experience check yours before its first flight."
+  }
+ ],
+ "making": [
+  {
+   "parts": [
+    "grip_pad.part"
+   ],
+   "inputs": [
+    "method = Cut"
+   ],
+   "steps": [
+    {
+     "title": "Cut the grip pad",
+     "note": "Trace the outline and cut it with scissors.",
+     "do": {
+      "tool": "scissors",
+      "on": "all"
+     }
+    }
+   ]
+  }
+ ],
+ "flexible": [
+  "cradle.phone_strap",
+  "grip_pad",
+  "front_strap",
+  "rear_strap",
+  "front_strap_end",
+  "rear_strap_end",
+  "window_liner",
+  "inner_ties",
+  "outer_ties"
+ ],
+ "steps": [
+  {
+   "title": "Put the pivot screw into the hanger",
+   "note": "It's the M3 screw with the hex head. Its head goes into the six-sided pocket at the bottom of the servo's place, and its thread comes out of the side.\nIt goes in first, because the servo will keep it there.",
+   "moves": [
+    {
+     "on": "cradle.hanger",
+     "up": "+x"
+    },
+    {
+     "add": "cradle.axle",
+     "on": "cradle.hanger",
+     "from": "+x",
+     "by": "press",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Set the servo to its middle",
+   "note": "Plug it into the link board or a servo tester and send 1500 µs. Unplug it, and don't turn the shaft by hand again.\nBoth drones use the same travel, from 70 degrees down to 50 degrees up. That's 120 degrees, which this servo should reach whichever way its data sheet is read.",
+   "show": [
+    "cradle.servo"
+   ]
+  },
+  {
+   "title": "Strap the servo into the hanger",
+   "note": "Lay it in the pocket with its cable out of the slot.\nTurn the two M2 screws in slowly. They cut their own thread, so stop when the strap is snug.",
+   "moves": [
+    {
+     "add": "cradle.servo",
+     "on": "cradle.hanger",
+     "from": "+x"
+    },
+    {
+     "add": "cradle.strap",
+     "on": "cradle.hanger",
+     "from": "+x"
+    },
+    {
+     "add": "cradle.strap_screws",
+     "on": "cradle.strap",
+     "from": "+x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Push the arm onto the servo",
+   "note": "At the servo's middle, the cradle should look 10 degrees down. For that, the arm points up and 23 degrees toward the nose: its outer hole sits 4.4 mm nearer to the nose than the shaft's middle. Hold a ruler beside it and use the nearest tooth.\nThen fix the arm with the servo's own small screw. You check the angle again once the frame is on.",
+   "moves": [
+    {
+     "add": "cradle.arm",
+     "on": "cradle.servo",
+     "from": "+x",
+     "by": "press",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Glue the two tubes into the frame",
+   "note": "Dry-fit both tubes with the sliding jaw on them first.\nRoughen the last 10 mm with sandpaper, then glue with epoxy. Leave the jaw on until the glue has set, so the tubes stay parallel. Then take it off again.\nKeep glue off the part where the jaw slides.",
+   "moves": [
+    {
+     "on": "cradle.frame_body",
+     "up": "-y"
+    },
+    {
+     "add": "cradle.rails",
+     "on": "cradle.frame_body",
+     "from": "+x",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Press in the clamp nut",
+   "note": "It goes in from the inside of the frame. The locknut's plastic end points out of its pocket.",
+   "moves": [
+    {
+     "add": "cradle.clamp_nut",
+     "on": "cradle.frame_body",
+     "from": "+y",
+     "by": "press",
+     "slide": [
+      "-6 mm",
+      0,
+      0
+     ],
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Glue in the soft pads",
+   "note": "The two pads with the step go in the camera end, the other two in the sliding jaw. Use a thin film of flexible glue.\nStick the two round bumpers on the frame's flats, facing the phone.",
+   "moves": [
+    {
+     "add": [
+      "cradle.camera_pad_high",
+      "cradle.camera_pad_low"
+     ],
+     "on": "cradle.frame_body",
+     "from": "+x",
+     "glue": true
+    },
+    {
+     "add": "cradle.port_pads",
+     "on": "cradle.jaw",
+     "from": "-x",
+     "glue": true
+    },
+    {
+     "add": "cradle.pads",
+     "on": "cradle.frame_body",
+     "from": "-y",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Push the frame up onto the pivot",
+   "note": "Hold the frame so that it looks straight down, as the phone will when it films the ground. The picture shows it level.\nPush it up over the hanger from below. The slot in one side slides over the pivot, and the other side over the servo's arm. Then swing it up to level. In every position that the servo can reach, a key on the hanger is meant to keep the frame from sliding off again, even without the screw.\nTurn the two M2 screws into the arm from outside, with the short end of the key. They cut their thread in its plastic, so use no threadlocker and stop when they're snug.\nNow see the 10 degrees: lay the hanger upside down on its flat plate and stand a set square beside the two tubes. The tube near the table should be 6 mm nearer to the nose than the other one. Each millimeter off is 1.6 degrees, which you enter in the settings.",
+   "moves": [
+    {
+     "on": "cradle.hanger",
+     "up": "+z"
+    },
+    {
+     "add": "cradle.frame_body",
+     "on": "cradle.hanger",
+     "from": "-y"
+    },
+    {
+     "add": "cradle.arm_screws",
+     "on": "cradle.frame_body",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key",
+     "slide": [
+      "20 mm",
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Close the bearing side",
+   "note": "Slide the bearing over the screw and press it into its seat from outside. Push only on its outer ring. Put on the thin washer, then the locknut with its plastic end outward.\nTurn the nut until all side play is gone, then a quarter turn back. Two threads of the screw must show behind it. This nut sets the play and holds by itself, so it needs no threadlocker.\nThe frame must swing freely by hand from straight down to 55 degrees up, but turn it slowly, since the servo's gears turn with it.",
+   "moves": [
+    {
+     "add": "cradle.bearing",
+     "on": "cradle.frame_body",
+     "from": "-x",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "cradle.shim",
+     "on": "cradle.bearing",
+     "from": "-x"
+    },
+    {
+     "add": "cradle.axle_nut",
+     "on": "cradle.shim",
+     "from": "-x",
+     "by": "screw",
+     "with": "wrench"
+    }
+   ]
+  },
+  {
+   "title": "Load the upper plate",
+   "note": "Press a locknut into each of the two six-sided pockets.\nLay the two M3 × 16 screws in the round pockets behind and hold them with a dab of grease. They stay in the cradle for good.",
+   "moves": [
+    {
+     "add": "cradle.mount_nuts",
+     "on": "cradle.plate",
+     "from": "-z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "cradle.back_screws",
+     "on": "cradle.plate",
+     "from": "-z"
+    }
+   ]
+  },
+  {
+   "title": "Hang it on the four rubber balls",
+   "note": "First push the two nylon safety screws up through the lower plate, with a washer under each head and one nut turned on. The rear one goes in tilted, from behind.\nPull each ball's neck through its hole with a loop of thread and soapy water, first below and then above.\nClamp the upper plate between the two nuts of each safety screw. The screws must stay loose in the lower plate, since they're only meant to catch the phone if a ball tears.",
+   "moves": [
+    {
+     "add": "cradle.keepers",
+     "on": "cradle.hanger",
+     "from": "-z",
+     "by": "snap",
+     "with": "hand"
+    },
+    {
+     "add": "cradle.balls",
+     "on": "cradle.hanger",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "cradle.plate",
+     "on": "cradle.balls[0]",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "cradle.keeper_nuts",
+     "on": "cradle.plate",
+     "from": "+z",
+     "by": "screw",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Smooth the carbon edges and line the window",
+   "note": "Carbon fiber conducts electricity, and its cut edges are sharp. A wire that rubs through on one would short the battery.\nWith wet sandpaper, 240 grit, round every edge that a wire or a tie crosses: the windows and slots of the bottom plate, and the notches of the four arms. Wear the dust mask. Wipe the parts clean, seal these edges with a thin film of epoxy and let it set.\nThen press the soft liner into the long window near the tail. The battery's wires go through it.",
+   "moves": [
+    {
+     "on": "bottom",
+     "up": "+z"
+    },
+    {
+     "add": "window_liner",
+     "on": "bottom",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Clamp the arms between the plates",
+   "note": "Put the four M3 × 40 screws up through the bottom plate, then the arms, then the clamp plate, and add a nut to each.\nThen turn the four posts onto the M3 × 16 screws, with a drop of threadlocker. Tighten crosswise.",
+   "moves": [
+    {
+     "on": "bottom",
+     "up": "+z"
+    },
+    {
+     "add": "arms",
+     "on": "bottom",
+     "from": "+z"
+    },
+    {
+     "add": "clamp_plate",
+     "on": "arms",
+     "from": "+z"
+    },
+    {
+     "add": "stack_screws",
+     "on": "bottom",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "stack_nuts",
+     "on": "clamp_plate",
+     "from": "+z",
+     "by": "screw",
+     "with": "wrench"
+    },
+    {
+     "add": "arm_screws",
+     "on": "bottom",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "posts",
+     "on": "clamp_plate",
+     "from": "+z",
+     "by": "screw",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Screw a motor and a foot to each arm",
+   "note": "Measure how deep your motor's threaded holes are first. These M3 × 12 screws reach 3.5 mm into the motor. A screw that's too long would damage the copper.\nPush a metal sleeve into each hole of the foot from above. The screws are meant to clamp these sleeves and the carbon, not the print. A washer goes under each head.\nStart all four screws before you tighten any. They have a dry nylon patch, so use no threadlocker. 0.4 N m is enough.\nPull a braided sleeve over the motor's three wires and lay them flat along the top of the arm. Two cable ties hold them, in the arm's notches, with their locks below. Cut the ends off. No wire may stand up toward the propeller.",
+   "moves": [
+    {
+     "add": "motors",
+     "on": "arms",
+     "from": "+z"
+    },
+    {
+     "add": "motor_sleeves",
+     "on": "feet",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "feet",
+     "on": "arms",
+     "from": "-z"
+    },
+    {
+     "add": "motor_washers",
+     "on": "feet",
+     "from": "-z"
+    },
+    {
+     "add": "motor_screws",
+     "on": "feet",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": [
+      "inner_ties",
+      "outer_ties"
+     ],
+     "on": "arms",
+     "from": "-z",
+     "by": "snap",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Glue in the legs",
+   "note": "Push each tube into its foot until it stops, with epoxy. Then glue on the soft tips.\nStand the drone on a flat table while the glue sets.",
+   "moves": [
+    {
+     "add": "legs",
+     "on": "feet",
+     "from": "-z",
+     "glue": true
+    },
+    {
+     "add": "leg_tips",
+     "on": "legs",
+     "from": "-z",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Stick the nut bar on the bottom plate",
+   "note": "Press a locknut into each end, then tape or glue the bar over the two rear cradle holes. Look through from below: the holes must line up.",
+   "moves": [
+    {
+     "add": "cradle_back_nuts",
+     "on": "nut_bar",
+     "from": "+z",
+     "by": "press",
+     "with": "hand"
+    },
+    {
+     "add": "nut_bar",
+     "on": "bottom",
+     "from": "+z",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Add the three tail posts",
+   "note": "Each stands on a 7 mm spacer.",
+   "moves": [
+    {
+     "add": "rear_spacers",
+     "on": "bottom",
+     "from": "+z"
+    },
+    {
+     "add": "rear_posts",
+     "on": "rear_spacers",
+     "from": "+z",
+     "by": "screw",
+     "with": "hand"
+    },
+    {
+     "add": "post_screws",
+     "on": "bottom",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Stick the flow sensor under the plate",
+   "note": "It sits just ahead of the middle. Clean the carbon with alcohol. Its lens looks straight down, and nothing may hang in front of it.\nTwo cable ties through the slots hold it as well.",
+   "moves": [
+    {
+     "add": "flow_sensor",
+     "on": "bottom",
+     "from": "-z",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Fit the stop switch's receiver",
+   "note": "Solder four 28 AWG wires, 80 mm long, to the receiver: 5 V, ground, TX and RX. Tape it to the bracket's fin with a cable tie round it.\nTie one antenna sideways and the other upright, one on each side of the fin. Their bare ends must stay free. Then screw the bracket under the plate's right side. Pull a piece of braided sleeve over the wires and lead them up through the slot.",
+   "moves": [
+    {
+     "on": "receiver_bracket",
+     "up": "+z"
+    },
+    {
+     "add": "receiver",
+     "on": "receiver_bracket",
+     "from": "+y",
+     "glue": true
+    },
+    {
+     "add": "receiver_antennas[0]",
+     "on": "receiver_bracket",
+     "from": "-y",
+     "by": "snap",
+     "with": "hand"
+    },
+    {
+     "add": "receiver_antennas[1]",
+     "on": "receiver_bracket",
+     "from": "+y",
+     "by": "snap",
+     "with": "hand"
+    },
+    {
+     "add": "receiver_bracket",
+     "on": "bottom",
+     "from": "-z"
+    },
+    {
+     "add": "receiver_screws",
+     "on": "receiver_bracket",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "receiver_nuts",
+     "on": "bottom",
+     "from": "+z",
+     "by": "screw",
+     "with": "wrench"
+    }
+   ]
+  },
+  {
+   "title": "Screw the battery tray under the plate",
+   "note": "On the bench, lead each strap through the two loops at the tray's top, with its rough side down.\nA washer goes under each screw's head, so the print isn't crushed. The tray for a Li-ion pack has large openings for the screws and the key. The one for a LiPo pack has a closed floor with four small holes: push the 2 mm key up through a hole, set the screw with its washer on the key's tip inside the tray, and turn.\nStick the pad on the floor last. Under a LiPo pack it's 2 mm foam that covers the whole floor. It's meant to keep stones and hard edges away from the soft pack.",
+   "moves": [
+    {
+     "on": "tray",
+     "up": "+z"
+    },
+    {
+     "add": [
+      "front_strap",
+      "rear_strap"
+     ],
+     "on": "tray",
+     "from": "+z",
+     "by": "snap",
+     "with": "hand"
+    },
+    {
+     "add": "tray",
+     "on": "bottom",
+     "from": "-z"
+    },
+    {
+     "add": [
+      "tray_washers",
+      "tray_washers_rear"
+     ],
+     "on": "tray",
+     "from": "-z"
+    },
+    {
+     "add": [
+      "tray_screws",
+      "tray_screws_rear"
+     ],
+     "on": "tray",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "tray_nuts",
+     "on": "bottom",
+     "from": "+z",
+     "by": "screw",
+     "with": "wrench"
+    },
+    {
+     "add": "grip_pad",
+     "on": "tray",
+     "from": "+y",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Solder the battery lead and the capacitor",
+   "note": "Pull one braided sleeve over both 12 AWG wires of the XT60 lead. It must reach from the speed controller to the plug. Shrink a piece of tube over each of its ends.\nSolder the lead and the capacitor to the speed controller's battery pads. Mind the plus and the minus.\nTape the capacitor to the plate behind the stack. Lead the wires back along the middle of the plate, and tie them down in the two slots behind the capacitor. Then pass the plug down through the soft liner in the tail's window. The wires may touch only the sleeve and the liner, never carbon. The picture shows the plug from the battery step on.",
+   "moves": [
+    {
+     "add": "capacitor",
+     "on": "bottom",
+     "from": "+z",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Lower the electronics stack on",
+   "note": "The flight controller's arrow points to the nose. Put a rubber sleeve in each of its corner holes.\nTurn each locknut down until it touches its rubber sleeve, then half a turn more. The end of each screw must stand at least 1 mm out of its nut. Only then does the nut's nylon ring hold it.\nThen solder three wires of each motor to its pads, and the receiver's four wires to the UART6 pads: 5 V to 5 V, ground to ground, and TX to RX both ways.",
+   "moves": [
+    {
+     "add": "stack",
+     "on": "stack_nuts",
+     "from": "+z"
+    },
+    {
+     "add": "stack_locknuts",
+     "on": "stack",
+     "from": "+z",
+     "by": "screw",
+     "with": "wrench"
+    }
+   ]
+  },
+  {
+   "title": "Stand the link board up in front",
+   "note": "Screw the board to its bracket with the nylon screws. The antenna points up and the sockets face the tail.\nThen screw the bracket to the bottom plate. The USB socket is over the window, so a cable reaches it from below.",
+   "moves": [
+    {
+     "add": "link_board",
+     "on": "link_bracket",
+     "from": "+y"
+    },
+    {
+     "add": "link_screws",
+     "on": "link_board",
+     "from": "+y",
+     "by": "screw",
+     "with": "screwdriver"
+    },
+    {
+     "add": "link_nuts",
+     "on": "link_bracket",
+     "from": "-y",
+     "by": "screw",
+     "with": "hand"
+    },
+    {
+     "add": "link_bracket",
+     "on": "bottom",
+     "from": "+z"
+    },
+    {
+     "add": "bracket_screws",
+     "on": "link_bracket",
+     "from": "+z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "bracket_nuts",
+     "on": "bottom",
+     "from": "-z",
+     "by": "screw",
+     "with": "wrench"
+    }
+   ]
+  },
+  {
+   "title": "Fit the nose frame",
+   "note": "The cradle's front screws will hold it, so it goes on with or without the short-range sensors.\nWith them: first plug a cable into the nose sensor, and screw it in with its arrow up. The two small screws cut their own thread, so stop when they're snug.",
+   "moves": [
+    {
+     "add": "eyes[0]",
+     "on": "nose_pod",
+     "from": "-y"
+    },
+    {
+     "add": [
+      "eye_screws[0]",
+      "eye_screws[1]"
+     ],
+     "on": "eyes[0]",
+     "from": "-y",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "nose_pod",
+     "on": "bottom",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Screw on the four corner sensors (option)",
+   "note": "Skip this step if you build without the short-range sensors.\nThese four boards stand on a corner. Turn each foot toward you: the arrow on its board must point up and to the left, the same way on all four. The screw holes only line up that way round. The two small screws cut their own thread, so stop when they're snug.\nPlug in the cable and lead it back through the window beside the plug. Then lead it under the arm, through the two ties that hold the motor's wires, so it can't reach a propeller.",
+   "moves": [
+    {
+     "add": "eyes[1]",
+     "on": "feet[0]",
+     "from": [
+      -0.866,
+      -0.5,
+      0
+     ]
+    },
+    {
+     "add": [
+      "eye_screws[2]",
+      "eye_screws[3]"
+     ],
+     "on": "eyes[1]",
+     "from": [
+      -0.866,
+      -0.5,
+      0
+     ],
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "eyes[2]",
+     "on": "feet[3]",
+     "from": [
+      -0.866,
+      0.5,
+      0
+     ]
+    },
+    {
+     "add": [
+      "eye_screws[4]",
+      "eye_screws[5]"
+     ],
+     "on": "eyes[2]",
+     "from": [
+      -0.866,
+      0.5,
+      0
+     ],
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "eyes[4]",
+     "on": "feet[2]",
+     "from": [
+      0.866,
+      0.5,
+      0
+     ]
+    },
+    {
+     "add": [
+      "eye_screws[8]",
+      "eye_screws[9]"
+     ],
+     "on": "eyes[4]",
+     "from": [
+      0.866,
+      0.5,
+      0
+     ],
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "eyes[5]",
+     "on": "feet[1]",
+     "from": [
+      0.866,
+      -0.5,
+      0
+     ]
+    },
+    {
+     "add": [
+      "eye_screws[10]",
+      "eye_screws[11]"
+     ],
+     "on": "eyes[5]",
+     "from": [
+      0.866,
+      -0.5,
+      0
+     ],
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Put the scanner on the top plate",
+   "note": "Screw the three posts on from below. The scanner stands on them with its own three holes, its cable toward the nose.\nThe screws cut no thread of their own, so stop when they're snug.",
+   "moves": [
+    {
+     "on": "top",
+     "up": "+z"
+    },
+    {
+     "add": "scan_posts",
+     "on": "top",
+     "from": "+z"
+    },
+    {
+     "add": "scan_low_screws",
+     "on": "top",
+     "from": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "scanner",
+     "on": "scan_posts",
+     "from": "+z"
+    },
+    {
+     "add": "scan_top_screws",
+     "on": "scanner",
+     "from": "+z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Connect the sensors",
+   "note": "The scanner has its own socket.\nWith the short-range sensors: port 0 is the nose. Ports 1 to 5 go on clockwise, seen from above: front right, rear right, tail, rear left, front left. Port 6 looks up.\nKeep every cable 15 mm from the antenna.",
+   "show": [
+    "link_board",
+    "scanner",
+    "eyes"
+   ]
+  },
+  {
+   "title": "Close it with the top plate",
+   "note": "Lead no wire over a post. The mast's front screw goes into the tail post, and its rear screw gets the locknut.",
+   "moves": [
+    {
+     "add": "top",
+     "on": "posts",
+     "from": "+z"
+    },
+    {
+     "add": "top_screws",
+     "on": "top",
+     "from": "+z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "mast",
+     "on": "top",
+     "from": "+z"
+    },
+    {
+     "add": "mast_screws[0]",
+     "on": "mast",
+     "from": "+z",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "mast_screws[1]",
+     "on": "mast",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key",
+     "slide": [
+      0,
+      0,
+      "11 mm"
+     ]
+    },
+    {
+     "add": "mast_nut",
+     "on": "top",
+     "from": "-z",
+     "by": "screw",
+     "with": "wrench"
+    }
+   ]
+  },
+  {
+   "title": "Fit the parts on the mast",
+   "note": "Tape the satellite receiver on, with its arrow to the nose. The Remote ID module clips in beside it.\nWith the short-range sensors: the tail sensor's arrow points up, and the sky sensor's to the nose. Lead the tail cable through the hole in the tower.",
+   "moves": [
+    {
+     "add": "gps",
+     "on": "mast",
+     "from": "+z",
+     "glue": true
+    },
+    {
+     "add": "beacon",
+     "on": "mast",
+     "from": "+z"
+    },
+    {
+     "add": "eyes[3]",
+     "on": "mast",
+     "from": "+y"
+    },
+    {
+     "add": [
+      "eye_screws[6]",
+      "eye_screws[7]"
+     ],
+     "on": "eyes[3]",
+     "from": "+y",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "eyes[6]",
+     "on": "mast",
+     "from": "+z"
+    },
+    {
+     "add": [
+      "eye_screws[12]",
+      "eye_screws[13]"
+     ],
+     "on": "eyes[6]",
+     "from": "+z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Try your phone in the cradle",
+   "note": "No case. The cameras face the nose, and the camera end goes to the drone's right.\nThe first time, set the phone in the camera end and slide the jaw on. Slip the spring onto the thumbscrew. Turn the screw in until its knob stands on the frame's tube, and stop there. The spring then presses the jaw with about 28 N, however hard you turn. The buttons stay free.\nClose the hook-and-loop strap round the phone and both tubes, clear of the buttons. It's meant to hold the phone if the jaw or a hook breaks.\nThen turn the thumbscrew back, take the phone out and leave the jaw on with its spring and its screw. Once the cradle hangs on the drone, a leg stands in the way of pulling the screw out. The next pictures still show the phone.",
+   "moves": [
+    {
+     "add": "cradle.phone",
+     "on": "cradle.frame_body",
+     "from": "-y",
+     "slide": [
+      "4 mm",
+      0,
+      0
+     ]
+    },
+    {
+     "add": "cradle.clamp_spring",
+     "on": "cradle.jaw",
+     "from": "+x"
+    },
+    {
+     "add": "cradle.clamp",
+     "on": "cradle.jaw",
+     "from": "+x",
+     "by": "screw",
+     "with": "hand"
+    },
+    {
+     "add": "cradle.jaw",
+     "on": "cradle.rails",
+     "from": "+x"
+    },
+    {
+     "add": "cradle.phone_strap",
+     "on": "cradle.phone",
+     "from": "-y",
+     "by": "snap",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Hang the cradle under the nose",
+   "note": "Plug in the servo. Put the two front screws in from above, through the nose sensor's frame.\nTurn the two rear screws from below. Push a long 2 mm hex key up through the small holes in the cradle's lower plate. They end 6.5 mm above their nuts, so lead no cable over them.\nThe loose safety screws pass through the plate's two big holes.",
+   "moves": [
+    {
+     "add": "cradle.plate",
+     "on": "bottom",
+     "from": "-z"
+    },
+    {
+     "add": "cradle_front_screws",
+     "on": "nose_pod",
+     "from": "+z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ],
+   "do": {
+    "tool": "hex_key",
+    "on": "cradle.back_screws"
+   }
+  },
+  {
+   "title": "Test it with the propellers off",
+   "note": "Lay the battery beside the drone and connect it through the current limiter the first time. Keep your fingers off the motors while it's plugged in, and unplug it before you touch anything.\nCheck that each motor turns the right way, and that the frame tilts from 70 degrees down to 50 up without touching anything.\nThen hold your hand in front of each sensor, as section 2 of the link board's firmware guide says. That shows a swapped cable, or a board that's the wrong way round.\nPress both buttons of the pocket stop switch with the motors turning. “Motors off” must stop them at once. With “Land now” on, the motors must refuse to start. Then unplug the battery.",
+   "show": [
+    "motors",
+    "eyes",
+    "cradle.frame_body"
+   ]
+  },
+  {
+   "title": "Put the phone in",
+   "note": "No case. The cameras face the nose, and the camera end goes to the drone's right.\nOpen the strap. Turn the thumbscrew back by nine turns, no more, so that it stays in its nut. Pull the jaw 4.5 mm to the left against its spring. Set the camera end in first, then the other end. Turn the screw in until its knob stands on the frame's tube, and stop there. The spring then presses the jaw with about 28 N, however hard you turn. The buttons stay free.\nClose the hook-and-loop strap round the phone and both tubes, clear of the buttons. It's meant to hold the phone if the jaw or a hook breaks.",
+   "show": [
+    "cradle.phone",
+    "cradle.jaw",
+    "cradle.clamp",
+    "cradle.phone_strap"
+   ]
+  },
+  {
+   "title": "Strap on the battery",
+   "note": "Leave it unplugged.\nPull the plug up through the tail's window first, and let it down again once the pack is in.\nSlide the pack in from behind until its end is at the line beside “PACK END” on the tray. Close both straps under the tray and tuck in their loose ends.\nLead both battery wires and the balance plug back along the middle to the plug, and close the hook-and-loop tie at the tail round all of them. No wire may reach a propeller's circle.\nPull both straps tight.",
+   "moves": [
+    {
+     "add": "battery",
+     "on": "tray",
+     "from": "+y"
+    },
+    {
+     "add": [
+      "front_strap_end",
+      "rear_strap_end"
+     ],
+     "on": "battery",
+     "from": "-z"
+    },
+    {
+     "add": "plug",
+     "on": "bottom",
+     "from": "-z"
+    }
+   ]
+  },
+  {
+   "title": "Check the balance",
+   "note": "Leave the battery unplugged.\nLift the drone with one finger under each side, halfway between the front and rear motors. It should hang level with the phone in.\nSlide the battery until it does.",
+   "show": [
+    "battery",
+    "cradle.phone"
+   ]
+  },
+  {
+   "title": "Check the screws",
+   "note": "Leave the battery unplugged.\nTry every motor screw with the key. None of them may turn, and none may touch the copper. Try the cradle's four screws and the pivot's locknut too.\nDo this before the first flight of each day.",
+   "show": [
+    "motor_screws",
+    "cradle.axle_nut"
+   ]
+  },
+  {
+   "title": "Last, the propellers",
+   "note": "Leave the battery unplugged. From now on, plug it in only to fly.\nFit each propeller on the motor that turns its way, as the flight software's motor page shows. The curved, higher edge of a blade goes first.\nUse the nuts that came with the motors, and hold the motor's bell, not the blades. No liquid threadlocker here. It can crack the propellers' plastic.\nNothing covers these propellers. They cut deeply, so take them off for any work on the bench.",
+   "moves": [
+    {
+     "add": [
+      "props",
+      "props_reversed"
+     ],
+     "on": "motors",
+     "from": "+z"
+    },
+    {
+     "add": "prop_nuts",
+     "on": "motors",
+     "from": "+z",
+     "by": "screw",
+     "with": "wrench"
+    }
+   ]
+  },
+  {
+   "title": "Before each flight",
+   "note": "With the battery unplugged: every propeller nut is tight and no propeller is cracked, both battery straps are tight with their loose ends tucked in, the scanner's window is clean, the phone's strap is closed and the knob stands on its tube.\nThen in this order. Switch “Land now” on at the pocket switch. The flight controller is meant to refuse to start the motors while it's on. Put the phone in. Only then plug in the battery and close the tie at the tail round the plugs and the balance plug. Then set up the flight in the app.",
+   "show": [
+    "battery",
+    "motor_screws",
+    "cradle.phone_strap"
+   ]
+  },
+  {
+   "title": "Start it from 9 m away",
+   "note": "Step back 9 m or more, and keep everybody else as far away. The app starts only when it sees all of you at that distance. Then switch “Land now” off, and start by voice or by raising both arms.\nNever press Start with a hand at the drone.\nAfter a landing, switch “Land now” on before you walk up to it, and unplug the battery before you touch anything else.\nDon't fly over people. Nothing on the drone sees what's above it unless you built in the upward sensor, so keep clear of branches and wires.",
+   "show": [
+    "battery"
+   ]
+  }
+ ]
+}

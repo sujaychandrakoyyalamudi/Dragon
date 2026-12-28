@@ -1,0 +1,33 @@
+partdown 3
+// A two-blade propeller at true diameter. Its blades are flat twisted strips, not a real airfoil. It turns counterclockwise seen from above; the mirror image turns the other way.
+part "Propeller" {
+  material "Polycarbonate" (density: 1200 kg/m3)
+  color "#e07b39"
+  bought
+  param d = 177.8 mm in 60 mm..200 mm "Diameter"
+  param pitch = 106.7 mm in 40 mm..130 mm "Pitch"
+  param hub_d = 14 mm in 8 mm..18 mm "Hub diameter"
+  param hub_high = 7.5 mm in 4 mm..10 mm "Hub height"
+  param bore = 5 mm in 1.5 mm..6 mm "Bore"
+  param chord = 14 mm in 6 mm..24 mm "Widest chord"
+  param weight = 5.5 g in 1 g..12 g "Mass"
+  mass weight
+  designation "Gemfan 7042 two-blade propeller, 7 × 4.2 inch, 5 mm hole"
+  let mid_z = 0.57 * hub_high
+  let r = d / 2
+  // Blade angle at a radius, from the pitch.
+  let lean = formula(at, is: atan2(pitch, 2 * pi * at))
+  sketch hub_plan on xy { outline = circle(d: hub_d) }
+  hub = extrude(hub_plan, hub_high)
+  soft = fillet(edges(hub.top, hub.sides), 0.15 * hub_high)
+  // rough: four sections stand for the real blade.
+  sketch s_a on yz(0.3 * hub_d) { outline = move(turn(rect(0.45 * chord, 0.12 * chord, corner: 0.05 * chord), 32 deg), by: [0, mid_z]) }
+  sketch s_b on yz(0.35 * r) { outline = move(turn(rect(chord, 0.11 * chord, corner: 0.05 * chord), 0 deg + lean(0.35 * r)), by: [0, mid_z]) }
+  sketch s_c on yz(0.7 * r) { outline = move(turn(rect(0.9 * chord, 0.09 * chord, corner: 0.04 * chord), lean(0.7 * r)), by: [0, mid_z]) }
+  sketch s_d on yz(0.985 * r) { outline = move(turn(rect(0.5 * chord, 0.07 * chord, corner: 0.03 * chord), lean(0.985 * r)), by: [0, mid_z]) }
+  blade = loft([s_a, s_b, s_c, s_d])
+  more_blades = spin(blade, count: 2, about: z)
+  sketch bore_plan on xy(hub_high) { outline = circle(d: bore) }
+  bore_hole = cut(bore_plan)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

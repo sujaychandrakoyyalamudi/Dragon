@@ -1,0 +1,13 @@
+partdown 3
+part "Spacer" {
+  material "6061-T6"
+  color "#c9ccd1"
+  bought
+  param length = 7 mm in 2 mm..20 mm "Length"
+  param d = 5 mm in 4 mm..8 mm "Outside diameter"
+  designation "M3 clearance spacer, aluminum, {d:mm} × {length:mm} mm"
+  sketch plan on xy { outline = circle(d: d) - circle(d: 3.2 mm) }
+  tube_body = extrude(plan, length)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame tip = place(origin: [0, 0, length], z: [0, 0, 1], x: [1, 0, 0])
+}

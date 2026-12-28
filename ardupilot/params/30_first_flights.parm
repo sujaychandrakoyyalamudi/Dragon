@@ -1,0 +1,20 @@
+# Dragon: gentle limits for the first flights of a new build. Load LAST:
+#   python3 tools/load_params.py --connect ... --drone s --battery lipo --extra 30_first_flights.parm
+# and load again without --extra when the drone has shown that it flies well.
+# Flown in the simulator on both drones: stopped 28 m out (fence 30) and 10 m up (fence 12), leaned 16 degrees at
+# most, and landed where it was, within 0.2 m, when the phone link was cut.
+# Fly these flights in less than 4 m/s wind, over short grass, away from people.
+ATC_ANGLE_MAX,25         # lean limit (normal: 35 Dragon-S, 55 Dragon-L)
+ATC_RATE_Y_MAX,60
+WP_SPD,2.0
+WP_SPD_UP,1.0
+WP_SPD_DN,0.7
+WP_ACC,1.5
+WP_ACC_Z,0.7
+PSC_NE_JERK,5
+RTL_SPEED_MS,1.5
+RTL_ALT_M,3
+LAND_ALT_LOW_M,4
+FENCE_ALT_MAX,12         # metres above the take-off point
+FENCE_RADIUS,30          # smallest value ArduPilot documents
+FS_GCS_ENABLE,5          # phone silent -> land where it is

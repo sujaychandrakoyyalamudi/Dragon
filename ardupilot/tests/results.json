@@ -1,0 +1,714 @@
+{
+ "when": "2026-12-27",
+ "results": {
+  "dragon_s": {
+   "checks": [
+    {
+     "check": "arms in GUIDED over MAVLink",
+     "pass": true,
+     "detail": "armed=True"
+    },
+    {
+     "check": "automatic take-off to 3 m",
+     "pass": true,
+     "detail": "height 3.15 m"
+    },
+    {
+     "check": "cradle servo follows pitch targets, 1500 us is 10 deg down",
+     "pass": true,
+     "detail": "degrees: pulse {-70: 1000, -10: 1498, 0: 1581, 50: 1997} us (want {-70: 1000, -10: 1500, 0: 1583, 50: 2000})"
+    },
+    {
+     "check": "follows velocity commands",
+     "pass": true,
+     "detail": "moved 20.9 m north in 6 s at 4 m/s commanded"
+    },
+    {
+     "check": "cradle compensates the lean",
+     "pass": true,
+     "detail": "at pitch -26.8 deg pulse 1805 us (want 1806)"
+    },
+    {
+     "check": "stops when velocity commands stop (GUID_TIMEOUT)",
+     "pass": true,
+     "detail": "speed 4.01 m/s after 1 s, 0.12 m/s after 4 s, mode 4"
+    },
+    {
+     "check": "lost phone link -> SmartRTL",
+     "pass": true,
+     "detail": "mode 21 after 2.6 s without heartbeat, 28.2 m from home"
+    },
+    {
+     "check": "retraces, lands and disarms by itself",
+     "pass": true,
+     "detail": "disarmed 0.08 m from the take-off point, 30 s after link loss"
+    },
+    {
+     "check": "low battery -> SmartRTL",
+     "pass": true,
+     "detail": "mode 21 10 s after the voltage went low (BATT_LOW_TIMER 10 s)"
+    },
+    {
+     "check": "critical battery -> land now",
+     "pass": true,
+     "detail": "mode 9 after 10 s"
+    },
+    {
+     "check": "lands and disarms without a pilot",
+     "pass": true,
+     "detail": "armed=False, height 0.10 m"
+    },
+    {
+     "check": "stops inside the distance fence",
+     "pass": true,
+     "detail": "farthest 58.0 m, fence 60 m, mode 4"
+    },
+    {
+     "check": "stops below the height fence",
+     "pass": true,
+     "detail": "highest 58.1 m, fence 60 m, mode 4"
+    },
+    {
+     "check": "LAND command lands and disarms",
+     "pass": true,
+     "detail": "armed=False"
+    },
+    {
+     "check": "will not arm without a stop switch that is heard and off",
+     "pass": true,
+     "detail": "never heard: DSTOP 0, 'Arm: Guard: stop switch radio not heard'; heard before, silent now: DSTOP 0, 'Arm: Guard: stop switch radio not heard'; land now is on: DSTOP 2, 'Arm: Guard: stop switch is at LAND NOW'; motors off is on: DSTOP 3, 'Arm: Disarm Switch on'; switch channel not set up: DSTOP 4, 'Arm: Guard: stop switch not set up (ch 6, 7)'; no beat: DSTOP 0, 'Arm: Guard: stop switch radio not heard'"
+    },
+    {
+     "check": "arms with the stop switch heard and off, wherever the sticks stand",
+     "pass": true,
+     "detail": "DSTOP 1, ''"
+    },
+    {
+     "check": "'motors off' on the ground stops the motors",
+     "pass": true,
+     "detail": "armed False"
+    },
+    {
+     "check": "SERIAL6_PROTOCOL -1 (own risk): arms without a stop switch",
+     "pass": true,
+     "detail": "DSTOP 5"
+    },
+    {
+     "check": "sticks hard over, radio silent for 12 s and back during a shot: nothing changes",
+     "pass": true,
+     "detail": "mode 4, 0.23 m off the line, turned 1 deg, DSTOP 0 then 1, []"
+    },
+    {
+     "check": "'land now' during a shot: lands, also when the switch goes back and the sticks are hard over",
+     "pass": true,
+     "detail": "Land after 0.2 s, mode 9 with the switch back, down 0.1 m from there, turned 1 deg"
+    },
+    {
+     "check": "dead phone with the sticks hard over: returns and lands at home as usual",
+     "pass": true,
+     "detail": "mode 21, down 0.04 m from home, nose 2 deg off the way home"
+    },
+    {
+     "check": "dead phone: 'land now' ends the return and wins over other modes; 'motors off' stops the motors for good",
+     "pass": true,
+     "detail": "mode 21, Land after 0.2 s, then 9; motors off 0.4 s after the switch at 4.0 m, armed False, guard error None"
+    },
+    {
+     "check": "tuning helper: its stick messages win over the handset's sticks, 'land now' still works",
+     "pass": true,
+     "detail": "held True, channel 3 lowered it by 1.5 m, mode 9"
+    },
+    {
+     "check": "follows the phone at 6 m/s, returns at 2 m/s",
+     "pass": true,
+     "detail": "flew 6.3 m/s with WP_SPD 2, returned at up to 2.0 m/s"
+    },
+    {
+     "check": "returns with the nose along the way (WP_YAW_BEHAVIOR)",
+     "pass": true,
+     "detail": "nose 1 deg off the way flown"
+    },
+    {
+     "check": "GPS lost 3 m up in 5 m/s wind: holds its place on optical flow",
+     "pass": true,
+     "detail": "moved at most 0.3 m in 25 s, mode 4, flow in use: True"
+    },
+    {
+     "check": "GPS back: returns to GPS without a jump",
+     "pass": true,
+     "detail": "moved at most 0.2 m, GPS in use again: True"
+    },
+    {
+     "check": "GPS lost 10 m up in 5 m/s wind: lands, optical flow limits the drift near the ground",
+     "pass": true,
+     "detail": "down 30 m away (limit 90), 0.1 m/s sideways at touchdown, armed=False"
+    },
+    {
+     "check": "dead phone, landing in 8 m/s wind: motors stop",
+     "pass": true,
+     "detail": "mode 21, motors off 4.3 s after touching the ground"
+    },
+    {
+     "check": "dead phone in a top-down shot: cradle levels before the ground",
+     "pass": true,
+     "detail": "level at 1.9 m"
+    },
+    {
+     "check": "landing in 8 m/s wind, height sensor dead on the ground: motors stop",
+     "pass": true,
+     "detail": "motors off 12.7 s after touching the ground"
+    },
+    {
+     "check": "height sensor stuck at 'on the ground' in the air: motors keep running until the ground",
+     "pass": true,
+     "detail": "motors stopped at 0.1 m, armed=False"
+    },
+    {
+     "check": "... and optical flow is not trusted with that height",
+     "pass": true,
+     "detail": "flow used from 2.1 m down"
+    },
+    {
+     "check": "landing after a passing position-estimate failsafe holds its place again",
+     "pass": true,
+     "detail": "down 1.9 m away in 6 m/s wind (84 m without the restart), armed=False"
+    },
+    {
+     "check": "home moved in flight, phone dies: RTL lands on the new home point",
+     "pass": true,
+     "detail": "ack 0, mode 6, down 0.07 m from the new home, 30 s after the failsafe"
+    },
+    {
+     "check": "home moved in flight, battery low: RTL, not the way it came",
+     "pass": true,
+     "detail": "mode 6"
+    },
+    {
+     "check": "KNOWN GAP: without that switch the drone retraces to the take-off point, not to the moved home",
+     "pass": true,
+     "detail": "mode 21, down 0.0 m from the take-off point"
+    },
+    {
+     "check": "KNOWN GAP: home set with altitude 0 instead of the field's 500 m is accepted and ends the flight",
+     "pass": true,
+     "detail": "ack 0, mode 9: the app must check it"
+    },
+    {
+     "check": "KNOWN GAP: home set with a phone position 300 m away is accepted and ends the flight",
+     "pass": true,
+     "detail": "ack 0, mode 9: the app must check it"
+    },
+    {
+     "check": "walk among obstacles, phone dies: lands where it is and does not climb",
+     "pass": true,
+     "detail": "ack 0, mode 9, down 0.2 m from there, rose 0.03 m, 15 s after the failsafe"
+    },
+    {
+     "check": "walk among obstacles, battery low: lands where it is, no return",
+     "pass": true,
+     "detail": "mode 9, down 0.1 m from there, rose 0.03 m"
+    },
+    {
+     "check": "walk among obstacles, the fence round the moved home is crossed: lands at the fence",
+     "pass": true,
+     "detail": "ack 0, mode 9, down 61 m from the moved home (fence 60), rose 0.00 m"
+    },
+    {
+     "check": "flight controller stops for an obstacle first seen at 6 m, phone still commanding 4 m/s",
+     "pass": true,
+     "detail": "closest 1.01 m (need 0.7; AVOID_MARGIN 1 m)"
+    },
+    {
+     "check": "KNOWN GAP: 1 m/s towards an obstacle first seen at 0.3 m ends in contact",
+     "pass": true,
+     "detail": "closest -0.00 m from the drone's centre: the phone must be slower or see farther"
+    },
+    {
+     "check": "KNOWN GAP: SmartRTL does not stop for an obstacle",
+     "pass": true,
+     "detail": "flew through: True, mode 21"
+    },
+    {
+     "check": "KNOWN GAP: RTL does not stop for an obstacle",
+     "pass": true,
+     "detail": "flew through: True, mode 6"
+    },
+    {
+     "check": "KNOWN GAP: a GUIDED position target does not stop for an obstacle",
+     "pass": true,
+     "detail": "flew through: True, mode 4"
+    },
+    {
+     "check": "KNOWN GAP: automatic take-off does not stop below a ceiling",
+     "pass": true,
+     "detail": "reached 3.5 m under a ceiling at 3 m"
+    },
+    {
+     "check": "KNOWN GAP: when the scanner goes silent the stop is gone, without any reaction",
+     "pass": true,
+     "detail": "held at 1.1 m, flew on after it went silent: True. The phone must stop by itself"
+    },
+    {
+     "check": "refuses to arm while no obstacle data arrives",
+     "pass": true,
+     "detail": "armed=False, 'Arm: PRX1: No Data'"
+    },
+    {
+     "check": "refuses to arm while something is 0.5 m away",
+     "pass": true,
+     "detail": "armed=False, 'Arm: Proximity 0 deg, 0.50m (want > 0.6m)'"
+    },
+    {
+     "check": "KNOWN GAP: arms with the upward sensor alone, without a scanner",
+     "pass": true,
+     "detail": "armed=True, '': the Dragon Link must stay silent, or the app refuse"
+    },
+    {
+     "check": "distance fence crossed: turns round, retraces and lands",
+     "pass": true,
+     "detail": "farthest 63 m (fence 60), mode 21, down 0.1 m from the start after 63 s"
+    },
+    {
+     "check": "pack at the arming voltage (16.4 V), 45 m out, 6 m/s against it: gets home",
+     "pass": true,
+     "detail": "low after 799 mAh, down 0.0 m from the start 53 s later, 1091 mAh, 14.1 V, critical when 0 m from the start"
+    },
+    {
+     "check": "close and low (30 m out, 15 m up) with BATT_LOW_MAH 650: gets home on that reserve",
+     "pass": true,
+     "detail": "low after 1149 mAh, mode 21, way home 258 of 380 mAh in 45 s (formula 356 mAh, 53 s), down 0.1 m from the start, never critical"
+    },
+    {
+     "check": "full pack: 'battery low' comes from the used charge, the voltage limit does not fire early",
+     "pass": true,
+     "detail": "low after 799 of 800 mAh, 3 min, lowest 14.9 V (limit 14.9 V at rest)"
+    },
+    {
+     "check": "pack with 20 % left, 7 m/s rough wind: holds its place and its height",
+     "pass": true,
+     "detail": "moved 0.4 m at most in 45 s, lowest 8.0 m of 8 m"
+    },
+    {
+     "check": "pack with 20 % left, phone dead 30 m out, 7 m/s against the way home: comes home and lands",
+     "pass": true,
+     "detail": "mode 21, down 0.2 m from the start 33 s later, lowest 8.0 m on the way, at most 3.0 m off while it came down, leaned 34 deg at most (limit 35)"
+    },
+    {
+     "check": "stray stick messages, then LOITER: holds its height (RC_OVERRIDE_TIME)",
+     "pass": true,
+     "detail": "height 8.1 -> 8.2 m in 10 s"
+    },
+    {
+     "check": "KNOWN GAP: velocity commands during the take-off cancel it",
+     "pass": true,
+     "detail": "stopped at 4.7 m instead of 8 m: the app must wait"
+    },
+    {
+     "check": "SmartRTL path memory full: warns first, and a dead phone then means landing on the spot",
+     "pass": true,
+     "detail": "100 points: warning 240 s, off 435 s, then mode 9"
+    },
+    {
+     "check": "first-flights settings: shallow lean, stays inside the small fence",
+     "pass": true,
+     "detail": "lean 16 deg, 28 m out (fence 30), 10.1 m up (fence 12)"
+    },
+    {
+     "check": "KNOWN GAP: WP_SPD does not limit velocity commands",
+     "pass": true,
+     "detail": "flew 4.1 m/s with WP_SPD 2: the app must limit its own speed"
+    },
+    {
+     "check": "first-flights settings: dead phone lands where it is",
+     "pass": true,
+     "detail": "mode 9, down 0.2 m from there"
+    },
+    {
+     "check": "refuses to arm with the guard script missing",
+     "pass": true,
+     "detail": "armed=False, checksum message: True"
+    },
+    {
+     "check": "refuses to arm with the guard script edited",
+     "pass": true,
+     "detail": "armed=False, checksum message: True"
+    },
+    {
+     "check": "error in one job of the guard script: it says so, and the others still work",
+     "pass": true,
+     "detail": "DGUARD silent: True, motors stopped after landing in 8 m/s wind: True"
+    }
+   ],
+   "not_exercised": [
+    "BATT_AMP_PERVLT",
+    "BATT_MONITOR",
+    "BRD_SAFETY_DEFLT",
+    "FLOW_TYPE",
+    "FRAME_CLASS",
+    "FRAME_TYPE",
+    "MOT_PWM_TYPE",
+    "NTF_BUZZ_TYPES",
+    "RNGFND1_TYPE",
+    "SERIAL1_BAUD",
+    "SERIAL1_PROTOCOL",
+    "SERIAL2_PROTOCOL",
+    "SERIAL3_PROTOCOL",
+    "SERIAL4_BAUD",
+    "SERIAL4_PROTOCOL",
+    "SERIAL5_PROTOCOL",
+    "SERIAL8_PROTOCOL",
+    "SERVO_BLH_AUTO",
+    "SERVO_BLH_BDMASK",
+    "SERVO_BLH_POLES",
+    "SERVO_DSHOT_ESC"
+   ]
+  },
+  "dragon_l": {
+   "checks": [
+    {
+     "check": "arms in GUIDED over MAVLink",
+     "pass": true,
+     "detail": "armed=True"
+    },
+    {
+     "check": "automatic take-off to 3 m",
+     "pass": true,
+     "detail": "height 3.28 m"
+    },
+    {
+     "check": "cradle servo follows pitch targets, 1500 us is 10 deg down",
+     "pass": true,
+     "detail": "degrees: pulse {-70: 1000, -10: 1499, 0: 1580, 50: 1997} us (want {-70: 1000, -10: 1500, 0: 1583, 50: 2000})"
+    },
+    {
+     "check": "follows velocity commands",
+     "pass": true,
+     "detail": "moved 21.5 m north in 6 s at 4 m/s commanded"
+    },
+    {
+     "check": "cradle compensates the lean",
+     "pass": true,
+     "detail": "at pitch -31.1 deg pulse 1840 us (want 1842)"
+    },
+    {
+     "check": "stops when velocity commands stop (GUID_TIMEOUT)",
+     "pass": true,
+     "detail": "speed 3.99 m/s after 1 s, 0.07 m/s after 4 s, mode 4"
+    },
+    {
+     "check": "lost phone link -> SmartRTL",
+     "pass": true,
+     "detail": "mode 21 after 2.7 s without heartbeat, 28.4 m from home"
+    },
+    {
+     "check": "retraces, lands and disarms by itself",
+     "pass": true,
+     "detail": "disarmed 0.06 m from the take-off point, 31 s after link loss"
+    },
+    {
+     "check": "low battery -> SmartRTL",
+     "pass": true,
+     "detail": "mode 21 10 s after the voltage went low (BATT_LOW_TIMER 10 s)"
+    },
+    {
+     "check": "critical battery -> land now",
+     "pass": true,
+     "detail": "mode 9 after 10 s"
+    },
+    {
+     "check": "lands and disarms without a pilot",
+     "pass": true,
+     "detail": "armed=False, height 0.10 m"
+    },
+    {
+     "check": "stops inside the distance fence",
+     "pass": true,
+     "detail": "farthest 148.0 m, fence 150 m, mode 4"
+    },
+    {
+     "check": "stops below the height fence",
+     "pass": true,
+     "detail": "highest 108.1 m, fence 110 m, mode 4"
+    },
+    {
+     "check": "LAND command lands and disarms",
+     "pass": true,
+     "detail": "armed=False"
+    },
+    {
+     "check": "will not arm without a stop switch that is heard and off",
+     "pass": true,
+     "detail": "never heard: DSTOP 0, 'Arm: Guard: stop switch radio not heard'; heard before, silent now: DSTOP 0, 'Arm: Guard: stop switch radio not heard'; land now is on: DSTOP 2, 'Arm: Guard: stop switch is at LAND NOW'; motors off is on: DSTOP 3, 'Arm: Disarm Switch on'; switch channel not set up: DSTOP 4, 'Arm: Guard: stop switch not set up (ch 6, 7)'; no beat: DSTOP 0, 'Arm: Guard: stop switch radio not heard'"
+    },
+    {
+     "check": "arms with the stop switch heard and off, wherever the sticks stand",
+     "pass": true,
+     "detail": "DSTOP 1, ''"
+    },
+    {
+     "check": "'motors off' on the ground stops the motors",
+     "pass": true,
+     "detail": "armed False"
+    },
+    {
+     "check": "SERIAL6_PROTOCOL -1 (own risk): arms without a stop switch",
+     "pass": true,
+     "detail": "DSTOP 5"
+    },
+    {
+     "check": "sticks hard over, radio silent for 12 s and back during a shot: nothing changes",
+     "pass": true,
+     "detail": "mode 4, 0.14 m off the line, turned 1 deg, DSTOP 0 then 1, []"
+    },
+    {
+     "check": "'land now' during a shot: lands, also when the switch goes back and the sticks are hard over",
+     "pass": true,
+     "detail": "Land after 0.2 s, mode 9 with the switch back, down 0.1 m from there, turned 0 deg"
+    },
+    {
+     "check": "dead phone with the sticks hard over: returns and lands at home as usual",
+     "pass": true,
+     "detail": "mode 21, down 0.09 m from home, nose 6 deg off the way home"
+    },
+    {
+     "check": "dead phone: 'land now' ends the return and wins over other modes; 'motors off' stops the motors for good",
+     "pass": true,
+     "detail": "mode 21, Land after 0.2 s, then 9; motors off 0.3 s after the switch at 4.0 m, armed False, guard error None"
+    },
+    {
+     "check": "tuning helper: its stick messages win over the handset's sticks, 'land now' still works",
+     "pass": true,
+     "detail": "held True, channel 3 lowered it by 1.6 m, mode 9"
+    },
+    {
+     "check": "follows the phone at 12 m/s, returns at 2 m/s",
+     "pass": true,
+     "detail": "flew 12.4 m/s with WP_SPD 2, returned at up to 2.0 m/s"
+    },
+    {
+     "check": "returns with the nose along the way (WP_YAW_BEHAVIOR)",
+     "pass": true,
+     "detail": "nose 0 deg off the way flown"
+    },
+    {
+     "check": "GPS lost 3 m up in 5 m/s wind: holds its place on optical flow",
+     "pass": true,
+     "detail": "moved at most 0.3 m in 25 s, mode 4, flow in use: True"
+    },
+    {
+     "check": "GPS back: returns to GPS without a jump",
+     "pass": true,
+     "detail": "moved at most 0.2 m, GPS in use again: True"
+    },
+    {
+     "check": "GPS lost 15 m up in 5 m/s wind: lands, optical flow limits the drift near the ground",
+     "pass": true,
+     "detail": "down 22 m away (limit 50), 0.1 m/s sideways at touchdown, armed=False"
+    },
+    {
+     "check": "dead phone, landing in 12 m/s wind: motors stop",
+     "pass": true,
+     "detail": "mode 21, motors off 4.6 s after touching the ground"
+    },
+    {
+     "check": "dead phone in a top-down shot: cradle levels before the ground",
+     "pass": true,
+     "detail": "level at 2.2 m"
+    },
+    {
+     "check": "landing in 12 m/s wind, height sensor dead on the ground: motors stop",
+     "pass": true,
+     "detail": "motors off 13.0 s after touching the ground"
+    },
+    {
+     "check": "height sensor stuck at 'on the ground' in the air: motors keep running until the ground",
+     "pass": true,
+     "detail": "motors stopped at 0.1 m, armed=False"
+    },
+    {
+     "check": "... and optical flow is not trusted with that height",
+     "pass": true,
+     "detail": "flow used from 2.1 m down"
+    },
+    {
+     "check": "landing after a passing position-estimate failsafe holds its place again",
+     "pass": true,
+     "detail": "down 1.4 m away in 6 m/s wind (84 m without the restart), armed=False"
+    },
+    {
+     "check": "home moved in flight, phone dies: RTL lands on the new home point",
+     "pass": true,
+     "detail": "ack 0, mode 6, down 0.04 m from the new home, 30 s after the failsafe"
+    },
+    {
+     "check": "home moved in flight, battery low: RTL, not the way it came",
+     "pass": true,
+     "detail": "mode 6"
+    },
+    {
+     "check": "KNOWN GAP: without that switch the drone retraces to the take-off point, not to the moved home",
+     "pass": true,
+     "detail": "mode 21, down 0.1 m from the take-off point"
+    },
+    {
+     "check": "KNOWN GAP: home set with altitude 0 instead of the field's 500 m is accepted and ends the flight",
+     "pass": true,
+     "detail": "ack 0, mode 9: the app must check it"
+    },
+    {
+     "check": "KNOWN GAP: home set with a phone position 300 m away is accepted and ends the flight",
+     "pass": true,
+     "detail": "ack 0, mode 9: the app must check it"
+    },
+    {
+     "check": "walk among obstacles, phone dies: lands where it is and does not climb",
+     "pass": true,
+     "detail": "ack 0, mode 9, down 0.2 m from there, rose 0.02 m, 15 s after the failsafe"
+    },
+    {
+     "check": "walk among obstacles, battery low: lands where it is, no return",
+     "pass": true,
+     "detail": "mode 9, down 0.1 m from there, rose 0.02 m"
+    },
+    {
+     "check": "walk among obstacles, the fence round the moved home is crossed: lands at the fence",
+     "pass": true,
+     "detail": "ack 0, mode 9, down 151 m from the moved home (fence 150), rose 0.00 m"
+    },
+    {
+     "check": "flight controller stops for an obstacle first seen at 6 m, phone still commanding 4 m/s",
+     "pass": true,
+     "detail": "closest 2.00 m (need 1.4; AVOID_MARGIN 2 m)"
+    },
+    {
+     "check": "KNOWN GAP: 1 m/s towards an obstacle first seen at 0.3 m ends in contact",
+     "pass": true,
+     "detail": "closest -0.01 m from the drone's centre: the phone must be slower or see farther"
+    },
+    {
+     "check": "KNOWN GAP: SmartRTL does not stop for an obstacle",
+     "pass": true,
+     "detail": "flew through: True, mode 21"
+    },
+    {
+     "check": "KNOWN GAP: RTL does not stop for an obstacle",
+     "pass": true,
+     "detail": "flew through: True, mode 6"
+    },
+    {
+     "check": "KNOWN GAP: a GUIDED position target does not stop for an obstacle",
+     "pass": true,
+     "detail": "flew through: True, mode 4"
+    },
+    {
+     "check": "KNOWN GAP: automatic take-off does not stop below a ceiling",
+     "pass": true,
+     "detail": "reached 3.6 m under a ceiling at 3 m"
+    },
+    {
+     "check": "KNOWN GAP: when the scanner goes silent the stop is gone, without any reaction",
+     "pass": true,
+     "detail": "held at 2.2 m, flew on after it went silent: True. The phone must stop by itself"
+    },
+    {
+     "check": "refuses to arm while no obstacle data arrives",
+     "pass": true,
+     "detail": "armed=False, 'Arm: PRX1: No Data'"
+    },
+    {
+     "check": "refuses to arm while something is 0.5 m away",
+     "pass": true,
+     "detail": "armed=False, 'Arm: Proximity 0 deg, 0.50m (want > 0.6m)'"
+    },
+    {
+     "check": "KNOWN GAP: arms with the upward sensor alone, without a scanner",
+     "pass": true,
+     "detail": "armed=True, '': the Dragon Link must stay silent, or the app refuse"
+    },
+    {
+     "check": "distance fence crossed: turns round, retraces and lands",
+     "pass": true,
+     "detail": "farthest 153 m (fence 150), mode 21, down 0.0 m from the start after 129 s"
+    },
+    {
+     "check": "pack at the arming voltage (24.4 V), 110 m out, 8 m/s against it: gets home",
+     "pass": true,
+     "detail": "low after 2750 mAh, down 0.1 m from the start 81 s later, 3073 mAh, 20.0 V, never critical"
+    },
+    {
+     "check": "close and low (60 m out, 40 m up) with BATT_LOW_MAH 1100: gets home on that reserve",
+     "pass": true,
+     "detail": "low after 3399 mAh, mode 21, way home 336 of 560 mAh in 83 s (formula 517 mAh, 96 s), down 0.3 m from the start, never critical"
+    },
+    {
+     "check": "full pack: 'battery low' comes from the used charge, the voltage limit does not fire early",
+     "pass": true,
+     "detail": "low after 2749 of 2750 mAh, 14 min, lowest 20.6 V (limit 21 V at rest)"
+    },
+    {
+     "check": "pack with 20 % left, 10 m/s rough wind: holds its place and its height",
+     "pass": true,
+     "detail": "moved 1.0 m at most in 45 s, lowest 14.8 m of 15 m"
+    },
+    {
+     "check": "pack with 20 % left, phone dead 60 m out, 10 m/s against the way home: comes home and lands",
+     "pass": true,
+     "detail": "mode 21, down 0.4 m from the start 59 s later, lowest 14.5 m on the way, at most 2.9 m off while it came down, leaned 57 deg at most (limit 55)"
+    },
+    {
+     "check": "stray stick messages, then LOITER: holds its height (RC_OVERRIDE_TIME)",
+     "pass": true,
+     "detail": "height 8.0 -> 8.0 m in 10 s"
+    },
+    {
+     "check": "KNOWN GAP: velocity commands during the take-off cancel it",
+     "pass": true,
+     "detail": "stopped at 5.8 m instead of 8 m: the app must wait"
+    },
+    {
+     "check": "SmartRTL path memory full: warns first, and a dead phone then means landing on the spot",
+     "pass": true,
+     "detail": "100 points: warning 235 s, off 375 s, then mode 9"
+    },
+    {
+     "check": "first-flights settings: shallow lean, stays inside the small fence",
+     "pass": true,
+     "detail": "lean 14 deg, 28 m out (fence 30), 10.1 m up (fence 12)"
+    },
+    {
+     "check": "KNOWN GAP: WP_SPD does not limit velocity commands",
+     "pass": true,
+     "detail": "flew 4.1 m/s with WP_SPD 2: the app must limit its own speed"
+    },
+    {
+     "check": "first-flights settings: dead phone lands where it is",
+     "pass": true,
+     "detail": "mode 9, down 0.2 m from there"
+    }
+   ],
+   "not_exercised": [
+    "BATT_MONITOR",
+    "BRD_SAFETY_DEFLT",
+    "FLOW_TYPE",
+    "FRAME_CLASS",
+    "FRAME_TYPE",
+    "MOT_PWM_TYPE",
+    "NTF_BUZZ_TYPES",
+    "RNGFND1_TYPE",
+    "SERIAL1_BAUD",
+    "SERIAL1_PROTOCOL",
+    "SERIAL2_PROTOCOL",
+    "SERIAL3_PROTOCOL",
+    "SERIAL4_BAUD",
+    "SERIAL4_PROTOCOL",
+    "SERIAL5_PROTOCOL",
+    "SERIAL8_PROTOCOL",
+    "SERVO_BLH_AUTO",
+    "SERVO_BLH_BDMASK",
+    "SERVO_BLH_POLES",
+    "SERVO_BLH_TRATE",
+    "SERVO_DSHOT_ESC"
+   ]
+  }
+ }
+}

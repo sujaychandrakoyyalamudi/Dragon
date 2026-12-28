@@ -1,0 +1,6 @@
+layers recognised: bottom copper, bottom mask, bottom paste, bottom silk, mechanical outline, top copper, top mask, top paste, top silk
+outline from gerbers 72.10 x 70.10 mm, board file 72.10 x 70.10 mm (line width included in the board file value)
+PTH drill file {('hole', 0.3): 192} -> equal to the board file
+NPTH drill file {('hole', 0.5): 88, ('hole', 1.8): 16, ('hole', 2.0): 4} -> equal to the board file
+top copper objects 1195 | mask openings 439 | paste openings 352
+bottom copper objects 371 | mask openings 119 | paste openings 0

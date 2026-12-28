@@ -1,0 +1,12 @@
+partdown 3
+// A nylon hex nut, for places near the radio antenna. Its origin is on one flat side.
+part "Nylon nut" {
+  material "PA66" (density: 1140 kg/m3)
+  color "#e8e6df"
+  bought
+  param d = 2 mm in 2 mm..3 mm "Thread"
+  designation "M{d:mm} nylon hex nut"
+  sketch plan on xy { outline = ngon(6, across: [4 mm, 5.5 mm][floor((d - 1.9 mm) / 1 mm)]) - circle(d: d) }
+  body = extrude(plan, 0.8 * d)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

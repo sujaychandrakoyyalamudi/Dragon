@@ -1,0 +1,164 @@
+# Dragon — settings shared by both drones (ArduCopter 4.7.x, target MicoAir743v2)
+# Format: NAME,VALUE   (Mission Planner / MAVProxy parameter file)
+# Load order: 00_common, then 10_dragon_s OR 10_dragon_l, its 15_*_tune file, then one 20_batt_* file
+# (and 30_first_flights last for the first flights). tools/load_params.py does this.
+# Every name and range here is checked against ArduPilot's own parameter list by
+# tools/check_params.py. Values marked TUNE are starting points, not final.
+
+# ---- Airframe and motor outputs -------------------------------------------
+FRAME_CLASS,1            # quad
+FRAME_TYPE,12            # Betaflight-X motor order (pads wired to the nearest motor). RUN THE MOTOR TEST, props off, before believing this.
+MOT_PWM_TYPE,5           # DShot300
+SERVO_BLH_AUTO,1
+SERVO_BLH_BDMASK,15      # two-way DShot on motors 1-4: gives motor RPM for the notch filter
+SERVO_BLH_POLES,14       # both motor types are 12N14P
+SERVO_DSHOT_ESC,1
+MOT_HOVER_LEARN,2        # learn and save hover throttle in flight
+BRD_SAFETY_DEFLT,0       # no safety switch fitted
+NTF_BUZZ_TYPES,3         # buzzer pad + motor beeps (finds a landed drone)
+
+# ---- Stop switch: a pocket radio that can only land the drone or stop its motors (README, "Stop switch") ----
+SERIAL6_PROTOCOL,23      # ExpressLRS receiver. -1 = fly without a stop switch, at your own risk: nobody can stop the drone when the phone has failed
+RC_PROTOCOLS,512         # listen for this receiver's language (CRSF) only, so noise on the wire is never taken for a switch
+RC_OPTIONS,8704          # ExpressLRS wire speed (8192), no radio status texts (512). Bit 5 stays off: arming does not depend on the throttle stick
+RC6_OPTION,18            # channel 6: "land now"
+RC7_OPTION,81            # channel 7: "motors off" (disarms, also in the air; the motors stay off when the switch goes back)
+FS_THR_ENABLE,0          # radio silent (off, out of range, battery empty): nothing happens
+FLTMODE_CH,0             # no mode switch
+ARMING_RUDDER,0          # no stick arming
+RC1_MIN,1300             # Roll, pitch and yaw sticks do nothing: the dead zone (trim +- 200) covers the whole range.
+RC1_MAX,1700             # Without this the sticks push the drone sideways in every landing and turn it in every mode.
+RC1_TRIM,1500
+RC1_DZ,200
+RC2_MIN,1300
+RC2_MAX,1700
+RC2_TRIM,1500
+RC2_DZ,200
+RC4_MIN,1300
+RC4_MAX,1700
+RC4_TRIM,1500
+RC4_DZ,200
+RC_OVERRIDE_TIME,3       # stick messages from a phone (only a tuning helper would send them; the app has none yet) expire after 3 s. 0 is a trap: one such message would count as "sticks fully down" for ever
+
+# ---- Phone link (UART1 -> Dragon Link board) --------------------------------
+SERIAL1_PROTOCOL,2       # MAVLink 2
+SERIAL1_BAUD,460         # 460800
+MAV_GCS_SYSID,255        # the phone app is the "ground station" that the failsafe watches
+MAV_OPTIONS,0            # other system ids (the optional laptop monitor) may still command Land or Brake
+TERRAIN_ENABLE,0         # the app does not serve terrain tiles
+
+# ---- What the flight controller does on its own when the phone goes quiet ---
+GUID_TIMEOUT,1.0         # no velocity command for 1 s -> stop and hold
+FS_GCS_ENABLE,4          # no phone heartbeat -> retrace own path (SmartRTL), else land
+# Open-country follow sessions move the home point along with the user. For those the app changes three settings
+# together, and back afterwards: FS_GCS_ENABLE 1, FENCE_ACTION 1, BATT_FS_LOW_ACT 2 (all: fly to the home point).
+# Retracing a long path on a low battery, or through a fence that has moved, does not work (simulated: 3x the charge).
+FS_GCS_TIMEOUT,3         # seconds without a heartbeat (minimum allowed is 2)
+FS_OPTIONS,8             # keep landing if a failsafe fires during a landing
+FS_EKF_ACTION,1          # position estimate bad -> land
+FS_EKF_THRESH,0.8
+FS_VIBE_ENABLE,1
+FS_DR_ENABLE,0           # no "dead reckoning" return: it needs wind-drag fusion, which is off
+FS_CRASH_CHECK,1         # disarm on crash
+BATT_FS_VOLTSRC,1        # use sag-compensated voltage for battery failsafes
+BATT_FS_LOW_ACT,4        # low battery -> retrace (SmartRTL), else land. The app normally returns earlier than this. 2 with a moving home point.
+BATT_FS_CRT_ACT,1        # critical battery -> land now
+SRTL_POINTS,500          # remembers about 2.3 km of wandering (300 points ran out after 1.3 km). The app ends the shot at "SmartRTL Low on space"
+SRTL_ACCURACY,1.0        # metres between remembered path points
+
+# ---- Height and distance limits enforced by the flight controller -----------
+FENCE_ENABLE,1
+FENCE_TYPE,3             # maximum height + circle around the home point
+FENCE_ACTION,5           # breach -> retrace (SmartRTL), else land. 1 with a moving home point.
+FENCE_MARGIN,2
+
+# ---- Return and landing -------------------------------------------------------
+RTL_ALT_M,5              # return at the current height, but not lower than 5 m above home
+RTL_CLIMB_MIN_M,0
+RTL_ALT_FINAL_M,0        # land at the end
+RTL_LOIT_TIME,2000
+RTL_ALT_TYPE,0
+WP_JERK,3                # m/s^3. With the default 1 the drone crept round the bends of its own path: 1.35 m/s instead of 1.7 (WP_SPD 2)
+WP_YAW_BEHAVIOR,1        # nose along the way in every return, so that camera and sensors look where it flies
+LAND_SPD_MS,0.4
+
+# ---- Obstacle messages from the Dragon Link board ------------------------------
+PRX1_TYPE,2              # MAVLink proximity (OBSTACLE_DISTANCE_3D + upward DISTANCE_SENSOR). No arming without data ("PRX1: No Data"). The scanner alone is enough
+PRX_IGN_GND,1            # ignore returns from the ground just below (needs the downward rangefinder)
+PRX_FILT,5               # Hz. The 0.25 Hz default delays a closing obstacle by more than a metre at 2 m/s (SITL)
+AVOID_ENABLE,3           # use fence and proximity
+AVOID_BEHAVE,1           # stop in front of an obstacle (the phone decides how to go round)
+AVOID_ACCEL_MAX,5        # brake hard for an obstacle (SITL: with 3 the drone stopped later)
+AVOID_BACKUP_SPD,0.5     # back away slowly if something comes closer than the margin
+AVOID_BACKZ_SPD,0.5
+OA_TYPE,0                # path planner off: it made retraced returns crawl, and flew Dragon-L into gaps that a retraced return passes (README, "Known limits")
+# The obstacle stop acts ONLY on the phone's velocity commands. Returns (RTL, SmartRTL), landings, take-off and
+# position targets do not look at all. That is why returns are slow (WP_SPD, RTL_SPEED_MS) and retrace the path
+# already flown, why the app flies with velocity commands only, and why it looks up before take-off.
+PSC_NE_JERK,15           # m/s^3: how fast braking builds up. With the default 5 the stop for an obstacle starts 0.4 s late
+
+# ---- Camera cradle (tilt servo on output 5) ------------------------------------
+MNT1_TYPE,1              # servo mount, stabilised by the flight controller
+MNT1_DEFLT_MODE,2        # angle and rate targets arrive over MAVLink from the phone
+MNT1_PITCH_MIN,-70       # down. The cradle itself moves from 90 down to 55 up; this range suits both possible servo scales (README, step 8)
+MNT1_PITCH_MAX,50        # up. Never above 55: the cradle touches its own tube at 58
+MNT1_ROLL_MIN,0
+MNT1_ROLL_MAX,0
+MNT1_YAW_MIN,0
+MNT1_YAW_MAX,0
+MNT1_NEUTRAL_Y,0
+MNT1_RETRACT_Y,0
+MNT1_LEAD_PTCH,0.02      # TUNE: lead to hide servo lag
+SERVO5_FUNCTION,7        # mount 1 pitch
+SERVO5_MIN,1000          # MEASURE (README, step 8): pulse at 70 down. 1000 and 2000 for a servo with 0.12 deg/us, 900 and 2100 for 0.10
+SERVO5_MAX,2000          # MEASURE: pulse at 50 up
+SERVO5_TRIM,1500         # the arm goes on the servo with the cradle 10 degrees down at this pulse
+SERVO5_REVERSED,0        # set to 1 if the cradle moves the wrong way
+SERVO_RATE,200           # digital servo, lower stabilisation delay
+
+# ---- Sensors ----------------------------------------------------------------------
+SERIAL2_PROTOCOL,-1      # unused (video pad carries 9 V on the 30.5 mm board: nothing plugged in)
+SERIAL3_PROTOCOL,5       # GPS
+SERIAL4_PROTOCOL,32      # optical flow + height sensor (MSP)
+SERIAL4_BAUD,115
+FLOW_TYPE,7              # MSP
+RNGFND1_TYPE,32          # MSP
+RNGFND1_ORIENT,25        # facing down
+RNGFND1_MIN,0.02
+SERIAL5_PROTOCOL,-1
+SERIAL8_PROTOCOL,-1      # on-board Bluetooth module off: it has no pairing protection
+COMPASS_USE2,0           # use only the first compass, which must be the one in the GPS module (README: check COMPASS_PRIO1_ID).
+COMPASS_USE3,0           # The 30.5 mm board has a second compass next to the power wiring.
+
+# ---- Position sources: set 1 = GPS (outdoors), set 2 = optical flow (no GPS) --------
+EK3_SRC1_POSXY,3
+EK3_SRC1_VELXY,3
+EK3_SRC1_POSZ,1
+EK3_SRC1_VELZ,3
+EK3_SRC1_YAW,1
+EK3_SRC2_POSXY,0
+EK3_SRC2_VELXY,5
+EK3_SRC2_POSZ,1
+EK3_SRC2_VELZ,0
+EK3_SRC2_YAW,1
+EK3_SRC_OPTIONS,0
+EK3_FLOW_I_GATE,1000     # accept the flow sensor although it disagrees strongly with the estimate. After a GPS loss high up the drone
+                         # comes into the sensor's range drifting at wind speed; with the default (300) the estimate threw the flow
+                         # readings away and the drone touched down at wind speed (simulated: caught 1 of 6 landings, with 1000 6 of 6)
+
+# ---- Gyro noise filtering from motor RPM ----------------------------------------------
+INS_HNTCH_ENABLE,1
+INS_HNTCH_MODE,3         # follow ESC RPM
+INS_HNTCH_REF,1
+INS_HNTCH_ATT,40
+INS_HNTCH_HMNCS,3        # first and second harmonic
+INS_HNTCH_OPTS,2         # one notch per motor
+
+# ---- Guard script inside the flight controller (scripts/dragon_guard.lua on the microSD card) ----
+# Stops the motors after a landing in wind, changes to optical flow when GPS is lost, levels the cradle.
+SCR_ENABLE,1
+SCR_LD_CHECKSUM,6609388  # filled in by tools/script_checksum.py: the drone will not arm with a missing or changed script
+SCR_RUN_CHECKSUM,6609388 # ... or with a script that has stopped
+
+# ---- Logging ---------------------------------------------------------------------------
+LOG_FILE_DSRMROT,1

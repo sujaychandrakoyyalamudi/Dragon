@@ -1,0 +1,42 @@
+Dragon Link input, case J: hard braking of all four motors, 60 A back into a full 6S Li-ion pack (90 mOhm + 10 mOhm wiring), D2 = SMBJ28A (low breakdown voltage)
+* Motors brake: the ESC pushes 60 A on average back into a full battery (25.2 V), as 120 A pulses at 24 kHz. Battery and leads 0.1 Ohm.
+Vbat bat 0 25.2
+Rpk bat p1 0.1
+Lb  p1 bus 3e-07
+Ibr 0 bus PULSE(0 120 50u 0.5u 0.5u 20.3u 41.6u)
+Ce  bus e3 470u IC=25.2
+Le  e3 e5 15n
+Re  e5 0 25m
+Ce2 bus e4 10u IC=25.2
+Re2 e4 0 3m
+* leads from the battery node to the board
+Lw  bus q2 1.11e-07
+Rw  q2 p4 0.0159
+* fuse 0451003.MRL 22.7 mOhm (Vf only measures its current)
+Vf  p4 p4f 0
+Rf  p4f p5 22.7m
+* Q1 is fully on
+Rq  p5 vin 0.06
+* C1 + C2: two 10 uF 50 V X5R 1206, about 6.5 uF left at 31 V (assumed)
+Cin vin e1 6.5u IC=25.2
+Rin e1 0 2.5m
+C3  vin e2 60n
+R3  e2 0 10m
+* D2 SMBJ28A: 31.10 V at 1 mA in this case, 45.4 V at 13.3 A
+Vs  vin tv 0
+Dt  0 tv tvs
+.model tvs D(Is=1e-14 BV=31.10 IBV=1m Rs=1.075)
+Iload vin 0 10m
+.options reltol=1e-4
+.tran 100n 1.5m 0 100n uic
+.control
+run
+meas tran vpk MAX v(vin)
+meas tran vav AVG v(vin) from=0.6m to=1.4736m
+meas tran ipk MAX i(Lw)
+meas tran itvs MAX i(Vs)
+let pw = i(Vs)*v(vin)
+meas tran ptvs AVG pw from=0.6m to=1.4736m
+quit
+.endc
+.end

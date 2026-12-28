@@ -1,0 +1,16 @@
+partdown 3
+// The small screw of a sensor board. It cuts its own thread in the print. Its origin is under the head.
+part "Sensor screw" {
+  material "Steel, black oxide" (density: 7850 kg/m3)
+  color "#2a2b2e"
+  bought
+  designation "M1.6 × {length:mm} socket-head screw, 3 mm head"
+  param length = 4 mm in 3 mm..8 mm "Length under the head"
+  sketch shank_plan on xy { outline = circle(d: 1.5 mm) }
+  shank = extrude(shank_plan, length, down: true)
+  sketch head_plan on xy { outline = circle(d: 3 mm) }
+  head = extrude(head_plan, 1.6 mm)
+  sketch key_plan on head.top { outline = ngon(6, across: 1.5 mm) }
+  key = cut(key_plan, depth: 0.8 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

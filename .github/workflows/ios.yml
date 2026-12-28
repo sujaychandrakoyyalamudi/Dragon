@@ -1,0 +1,101 @@
+name: ios
+
+on:
+  push:
+    paths:
+      - "ios/**"
+      - "Package.swift"
+      - ".github/workflows/ios.yml"
+      - "core/**"
+      - "firmware/link/include/**"
+      - "firmware/link/layouts/**"
+      - "ardupilot/params/**"
+      - "ardupilot/scripts/**"
+      - "ardupilot/tools/reserve.py"
+      - "sizing/results/lean_vs_airspeed.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: DragonKit on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Toolchain
+        run: swift --version
+      - name: Build
+        run: python3 ios/Tools/ci_run.py "Build (Linux)" swift build --build-tests
+      - name: Test
+        run: python3 ios/Tools/ci_run.py "Tests (Linux)" swift test
+
+  macos:
+    name: DragonKit with ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Toolchain
+        run: xcodebuild -version && swift --version
+      - name: Test DragonKit on the Mac
+        run: python3 ios/Tools/ci_run.py "DragonKit tests (macOS)" swift test
+
+  app:
+    name: App with ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]
+    env:
+      XCODE: xcodebuild -project ios/Dragon.xcodeproj -scheme Dragon -derivedDataPath DerivedData
+    steps:
+      - uses: actions/checkout@v5
+      - name: Toolchain
+        run: xcodebuild -version && xcodebuild -showsdks
+      - name: Build for the iPhone, as it will fly
+        run: python3 ios/Tools/ci_run.py "App for the iPhone" $XCODE -configuration Release -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build
+      - name: Test on the iPhone simulator
+        run: |
+          phone=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = json.load(sys.stdin)['devices']
+          print(next(d['udid'] for runtime in sorted(found, reverse=True) if '.iOS-' in runtime for d in found[runtime] if 'iPhone' in d['name'] and 'Pro' in d['name']))")
+          python3 ios/Tools/ci_run.py "App tests (simulator)" $XCODE -destination "id=$phone" CODE_SIGNING_ALLOWED=NO test
+
+  # What ios/README.md tells the owner to do for a rehearsal on the Mac. Building the simulator takes long, so this runs only when
+  # the commit message asks for it.
+  rehearsal:
+    name: Rehearsal on a Mac
+    if: contains(github.event.head_commit.message, '[rehearsal]')
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      ARDUPILOT_DIR: /Users/runner/ardupilot
+      SIM_VENV: /Users/runner/venvs/sim
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build the simulator
+        run: python3 ios/Tools/ci_run.py "Simulator" env JOBS=4 CC=clang CXX=clang++ sim/setup_ardupilot.sh
+      - name: Build the app's logic
+        run: python3 ios/Tools/ci_run.py "dragon-sitl" swift build -c release --product dragon-sitl
+      - name: Rehearse
+        run: |
+          for drone in s l; do
+            python3 ios/Tools/ci_run.py "Rehearsal, Dragon-$drone" $SIM_VENV/bin/python ios/Tools/rehearse.py --check --drone $drone
+          done

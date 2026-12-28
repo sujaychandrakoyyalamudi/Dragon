@@ -1,0 +1,41 @@
+# Dragon-L: 7-inch open-prop quad for wind and height.
+# Masses are those of the CAD model (hardware/cad/README.md, section 2a) until parts are weighed;
+# (e) marks what the model does not draw.
+name: Dragon-L
+wheelbase_mm: 300
+phone: {name: iPhone 18 Pro (heaviest Pro), mass_g: 211, length_mm: 150.0, width_mm: 71.9, thickness_mm: 8.75}
+rotors:
+  count: 4
+  unit: l_emax2807_7042
+  overrides: {guard_power_factor: 1.10}   # installation loss (arms, body, phone in the wash)
+battery:
+  name: 6S1P 21700 Li-ion 4500 mAh 45 A (Molicel P45B pack)
+  chemistry: liion
+  cells: 6
+  capacity_mah: 4500
+  mass_g: 434
+  resistance_mohm: 90
+  max_continuous_a: 45
+  usable_fraction: 0.80
+  nominal_cell_v: 3.6
+masses_g:
+  frame_carbon: 213.1              # plates, arms, feet, battery tray, mast, brackets, standoffs
+  landing_legs: 21.0               # four legs with tips
+  fc_esc_stack: 24                 # MicoAir743v2 + 55 A AM32 4-in-1
+  gps_compass: 7.5                 # Matek SAM-M10Q-5883
+  flow_height_sensor: 8            # MicoAir MTF-01P (12 m rangefinder)
+  link_board: 10                   # 42 x 44 mm board, 9-11 g without cables
+  obstacle_sensors: 0              # the ring of seven pods is an option: 10.2 g more with it
+  cradle_servo: 9.9                # KST X08H Plus with its arm (tilt only)
+  cradle_clamp_isolators: 56.0     # hanger, isolators, frame, jaws, plate, strap: the same cradle as on Dragon-S
+  lidar_scanner: 48.7              # LDROBOT STL-27L with its stand
+  stop_switch_receiver: 5.1        # RadioMaster RP3 V2 with its two antennas
+  small_parts: 6.6                 # grip pad 1.0; propeller nuts beyond the rotor unit's own mass 5.6
+  remote_id: 5.0
+  sd_card: 0.5
+  wiring_capacitor: 22             # capacitor 5 g; (e) 17 g for the wires, cable ends, glue and tape that are not drawn
+  battery_lead_strap_screws: 79.2  # XT60 lead with its sleeve, straps, liner, wire ties, screws, sleeves and nuts
+# Silhouette areas of the CAD model without phone and tilting cradle (section 2f), times a drag coefficient of 1.
+aero: {cda_x: 0.0163, cda_z: 0.0247, k_momentum: 0.25}   # (e) basis in sizing/README.md, "How sure are these numbers"
+avionics_power_w: 8.5
+limits: {tilt_deg: 55, thrust_margin: 0.75}

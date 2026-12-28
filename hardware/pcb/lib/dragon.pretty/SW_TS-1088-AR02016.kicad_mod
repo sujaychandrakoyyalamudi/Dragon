@@ -1,0 +1,161 @@
+(footprint "SW_TS-1088-AR02016"
+  (version 20221018)
+  (generator pcbnew)
+  (layer "F.Cu")
+  (descr "Tactile switch 4 x 3 x 2 mm, XUNPU TS-1088-AR02016; pad geometry from github.com/CDFER/JLCPCB-Kicad-Library (MIT)")
+  (tags "tactile switch")
+  (attr smd)
+  (fp_text reference "REF**"
+    (at 0 -2.4)
+    (layer "F.SilkS")
+    (effects
+      (font
+        (size 0.8 0.8)
+        (thickness 0.12)
+      )
+    )
+  )
+  (fp_text value "TS-1088-AR02016"
+    (at 0 2.6)
+    (layer "F.Fab")
+    (effects
+      (font
+        (size 0.6 0.6)
+        (thickness 0.09)
+      )
+    )
+  )
+  (fp_text user "${REFERENCE}"
+    (at 0 0)
+    (layer "F.Fab")
+    (effects
+      (font
+        (size 0.7 0.7)
+        (thickness 0.105)
+      )
+    )
+  )
+  (fp_line
+    (start -1.2 -1.5)
+    (end 1.2 -1.5)
+    (stroke
+      (width 0.12)
+      (type solid)
+    )
+    (layer "F.SilkS")
+  )
+  (fp_line
+    (start -1.2 1.5)
+    (end 1.2 1.5)
+    (stroke
+      (width 0.12)
+      (type solid)
+    )
+    (layer "F.SilkS")
+  )
+  (fp_circle
+    (center 0 0)
+    (end 0.95 0)
+    (stroke
+      (width 0.12)
+      (type solid)
+    )
+    (fill none)
+    (layer "F.SilkS")
+  )
+  (fp_line
+    (start -1.95 -1.45)
+    (end 1.95 -1.45)
+    (stroke
+      (width 0.1)
+      (type solid)
+    )
+    (layer "F.Fab")
+  )
+  (fp_line
+    (start 1.95 -1.45)
+    (end 1.95 1.45)
+    (stroke
+      (width 0.1)
+      (type solid)
+    )
+    (layer "F.Fab")
+  )
+  (fp_line
+    (start 1.95 1.45)
+    (end -1.95 1.45)
+    (stroke
+      (width 0.1)
+      (type solid)
+    )
+    (layer "F.Fab")
+  )
+  (fp_line
+    (start -1.95 1.45)
+    (end -1.95 -1.45)
+    (stroke
+      (width 0.1)
+      (type solid)
+    )
+    (layer "F.Fab")
+  )
+  (fp_line
+    (start -3 -1.7)
+    (end 3 -1.7)
+    (stroke
+      (width 0.05)
+      (type solid)
+    )
+    (layer "F.CrtYd")
+  )
+  (fp_line
+    (start 3 -1.7)
+    (end 3 1.7)
+    (stroke
+      (width 0.05)
+      (type solid)
+    )
+    (layer "F.CrtYd")
+  )
+  (fp_line
+    (start 3 1.7)
+    (end -3 1.7)
+    (stroke
+      (width 0.05)
+      (type solid)
+    )
+    (layer "F.CrtYd")
+  )
+  (fp_line
+    (start -3 1.7)
+    (end -3 -1.7)
+    (stroke
+      (width 0.05)
+      (type solid)
+    )
+    (layer "F.CrtYd")
+  )
+  (pad "1" smd roundrect
+    (at -2.075 0)
+    (size 1.35 1.8)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (roundrect_rratio 0.185)
+  )
+  (pad "2" smd roundrect
+    (at 2.075 0)
+    (size 1.35 1.8)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (roundrect_rratio 0.185)
+  )
+  (model "${KIPRJMOD}/../lib/dragon.3dshapes/SW_TS-1088.wrl"
+    (offset
+      (xyz 0 0 0)
+    )
+    (scale
+      (xyz 1 1 1)
+    )
+    (rotate
+      (xyz 0 0 0)
+    )
+  )
+)

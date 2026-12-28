@@ -1,0 +1,31 @@
+partdown 3
+// The bracket for the stop switch's receiver, under the right side of the bottom plate. The receiver sticks on the fin's rear face. The two antennas lie across each other at the fin's end, one sideways and one upright, well below the carbon and outside the propellers' streams. Its origin is on its top, in the middle of its foot.
+part "Receiver bracket" {
+  material "PA12"
+  color "#d9622b"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+  param foot_thick = 2 mm in 1.6 mm..3 mm "Foot thickness"
+  param fin = 2.4 mm in 2 mm..3 mm "Fin thickness"
+  // why: from here both antennas stay 20 mm or more away from the carbon plate, the screws, the battery and the motors' wires.
+  param cross_out = 35 mm in 30 mm..38 mm "Antennas' crossing, outward"
+  param cross_low = 24 mm in 21 mm..28 mm "Antennas' crossing, below the foot's top"
+  sketch foot_plan on xy { outline = rect(16 mm, 22 mm, corner: 2.5 mm) - rect(8 mm, 6.5 mm, center: [7 mm, 5.2 mm], corner: 1.2 mm) }
+  foot = extrude(foot_plan, foot_thick, down: true)
+  sketch fin_plan on xz {
+    web = polygon([[7 mm, -0.5 mm], [-8 mm, -0.5 mm], [-cross_out, -cross_low + 5 mm], [-cross_out, -cross_low - 2.5 mm], [-19 mm, -cross_low - 2.5 mm], [-15 mm, -21.5 mm], [7 mm, -21.5 mm]], corner: 1 mm)
+    across = rect(36 mm, 5 mm, center: [-cross_out, -cross_low], corner: 1 mm)
+    upright = rect(5 mm, 34 mm, center: [-cross_out, -cross_low], corner: 1 mm)
+    // Notches keep the ties in place, and the slot takes the tie round the receiver.
+    notches = repeat(rect(2.8 mm, 1 mm), at: [[-cross_out - 13 mm, -cross_low + 2.5 mm], [-cross_out - 13 mm, -cross_low - 2.5 mm], [-cross_out + 13 mm, -cross_low - 2.5 mm]]) + repeat(rect(1 mm, 2.8 mm), at: [[-cross_out - 2.5 mm, -cross_low + 13 mm], [-cross_out + 2.5 mm, -cross_low + 13 mm], [-cross_out - 2.5 mm, -cross_low - 13 mm], [-cross_out + 2.5 mm, -cross_low - 13 mm]])
+    tie_slot = rect(3.4 mm, 2 mm, center: [-5 mm, -3.6 mm], corner: 0.8 mm)
+    outline = web + across + upright - notches - tie_slot
+  }
+  fin_plate = extrude(fin_plan, fin / 2, both: true)
+  screw_holes = hole(foot.end, at: [[-3 mm, -7.5 mm], [-3 mm, 7.5 mm]], d: 2.4 mm)
+  frame mount = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame screws = axis(screw_holes, at: foot.end)
+  frame receiver_seat = place(origin: [-5 mm, fin / 2 + 1 mm, -13.2 mm], z: [0, 1, 0], x: [0, 0, 1])
+  frame antenna_across = place(origin: [-cross_out, -fin / 2, -cross_low], z: [0, -1, 0], x: [1, 0, 0])
+  frame antenna_upright = place(origin: [-cross_out, fin / 2, -cross_low], z: [0, 1, 0], x: [0, 0, 1])
+}

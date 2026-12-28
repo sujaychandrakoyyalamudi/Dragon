@@ -1,0 +1,51 @@
+partdown 3
+// One arm, a flat carbon plate. It is drawn along +X from the middle of the drone, and its pointed root meets the other three there.
+part "Arm" {
+  material "Carbon fiber plate" (density: 1550 kg/m3, modulus: 55 GPa, yield: 400 MPa)
+  color "#26282c"
+  made by cnc_router
+  or made by waterjet
+
+  param thick = 5 mm in 4 mm..6 mm "Plate thickness"
+  param reach = 149.9 mm in 140 mm..160 mm "Middle of the drone to motor"
+  param root_wide = 16 mm in 12 mm..20 mm "Width at the body"
+  param tip_wide = 12.5 mm in 10 mm..16 mm "Width at the motor"
+  param pad_d = 33 mm in 30 mm..40 mm "Motor pad diameter"
+  param stack_bolt = 21.57 mm in 18 mm..25 mm "Inner bolt from the middle"
+  param outer_bolt = 41 mm in 36 mm..50 mm "Outer bolt from the middle"
+  param motor_square = 19 mm in 12 mm..25 mm "Motor screw square"
+
+  // The outline: a right-angled point at the root, straight sides, and a round pad under the motor.
+  sketch plan on xy {
+    root_end = polygon([[0.5 mm, 0], [root_wide / 2 + 0.5 mm, root_wide / 2], [outer_bolt + 6 mm, root_wide / 2], [outer_bolt + 6 mm, -root_wide / 2], [root_wide / 2 + 0.5 mm, -root_wide / 2]])
+    bar = polygon([[outer_bolt - 14 mm, root_wide / 2], [outer_bolt + 6 mm, root_wide / 2], [reach - 24 mm, tip_wide / 2], [reach, tip_wide / 2], [reach, -tip_wide / 2], [reach - 24 mm, -tip_wide / 2], [outer_bolt + 6 mm, -root_wide / 2], [outer_bolt - 14 mm, -root_wide / 2]])
+    pad = circle(d: pad_d, center: [reach, 0])
+    outline = round(bar + pad, 8 mm) + root_end
+  }
+  // Shallow notches keep the two ties round the motor's wires from sliding along the arm.
+  param tie_near = 76 mm in 60 mm..90 mm "Inner tie from the middle"
+  param tie_far = 116 mm in 100 mm..122 mm "Outer tie from the middle"
+  param notch = 0.8 mm in 0.4 mm..1.2 mm "Depth of the notches"
+  let half_at = formula(r, is: root_wide / 2 - (root_wide - tip_wide) / 2 * (r - outer_bolt - 6 mm) / (reach - 30 mm - outer_bolt))
+  let near_half = half_at(tie_near) - notch
+  let far_half = half_at(tie_far) - notch
+  plate = extrude(plan, thick)
+  sketch notch_plan on xy { outline = repeat(rect(3.4 mm, 6 mm, corner: 0.8 mm), at: [[tie_near, near_half + 3 mm], [tie_near, -near_half - 3 mm], [tie_far, far_half + 3 mm], [tie_far, -far_half - 3 mm]]) }
+  notches = cut(notch_plan, both: true, depth: 3 * thick)
+  bolts = hole(plate.top, at: [[stack_bolt, 0], [outer_bolt, 0]], d: 3.2 mm)
+  // why: two sets of four, so that the motor and the foot under it can sit 15 degrees to either side of the arm. That points the sensors 60 degrees apart.
+  param foot_turn = 15 deg in 12..20 deg "Motor foot turned from the arm"
+  let half_square = motor_square / 2
+  let ring_r = half_square / sin(45 deg)
+  motor_screws = hole(plate.top, at: plot(k, from: 0, to: 3, count: 4, at: [reach + ring_r * cos(45 deg + 90 deg * k + foot_turn), ring_r * sin(45 deg + 90 deg * k + foot_turn)]) , d: 3.2 mm)
+  other_screws = hole(plate.top, at: plot(k, from: 0, to: 3, count: 4, at: [reach + ring_r * cos(45 deg + 90 deg * k - foot_turn), ring_r * sin(45 deg + 90 deg * k - foot_turn)]) , d: 3.2 mm)
+  shaft_hole = hole(plate.top, at: [reach, 0], d: 10 mm)
+
+  frame near_tie = place(origin: [tie_near, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame far_tie = place(origin: [tie_far, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame root = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame motor_left = place(origin: [reach, 0, thick], z: [0, 0, 1], x: [cos(foot_turn), sin(foot_turn), 0])
+  frame motor_right = place(origin: [reach, 0, thick], z: [0, 0, 1], x: [cos(foot_turn), -sin(foot_turn), 0])
+  frame foot_left = place(origin: [reach, 0, 0], z: [0, 0, 1], x: [cos(foot_turn), sin(foot_turn), 0])
+  frame foot_right = place(origin: [reach, 0, 0], z: [0, 0, 1], x: [cos(foot_turn), -sin(foot_turn), 0])
+}

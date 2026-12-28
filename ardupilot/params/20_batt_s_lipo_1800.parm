@@ -1,0 +1,10 @@
+# Dragon-S, 4S 1800 mAh LiPo: its only pack
+BATT_CAPACITY,1800
+BATT_LOW_MAH,1000        # 56 % left -> return. For the whole fence: a winding path retraced from its far corner against the rated wind. The app sets a lower one for a closer flight (tools/reserve.py)
+BATT_CRT_MAH,270         # 15 % left -> land now
+BATT_LOW_VOLT,14.9       # 3.73 V per cell at rest (sag-compensated): about 20 % left
+BATT_CRT_VOLT,14.6       # 3.65 V per cell at rest: about 8 % left
+BATT_ARM_VOLT,16.3       # 4.08 V per cell: only a freshly charged pack takes off
+MOT_BAT_VOLT_MAX,16.8
+MOT_BAT_VOLT_MIN,13.2
+MOT_BAT_CURR_MAX,60

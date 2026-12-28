@@ -1,0 +1,14 @@
+partdown 3
+// A plain hex nut. Its origin is on one flat side.
+part "Hex nut" {
+  material "Steel, zinc plated" (density: 7850 kg/m3)
+  color "#a9adb3"
+  bought
+  param d = 3 mm in 2 mm..5 mm "Thread"
+  let across = [4 mm, 5.5 mm, 7 mm, 8 mm][floor((d - 1.9 mm) / 1 mm)]
+  let high = [1.6 mm, 2.4 mm, 3.2 mm, 4 mm][floor((d - 1.9 mm) / 1 mm)]
+  designation "M{d:mm} hex nut"
+  sketch plan on xy { outline = ngon(6, across: across) - circle(d: d) }
+  body = extrude(plan, high)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

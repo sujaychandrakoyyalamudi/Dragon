@@ -1,0 +1,73 @@
+partdown 3
+// The phone that the cradle is built around, as it flies: cameras forward, lens low, screen aft. Its origin is on the tilt axis.
+part "iPhone Pro" {
+  material "6061-T6"
+  color "#c5c9cf"
+  bought
+  designation ""
+  mass 211 g
+
+  param length = 150 mm in 146 mm..151 mm "Length"
+  param width = 71.9 mm in 70 mm..73 mm "Width"
+  param thick = 8.75 mm in 8 mm..9 mm "Thickness"
+  // why: 10 leaves room behind the screen for the servo's rounded end to turn.
+  param axis_gap = 10 mm in 9 mm..14 mm "Tilt axis to screen"
+  param plateau_length = 36 mm in 0.5 mm..48 mm "Camera plateau, length"
+  param plateau_high = 4.5 mm in 0.5 mm..6 mm "Camera plateau with lenses, height"
+  // rough: Apple gives no corner radius; 14 follows from the display's radius and the frame's width.
+  param corner_r = 14 mm in 11 mm..20 mm "Corner radius"
+  // rough: how round the long edges are.
+  param edge_r = 1.2 mm in 0.5 mm..3 mm "Edge rounding"
+
+  // The camera end always rests in the fixed jaw, 75 mm from the middle of the cradle.
+  let camera_end = -75 mm
+  let mid_x = camera_end + length / 2
+  let lens_x = camera_end + 33.6 mm
+  let lens_z = -width / 2 + 14.4 mm
+  let mid_y = -axis_gap - thick / 2
+
+  // The body, from the screen forward to the back.
+  sketch body_plan on xz(axis_gap) { outline = rect(length, width, center: [mid_x, 0], corner: corner_r) }
+  body = extrude(body_plan, thick)
+  body_edges = fillet(edges(body.start + body.end, body.sides), edge_r)
+
+  // rough: the plateau is drawn as high as its lenses, so every clearance to it is on the safe side.
+  sketch plateau_plan on xz(axis_gap + thick - 1 mm) {
+    bar = rect(plateau_length - edge_r, width - 2 * edge_r, center: [camera_end + (plateau_length + edge_r) / 2, 0], corner: corner_r - edge_r)
+    main_ring = circle(d: 16.5 mm, center: [lens_x, lens_z])
+    outline = bar + main_ring
+  }
+  plateau = extrude(plateau_plan, plateau_high + 1 mm)
+  plateau_edges = fillet(edges(plateau.end, plateau.sides), 0.4 mm)
+
+  // rough: only the main lens has a stated position; the other two follow the usual triangle.
+  sketch glass_plan on plateau.end {
+    main_glass = circle(d: 13 mm, center: [lens_x, lens_z])
+    tele_glass = circle(d: 13 mm, center: [camera_end + 14.4 mm, lens_z])
+    wide_glass = circle(d: 13 mm, center: [camera_end + 24 mm, lens_z + 16.6 mm])
+  }
+  glass = cut(glass_plan, depth: 0.4 mm)
+
+  // The charging port, which the cable slot must leave open.
+  sketch port_plan on yz(mid_x + length / 2) { opening = slot(from: [mid_y, -3 mm], to: [mid_y, 3 mm], width: 3.2 mm) }
+  port = cut(port_plan, depth: 2 mm)
+
+  // rough: buttons stand 0.4 mm proud of both long edges, so nothing may touch them.
+  sketch top_plan on xy(width / 2 - 0.5 mm) {
+    action = slot(from: [camera_end + 31 mm, mid_y], to: [camera_end + 35 mm, mid_y], width: 2.6 mm)
+    volume_up = slot(from: [camera_end + 44 mm, mid_y], to: [camera_end + 52 mm, mid_y], width: 2.6 mm)
+    volume_down = slot(from: [camera_end + 58 mm, mid_y], to: [camera_end + 66 mm, mid_y], width: 2.6 mm)
+  }
+  top_buttons = extrude(top_plan, 0.9 mm)
+  sketch low_plan on xy(-width / 2 - 0.4 mm) {
+    power = slot(from: [camera_end + 45 mm, mid_y], to: [camera_end + 61 mm, mid_y], width: 2.6 mm)
+    camera_control = slot(from: [camera_end + 98 mm, mid_y], to: [camera_end + 112 mm, mid_y], width: 2.6 mm)
+  }
+  low_buttons = extrude(low_plan, 0.9 mm)
+
+  color glass.floor "#16181c"
+  color body.start "#0c0d10"
+
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame lens = place(origin: [lens_x, -axis_gap - thick - plateau_high, lens_z], z: [0, -1, 0], x: [1, 0, 0])
+}

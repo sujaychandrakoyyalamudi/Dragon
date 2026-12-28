@@ -1,0 +1,26 @@
+partdown 3
+// The clamp plate, a flat carbon plate on top of the four arm roots.
+part "Clamp plate" {
+  material "Carbon fiber plate" (density: 1550 kg/m3, modulus: 55 GPa, yield: 400 MPa)
+  color "#2d3035"
+  made by cnc_router
+  or made by waterjet
+  use arm = part("arm.part")
+  param thick = 2 mm in 1.5 mm..2.5 mm "Plate thickness"
+  param wide = 15 mm in 12 mm..18 mm "Width over each arm"
+  let stack = arm.stack_bolt * sin(45 deg)
+  let outer = arm.outer_bolt * sin(45 deg)
+  let reach = outer + 2 mm
+  sketch plan on xy {
+    cross = stroke([[-reach, -reach], [reach, reach]], width: wide) + stroke([[-reach, reach], [reach, -reach]], width: wide)
+    ring_out = circle(d: 50 mm)
+    outline = round(cross + ring_out, 4 mm) - circle(d: 26 mm)
+  }
+  plate = extrude(plan, thick)
+  stack_bolts = hole(plate.top, at: [[stack, stack], [stack, -stack], [-stack, stack], [-stack, -stack]], d: 3.2 mm)
+  outer_bolts = hole(plate.top, at: [[outer, outer], [outer, -outer], [-outer, outer], [-outer, -outer]], d: 3.2 mm)
+  frame middle = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame top_middle = place(origin: [0, 0, thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame stack_top = axis(stack_bolts, at: plate.top)
+  frame outer_top = axis(outer_bolts, at: plate.top)
+}

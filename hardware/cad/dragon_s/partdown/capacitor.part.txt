@@ -1,0 +1,13 @@
+partdown 3
+part "Capacitor" {
+  material "Aluminum and paper" (density: 1800 kg/m3)
+  color "#31445e"
+  bought
+  mass 3 g
+  designation "Low-ESR capacitor, 35 V, 470 µF, 10 × 16 mm"
+  param d = 10 mm in 6 mm..16 mm "Diameter"
+  param length = 16 mm in 10 mm..32 mm "Length"
+  sketch plan on yz { outline = circle(d: d, center: [0, d / 2]) }
+  can = extrude(plan, length, both: true)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

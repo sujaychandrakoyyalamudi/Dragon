@@ -1,0 +1,10 @@
+# Raw simulator output: per-run working directories (telemetry CSV, eeprom, DataFlash logs)
+runs/
+*.BIN
+*.bin
+eeprom.bin
+logs/
+terrain/
+
+__pycache__/
+*.pyc

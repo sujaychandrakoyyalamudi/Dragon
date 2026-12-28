@@ -1,0 +1,14 @@
+partdown 3
+// A soft foot, pushed and glued over the end of a leg. Its origin is where the leg's end rests, and Z points up the leg.
+part "Leg tip" {
+  material "TPU 90A" (density: 1200 kg/m3)
+  color "#3d4248"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+  param leg_d = 8 mm in 4 mm..10 mm "Leg tube diameter"
+  param sole = 3 mm in 2 mm..5 mm "Sole thickness"
+  param grip = 9 mm in 6 mm..14 mm "Height round the leg"
+  sketch half_section on xz { half = polygon([[0, -sole], [leg_d / 2 + 1 mm, -sole], [leg_d / 2 + 2.4 mm, -sole + 1.6 mm], [leg_d / 2 + 2.4 mm, 0.5 mm], [leg_d / 2 + 1.2 mm, grip], [leg_d / 2 + 0.05 mm, grip], [leg_d / 2 + 0.05 mm, 0], [0, 0]]) }
+  tip = revolve(half_section, axis: y)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

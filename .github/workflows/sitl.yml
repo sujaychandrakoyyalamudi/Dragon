@@ -1,0 +1,57 @@
+name: simulator flights
+
+# Flies the real parameter files in ArduCopter software-in-the-loop, with no
+# remote control for flying, only the simulated stop switch: arming, take-off, cradle, lost phone, low battery, fences,
+# landing, and the failsafes with the real guard script (lost GPS, landing in
+# wind, moving home, obstacles). The simulator build is cached; the first run
+# takes about 20 minutes longer than the 10 to 15 minutes of flying.
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "ardupilot/**"
+      - "sim/**"
+      - ".github/workflows/sitl.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sitl-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  config:
+    name: Settings flown in the simulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      ARDUPILOT_DIR: /home/runner/ardupilot
+      SIM_VENV: /home/runner/venvs/sim
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: sim/requirements.txt
+      - name: Restore the simulator binary
+        id: sitl
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/ardupilot/build/sitl/bin/arducopter
+          key: arducopter-sitl-${{ runner.os }}-${{ hashFiles('sim/setup_ardupilot.sh', 'sim/requirements.txt') }}
+      - name: Build ArduCopter for the simulator (only when not cached)
+        if: steps.sitl.outputs.cache-hit != 'true'
+        run: sim/setup_ardupilot.sh
+      - run: pip install -r sim/requirements.txt
+      - name: Fly both drones
+        working-directory: ardupilot/tests
+        run: python test_config_sitl.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-results
+          path: ardupilot/tests/results.json

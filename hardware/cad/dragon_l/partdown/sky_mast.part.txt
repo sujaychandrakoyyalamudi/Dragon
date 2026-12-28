@@ -1,0 +1,95 @@
+partdown 3
+// The sky mast on the tail: it lifts the satellite receiver, the ID beacon and the upward sensor above the battery, and its foot holds the backward sensor behind the plate's end. Its origin is on the plate, at its front screw. The tail points to +Y.
+part "Sky mast" {
+  material "PA12"
+  color "#d9622b"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+
+  use gps = part("gps.part")
+  use beacon = part("beacon.part")
+  use eye = part("tof.part")
+  param high = 40 mm in 20 mm..50 mm "Deck above the plate"
+  param screw_apart = 18 mm in 16 mm..24 mm "Second screw behind the first"
+  param deck_front = -5.5 mm in -12 mm..0 mm "Deck's front edge from the first screw"
+  param wall = 1.8 mm in 1.4 mm..2.4 mm "Wall"
+  param deck_thick = 1.8 mm in 1.5 mm..2.5 mm "Deck thickness"
+  param tail_out = 25.5 mm in 24 mm..30 mm "Back of the tail sensor's board from the first screw"
+  param tail_low = 2.7 mm in 1 mm..5 mm "Middle of the tail sensor's board below the foot"
+  let half_seat = eye.wide / 2 + eye.play
+  let deck_long = beacon.long + 3 mm
+  let mid_y = deck_front + deck_long / 2
+  let gps_x = 2 mm
+  let beacon_x = gps_x - gps.wide / 2 - 2.6 mm - beacon.wide / 2
+  let eye_x = gps_x + gps.wide / 2 + 2.6 mm + half_seat
+  let eye_y = deck_front + deck_long - 1.4 mm - eye.play - eye.high / 2
+  let deck_left = beacon_x - beacon.wide / 2 - 1.8 mm
+  let deck_right = eye_x + half_seat + 1.4 mm
+
+  // The foot on the plate.
+  sketch foot_plan on xy { outline = rect(20 mm, screw_apart + 9 mm, center: [0, screw_apart / 2], corner: 4 mm) + rect(2 * half_seat + 2.8 mm, 14 mm, center: [0, tail_out + eye.thick - 7 mm]) }
+  foot = extrude(foot_plan, 2.4 mm)
+  // why: the tail sensor's two screws end just under the foot's top. Two pads give them a wall there, with room for the sensor's plug between them.
+  sketch pad_plan on xy { outline = repeat(rect(3.2 mm, 4.4 mm, corner: 1 mm), at: [[eye.hole_x + 0.2 mm, tail_out - 2.2 mm], [-eye.hole_x - 0.2 mm, tail_out - 2.2 mm]]) }
+  pads = extrude(pad_plan, 3.6 mm)
+  // The tower is a channel, open to the front so the wires can run inside.
+  sketch tower_plan on xy {
+    outside = rect(15 mm, 10 mm, center: [0, screw_apart / 2], corner: [2 mm, 2 mm, 0.5 mm, 0.5 mm])
+    inside = rect(15 mm - 2 * wall, 10 mm, center: [0, screw_apart / 2 - wall])
+    outline = outside - inside
+  }
+  tower = extrude(tower_plan, high)
+  // The deck, with low walls round each board.
+  sketch deck_plan on xy(high - deck_thick) { outline = rect(deck_right - deck_left, deck_long, center: [(deck_left + deck_right) / 2, mid_y], corner: 3 mm) }
+  deck = extrude(deck_plan, deck_thick)
+  sketch wall_plan on xy(high) {
+    around_gps = rect(gps.wide + 2.8 mm, gps.long + 2.8 mm, center: [gps_x, mid_y], corner: 1 mm) - rect(gps.wide + 0.4 mm, gps.long + 0.4 mm, center: [gps_x, mid_y]) - rect(8 mm, 60 mm, center: [gps_x, mid_y])
+    // The upward board lies with its socket toward the nose, so that side stays open.
+    around_eye = rect(2 * half_seat + 2.8 mm, 9 mm, center: [eye_x, eye_y + eye.high / 2 + eye.play + 1.4 mm - 4.5 mm]) - rect(2 * half_seat, 20 mm, center: [eye_x, eye_y + eye.high / 2 + eye.play - 10 mm])
+    outline = around_gps + (around_eye & rect(deck_right - deck_left, deck_long, center: [(deck_left + deck_right) / 2, mid_y], corner: 3 mm))
+  }
+  low_walls = extrude(wall_plan, 1.8 mm)
+  // The beacon's clip: a side rail and two springy ends with a small hook each. It lifts out by hand.
+  sketch clip_plan on yz(beacon_x - 5 mm) {
+    front_hook = polygon([[mid_y - beacon.long / 2 - 0.2 mm, high - 0.5 mm], [mid_y - beacon.long / 2 - 0.2 mm, high + beacon.high + 0.2 mm], [mid_y - beacon.long / 2 + 0.6 mm, high + beacon.high + 0.8 mm], [mid_y - beacon.long / 2 - 0.4 mm, high + beacon.high + 2.4 mm], [mid_y - beacon.long / 2 - 1.5 mm, high + beacon.high + 2.4 mm], [mid_y - beacon.long / 2 - 1.5 mm, high - 0.5 mm]])
+    outline = front_hook + mirror(front_hook, across: y, at: mid_y)
+  }
+  clip = extrude(clip_plan, 10 mm)
+  sketch rail_plan on xy(high) { outline = rect(1.4 mm, 12 mm, center: [beacon_x - beacon.wide / 2 - 0.9 mm, mid_y]) + rect(1.4 mm, 12 mm, center: [beacon_x + beacon.wide / 2 + 0.9 mm, mid_y]) }
+  rails = extrude(rail_plan, 3 mm)
+
+  // Openings under the boards for wires, and to save weight.
+  sketch opening_plan on xy(high) {
+    outline = rect(beacon.wide - 8 mm, beacon.long - 10 mm, center: [beacon_x, mid_y], corner: 2.5 mm) + rect(gps.wide - 8 mm, 7 mm, center: [gps_x, screw_apart / 2 - 9 mm], corner: 1.5 mm) + rect(8 mm, 7 mm, center: [eye_x, eye_y - eye.high / 2 - 6.5 mm], corner: 1.5 mm)
+  }
+  openings = cut(opening_plan, depth: deck_thick + 0.2 mm)
+
+  // Bosses under the deck for the upward board's screws.
+  sketch boss_plan on xy(high - deck_thick - 2 mm) { outline = repeat(circle(d: 4 mm), at: [[eye_x - eye.hole_x, eye_y - eye.hole_y], [eye_x + eye.hole_x, eye_y - eye.hole_y]]) }
+  bosses = extrude(boss_plan, deck_thick + 1.8 mm)
+  sketch up_pilot_plan on xy(high) { outline = repeat(circle(d: 1.4 mm), at: [[eye_x - eye.hole_x, eye_y - eye.hole_y], [eye_x + eye.hole_x, eye_y - eye.hole_y]]) }
+  up_pilots = cut(up_pilot_plan, depth: deck_thick + 2.2 mm)
+
+  // The backward sensor's face hangs from the foot, just behind the plate. The board stands with its socket up, and its cable goes over the foot and through the hole in the tower.
+  let face_low = -tail_low - eye.high / 2 - eye.play - 1.3 mm
+  sketch tail_plan on xy(face_low) { outline = rect(2 * half_seat + 2.8 mm, eye.thick + 2.2 mm, center: [0, tail_out + (eye.thick - 2.2 mm) / 2]) }
+  tail_face = extrude(tail_plan, 2.4 mm - face_low)
+  frame back_face = place(origin: [0, tail_out + eye.thick, -tail_low], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch seat_plan on back_face { outline = rect(2 * half_seat, eye.high + eye.play + 6 mm, center: [0, (6 mm - eye.play) / 2]) }
+  board_seat = cut(seat_plan, depth: eye.thick)
+  sketch tail_pilot_plan on back_face { outline = repeat(circle(d: 1.4 mm), at: [[eye.hole_x, eye.hole_y], [-eye.hole_x, eye.hole_y]]) }
+  tail_pilots = cut(tail_pilot_plan, depth: 4.6 mm)
+  frame tower_back = place(origin: [0, screw_apart / 2 + 5 mm, 7.5 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch cable_plan on tower_back { outline = rect(8 mm, 8 mm, corner: 2 mm) }
+  cable_hole = cut(cable_plan, depth: wall + 0.4 mm)
+
+  screw_holes = hole(foot.bottom, at: [[0, 0], [0, -screw_apart]], d: 3.4 mm, depth: 3 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame gps_seat = place(origin: [gps_x, mid_y, high], z: [0, 0, 1], x: [1, 0, 0])
+  frame beacon_seat = place(origin: [beacon_x, mid_y, high], z: [0, 0, 1], x: [1, 0, 0])
+  frame up_sensor = place(origin: [eye_x, eye_y, high], z: [0, 0, 1], x: [-1, 0, 0])
+  frame back_sensor = place(origin: [0, tail_out, -tail_low], z: [0, 1, 0], x: [-1, 0, 0])
+  frame front_screw = place(origin: [0, 0, 2.4 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame rear_screw = place(origin: [0, screw_apart, 2.4 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

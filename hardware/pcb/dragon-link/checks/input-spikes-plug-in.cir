@@ -1,0 +1,48 @@
+Dragon Link input, case B: bare board on a full 6S pack, 15 cm of 22 AWG, D2 = SMBJ28A (high breakdown voltage)
+* Battery 25.2 V. The plug closes at t = 5 us and makes contact within 0.2 us.
+Vbat bat 0 25.2
+Rpk bat p1 0.015
+Lb  p1 p2 1.388e-07
+Rb  p2 p3 0.001992
+Vc  c 0 PULSE(0 1 5u 0.2u 0.2u 1 2)
+S1  p3 bus c 0 swmod
+.model swmod SW(Ron=1m Roff=10Meg Vt=0.5 Vh=0.45)
+
+* leads from the battery node to the board
+Lw  bus q2 1.11e-07
+Rw  q2 p4 0.0159
+* fuse 0451003.MRL 22.7 mOhm (Vf only measures its current)
+Vf  p4 p4f 0
+Rf  p4f p5 22.7m
+* Q1 conducts through its body diode until its gate has charged (about 1 ms)
+Dq  p5 vin bodyd
+.model bodyd D(Is=1e-9 N=1.2 Rs=30m)
+Rleak p5 vin 1Meg
+* C1 + C2: two 10 uF 50 V X5R 1206. They lose capacitance with voltage: 20 uF at 0 V, 5.8 uF at 25 V, 4.2 uF at 36 V (assumed curve)
+Cin vin e1 C='20u*(0.1+(1-0.1)/(1+pow(max(v(vin),0)/12,1.8)))'
+Rin e1 0 2.5m
+C3  vin e2 60n
+R3  e2 0 10m
+* D2 SMBJ28A: 34.40 V at 1 mA in this case, 45.4 V at 13.3 A
+Vs  vin tv 0
+Dt  0 tv tvs
+.model tvs D(Is=1e-14 BV=34.40 IBV=1m Rs=0.827)
+Iload vin 0 10m
+.options reltol=1e-4
+.tran 5n 80u 0 5n
+.control
+run
+meas tran vpk MAX v(vin)
+meas tran ipk MAX i(Lw)
+meas tran itvs MAX i(Vs)
+let sq = i(Vf)*i(Vf)
+let o40 = v(vin) gt 40
+let o42 = v(vin) gt 42
+let o45 = v(vin) gt 45
+meas tran t40 INTEG o40 from=0 to=80u
+meas tran t42 INTEG o42 from=0 to=80u
+meas tran t45 INTEG o45 from=0 to=80u
+meas tran i2t INTEG sq from=0 to=80u
+quit
+.endc
+.end

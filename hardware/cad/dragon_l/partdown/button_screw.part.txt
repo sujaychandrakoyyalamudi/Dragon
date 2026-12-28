@@ -1,0 +1,20 @@
+partdown 3
+// A button-head screw, its thread drawn as a plain rod. Its origin is under the head.
+part "Button-head screw" {
+  material "Steel, black oxide" (density: 7850 kg/m3)
+  color "#2a2b2e"
+  bought
+  param d = 3 mm in 2 mm..4 mm "Thread"
+  param length = 8 mm in 4 mm..60 mm "Length under the head"
+  let head_d = 1.9 * d
+  let head_high = 0.55 * d
+  designation "M{d:mm} × {length:mm} button-head screw, class 10.9"
+  sketch shank_plan on xy { outline = circle(d: d - 0.1 mm) }
+  shank = extrude(shank_plan, length, down: true)
+  sketch head_plan on xy { outline = circle(d: head_d) }
+  head = extrude(head_plan, head_high)
+  dome = fillet(edges(head.top, head.sides), head_high * 0.55)
+  sketch key_plan on head.top { outline = ngon(6, across: 0.66 * d) }
+  key = cut(key_plan, depth: 0.55 * head_high)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,11 @@
+partdown 3
+part "Shim" {
+  material "Steel" (density: 7850 kg/m3)
+  color "#b9bec6"
+  bought
+  designation "Shim washer 3 × 4.5 × 0.5 mm"
+  param d = 4.5 mm in 4 mm..5 mm "Outside diameter"
+  sketch plan on xy { outline = circle(d: d) - circle(d: 3 mm) }
+  ring_body = extrude(plan, 0.5 mm)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

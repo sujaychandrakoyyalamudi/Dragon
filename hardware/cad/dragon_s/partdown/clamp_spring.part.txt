@@ -1,0 +1,13 @@
+partdown 3
+// The spring between the thumbscrew's knob and the sliding jaw, drawn squeezed as the knob leaves it. Its origin is at the end that stands on the jaw.
+part "Clamp spring" {
+  material "Stainless steel" (density: 7900 kg/m3)
+  color "#8f949b"
+  bought
+  designation "Compression spring, stainless steel, 1 mm wire, 8 mm outside, 10 mm long, about 5 turns"
+  mass 0.7 g
+  // Freed, it's 10 mm long. Squeezed solid, it's about 5.
+  param long = 6.5 mm in 5.2 mm..10 mm "Length as drawn"
+  coil = tube(along: helix(d: 7 mm, pitch: (long - 1 mm) / 4, turns: 4, about: place(origin: [0, 0, 0.5 mm], z: [0, 0, 1], x: [1, 0, 0])), d: 1 mm)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

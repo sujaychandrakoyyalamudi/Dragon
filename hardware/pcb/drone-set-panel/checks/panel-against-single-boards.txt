@@ -1,0 +1,20 @@
+Dragon Link in the panel: pads identical (389) | tracks and vias identical (1321)
+   copper areas: identical (19)
+Pod 1: pads identical (48) | tracks and vias identical (123) | copper areas identical (2)
+Pod 2: pads identical (48) | tracks and vias identical (123) | copper areas identical (2)
+Pod 3: pads identical (48) | tracks and vias identical (123) | copper areas identical (2)
+Pod 4: pads identical (48) | tracks and vias identical (123) | copper areas identical (2)
+Pod 5: pads identical (48) | tracks and vias identical (123) | copper areas identical (2)
+Pod 6: pads identical (48) | tracks and vias identical (123) | copper areas identical (2)
+Pod 7: pads identical (48) | tracks and vias identical (123) | copper areas identical (2)
+Pod 8: pads identical (48) | tracks and vias identical (123) | copper areas identical (2)
+panel outline closed: True | separate pieces: 1 | size 72.00 x 96.00 mm
+Dragon Link held by 5 tabs: (-21.3,-14.2) 4.0 mm wide, 5 holes; (-21.3,12.3) 4.0 mm wide, 5 holes; (-3.6,22.3) 4.0 mm wide, 5 holes; (21.3,9.0) 4.0 mm wide, 5 holes; (21.3,-14.2) 4.0 mm wide, 5 holes
+Pod 1 held by 3 tabs: (-6.8,1.3) 3.2 mm wide, 4 holes; (6.8,1.3) 3.2 mm wide, 4 holes; (3.4,-5.8) 2.8 mm wide, 3 holes
+Pod 2 held by 3 tabs: (-6.8,1.3) 3.2 mm wide, 4 holes; (6.8,1.3) 3.2 mm wide, 4 holes; (3.4,-5.8) 2.8 mm wide, 3 holes
+Pod 3 held by 3 tabs: (-6.8,1.3) 3.2 mm wide, 4 holes; (6.8,1.3) 3.2 mm wide, 4 holes; (3.4,-5.8) 2.8 mm wide, 3 holes
+Pod 4 held by 3 tabs: (-6.8,1.3) 3.2 mm wide, 4 holes; (6.8,1.3) 3.2 mm wide, 4 holes; (3.4,-5.8) 2.8 mm wide, 3 holes
+Pod 5 held by 3 tabs: (-6.8,-1.4) 3.2 mm wide, 4 holes; (-3.4,5.8) 2.8 mm wide, 3 holes; (6.8,-1.4) 3.2 mm wide, 4 holes
+Pod 6 held by 3 tabs: (-6.8,-1.4) 3.2 mm wide, 4 holes; (-3.4,5.8) 2.8 mm wide, 3 holes; (6.8,-1.4) 3.2 mm wide, 4 holes
+Pod 7 held by 3 tabs: (-6.8,-1.4) 3.2 mm wide, 4 holes; (-3.4,5.8) 2.8 mm wide, 3 holes; (6.8,-1.4) 3.2 mm wide, 4 holes
+Pod 8 held by 3 tabs: (-6.8,-1.4) 3.2 mm wide, 4 holes; (-3.4,5.8) 2.8 mm wide, 3 holes; (6.8,-1.4) 3.2 mm wide, 4 holes

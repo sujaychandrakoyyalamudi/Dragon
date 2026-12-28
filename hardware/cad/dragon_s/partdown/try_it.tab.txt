@@ -1,0 +1,208 @@
+{
+ "title": "Try it",
+ "about": "Fly it and tilt the phone",
+ "show": "world",
+ "format": "4.160",
+ "physics": 8,
+ "result": "simulated",
+ "place": "park",
+ "air": {},
+ "design": {
+  "flexible": [
+   "props",
+   "props_reversed",
+   "battery",
+   "cradle",
+   "prop_screws",
+   "prop_screws_reversed"
+  ]
+ },
+ "joints": {
+  "cradle.tilt": {
+   "friction": "0.03 N·m",
+   "sound": "motor"
+  },
+  "battery_slide": {
+   "friction": "60 N"
+  },
+  "cradle.jaw_slide": {
+   "friction": "60 N"
+  }
+ },
+ "scenes": [
+  {
+   "title": "Take off",
+   "duration": "18 s",
+   "expect": [
+    "design stays upright"
+   ],
+   "inputs": [
+    "props.d = 90 mm"
+   ],
+   "actors": {
+    "walker": {
+     "model": "woman",
+     "at": [
+      "-500 mm",
+      "-2.6 m",
+      0
+     ],
+     "facing": "90 deg",
+     "pose": "stand"
+    }
+   },
+   "camera": {
+    "from": [
+     "152 deg",
+     "7 deg"
+    ],
+    "at": [
+     "design",
+     0,
+     0,
+     0
+    ],
+    "span": "1.1 m"
+   },
+   "steps": [
+    {
+     "t": 0,
+     "for": "0.3 s",
+     "drive": "cradle.tilt",
+     "to": 0,
+     "most": "0.4 N·m",
+     "hold": "999 s"
+    },
+    {
+     "t": "0.5 s",
+     "for": "1 s",
+     "fly": [
+      0,
+      0,
+      "1.5 m"
+     ],
+     "spinSpeed": "34000 rpm",
+     "button": "Take off"
+    },
+    {
+     "t": "5 s",
+     "for": "1.5 s",
+     "drive": "cradle.tilt",
+     "to": "-15 deg",
+     "most": "0.4 N·m",
+     "hold": "999 s",
+     "button": "Aim at her"
+    },
+    {
+     "t": "7.5 s",
+     "for": "1 s",
+     "fly": [
+      0,
+      "800 mm",
+      "2 m"
+     ],
+     "spinSpeed": "34000 rpm",
+     "button": "Back up"
+    },
+    {
+     "t": "10.5 s",
+     "for": "1.5 s",
+     "drive": "cradle.tilt",
+     "to": "-60 deg",
+     "most": "0.4 N·m",
+     "hold": "999 s",
+     "button": "Look down"
+    },
+    {
+     "t": "13.5 s",
+     "for": "1 s",
+     "drive": "cradle.tilt",
+     "to": 0,
+     "most": "0.4 N·m",
+     "hold": "999 s",
+     "button": "Land"
+    },
+    {
+     "t": "13.6 s",
+     "for": "1 s",
+     "fly": [
+      0,
+      0,
+      "155 mm"
+     ],
+     "spinSpeed": "34000 rpm"
+    },
+    {
+     "t": "16.8 s",
+     "for": "0.5 s",
+     "fly": [
+      0,
+      0,
+      "133 mm"
+     ],
+     "spinSpeed": 0
+    }
+   ]
+  },
+  {
+   "title": "Tilt the phone",
+   "duration": "9 s",
+   "expect": [
+    "design stays upright"
+   ],
+   "inputs": [
+    "props.d = 90 mm"
+   ],
+   "camera": {
+    "from": [
+     "52 deg",
+     "5 deg"
+    ],
+    "at": [
+     "design",
+     0,
+     "-20 mm",
+     "-40 mm"
+    ],
+    "span": "480 mm"
+   },
+   "steps": [
+    {
+     "t": 0,
+     "for": "0.3 s",
+     "drive": "cradle.tilt",
+     "to": 0,
+     "most": "0.4 N·m",
+     "hold": "999 s"
+    },
+    {
+     "t": "0.5 s",
+     "for": "1.5 s",
+     "drive": "cradle.tilt",
+     "to": "-90 deg",
+     "most": "0.4 N·m",
+     "hold": "999 s",
+     "button": "Look straight down"
+    },
+    {
+     "t": "3.5 s",
+     "for": "2 s",
+     "drive": "cradle.tilt",
+     "to": "55 deg",
+     "most": "0.4 N·m",
+     "hold": "999 s",
+     "button": "Look up"
+    },
+    {
+     "t": "6.5 s",
+     "for": "1.2 s",
+     "drive": "cradle.tilt",
+     "to": 0,
+     "most": "0.4 N·m",
+     "hold": "999 s",
+     "button": "Level it"
+    }
+   ]
+  }
+ ]
+}

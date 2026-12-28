@@ -1,0 +1,24 @@
+# Dragon-L — open 7 inch props, 6S, MicoAir743v2 + 55 A AM32 4-in-1 ESC
+PSC_ANGLE_MAX,0          # 0 = use ATC_ANGLE_MAX
+BATT_MONITOR,4           # check BATT_AMP_PERVLT against a charger's mAh count after the first flights
+SERIAL7_PROTOCOL,16      # ESC telemetry wire
+SERVO_BLH_TRATE,10
+
+WP_SPD,2.0               # speed of the flight controller's own moves (SmartRTL). They do not look at obstacles, so they go slowly. It does NOT cap the phone's velocity commands: the app does
+WP_SPD_UP,3.0
+WP_SPD_DN,2.0
+WP_ACC,4.0               # the most the flight controller will use (fence, obstacle stop, returns); the phone asks for less
+WP_ACC_Z,1.5
+RTL_SPEED_MS,2.0         # same reason: this return can be a straight line that was never flown
+ATC_RATE_Y_MAX,120
+AVOID_MARGIN,2.0         # stop this far (from the drone's centre) from anything the scanner sees; the phone keeps 2.3 m. Works from 4 m/s when first seen at 6 m, at no speed when first seen at 0.3 m
+FENCE_RADIUS,150
+FENCE_ALT_MAX,110        # metres above home (400 ft is 122 m; margin for barometer drift)
+LAND_ALT_LOW_M,5         # final slow descent starts here (default 10)
+
+# optical flow + height sensor: MicoAir MTF-01P (12 m)
+RNGFND1_MAX,10.0
+RNGFND1_GNDCLR,0.11      # TUNE: measured sensor height when standing on its legs (CAD: 0.111 m)
+
+INS_HNTCH_FREQ,80        # lowest motor frequency to notch, Hz (hover is about 140 Hz)
+INS_HNTCH_BW,40

@@ -1,0 +1,21 @@
+partdown 3
+part "Flow and range sensor" {
+  material "ABS"
+  color "#30343a"
+  bought
+  param model: count = 0 in 0..1 "Model: 0 for MTF-01P, 1 for MTF-02P"
+  let long = [33 mm, 21.6 mm][model]
+  let wide = [21 mm, 16 mm][model]
+  let high = [17 mm, 6.5 mm][model]
+  let number = [1, 2][model]
+  mass [8 g, 1.5 g][model]
+  designation "MicoAir MTF-0{number}P optical flow and range sensor"
+  // A block at true size with two windows. It looks along Z.
+  sketch plan on xy { outline = rect(wide, long, corner: 1.5 mm) }
+  block = extrude(plan, high)
+  sketch eye_plan on block.top { outline = circle(d: 0.3 * wide, center: [0, 0.22 * long]) + circle(d: 0.3 * wide, center: [0, -0.22 * long]) }
+  eyes = cut(eye_plan, depth: 0.8 mm)
+  color eyes.floor "#0e2a4a"
+  frame back = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame eye = place(origin: [0, 0, high], z: [0, 0, 1], x: [1, 0, 0])
+}

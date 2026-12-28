@@ -1,0 +1,18 @@
+partdown 3
+part "Standoff" {
+  material "6061-T6"
+  color "#c0492b"
+  bought
+  param length = 35 mm in 10 mm..50 mm "Length"
+  param d = 5 mm in 4 mm..6 mm "Diameter"
+  designation "M3 × {length:mm} aluminum standoff, female threads, 5 mm round"
+  // A round post, tapped M3 at both ends.
+  sketch plan on xy { outline = circle(d: d) }
+  post = extrude(plan, length)
+  low_thread = hole(post.bottom, at: [0, 0], thread: "M3", depth: 9 mm)
+  high_thread = hole(post.top, at: [0, 0], thread: "M3", depth: 9 mm)
+  sketch waist_plan on xz { half = rect(0.4 mm, length - 14 mm, center: [d / 2, length / 2]) }
+  waist = cut(waist_plan, axis: y)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame tip = place(origin: [0, 0, length], z: [0, 0, 1], x: [1, 0, 0])
+}

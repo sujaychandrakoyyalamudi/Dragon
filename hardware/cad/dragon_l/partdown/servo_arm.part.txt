@@ -1,0 +1,21 @@
+partdown 3
+// The arm that comes with the servo, cut short. It turns with the cradle frame.
+part "Servo arm" {
+  material "PA66" (density: 1300 kg/m3)
+  color "#e8e6df"
+  bought
+  designation ""
+  mass 0.4 g
+  // rough: the maker supplies several arms; this stands for a single one, 2 mm thick, cut to 13.4 mm.
+  param reach = 13.4 mm in 12 mm..20 mm "Arm length from the shaft"
+  param face = 12.4 mm in 10 mm..16 mm "Outer face from the middle"
+  param lean = 12.9 deg in 0..30 deg "Arm leans with the hub plate"
+  sketch arm_plan on yz(face - 2 mm) { outline = turn(slot(from: [0, 0], to: [0, reach - 2.1 mm], width: 6.6 mm, end_width: 4.2 mm), lean) - circle(d: 4 mm) }
+  arm = extrude(arm_plan, 2 mm)
+  sketch hub_plan on yz(face - 2.6 mm) { outline = circle(d: 7 mm) - circle(d: 4 mm) }
+  hub = extrude(hub_plan, 3.2 mm)
+  // Holes for the two small screws.
+  sketch hole_plan on yz(face) { outline = turn(circle(d: 2 mm, center: [0, 7.2 mm]) + circle(d: 2 mm, center: [0, 11.3 mm]), lean) }
+  holes = cut(hole_plan, depth: 2 mm)
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

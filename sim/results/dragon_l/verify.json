@@ -1,0 +1,159 @@
+{
+  "hover": {
+    "thrust_fraction": {
+      "spec": 0.1598,
+      "sim": 0.16
+    },
+    "MOT_THST_HOVER": {
+      "spec": 0.1598,
+      "sim": 0.1692
+    },
+    "power_w": {
+      "spec": 277.0,
+      "sim": 276.8
+    },
+    "current_a": {
+      "spec": 11.55,
+      "sim": 11.54,
+      "note": "spec power at the 23.99 V measured in the hover"
+    }
+  },
+  "full_thrust": {
+    "peak_force_kgf": 5.641,
+    "loaded_voltage_v": 20.87,
+    "current_a": 46.7,
+    "static_thrust_kgf": {
+      "spec_at_this_voltage": 6.01,
+      "sim": 6.05
+    },
+    "static_thrust_full_voltage_kgf": {
+      "spec": 8.76,
+      "sim": 8.818
+    },
+    "vertical_top_speed_ms": 21.5
+  },
+  "steady_wind": [
+    {
+      "wind_ms": 0.0,
+      "tilt_deg": 0.06,
+      "tilt_spec_deg": 0.0,
+      "tilt_sitl_equations_deg": 0.0,
+      "motor_command": 0.287,
+      "thrust_fraction": 0.16,
+      "volts": 23.99,
+      "amps": 11.54,
+      "power_w": 276.8
+    },
+    {
+      "wind_ms": 4.0,
+      "tilt_deg": 7.08,
+      "tilt_spec_deg": 6.45,
+      "tilt_sitl_equations_deg": 7.09,
+      "motor_command": 0.291,
+      "thrust_fraction": 0.1609,
+      "volts": 23.83,
+      "amps": 11.67,
+      "power_w": 278.1
+    },
+    {
+      "wind_ms": 8.0,
+      "tilt_deg": 17.01,
+      "tilt_spec_deg": 14.9,
+      "tilt_sitl_equations_deg": 17.02,
+      "motor_command": 0.303,
+      "thrust_fraction": 0.1673,
+      "volts": 23.71,
+      "amps": 11.94,
+      "power_w": 283.1
+    },
+    {
+      "wind_ms": 12.0,
+      "tilt_deg": 28.06,
+      "tilt_spec_deg": 24.9,
+      "tilt_sitl_equations_deg": 28.1,
+      "motor_command": 0.345,
+      "thrust_fraction": 0.1951,
+      "volts": 23.57,
+      "amps": 12.69,
+      "power_w": 299.1
+    },
+    {
+      "wind_ms": 16.0,
+      "tilt_deg": 38.46,
+      "tilt_spec_deg": 35.59,
+      "tilt_sitl_equations_deg": 38.54,
+      "motor_command": 0.444,
+      "thrust_fraction": 0.2662,
+      "volts": 23.34,
+      "amps": 14.58,
+      "power_w": 340.2
+    },
+    {
+      "wind_ms": 20.0,
+      "tilt_deg": 47.41,
+      "tilt_spec_deg": 45.84,
+      "tilt_sitl_equations_deg": 47.48,
+      "motor_command": 0.605,
+      "thrust_fraction": 0.3947,
+      "volts": 22.96,
+      "amps": 18.22,
+      "power_w": 418.2
+    },
+    {
+      "wind_ms": 24.0,
+      "tilt_deg": 54.72,
+      "tilt_spec_deg": 54.73,
+      "tilt_sitl_equations_deg": 54.78,
+      "motor_command": 0.823,
+      "thrust_fraction": 0.5825,
+      "volts": 22.28,
+      "amps": 24.16,
+      "power_w": 538.5
+    },
+    {
+      "wind_ms": 28.0,
+      "tilt_deg": 54.95,
+      "tilt_spec_deg": 61.9,
+      "tilt_sitl_equations_deg": 60.61,
+      "motor_command": 0.844,
+      "thrust_fraction": 0.5895,
+      "volts": 22.01,
+      "amps": 24.67,
+      "power_w": 543.0
+    }
+  ],
+  "rate_loop": {
+    "airframe_gain_rads2": {
+      "spec": 656,
+      "sim": 623
+    },
+    "motor_lag_ms": {
+      "spec": 50.0,
+      "sim": 50.9
+    },
+    "loop_delay_ms": 2.0,
+    "closed_loop_peak": 1.03,
+    "closed_loop_peak_hz": 1.2
+  },
+  "default_gains": {
+    "airframe_gain_rads2": {
+      "spec": 656,
+      "sim": 626
+    },
+    "motor_lag_ms": {
+      "spec": 50.0,
+      "sim": 51.0
+    },
+    "loop_delay_ms": 1.5,
+    "closed_loop_peak": 3.49,
+    "closed_loop_peak_hz": 9.8
+  },
+  "safety": {
+    "ceiling_reached_m": 118.2,
+    "radius_reached_m": 148.1,
+    "still_guided_at_fence": true,
+    "rtl_after_link_loss_s": 4.6,
+    "landed_from_home_m": 0.1,
+    "disarmed": true
+  }
+}

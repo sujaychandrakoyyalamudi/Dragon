@@ -1,0 +1,30 @@
+partdown 3
+// The flight stack as two boards at true size: the speed controller below, the flight controller above. Its origin is on the clamp plate, in the middle.
+part "Flight stack" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#22463a"
+  bought
+  mass 24 g
+  designation "30.5 mm flight stack: 4-in-1 speed controller 55 A, 6S, with a 37 mm flight controller"
+  param square = 30.5 mm in 20 mm..31 mm "Screw square"
+  param esc_wide = 45 mm in 36 mm..50 mm "Speed controller, square"
+  param esc_high = 7 mm in 5 mm..9 mm "Speed controller, height"
+  param fc_wide = 37 mm in 30 mm..40 mm "Flight controller, square"
+  param fc_high = 8 mm in 5 mm..10 mm "Flight controller, height"
+  param esc_at = 5 mm in 3 mm..8 mm "Speed controller above the clamp plate"
+  param gap = 3 mm in 2 mm..6 mm "Gap between the boards"
+  let fc_at = esc_at + esc_high + gap
+  sketch esc_plan on xy(esc_at) { outline = rect(esc_wide, esc_wide, corner: 2 mm) }
+  esc_body = extrude(esc_plan, esc_high)
+  sketch fc_plan on xy(fc_at) { outline = rect(fc_wide, fc_wide, corner: 2 mm) }
+  fc_body = extrude(fc_plan, fc_high)
+  // Soft spacers join the two at the four screws, so this is one body.
+  sketch spacer_plan on xy(2.4 mm) { outline = repeat(circle(d: 5.6 mm), at: grid(center: [0, 0], count: [2, 2], step: [square, square])) }
+  spacers = extrude(spacer_plan, fc_at)
+  sketch bolt_plan on xy { outline = repeat(circle(d: 3.2 mm), at: grid(center: [0, 0], count: [2, 2], step: [square, square])) }
+  bolt_holes = cut(bolt_plan)
+  color esc_body "#22463a"
+  color fc_body "#1d2f52"
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame nut_seats = spin(place(origin: [square / 2, square / 2, fc_at + fc_high], z: [0, 0, 1], x: [1, 0, 0]), count: 4, about: z)
+}

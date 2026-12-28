@@ -1,0 +1,20 @@
+partdown 3
+// The battery as a block at true size, the way it stands in its drone: a Li-ion pack stands on its long edge. Its length runs front to back.
+part "Battery" {
+  material "Battery cells" (density: 2000 kg/m3)
+  color "#2f5f8f"
+  bought
+  param pack: count = 0 in 0..1 "Pack: 0 Li-ion or 1 LiPo"
+  let long = [75 mm, 110 mm][pack]
+  let wide = [43 mm, 36 mm][pack]
+  let high = [65 mm, 46 mm][pack]
+  mass [434 g, 349 g][pack]
+  // The two packs stand in Build it's shopping list, each with its own words.
+  designation ""
+  sketch plan on xy { outline = rect(wide, long, corner: 4 mm) }
+  block = extrude(plan, high)
+  soft = fillet(edges(block.top + block.bottom, block.sides), 1.5 mm)
+  color block.top "#3f74a8"
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame slide = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+}

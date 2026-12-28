@@ -1,0 +1,89 @@
+{
+ "title": "Frame clamp",
+ "format": "5.160",
+ "target": 1.5,
+ "maxDeflection": "2.5 mm",
+ "body": "cradle.frame_body",
+ "inputs": [
+  "cradle.phone.mass"
+ ],
+ "partMaterial": "PA12",
+ "madeFor": {
+  "loads": "source=dxel9fm2166136261;axis=z;parts=03b7a,1,0 067zc,1,1 0s7mb,4,0 18mpy,1,1 2exv5,4,0 2k8cs,8,0 4d4g3,2,0 4h9r5,1,1 4iv5w,20,0 63a54,1,0 6nozc,1,0 8489l,1,0 8u2op,2,0 97vqj,1,1 b2gar,2,2 cie9w,4,1 d1zm9,41,2 dkvci,1,0 e26jd,1,0 e7j2x,16,0 e9ca9,1,1 ef6s8,1,1 fjwku,1,1 gpyc6,1,1 gzcab,4,0 h1tgr,7,0 h9krw,6,0 hn77o,1,0 hq7i2,2,2 id4jv,4,0 if8ml,7,0 k70qz,2,2 kuef2,2,0 lag5g,1,0 lcm5x,4,0 libxp,1,0 ll9pv,1,1 lnvwy,1,1 qls5a,6,2 qred0,1,0 r41r5,1,0 r7baz,2,0 rblxe,14,0 s5nhg,1,0 sdeeg,4,0 sfd5i,1,0 stak5,1,0 taiyd,1,0 tci8a,1,0 twlxl,1,0 ujupq,1,0 uojy0,19,0 v3fcz,4,0 v46oo,4,0 wbf86,1,0 wkb8u,1,0 wm4bf,1,0 wpkye,3,0 xotjs,19,2 xtp0l,1,1 y568m,1,0 zvj6u,1,0;067zc:contact=-80.5,85,-16.4,-13.9 -27,6.5,-3,3 -36.9,36.9,-3,3;18mpy:contact=-80.5,85,68.4,80.5 -27,6.5,-23.5,2.8 -36.9,36.9,-36.9,36.9;4h9r5:contact=-80.5,85,-7.4,12.6 -27,6.5,-8.5,6.5 -36.9,36.9,-5.3,8.9;97vqj:contact=-80.5,85,78.5,85 -27,6.5,-6.5,1.5 -36.9,36.9,-4,4;b2gar:contact=-80.5,85,68.1,68.1,76.5,76.5 -27,6.5,-21.6,-21.5,-7.2,-7.2 -36.9,36.9,-33.8,14.9,-14.9,33.8;cie9w:contact=-80.5,85,81.7,85 -27,6.5,-27,6.5 -36.9,36.9,31.7,36.9;d1zm9:contact=-80.5,85,9.6,9.6,16.7,16.7 -27,6.5,-4.4,-3.5,-0.6,0.3 -36.9,36.9,5.1,9.1,8.9,12.9;e9ca9:contact=-80.5,85,-30.5,30.5 -27,6.5,-27,6.5 -36.9,36.9,-7.2,36.9;ef6s8:contact=-80.5,85,-21.9,-7.9 -27,6.5,-3.2,3.2 -36.9,36.9,-2.8,2.8;fjwku:contact=-80.5,85,-75,75 -27,6.5,-23.3,-10 -36.9,36.9,-36.3,36.3;gpyc6:contact=-80.5,85,9.8,13 -27,6.5,-4.6,3.5 -36.9,36.9,-3.5,13.1;hq7i2:contact=-80.5,85,-69.5,50,-61.5,58 -27,6.5,-10,-10,-8,-8 -36.9,36.9,-4,-4,4,4;k70qz:contact=-80.5,85,-76.5,-76.5,-68.1,-68.1 -27,6.5,-25,-25,-7.2,-7.2 -36.9,36.9,-33.8,14.9,-14.9,33.8;ll9pv:contact=-80.5,85,-16.9,-16.4 -27,6.5,-2.2,2.3 -36.9,36.9,-2.2,2.2;lnvwy:contact=-80.5,85,50,85 -27,6.5,-7.5,2.5 -36.9,36.9,-5,5;qls5a:contact=-80.5,85,-76.5,-76.5,78,78 -27,6.5,-6,-6,-2,-2 -36.9,36.9,-19.4,15.6,-15.6,19.4;xotjs:contact=-80.5,85,-20.9,51.2,-16.9,55.2 -27,6.5,-5.7,-3.2,0.7,3.2 -36.9,36.9,-2.8,-2.8,2.8,2.8;xtp0l:contact=-80.5,85,38.5,48.5 -27,6.5,-20.9,-0.9 -36.9,36.9,-36.9,36.9;qls5a:material=Carbon fiber tube;e9ca9:material=PA12;cradle.phone.mass @ cradle.phone.mass:g1:211 @ cradle.phone.mass=211;xotjs:layout=631,72,-1.1,80.2,64.5,165.5,33.5,73.8;lnvwy:layout=397,0,70,-2.5,0,165.5,33.5,73.8;k70qz:layout=674,24.4,-72.3,-16.1,0,165.5,33.5,73.8;fjwku:layout=10900,0,0,-16.6,0,165.5,33.5,73.8;making=iyvxux;weighed=1vs91h5,qhhciq;#=1ai2p3n",
+  "touches": "0=1;0:qls5a=1;0:e9ca9=0.42;1=1;1:qls5a=1;2=1;2:k70qz=1;2:fjwku=0.66;3=1;3:k70qz=1;4=0.76;4:k70qz=0.76;5=1;5:k70qz=1;5:fjwku=0.66;6=1;6:k70qz=1;7=0.75;7:k70qz=0.75;8=1;8:xotjs=1;8:lnvwy=1",
+  "strength": "formed=",
+  "answer": "source=dxel9fm2166136261;axis=z;solid=2825562796;strength=1930533800;up=[0,0,1];asked=2165575874;seconds=20"
+ },
+ "partBox": [
+  [-80.5,-27.05,-36.89],
+  [85,6.5,36.89]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,0],
+ "loadDuration": "720000 s",
+ "clamps": [
+  {
+   "name": "High tube",
+   "faces": [
+    "tube_holes hole [-1,0,0] from [-76.5,-6.15,15.35] to [59,-1.85,19.65] 0t7z-bt4j-112-rbej-@9hpy"
+   ]
+  },
+  {
+   "name": "Low tube",
+   "faces": [
+    "tube_holes hole [-1,0,0] from [-76.5,-6.15,-19.65] to [59,-1.85,-15.35] 0t7z-m3x4-112-rpn8-@4ipz"
+   ]
+  }
+ ],
+ "forces": [
+  {
+   "name": "Phone pushes, high",
+   "faces": [
+    "hook_round concave [0,1,0] from [-76.5,-25.05,21.95] to [-70.96,-8.6,33.82] 0t7z-mady-114-njpe-thop-@qr94"
+   ],
+   "force": ["-50 N",0,0]
+  },
+  {
+   "name": "Front lip, high",
+   "faces": [
+    "hook_straight flat [0,1,0] from [-76.5,-25.05,14.95] to [-68.39,-25.05,33.82] 0t7z-m3x4-49-mx1a-@td33"
+   ],
+   "force": [0,"-14.6 N",0]
+  },
+  {
+   "name": "Rear lip, high",
+   "faces": [
+    "socket flat [0,-1,0] from [-75.1,-7.2,14.95] to [-62.3,-7.2,32.75] 0t7z-lpm3-65-@3e7q"
+   ],
+   "force": [0,"12 N",0]
+  },
+  {
+   "name": "Phone pushes, low",
+   "faces": [
+    "lower_half concave [0,-1,0] from [-76.5,-25.05,-33.82] to [-70.96,-8.6,-21.95] 0t7z-mady-114-hfud-dyi0-@0c0l"
+   ],
+   "force": ["-50 N",0,0]
+  },
+  {
+   "name": "Front lip, low",
+   "faces": [
+    "lower_half flat [0,1,0] from [-76.5,-25.05,-33.82] to [-68.39,-25.05,-14.95] 0t7z-am7g-49-exy1-j9od-@p7rq"
+   ],
+   "force": [0,"-14.6 N",0]
+  },
+  {
+   "name": "Rear lip, low",
+   "faces": [
+    "lower_half flat [0,-1,0] from [-75.1,-7.2,-32.75] to [-62.3,-7.2,-14.95] 0t7z-3god-65-xlwb-45u1-@f6n3"
+   ],
+   "force": [0,"12 N",0]
+  },
+  {
+   "name": "Clamp nut",
+   "faces": [
+    "nut_pocket flat [-1,0,0] from [55.2,-5.79,-2.85] to [55.2,0.79,2.85] 0t7z-lpm3-51-@is1z"
+   ],
+   "force": ["100 N",0,0]
+  }
+ ]
+}

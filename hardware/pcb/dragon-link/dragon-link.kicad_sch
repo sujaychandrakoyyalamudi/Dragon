@@ -1,0 +1,1069 @@
+(kicad_sch
+  (version 20230121)
+  (generator eeschema)
+  (uuid 97716d5a-d982-505a-9008-fb8556452b66)
+  (paper "A4")
+  (title_block
+    (title "Dragon Link - overview")
+    (date "2026-12-26")
+    (rev "1.0")
+    (company "Dragon camera drone")
+    (comment 1 "Radio, 5 V / 3.3 V power and eight sensor ports")
+  )
+  (lib_symbols
+    (symbol "dragon:Fiducial"
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "FID"
+        (at 0 5.08 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Value" "Fiducial"
+        (at 0 3.175 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" "~"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "fiducial marker"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Fiducial Marker"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "Fiducial_0_1"
+        (circle
+          (center 0 0)
+          (radius 1.27)
+          (stroke
+            (width 0.508)
+            (type default)
+          )
+          (fill
+            (type background)
+          )
+        )
+      )
+    )
+    (symbol "dragon:MountingHole"
+      (pin_names
+        (offset 1.016)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "H"
+        (at 0 5.08 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Value" "MountingHole"
+        (at 0 3.175 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" "~"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "mounting hole"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Mounting Hole without connection"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "MountingHole_0_1"
+        (circle
+          (center 0 0)
+          (radius 1.27)
+          (stroke
+            (width 1.27)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+    )
+  )
+  (text "Dragon Link"
+    (at 15.24 21.59 0)
+    (effects
+      (font
+        (size 5 5) bold
+      )
+      (justify left top)
+    )
+    (uuid 963d8ec7-91b7-541a-acc9-a96dcd5aff76)
+  )
+  (text "A 42 x 44 mm board with the Wi-Fi / Bluetooth link, 5 V for the camera-tilt servo, and power and data for the distance sensors."
+    (at 15.24 32.258 0)
+    (effects
+      (font
+        (size 1.6 1.6)
+      )
+      (justify left top)
+    )
+    (uuid 2929f257-05df-5344-838b-879db28b3799)
+  )
+  (sheet
+    (at 20.32 44.45)
+    (size 55.88 22.86)
+    (stroke
+      (width 0.3)
+      (type solid)
+    )
+    (fill
+      (color 255 250 220 1)
+    )
+    (uuid 585b2957-0762-5823-ac65-737ea2f60a7a)
+    (property "Sheetname" "Battery input and 5 V"
+      (at 20.32 43.75 0)
+      (effects
+        (font
+          (size 1.6 1.6) bold
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "power_in.kicad_sch"
+      (at 20.32 67.91 0)
+      (effects
+        (font
+          (size 1 1)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (page "2")
+        )
+      )
+    )
+  )
+  (sheet
+    (at 106.68 44.45)
+    (size 55.88 22.86)
+    (stroke
+      (width 0.3)
+      (type solid)
+    )
+    (fill
+      (color 255 250 220 1)
+    )
+    (uuid fee20037-224f-5be7-a016-ad121c3398aa)
+    (property "Sheetname" "Servo, 3.3 V, sensor supply"
+      (at 106.68 43.75 0)
+      (effects
+        (font
+          (size 1.6 1.6) bold
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "power_out.kicad_sch"
+      (at 106.68 67.91 0)
+      (effects
+        (font
+          (size 1 1)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (page "3")
+        )
+      )
+    )
+  )
+  (sheet
+    (at 20.32 83.82)
+    (size 55.88 22.86)
+    (stroke
+      (width 0.3)
+      (type solid)
+    )
+    (fill
+      (color 255 250 220 1)
+    )
+    (uuid cb8c7e2d-6329-5d75-b738-0a3ac65e84f3)
+    (property "Sheetname" "Radio module, USB, FC cable"
+      (at 20.32 83.12 0)
+      (effects
+        (font
+          (size 1.6 1.6) bold
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "radio.kicad_sch"
+      (at 20.32 107.28 0)
+      (effects
+        (font
+          (size 1 1)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (page "4")
+        )
+      )
+    )
+  )
+  (sheet
+    (at 106.68 83.82)
+    (size 55.88 22.86)
+    (stroke
+      (width 0.3)
+      (type solid)
+    )
+    (fill
+      (color 255 250 220 1)
+    )
+    (uuid 7a23652b-f4b1-56ae-a738-cecc37fdc1d3)
+    (property "Sheetname" "Eight sensor ports"
+      (at 106.68 83.12 0)
+      (effects
+        (font
+          (size 1.6 1.6) bold
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "sensors.kicad_sch"
+      (at 106.68 107.28 0)
+      (effects
+        (font
+          (size 1 1)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (page "5")
+        )
+      )
+    )
+  )
+  (sheet
+    (at 106.68 123.19)
+    (size 55.88 22.86)
+    (stroke
+      (width 0.3)
+      (type solid)
+    )
+    (fill
+      (color 255 250 220 1)
+    )
+    (uuid 49c0472c-e5f7-54d8-8d2d-fcbf58df9e51)
+    (property "Sheetname" "LiDAR port (optional)"
+      (at 106.68 122.49 0)
+      (effects
+        (font
+          (size 1.6 1.6) bold
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "lidar.kicad_sch"
+      (at 106.68 146.65 0)
+      (effects
+        (font
+          (size 1 1)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (page "6")
+        )
+      )
+    )
+  )
+  (text "10-26 V battery\nfuse, reverse-polarity switch\nsurge clamp\n5.0 V, 3 A converter"
+    (at 22.86 47.498 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid d83a8594-e596-5048-ae42-482a844e63c6)
+  )
+  (text "5 V servo output, 2.2 A limit\nbattery / USB selection\n3.3 V, 2 A converter\n3.3 V sensor supply, 1.2 A limit"
+    (at 109.22 47.498 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid 09b7d76a-fa36-57fc-8147-5549b7cded9d)
+  )
+  (text "ESP32-S3 radio module\nUSB-C, buttons, status light\nserial cable to the\nflight controller"
+    (at 22.86 86.868 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid d3289e60-375c-5a9a-9a64-e6b3f3a64748)
+  )
+  (text "I2C switch at address 0x70\n8 sockets, one per pod"
+    (at 109.22 86.868 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid d47bc571-d25c-510c-b0ae-f89473afce16)
+  )
+  (text "5 V supply, 1.2 A limit\nsocket for a scanning LiDAR"
+    (at 109.22 126.238 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid 783d2429-f96d-556c-85fd-5e81a18c7d84)
+  )
+  (polyline
+    (pts
+      (xy 76.2 55.88)
+      (xy 106.68 55.88)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid fa454e8b-1173-5c4d-9b3c-04b16ac315c0)
+  )
+  (polyline
+    (pts
+      (xy 105.156 56.7944)
+      (xy 106.68 55.88)
+      (xy 105.156 54.9656)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 1231489e-695c-561c-86d3-4aed18e85c9f)
+  )
+  (text "+5V"
+    (at 87.63 52.324 0)
+    (effects
+      (font
+        (size 1.27 1.27) bold
+      )
+      (justify left top)
+    )
+    (uuid 50b854b6-8180-58fd-beef-461990d62b5d)
+  )
+  (polyline
+    (pts
+      (xy 116.84 70.104)
+      (xy 116.84 76.708)
+      (xy 60.96 76.708)
+      (xy 60.96 79.502)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 01510b2d-9844-51f8-9481-a2a77e8037d6)
+  )
+  (polyline
+    (pts
+      (xy 60.0456 77.978)
+      (xy 60.96 79.502)
+      (xy 61.8744 77.978)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid f46f14e2-467d-5dc1-a797-a8818046d22c)
+  )
+  (text "+3V3"
+    (at 76.2 73.152 0)
+    (effects
+      (font
+        (size 1.27 1.27) bold
+      )
+      (justify left top)
+    )
+    (uuid 989212c5-c288-5aa3-a636-4bd53ede3e3c)
+  )
+  (polyline
+    (pts
+      (xy 157.48 70.104)
+      (xy 157.48 79.502)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid e7382c72-2d48-5357-83f4-b68071dc3c6e)
+  )
+  (polyline
+    (pts
+      (xy 156.5656 77.978)
+      (xy 157.48 79.502)
+      (xy 158.3944 77.978)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 033328bc-7433-5d4e-b86b-9f1a2685f3b1)
+  )
+  (text "+3V3_SENS, +3V3"
+    (at 128.27 73.152 0)
+    (effects
+      (font
+        (size 1.27 1.27) bold
+      )
+      (justify left top)
+    )
+    (uuid 7d1a8214-617c-58d0-8929-a7bcec587af7)
+  )
+  (polyline
+    (pts
+      (xy 76.2 93.98)
+      (xy 106.68 93.98)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid ee23a6c3-d907-5a7f-bfce-5c7911ccdf6f)
+  )
+  (polyline
+    (pts
+      (xy 105.156 94.8944)
+      (xy 106.68 93.98)
+      (xy 105.156 93.0656)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid b0ba387e-cc39-55f5-9162-fc294b1d0c2c)
+  )
+  (text "I2C, switch reset"
+    (at 80.01 90.424 0)
+    (effects
+      (font
+        (size 1.27 1.27) bold
+      )
+      (justify left top)
+    )
+    (uuid 9d1541ab-664a-5ad4-94be-e57bdf685a94)
+  )
+  (polyline
+    (pts
+      (xy 60.96 109.728)
+      (xy 60.96 129.54)
+      (xy 106.68 129.54)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 75c80415-be60-517e-8bef-eaab6bff7e85)
+  )
+  (polyline
+    (pts
+      (xy 105.156 130.4544)
+      (xy 106.68 129.54)
+      (xy 105.156 128.6256)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid bb2d2e2b-7b89-5b70-a7e5-a73ab814d0df)
+  )
+  (text "LiDAR enable, data, speed"
+    (at 63.5 125.984 0)
+    (effects
+      (font
+        (size 1.27 1.27) bold
+      )
+      (justify left top)
+    )
+    (uuid d2293239-0331-5f3a-b0ef-29e0343e8c64)
+  )
+  (polyline
+    (pts
+      (xy 20.32 50.8)
+      (xy 13.97 50.8)
+      (xy 13.97 139.7)
+      (xy 106.68 139.7)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 9d5712ac-e45a-5eb5-a7cb-03717e98d4dd)
+  )
+  (polyline
+    (pts
+      (xy 105.156 140.6144)
+      (xy 106.68 139.7)
+      (xy 105.156 138.7856)
+    )
+    (stroke
+      (width 0.4)
+      (type default)
+      (color 60 90 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 9b79d2c2-6282-54d9-a1e4-c7d57b026b68)
+  )
+  (text "+5V"
+    (at 63.5 136.144 0)
+    (effects
+      (font
+        (size 1.27 1.27) bold
+      )
+      (justify left top)
+    )
+    (uuid 95c84f48-7501-5418-b852-89f3fe1fa58e)
+  )
+  (rectangle
+    (start 177.8 43.18)
+    (end 281.94 152.4)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 4a0575da-a2fd-5b97-a965-44fabb238e76)
+  )
+  (text "Board data"
+    (at 179.07 44.45 0)
+    (effects
+      (font
+        (size 1.8 1.8) bold
+      )
+      (justify left top)
+    )
+    (uuid 2cc553cc-5288-5e16-a4e9-28bc7f365748)
+  )
+  (text "Input\n\n5 V total\nServo output\nLiDAR output\n3.3 V total\nSensor supply\n\nUSB\n\n\nBoard\n\nMounting\n\n\nNet names ending in _N are active low.\n\nAll supplier part numbers in the parts list are unverified:\nconfirm each one when ordering.\n\nOutside connections:\nJ1 battery pads          J2 servo header\nJ3 servo signal pads     J4 flight controller socket\nJ5 USB-C                 J6 LiDAR socket\nJ10 to J17 sensor sockets"
+    (at 180.34 52.07 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid 94089006-93ae-50d9-a4b1-fa226a841f31)
+  )
+  (text "10 to 26 V (28 V at most),\nprotected against swapped leads\n3 A from the battery converter\n5 V, about 2.2 A limit\n5 V, about 1.2 A limit\n2 A\n3.3 V, about 1.2 A limit, all eight\nports together\n5 V in: runs the radio and the\nsensors, not the servo or the LiDAR\n\n4 layers, 1.0 mm thick,\nall parts on the top side\n4 x M2 on a 25.5 mm square"
+    (at 208.28 52.07 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid ca23275a-ce49-57e2-a759-f8503a5962bc)
+  )
+  (text "Mounting holes and assembly marks"
+    (at 15.24 157.48 0)
+    (effects
+      (font
+        (size 1.8 1.8) bold
+      )
+      (justify left top)
+    )
+    (uuid 6ee80573-5a2a-5f56-9d56-017e46375aaa)
+  )
+  (symbol
+    (lib_id "dragon:MountingHole")
+    (at 20.32 170.18 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid c133d64a-5269-561c-a34d-39acfceae760)
+    (property "Reference" "H1"
+      (at 23.114 169.164 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "M2"
+      (at 23.114 171.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:MountingHole_2.2mm_M2_Head4.2mm"
+      (at 20.32 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 20.32 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (reference "H1")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:MountingHole")
+    (at 38.1 170.18 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid d9f7edf2-cee3-53b3-881b-33c046e494d5)
+    (property "Reference" "H2"
+      (at 40.894 169.164 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "M2"
+      (at 40.894 171.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:MountingHole_2.2mm_M2_Head4.2mm"
+      (at 38.1 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 38.1 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (reference "H2")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:MountingHole")
+    (at 55.88 170.18 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid bd2f4566-a1c0-5f52-bf82-ceb87140b4cf)
+    (property "Reference" "H3"
+      (at 58.674 169.164 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "M2"
+      (at 58.674 171.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:MountingHole_2.2mm_M2_Head4.2mm"
+      (at 55.88 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 55.88 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (reference "H3")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:MountingHole")
+    (at 73.66 170.18 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid ac214f12-5f21-5dea-83ee-4fbb607c6bd0)
+    (property "Reference" "H4"
+      (at 76.454 169.164 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "M2"
+      (at 76.454 171.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:MountingHole_2.2mm_M2_Head4.2mm"
+      (at 73.66 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 73.66 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (reference "H4")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:Fiducial")
+    (at 96.52 170.18 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid bec1e895-a71a-50f5-a6ad-b4cb62d35380)
+    (property "Reference" "FID1"
+      (at 99.314 169.164 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "Fiducial"
+      (at 99.314 171.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:Fiducial_1mm_Mask2mm"
+      (at 96.52 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 96.52 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (reference "FID1")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:Fiducial")
+    (at 116.84 170.18 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 841fab37-3938-509e-bc68-3cc0a422ceff)
+    (property "Reference" "FID2"
+      (at 119.634 169.164 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "Fiducial"
+      (at 119.634 171.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:Fiducial_1mm_Mask2mm"
+      (at 116.84 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 116.84 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (reference "FID2")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:Fiducial")
+    (at 137.16 170.18 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 9be63ae6-8431-5f75-94b7-bcb5bbd145c1)
+    (property "Reference" "FID3"
+      (at 139.954 169.164 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "Fiducial"
+      (at 139.954 171.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:Fiducial_1mm_Mask2mm"
+      (at 137.16 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 137.16 170.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66"
+          (reference "FID3")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (sheet_instances
+    (path "/"
+      (page "1")
+    )
+  )
+)

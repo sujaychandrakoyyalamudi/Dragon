@@ -1,0 +1,11 @@
+partdown 3
+part "Washer" {
+  material "Steel, zinc plated" (density: 7850 kg/m3)
+  color "#b9bec6"
+  bought
+  designation "M3 flat washer, 7 mm outside, 0.5 mm thick, steel"
+  sketch plan on xy { outline = circle(d: 7 mm) - circle(d: 3.2 mm) }
+  ring = extrude(plan, 0.5 mm)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame tip = place(origin: [0, 0, 0.5 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

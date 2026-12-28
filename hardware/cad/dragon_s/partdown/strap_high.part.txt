@@ -1,0 +1,19 @@
+partdown 3
+// The closing half of a hook-and-loop strap, over the battery's top. It's one piece with the first half in real life. Its origin is on the base plate's top, under the battery's middle.
+part "Battery strap, closing end" {
+  material "Nylon webbing" (density: 700 kg/m3)
+  color "#1a1b1e"
+  bought
+  use low = part("strap_low.part")
+  designation "Closing end of the battery strap, one piece with the first half"
+  sketch loop_plan on yz {
+    half = stroke([[low.out, low.split], [low.out, low.over], [0, low.over]], width: low.thick) + circle(d: low.thick, center: [low.out, low.over])
+    outline = half + mirror(half, across: y)
+  }
+  loop = extrude(loop_plan, low.strap_wide, both: true)
+  // The loose end lies on top, toward the tail. It goes through the belt loop and is cut off 10 mm behind it.
+  param end_at = 22 mm in 16 mm..24 mm "Loose end behind the battery's middle"
+  sketch end_plan on yz { outline = rect(end_at + 14 mm, low.thick, center: [(end_at - 14 mm) / 2, low.over + low.thick]) }
+  loose_end = extrude(end_plan, low.strap_wide, both: true)
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

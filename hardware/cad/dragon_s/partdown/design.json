@@ -1,0 +1,24 @@
+{
+ "v": 1,
+ "title": "Dragon-S",
+ "units": "metric",
+ "couldInjure": true,
+ "risks": [
+  "injury"
+ ],
+ "suggest": [
+  {
+   "title": "Try it",
+   "about": "Fly it and tilt the phone"
+  },
+  {
+   "title": "Build it",
+   "about": "Order, print and assemble the drone"
+  },
+  {
+   "title": "Bump test",
+   "about": "Does a ring survive a knock?"
+  }
+ ],
+ "safetyCheck": {"risks":["injury"],"outcome":"done","at":"2026-12-27T16:11:16.314Z"}
+}

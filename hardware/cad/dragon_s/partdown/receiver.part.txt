@@ -1,0 +1,18 @@
+partdown 3
+// The stop switch's radio receiver, as a block. Its size is rough: the maker gives no drawing. Its origin is in the middle of its underside.
+part "Stop-switch receiver" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#1f6f8b"
+  bought
+  param model: count = 1 in 1..3 "Model: 1 for RP1 V2, 3 for RP3 V2"
+  let big = floor(model / 3)
+  let wide = [11 mm, 15 mm][big]
+  let long = [16 mm, 22 mm][big]
+  let high = [3 mm, 4 mm][big]
+  // Four 28 AWG wires are counted in. Its antennas are drawn as parts of their own.
+  mass [2.2 g, 4.1 g][big]
+  designation "RadioMaster RP{model} V2 receiver, 2.4 GHz ExpressLRS"
+  sketch plan on xy { outline = rect(wide, long, corner: 0.8 mm) }
+  board = extrude(plan, high)
+  frame back = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

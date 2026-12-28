@@ -1,0 +1,30 @@
+partdown 3
+// The soft pad in a hook of the fixed jaw. It grips the phone's side at 45 degrees like the other pads, but steps round the camera plateau and only stands guard in front of it. Two are used, mirror images.
+part "Camera-end pad" {
+  material "TPU 90A" (density: 1200 kg/m3)
+  color "#3d4248"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+
+  use phone = part("phone.part")
+  use rail = part("cradle_frame.part")
+  // why: for an iPhone 15 or 16 Pro, whose cameras stand clear of this corner, set this to 3 mm so the front slope is as long as the back one.
+  param front_grip = 0.7 mm in 0.5 mm..3 mm "Front slope, how far it reaches in"
+  param plateau_gap = 0.8 mm in 0.5 mm..2 mm "Gap in front of the plateau"
+  let edge = 75 mm
+  let corner_x = edge - phone.corner_r
+  let corner_z = phone.width / 2 - phone.corner_r
+  let aft_lip = phone.axis_gap - 2.8 mm
+  let guard = phone.axis_gap + phone.thick + phone.plateau_high + plateau_gap
+  let lip_front = phone.axis_gap + phone.thick + phone.plateau_high + 1.8 mm
+  let touch = phone.edge_r * (1 - sin(45 deg))
+  let slope = phone.axis_gap + 2 * touch
+  let front_slope = 2 * phone.axis_gap + phone.thick - slope
+
+  sketch groove_section on xy(corner_z) {
+    outline = polygon([[-edge + 3 mm, -aft_lip], [-edge - 1.4 mm + rail.inner_cut, -aft_lip], [-edge - 1.5 mm, -aft_lip - 0.1 mm - rail.inner_cut], [-edge - 1.5 mm, -lip_front], [-edge + 3 mm, -lip_front], [-edge + 3 mm, -guard], [-edge + front_grip, -guard], [-edge + front_grip, -front_slope - front_grip], [-edge, -front_slope], [-edge, -slope], [-edge + 3 mm, -slope + 3 mm]])
+  }
+  round_part = revolve(groove_section, axis: y, at: -corner_x, angle: rail.hook)
+  straight_part = extrude(groove_section, 7 mm, down: true)
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

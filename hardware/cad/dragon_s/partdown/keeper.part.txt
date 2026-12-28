@@ -1,0 +1,21 @@
+partdown 3
+// A keeper: a nylon screw fixed to the upper damper plate that passes loosely through the lower one. It carries nothing until a ball tears.
+part "Keeper screw" {
+  material "PA66" (density: 1140 kg/m3)
+  color "#1f2023"
+  bought
+  designation "M3 × 25 nylon button-head screw with one nylon nut and a 9 mm washer"
+  param play = 4 mm in 2 mm..6 mm "Free play below the lower plate"
+  param grip = 14 mm in 10 mm..18 mm "Lower plate's underside to upper plate's top"
+  // The origin is on the lower plate's underside. The washer hangs below it. This nut and a second one on top clamp the upper plate.
+  sketch shank_plan on xy(-play - 0.5 mm) { outline = circle(d: 2.9 mm) }
+  shank = extrude(shank_plan, 25 mm)
+  sketch head_plan on xy(-play - 2.2 mm) { outline = circle(d: 5.7 mm) }
+  head = extrude(head_plan, 1.7 mm)
+  sketch washer_plan on xy(-play - 0.5 mm) { outline = circle(d: 9 mm) }
+  washer = extrude(washer_plan, 0.5 mm)
+  sketch low_nut_plan on xy(grip - 2.5 mm - 2.4 mm) { outline = ngon(6, across: 5.5 mm) }
+  low_nut = extrude(low_nut_plan, 2.4 mm)
+  frame nut_seat = place(origin: [0, 0, grip], z: [0, 0, 1], x: [1, 0, 0])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

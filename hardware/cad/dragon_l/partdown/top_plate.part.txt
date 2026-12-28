@@ -1,0 +1,51 @@
+partdown 3
+// The top plate, a flat carbon plate over the electronics. It ties the posts together and carries the scanning sensor and, on its tail, the sky mast. The nose points to -Y.
+part "Top plate" {
+  material "Carbon fiber plate" (density: 1550 kg/m3, modulus: 55 GPa, yield: 400 MPa)
+  color "#2d3035"
+  made by cnc_router
+  or made by waterjet
+  use bottom = part("bottom_plate.part")
+  use scan = part("lidar.part")
+  param thick = 2 mm in 1.5 mm..2.5 mm "Plate thickness"
+  param half_body = 34 mm in 32 mm..36 mm "Half width"
+  // why: from here back the outline stays at least 5 mm outside the prop circles, seen from above.
+  param waist_from = 46 mm in 40 mm..47 mm "Full width ends behind the middle"
+  param tail = 156 mm in 145 mm..165 mm "Tail end from the middle"
+  param mast_screw_at = 151 mm in 140 mm..158 mm "Rear mast screw behind the middle"
+  // why: here the scanner's head turns exactly over the middle of the drone, and the balance is the same with and without it.
+  param scan_at = 3.9 mm in 0 mm..6 mm "Middle of the scanner's outline behind the middle"
+  // why: carbon and metal must stay 15 mm from the radio antenna in front of it.
+  param nose_edge = 31 mm in 30 mm..35 mm "Front edge ahead of the middle"
+  let outer = bottom.outer
+
+  sketch plan on xy {
+    half = polygon([[-0.1 mm, -nose_edge], [19 mm, -nose_edge], [23 mm, -outer - 6 mm], [half_body, -outer - 6 mm], [half_body, waist_from], [23.5 mm, 63 mm], [14 mm, 81 mm], [14 mm, 87 mm], [10.5 mm, 97 mm], [10.5 mm, tail], [-0.1 mm, tail]])
+    outline = round(half + mirror(half, across: y), 4 mm)
+  }
+  plate = extrude(plan, thick)
+  post_holes = hole(plate.top, at: [[outer, outer], [outer, -outer], [-outer, outer], [-outer, -outer], [bottom.rear_post_out, bottom.rear_post_at], [-bottom.rear_post_out, bottom.rear_post_at]], d: 3.2 mm)
+  mast_holes = hole(plate.top, at: [[0, bottom.tail_post_at], [0, mast_screw_at]], d: 3.2 mm)
+
+  // Three M2 posts stand here, right under the scanner's own three screw holes.
+  scan_holes = hole(plate.top, at: [[scan.ear_side, scan_at - scan.ear_front], [-scan.ear_side, scan_at - scan.ear_front], [0, scan_at + scan.ear_back]], d: 2.3 mm)
+
+  // Windows save weight, pass the scanner's cable and let air reach the speed controller.
+  sketch window_plan on xy {
+    front_window = rect(32 mm, 13 mm, center: [0, -20.5 mm], corner: 4 mm)
+    middle_window = rect(34 mm, 17 mm, center: [0, 8.5 mm], corner: 5 mm)
+    back_window = rect(44 mm, 17 mm, center: [0, 41 mm], corner: 5 mm)
+    rear_window = polygon([[-12.5 mm, 54.5 mm], [12.5 mm, 54.5 mm], [12.5 mm, 66 mm], [7 mm, 79 mm], [-7 mm, 79 mm], [-12.5 mm, 66 mm]], corner: 3 mm)
+    tail_window = slot(from: [0, 92 mm], to: [0, 121 mm], width: 11 mm)
+    outline = front_window + middle_window + back_window + rear_window + tail_window
+  }
+  windows = cut(window_plan)
+  frame middle = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame deck = place(origin: [0, 0, thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame mast_seat = place(origin: [0, bottom.tail_post_at, thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame posts_top = axis(post_holes, at: plate.top)
+  frame mast_nut = place(origin: [0, mast_screw_at, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame scan_posts = axis(scan_holes, at: plate.top)
+  frame scan_screws = axis(scan_holes, at: plate.bottom)
+  frame scan_middle = place(origin: [0, scan_at, thick], z: [0, 0, 1], x: [1, 0, 0])
+}

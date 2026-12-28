@@ -1,0 +1,36 @@
+menu "Dragon Link"
+
+    choice DRAGON_LINK_BOARD
+        prompt "Board"
+        default DRAGON_LINK_V1
+        help
+            Decides which pin does what, see main/board.h.
+
+        config DRAGON_LINK_V1
+            bool "Dragon Link v1 (own circuit board)"
+        config XIAO_ESP32S3
+            bool "Seeed XIAO ESP32-S3 (prototype)"
+    endchoice
+
+    choice DRAGON_LINK_AIRFRAME
+        prompt "Airframe of a new board"
+        default DRAGON_LINK_AIRFRAME_S
+        help
+            Sensor positions that a board without stored settings uses. Can be
+            changed later from the app or on the console (layout s | layout l).
+
+        config DRAGON_LINK_AIRFRAME_S
+            bool "Dragon-S"
+        config DRAGON_LINK_AIRFRAME_L
+            bool "Dragon-L"
+    endchoice
+
+    config DRAGON_LINK_WIFI
+        bool "Wi-Fi link for a laptop"
+        default y
+        help
+            Contains the access point that lets a laptop watch a test flight. It is
+            always off after power-up and has to be switched on from the app or on
+            the console.
+
+endmenu

@@ -1,0 +1,15 @@
+partdown 3
+// A straight carbon tube, cut to length. The rails of the cradle and the landing legs use this file.
+part "Carbon tube" {
+  material "Carbon fiber tube" (density: 1550 kg/m3)
+  color "#1b1c1f"
+  made by saw
+  param d = 4 mm in 3 mm..12 mm "Outside diameter"
+  param wall = 0.5 mm in 0.4 mm..2 mm "Wall"
+  param length = 154.5 mm in 20 mm..400 mm "Length"
+  // The tube, cut square at both ends.
+  sketch section on xy { outline = circle(d: d) - circle(d: d - 2 * wall) }
+  tube = extrude(section, length)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame tip = place(origin: [0, 0, length], z: [0, 0, 1], x: [1, 0, 0])
+}

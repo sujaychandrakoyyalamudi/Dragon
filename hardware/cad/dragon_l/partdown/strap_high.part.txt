@@ -1,0 +1,23 @@
+partdown 3
+// The closing half of a hook-and-loop strap, down the trough's sides and under its floor. It's one piece with the first half in real life. Its origin is on the bottom plate's top.
+part "Battery strap, closing end" {
+  material "Nylon webbing" (density: 700 kg/m3)
+  color "#1a1b1e"
+  bought
+  param pack: count = 0 in 0..1 "Battery pack"
+  use tray = part("battery_tray.part", pack: pack)
+  param strap_wide = 16 mm in 10 mm..20 mm "Strap width"
+  param thick = 1 mm in 1 mm..2 mm "Thickness"
+  designation "Closing end of the battery strap, one piece with the first half"
+  let out = tray.out_x + thick / 2 + 0.2 mm
+  let bottom = tray.floor_low - thick / 2 - 0.1 mm
+  let split = tray.rim + 2 mm
+  sketch loop_plan on xz {
+    left_up = stroke([[out, split], [out, bottom]], width: thick)
+    under = stroke([[-out, bottom], [out, bottom]], width: thick)
+    ends = rect(thick, thick, center: [out, bottom])
+    outline = left_up + mirror(left_up, across: y) + under + ends + mirror(ends, across: y)
+  }
+  loop = extrude(loop_plan, strap_wide, both: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

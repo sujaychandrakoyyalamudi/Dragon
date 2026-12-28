@@ -1,0 +1,134 @@
+(footprint "BatteryPads_22AWG"
+  (version 20221018)
+  (generator pcbnew)
+  (layer "F.Cu")
+  (descr "Two solder pads for 22 AWG battery leads, 4.5 mm apart; pad 1 = battery plus, pad 2 = battery minus")
+  (tags "battery solder pads")
+  (attr exclude_from_pos_files exclude_from_bom)
+  (fp_text reference "REF**"
+    (at 0 -3.2)
+    (layer "F.SilkS") hide
+    (effects
+      (font
+        (size 0.8 0.8)
+        (thickness 0.12)
+      )
+    )
+  )
+  (fp_text value "BatteryPads_22AWG"
+    (at 0 3.4)
+    (layer "F.Fab")
+    (effects
+      (font
+        (size 0.6 0.6)
+        (thickness 0.09)
+      )
+    )
+  )
+  (fp_text user "${REFERENCE}"
+    (at 0 0)
+    (layer "F.Fab")
+    (effects
+      (font
+        (size 0.7 0.7)
+        (thickness 0.105)
+      )
+    )
+  )
+  (pad "1" smd roundrect
+    (at 2.25 0)
+    (size 3 4)
+    (layers "F.Cu" "F.Mask")
+    (roundrect_rratio 0.1)
+  )
+  (pad "1" thru_hole circle
+    (at 2.25 0.55)
+    (size 2.2 2.2)
+    (drill 1.2)
+    (layers "*.Cu" "*.Mask")
+  )
+  (pad "2" smd roundrect
+    (at -2.25 0)
+    (size 3 4)
+    (layers "F.Cu" "F.Mask")
+    (roundrect_rratio 0.1)
+  )
+  (pad "2" thru_hole circle
+    (at -2.25 0.55)
+    (size 2.2 2.2)
+    (drill 1.2)
+    (layers "*.Cu" "*.Mask")
+  )
+  (fp_line
+    (start -3.75 -2)
+    (end 3.75 -2)
+    (stroke
+      (width 0.1)
+      (type solid)
+    )
+    (layer "F.Fab")
+  )
+  (fp_line
+    (start 3.75 -2)
+    (end 3.75 2)
+    (stroke
+      (width 0.1)
+      (type solid)
+    )
+    (layer "F.Fab")
+  )
+  (fp_line
+    (start 3.75 2)
+    (end -3.75 2)
+    (stroke
+      (width 0.1)
+      (type solid)
+    )
+    (layer "F.Fab")
+  )
+  (fp_line
+    (start -3.75 2)
+    (end -3.75 -2)
+    (stroke
+      (width 0.1)
+      (type solid)
+    )
+    (layer "F.Fab")
+  )
+  (fp_line
+    (start -4 -2.2)
+    (end 4 -2.2)
+    (stroke
+      (width 0.05)
+      (type solid)
+    )
+    (layer "F.CrtYd")
+  )
+  (fp_line
+    (start 4 -2.2)
+    (end 4 2.3)
+    (stroke
+      (width 0.05)
+      (type solid)
+    )
+    (layer "F.CrtYd")
+  )
+  (fp_line
+    (start 4 2.3)
+    (end -4 2.3)
+    (stroke
+      (width 0.05)
+      (type solid)
+    )
+    (layer "F.CrtYd")
+  )
+  (fp_line
+    (start -4 2.3)
+    (end -4 -2.2)
+    (stroke
+      (width 0.05)
+      (type solid)
+    )
+    (layer "F.CrtYd")
+  )
+)

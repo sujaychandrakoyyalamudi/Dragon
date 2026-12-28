@@ -1,0 +1,15 @@
+# Python environment for the Dragon SITL wind rig (Python 3.11 - 3.13).
+# Created in /home/user/venvs/sim by setup_ardupilot.sh
+
+# runtime: harness, vehicle model, sweeps, plots
+pymavlink==2.4.50
+numpy==2.5.5
+matplotlib==3.11.2
+PyYAML==6.0.5
+
+# build-time only: ArduPilot's waf build (mavgen, dronecan_dsdlc, romfs)
+empy==3.3.4          # ArduPilot needs the 3.x API, empy 4 breaks dronecan_dsdlc
+pexpect==4.9.0
+dronecan==1.0.27
+lxml==6.2.1
+setuptools

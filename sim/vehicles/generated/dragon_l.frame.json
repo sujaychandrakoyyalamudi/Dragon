@@ -1,0 +1,52 @@
+{
+  "mass": 1.4,
+  "diagonal_size": 0.3,
+  "refSpd": 24.134163510434266,
+  "refAngle": 53.685997358346754,
+  "refVoltage": 21.6,
+  "refCurrent": 4.774518501234333,
+  "refAlt": 0.0,
+  "maxVoltage": 25.200000000000003,
+  "battCapacityAh": 1.675390607653347,
+  "refBatRes": 0.24173467258913872,
+  "propExpo": 0.54,
+  "refRotRate": 120.0,
+  "hoverThrOut": 0.15981735159817342,
+  "pwmMin": 1000,
+  "pwmMax": 2000,
+  "spin_min": 0.15,
+  "spin_max": 0.95,
+  "slew_max": 6.666666666666666,
+  "disc_area": 0.09931466590310954,
+  "mdrag_coef": 0.25,
+  "moment_inertia": [
+    0.00694,
+    0.0124,
+    0.01469
+  ],
+  "num_motors": 4,
+  "motor1_position": [
+    0.106066,
+    0.106066,
+    -0.05
+  ],
+  "motor1_yaw": 3.3547873606752465,
+  "motor2_position": [
+    -0.106066,
+    -0.106066,
+    -0.05
+  ],
+  "motor2_yaw": 3.3547873606752465,
+  "motor3_position": [
+    0.106066,
+    -0.106066,
+    -0.05
+  ],
+  "motor3_yaw": -3.3547873606752465,
+  "motor4_position": [
+    -0.106066,
+    0.106066,
+    -0.05
+  ],
+  "motor4_yaw": -3.3547873606752465
+}

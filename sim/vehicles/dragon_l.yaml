@@ -1,0 +1,63 @@
+# Dragon-L: 7-inch open-prop quad for wind and high terrain.
+#
+# This file is the only place where the simulated vehicle's physics is defined. The frame
+# model, the ArduCopter tuning parameters and the test limits are all derived from it by
+# vehicle_model.py. Change a number here, re-run, and everything follows.
+#
+# [sizing] = from the sizing model (sizing/vehicles/dragon_l.yaml, bench data, mass budget)
+# [cad]    = from the CAD model (hardware/cad/README.md, section 2)
+# [est]    = estimate, replace with a CAD, bench or flight value when there is one
+
+name: dragon_l
+title: Dragon-L
+
+mass_kg: 1.400                # [sizing] all-up with the 211 g phone and the 6S Li-ion 4500 mAh pack
+
+geometry:
+  diagonal_m: 0.300           # [cad] motor shaft to motor shaft: the motors are 106 mm ahead, behind and aside of the centre
+  prop_diameter_in: 7.0       # [sizing]
+
+# Inertia about the centre of mass: roll (x), pitch (y), yaw (z).
+# [cad] standard build (scanner, no sensor ring), Li-ion pack, 211 g phone, camera level. The LiPo
+# pack gives 0.00698, 0.01297, 0.01516; the sensor ring adds 1 to 2 %. The product Ixz is -0.0010
+# (0.0014 at most over all tilts, packs and phones): a roll command turns the nose by a few per cent
+# of it, which the yaw loop takes out (README, "Roll and yaw").
+inertia_kgm2: [0.00694, 0.01240, 0.01469]
+
+power:
+  hover_power_w: 277          # [sizing] electrical, whole vehicle, still air, sea level
+  max_thrust_kgf: 8.76        # [sizing] total static thrust from the bench curve...
+  max_thrust_voltage_v: 25.2  # [sizing] ...with this voltage at the ESCs (full pack, no sag)
+
+battery:
+  chemistry: LiIon
+  cells: 6                    # [sizing]
+  capacity_mah: 4500          # [sizing]
+  resistance_ohm: 0.090       # [sizing] whole pack
+  cell_full_v: 4.2
+  cell_nominal_v: 3.6
+  cell_empty_v: 2.7           # Mission Planner's Li-ion minimum
+  usable_fraction: 0.80       # [sizing] share of the capacity used before landing
+
+aero:
+  # Fitted so that this rig's drag formula gives the same lean as the sizing model
+  # (body 0.0163 m2 + phone flat plate 0.0126 m2 + rotor drag), within 0.2 deg from 4 to 24 m/s.
+  cda_m2: 0.0261              # [sizing]
+  momentum_drag_coef: 0.25    # [sizing] open props, deliberately high (ArduPilot's own open-prop models use 0.10). Estimate: check in flight
+  momentum_drag_height_m: 0.05 # [cad] propeller plane 48 to 50 mm above the centre of mass
+
+motor:
+  time_constant_s: 0.050      # [est] first-order thrust response of motor + prop
+  torque_per_thrust_d: 0.075  # [est] reaction torque / (thrust x prop diameter)
+  drive_efficiency: 0.68      # [sizing] ESC x motor; only used to estimate power in wind
+
+control:
+  rate_crossover_rads: 20     # target roll/pitch rate-loop crossover, about 1/time_constant
+  yaw_crossover_rads: 6
+  angle_max_deg: 55           # ArduCopter default is 30; see README "What was tuned"
+  max_speed_ms: 12
+
+wind:
+  target_ms: 15               # design wind: must hold position in this
+  gust_ms: 20
+  sweep_max_ms: 28

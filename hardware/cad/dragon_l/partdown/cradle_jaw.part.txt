@@ -1,0 +1,61 @@
+partdown 3
+// The sliding jaw for the charging-port end. It runs on the two rail tubes and is drawn at its place for a 150 mm phone.
+part "Sliding jaw" {
+  material "PA12"
+  color "#d9622b"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+
+  use phone = part("phone.part")
+  use rail = part("cradle_frame.part")
+  param slide_gap = 0.4 mm in 0.2 mm..0.8 mm "Play on the rail tubes"
+  // why: the clamp's pull bends the jaw most here, behind the screen. The walls are made for a pull of 100 N, over three times the spring's.
+  param aft_wall = 5.6 mm in 2 mm..6 mm "Jaw wall behind the screen"
+  param sleeve = 12 mm in 8 mm..14 mm "Length of the sleeves"
+  param bar_thick = 10 mm in 4 mm..12 mm "Crossbar thickness"
+  param bar_wide = 10 mm in 7 mm..12 mm "Crossbar, front to back"
+
+  let edge = 75 mm
+  let corner_x = edge - phone.corner_r
+  let corner_z = phone.width / 2 - phone.corner_r
+  let aft_lip = phone.axis_gap - 2.8 mm
+  let lip_front = 2 * phone.axis_gap + phone.thick - aft_lip
+  let outer = edge + 1.5 mm + rail.jaw_wall
+  let inner_cut = rail.inner_cut
+
+  // One hook, open toward the phone, for a rubber pad with a V-groove.
+  sketch hook_section on xy(corner_z) {
+    channel = polygon([[edge - 2.5 mm, -aft_lip + aft_wall], [outer - 1.5 mm, -aft_lip + aft_wall], [outer, -aft_lip + aft_wall - 1.5 mm], [outer, -aft_lip - 3 mm], [edge + 1.5 mm + rail.front_wall, -lip_front - 2 mm], [edge - 2.5 mm, -lip_front - 2 mm], [edge - 2.5 mm, -lip_front], [edge + 1.5 mm - inner_cut, -lip_front], [edge + 1.5 mm, -lip_front + inner_cut], [edge + 1.5 mm, -aft_lip - inner_cut], [edge + 1.5 mm - inner_cut, -aft_lip], [edge - 2.5 mm, -aft_lip]])
+  }
+  hook_round = revolve(hook_section, axis: y, at: corner_x, angle: rail.hook)
+  hook_straight = extrude(hook_section, 7 mm, down: true)
+
+  // The sleeve that slides on a rail tube.
+  sketch sleeve_plan on yz(outer - sleeve) {
+    outline = circle(d: 7.6 mm, center: [-rail.tube_ahead, rail.tube_z]) & rect(12 mm, 12 mm, center: [-aft_lip + 6 mm, rail.tube_z])
+  }
+  slider = extrude(sleeve_plan, sleeve)
+  // why: the hook's pull goes round this corner into the sleeve. Without the web it would tear there first.
+  sketch corner_plan on xz(aft_lip - aft_wall) { outline = polygon([[edge - 5 mm, corner_z + 8.4 mm], [outer - sleeve, corner_z + 6.4 mm], [outer - sleeve, rail.tube_z], [edge - 1 mm, rail.tube_z], [edge - 1 mm, corner_z]]) }
+  corner_web = extrude(corner_plan, aft_wall)
+  lower_half = mirror(hook_round + hook_straight + corner_web + slider, across: xy)
+
+  // The crossbar that the clamp's spring presses on. It stays behind the screen, so the end of the phone is open for the cable.
+  sketch bar_plan on yz(outer - sleeve) { bar = polygon([[-aft_lip, -rail.tube_z], [-aft_lip + 6.4 mm, -rail.tube_z - 2.6 mm], [-aft_lip + bar_wide, 4.5 mm - rail.tube_z], [-aft_lip + bar_wide, rail.tube_z - 4.5 mm], [-aft_lip + 6.4 mm, rail.tube_z + 2.6 mm], [-aft_lip, rail.tube_z]]) }
+  bar = extrude(bar_plan, bar_thick)
+
+  sketch hole_plan on yz(outer + 1 mm) {
+    tubes = circle(d: rail.tube_d + slide_gap, center: [-rail.tube_ahead, rail.tube_z]) + circle(d: rail.tube_d + slide_gap, center: [-rail.tube_ahead, -rail.tube_z])
+    // The stop tube of the frame slides through this one.
+    screw = circle(d: 5.9 mm, center: [-2.5 mm, 0])
+    outline = tubes + screw
+  }
+  holes = cut(hole_plan, depth: sleeve + 2 mm)
+
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame high_pad = place(origin: [0, -phone.axis_gap - phone.thick / 2, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame low_pad = place(origin: [0, -phone.axis_gap - phone.thick / 2, 0], z: [1, 0, 0], x: [0, -1, 0])
+  // The spring stands on the crossbar, and the knob on the stop tube's end holds it squeezed.
+  frame spring_foot = place(origin: [outer - sleeve + bar_thick, -2.5 mm, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame clamp_head = place(origin: [rail.stop_end, -2.5 mm, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

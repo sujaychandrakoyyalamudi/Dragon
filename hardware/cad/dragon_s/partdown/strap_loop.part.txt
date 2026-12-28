@@ -1,0 +1,19 @@
+partdown 3
+// A belt loop for a battery strap. The strap's loose end goes through it and ends 10 mm behind it. Its origin is on the base plate's top, under the battery's middle, like the strap's.
+part "Strap loop" {
+  material "TPU 90A" (density: 1200 kg/m3)
+  color "#c9772f"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+  use strap = part("strap_low.part")
+  param wall = 0.8 mm in 0.8 mm..1.6 mm "Wall"
+  param wide = 6 mm in 4 mm..10 mm "Width along the strap"
+  param back = 9 mm in 4 mm..14 mm "From the battery's middle toward the tail"
+  // It goes round two layers of strap: the lower side is thin, as it lies between strap and battery.
+  let low = strap.over - strap.thick / 2 - 0.7 mm
+  let inside = 2 * strap.thick + 0.4 mm
+  let half = strap.strap_wide / 2 + 0.15 mm
+  sketch ring_plan on xz(-back - wide / 2) { outline = rect(2 * half + 2 * wall, 0.6 mm + inside + wall, center: [0, low + (0.6 mm + inside + wall) / 2], corner: 0.5 mm) - rect(2 * half, inside, center: [0, low + 0.6 mm + inside / 2]) }
+  ring = extrude(ring_plan, wide)
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

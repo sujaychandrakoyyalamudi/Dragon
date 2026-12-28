@@ -1,0 +1,60 @@
+{
+ "title": "Test landing",
+ "format": "5.160",
+ "target": 2,
+ "maxDeflection": "6 mm",
+ "body": "arms[0]",
+ "inputs": [
+  "battery.mass",
+  "cradle.phone.mass",
+  "legs.length"
+ ],
+ "partMaterial": "Carbon fiber plate",
+ "madeFor": {
+  "loads": "source=dxel9fm2166136261;axis=z;parts=03b7a,1,0 067zc,1,0 0s7mb,4,0 18mpy,1,0 2exv5,4,1 2k8cs,8,2 4d4g3,2,0 4h9r5,1,0 4iv5w,20,0 63a54,1,0 6nozc,1,0 8489l,1,0 8u2op,2,0 97vqj,1,0 b2gar,2,0 cie9w,4,1 d1zm9,41,5 dkvci,1,0 e0ul3,1,0 e26jd,1,0 e7j2x,16,4 e9ca9,1,0 ef6s8,1,0 fjwku,1,0 gpyc6,1,0 gzcab,4,0 h1tgr,7,0 h9krw,6,0 hn77o,1,1 hq7i2,2,0 id4jv,4,0 if8ml,7,0 k70qz,2,0 kuef2,2,0 lag5g,1,0 lcm5x,4,0 libxp,1,0 ll9pv,1,0 lnvwy,1,0 qls5a,6,0 qred0,1,0 r41r5,1,1 r7baz,2,0 rblxe,14,0 s5nhg,1,0 sdeeg,4,0 sfd5i,1,0 stak5,1,0 taiyd,1,0 tci8a,1,0 twlxl,1,0 ujupq,1,0 uojy0,19,4 v3fcz,4,0 v46oo,3,3 wbf86,1,1 wkb8u,1,0 wm4bf,1,0 wpkye,3,0 xotjs,19,1 xtp0l,1,0 y568m,1,0 zvj6u,1,0;2exv5:contact=0.5,166.4,129.1,166.4 -16.5,16.5,-16.5,16.5 0,5,5,5;2k8cs:contact=0.5,166.4,73.8,113.8,78.2,118.2 -16.5,16.5,-7.7,-6.8,6.8,7.7 0,5,0,0,5,5;cie9w:contact=0.5,166.4,128.1,166.4 -16.5,16.5,-16.5,16.5 0,5,0,0;d1zm9:contact=0.5,166.4,0.5,0.5,17.5,22.4,37,4,4,25.6,27.8,45 -16.5,16.5,-16.5,-16.5,-4,-4,16.5,-16.5,-11.8,4,4,16.5 0,5,0,0,0,0,0,3.5,5,5,5,5;e7j2x:contact=0.5,166.4,134.8,139.7,153.1,158,141.8,146.7,160.1,165 -16.5,16.5,-15.1,-10.2,3.2,8.1,-8.1,-3.2,10.2,15.1 0,5,0,0,0,0,5,5,5,5;hn77o:contact=0.5,166.4,0.5,118.4 -16.5,16.5,-16.5,16.5 0,5,0,0;r41r5:contact=0.5,166.4,15.5,55.9 -16.5,16.5,9.4,16.5 0,5,5,5;uojy0:contact=0.5,166.4,135.2,140.1,153.6,158.5,141.3,146.2,159.7,164.6 -16.5,16.5,-14.7,-9.8,3.7,8.6,-8.6,-3.7,9.8,14.7 0,5,0,0,0,0,0,0,0,0;v46oo:contact=0.5,166.4,0.5,0.5,0.5,0.5,16.5,16.5 -16.5,16.5,-16.5,-16.5,0.5,-0.5,16.5,16.5 0,5,0,0,0,5,5,5;wbf86:contact=0.5,166.4,0.5,49 -16.5,16.5,-16.5,16.5 0,5,5,5;xotjs:contact=0.5,166.4,22.1,28.1 -16.5,16.5,-16.5,-11.4 0,5,0,2.8;hn77o:material=Carbon fiber plate;wbf86:material=Carbon fiber plate;battery.mass @ battery.mass:g1:434 @ battery.mass=434;cradle.phone.mass @ cradle.phone.mass:g1:211 @ cradle.phone.mass=211;legs.length @ legs.length:mm1:124 @ legs.length=124;qls5a:layout=5200,125.1,24.3,24.7,-64.2,165.9,33,5;e7j2x:layout=1240,150.2,0,0,1.6,165.9,33,5;stak5:layout=4880,0,-38.9,-38.9,-39.9,165.9,33,5;fjwku:layout=10900,0,82.5,82.5,-62.5,165.9,33,5;making=iyvxux;weighed=102t6c8,qhhciq 1vs91h5,qhhciq;#=lp3t2w",
+  "touches": "0=1;0:hn77o=1;0:v46oo=0.37;1=1;1:v46oo=0.37;1:wbf86=1;2=1;2:e7j2x=1",
+  "strength": "formed=;settings=1o5yncp;layers=;figures=3311077589;yield=400",
+  "answer": "source=dxel9fm2166136261;axis=z;solid=1777102997;strength=3923745774;up=[0,0,1];asked=2667019930;seconds=9",
+  "edges": "e8ktnu=x 0.5~41 0.5~166.4 median min0:19.97 max:166.4|bolts hole [0,0,-1] from [19.97,-1.6,0] to [23.17,1.6,5] 0t7z-m3x4-314-bc33-@w7e3;19rknse=x 0.5~41 0.5~166.4 median min0:19.97 max:166.4|bolts hole [0,0,-1] from [19.97,-1.6,0] to [23.17,1.6,5] 0t7z-m3x4-314-bc33-@w7e3;k4hch8=x 149.9~149.9 136.66~163.14 middle min0:144.9 max0:154.9,y 0~0 -13.24~13.24 middle min0:-5 max0:5,z -130.1~-130.1 0~5 near min:0 min:0|shaft_hole hole [0,0,-1] from [144.9,-5,0] to [154.9,5,5] 0t7z-lpm3-157-@t33q"
+ },
+ "partBox": [
+  [0.5,-16.5,0],
+  [166.4,16.5,5]
+ ],
+ "partUp": [0,0,1],
+ "down": [0,0,-1],
+ "loadDuration": 0,
+ "clamps": [
+  {
+   "name": "Lower plate",
+   "faces": [
+    "plate flat [0,0,-1] from [0.5,-16.5,0] to [166.4,16.5,0] 0t7z-lpm3-47-@cva5"
+   ],
+   "between": {
+    "x": ["0.5 mm","41 mm"]
+   }
+  },
+  {
+   "name": "Clamp plate",
+   "faces": [
+    "plate flat [0,0,1] from [0.5,-16.5,5] to [166.4,16.5,5] 0t7z-lpm3-47-@69vo"
+   ],
+   "between": {
+    "x": ["0.5 mm","41 mm"]
+   }
+  }
+ ],
+ "forces": [
+  {
+   "name": "Leg hits ground",
+   "faces": [
+    "other_screws hole [0,0,-1] from [159.94,5.12,0] to [163.14,8.32,5] 0t7z-htq9-314-dbud-jrij-@p7yb",
+    "other_screws hole [0,0,-1] from [141.58,10.04,0] to [144.78,13.24,5] 0t7z-ja68-314-v8tk-76rq-@34cc",
+    "other_screws hole [0,0,-1] from [136.66,-8.32,0] to [139.86,-5.12,5] 0t7z-nbtd-314-jrij-dbud-@e901",
+    "other_screws hole [0,0,-1] from [155.02,-13.24,0] to [158.22,-10.04,5] 0t7z-em1k-314-76rq-v8tk-@s7y2"
+   ],
+   "through": ["149.9 mm",0,"-130.1 mm"],
+   "force": ["17.5 N",0,"34.6 N"]
+  }
+ ]
+}

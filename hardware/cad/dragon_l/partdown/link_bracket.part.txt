@@ -1,0 +1,50 @@
+partdown 3
+// The bracket that stands the link board upright on the bottom plate, antenna up in free air. Its origin is on the plate, below the board's back. The board stands behind it, toward +Y.
+part "Link bracket" {
+  material "PA12"
+  color "#3b3f45"
+  made by print(process: "MJF")
+  or made by print(process: "SLS")
+  use board = part("link_board.part")
+  // why: the servo's plug then clears the arm beside it. The USB socket sits above the plate's window, so a cable can come up from below.
+  param board_low = 6 mm in 2 mm..8 mm "Board's lower edge above the plate"
+  param thick = 3 mm in 2.5 mm..4 mm "Upright thickness"
+  param set_back = 2 mm in 1.5 mm..3 mm "Air behind the board"
+  let half = board.hole_square / 2
+  let mid_z = board_low + board.tall / 2
+  let top = mid_z + half + 3.6 mm
+
+  // A frame of two uprights and two bars. The middle stays open for air and cables.
+  sketch frame_plan on xz(set_back) {
+    uprights = rect(8 mm, top, center: [half, top / 2]) + rect(8 mm, top, center: [-half, top / 2])
+    bars = rect(2 * half, 5 mm, center: [0, top - 2.5 mm]) + rect(2 * half, 4 mm, center: [0, mid_z - 4 mm])
+    outline = round(uprights + bars, 1.6 mm)
+  }
+  uprights = extrude(frame_plan, thick)
+  // The board touches only four small pads round its screws.
+  sketch pad_plan on xz { outline = repeat(circle(d: 4.2 mm), at: grid(center: [0, mid_z], count: [2, 2], step: [2 * half, 2 * half])) }
+  pads = extrude(pad_plan, set_back + 0.5 mm)
+
+  // Two feet with a rib each.
+  sketch foot_plan on xy { outline = rect(9.4 mm, 15 mm, center: [half + 0.7 mm, -set_back - 7.5 mm], corner: [0, 0, 2 mm, 2 mm]) }
+  foot_a = extrude(foot_plan, 2.4 mm)
+  sketch rib_plan on yz(half - 4 mm) { outline = polygon([[-set_back - 0.5 mm, 1 mm], [-set_back - 14 mm, 1 mm], [-set_back - 14 mm, 2.4 mm], [-set_back - thick + 0.5 mm, 24 mm], [-set_back - 0.5 mm, 24 mm]]) }
+  rib_a = extrude(rib_plan, 1.6 mm)
+  other_side = mirror(foot_a + rib_a, across: yz)
+
+  screw_holes = hole(foot_a.top, at: [[half + 1.9 mm, -9.8 mm], [-half - 1.9 mm, -9.8 mm]], d: 3.3 mm)
+  sketch bolt_plan on xz { outline = repeat(circle(d: 2.2 mm), at: grid(center: [0, mid_z], count: [2, 2], step: [2 * half, 2 * half])) }
+  bolt_holes = cut(bolt_plan)
+  // The M2 nuts sit in pockets on the front.
+  sketch nut_plan on xz(set_back + thick) { outline = repeat(ngon(6, across: 4.2 mm), at: grid(center: [0, mid_z], count: [2, 2], step: [2 * half, 2 * half])) }
+  nut_pockets = cut(nut_plan, depth: 1.4 mm)
+
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  // The board's Y points up, and its parts face the tail.
+  frame board_seat = place(origin: [0, 0, mid_z], z: [0, 1, 0], x: [-1, 0, 0])
+  frame foot_screws = axis(screw_holes, at: foot_a.top)
+  frame nut_a = place(origin: [half, -set_back - thick + 1.4 mm, mid_z + half], z: [0, -1, 0], x: [1, 0, 0])
+  frame nut_b = place(origin: [-half, -set_back - thick + 1.4 mm, mid_z + half], z: [0, -1, 0], x: [1, 0, 0])
+  frame nut_c = place(origin: [half, -set_back - thick + 1.4 mm, mid_z - half], z: [0, -1, 0], x: [1, 0, 0])
+  frame nut_d = place(origin: [-half, -set_back - thick + 1.4 mm, mid_z - half], z: [0, -1, 0], x: [1, 0, 0])
+}

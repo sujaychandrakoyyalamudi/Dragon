@@ -1,0 +1,5819 @@
+(kicad_sch
+  (version 20230121)
+  (generator eeschema)
+  (uuid 7cdc213a-73fc-5eb7-8586-4965c9635109)
+  (paper "A4")
+  (title_block
+    (title "I2C switch and eight sensor ports")
+    (date "2026-12-26")
+    (rev "1.0")
+    (company "Dragon camera drone")
+    (comment 1 "Port n = channel n of the I2C switch")
+  )
+  (lib_symbols
+    (symbol "dragon:+3V3"
+      (power)
+      (pin_names
+        (offset 0)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "#PWR"
+        (at 0 -3.81 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Value" "+3V3"
+        (at 0 3.556 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "global power"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Power symbol creates a global label with name \"+3V3\""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "+3V3_0_1"
+        (polyline
+          (pts
+            (xy -0.762 1.27)
+            (xy 0 2.54)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 0 0)
+            (xy 0 2.54)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 0 2.54)
+            (xy 0.762 1.27)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "+3V3_1_1"
+        (pin power_in line
+          (at 0 0 90)
+          (length 0) hide
+          (name "+3V3"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:+3V3_SENS"
+      (power)
+      (pin_names
+        (offset 0)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "#PWR"
+        (at 0 -3.81 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Value" "+3V3_SENS"
+        (at 0 3.556 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "global power"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Power symbol creates a global label with name \"+3V3_SENS\""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "+3V3_SENS_0_1"
+        (polyline
+          (pts
+            (xy -0.762 1.27)
+            (xy 0 2.54)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 0 0)
+            (xy 0 2.54)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 0 2.54)
+            (xy 0.762 1.27)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "+3V3_SENS_1_1"
+        (pin power_in line
+          (at 0 0 90)
+          (length 0) hide
+          (name "+3V3_SENS"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:C"
+      (pin_numbers hide)
+      (pin_names
+        (offset 0.254)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "C"
+        (at 0.635 2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Value" "C"
+        (at 0.635 -2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Footprint" ""
+        (at 0.9652 -3.81 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" "~"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "cap capacitor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Unpolarized capacitor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "C_0_1"
+        (polyline
+          (pts
+            (xy -2.032 -0.762)
+            (xy 2.032 -0.762)
+          )
+          (stroke
+            (width 0.508)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy -2.032 0.762)
+            (xy 2.032 0.762)
+          )
+          (stroke
+            (width 0.508)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "C_1_1"
+        (pin passive line
+          (at 0 3.81 270)
+          (length 2.794)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 0 -3.81 90)
+          (length 2.794)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:GND"
+      (power)
+      (pin_names
+        (offset 0)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "#PWR"
+        (at 0 -6.35 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Value" "GND"
+        (at 0 -3.81 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" ""
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "global power"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Power symbol creates a global label with name \"GND\" , ground"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "GND_0_1"
+        (polyline
+          (pts
+            (xy 0 0)
+            (xy 0 -1.27)
+            (xy 1.27 -1.27)
+            (xy 0 -2.54)
+            (xy -1.27 -1.27)
+            (xy 0 -1.27)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "GND_1_1"
+        (pin power_in line
+          (at 0 0 270)
+          (length 0) hide
+          (name "GND"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:JST_SH_Sensor"
+      (pin_names
+        (offset 1.016)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "J"
+        (at -5.08 11.43 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Value" "JST_SH_Sensor"
+        (at -5.08 8.89 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Footprint" "dragon:JST_SH_SM04B-SRSS-TB_Horizontal"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "JST-SH 4-pin side-entry socket, Qwiic pin order"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "JST_SH_Sensor_0_1"
+        (rectangle
+          (start -5.08 7.62)
+          (end 3.81 -7.62)
+          (stroke
+            (width 0.254)
+            (type default)
+          )
+          (fill
+            (type background)
+          )
+        )
+      )
+      (symbol "JST_SH_Sensor_1_1"
+        (pin passive line
+          (at -7.62 5.08 0)
+          (length 2.54)
+          (name "GND"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at -7.62 2.54 0)
+          (length 2.54)
+          (name "3V3"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at -7.62 0 0)
+          (length 2.54)
+          (name "SDA"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "3"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at -7.62 -2.54 0)
+          (length 2.54)
+          (name "SCL"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "4"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 0 -10.16 90)
+          (length 2.54)
+          (name "MP"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "MP"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:R"
+      (pin_numbers hide)
+      (pin_names
+        (offset 0)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "R"
+        (at 2.032 0 90)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Value" "R"
+        (at 0 0 90)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at -1.778 0 90)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" "~"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_keywords" "R res resistor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "Resistor"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "R_0_1"
+        (rectangle
+          (start -1.016 -2.54)
+          (end 1.016 2.54)
+          (stroke
+            (width 0.254)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "R_1_1"
+        (pin passive line
+          (at 0 3.81 270)
+          (length 1.27)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 0 -3.81 90)
+          (length 1.27)
+          (name "~"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+    (symbol "dragon:TCA9548A_RGE"
+      (pin_names
+        (offset 1.016)
+      )
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "U"
+        (at -10.16 26.67 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Value" "TCA9548ARGER"
+        (at -10.16 24.13 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          (justify left)
+        )
+      )
+      (property "Footprint" "dragon:Texas_RGE0024C_VQFN-24-1EP_4x4mm_P0.5mm_EP2.1x2.1mm"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "Datasheet" "https://www.ti.com/lit/ds/symlink/tca9548a.pdf"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (property "ki_description" "8-channel I2C switch with reset, VQFN-24; pins as KiCad TCA9548ARGER, exposed pad tied to ground"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          ) hide
+        )
+      )
+      (symbol "TCA9548A_RGE_0_1"
+        (rectangle
+          (start -10.16 22.86)
+          (end 10.16 -20.32)
+          (stroke
+            (width 0.254)
+            (type default)
+          )
+          (fill
+            (type background)
+          )
+        )
+      )
+      (symbol "TCA9548A_RGE_1_1"
+        (pin power_in line
+          (at -5.08 25.4 270)
+          (length 2.54)
+          (name "VCC"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "21"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin power_in line
+          (at -2.54 -22.86 90)
+          (length 2.54)
+          (name "GND"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "9"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 2.54 -22.86 90)
+          (length 2.54)
+          (name "EP"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "25"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at -12.7 15.24 0)
+          (length 2.54)
+          (name "SDA"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "20"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin input line
+          (at -12.7 12.7 0)
+          (length 2.54)
+          (name "SCL"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "19"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin input line
+          (at -12.7 5.08 0)
+          (length 2.54)
+          (name "~{RESET}"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "24"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin input line
+          (at -12.7 -5.08 0)
+          (length 2.54)
+          (name "A0"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "22"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin input line
+          (at -12.7 -7.62 0)
+          (length 2.54)
+          (name "A1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "23"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin input line
+          (at -12.7 -10.16 0)
+          (length 2.54)
+          (name "A2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "18"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 20.32 180)
+          (length 2.54)
+          (name "SD0"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 17.78 180)
+          (length 2.54)
+          (name "SC0"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 15.24 180)
+          (length 2.54)
+          (name "SD1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "3"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 12.7 180)
+          (length 2.54)
+          (name "SC1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "4"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 10.16 180)
+          (length 2.54)
+          (name "SD2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "5"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 7.62 180)
+          (length 2.54)
+          (name "SC2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "6"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 5.08 180)
+          (length 2.54)
+          (name "SD3"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "7"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 2.54 180)
+          (length 2.54)
+          (name "SC3"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "8"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 0 180)
+          (length 2.54)
+          (name "SD4"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "10"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 -2.54 180)
+          (length 2.54)
+          (name "SC4"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "11"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 -5.08 180)
+          (length 2.54)
+          (name "SD5"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "12"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 -7.62 180)
+          (length 2.54)
+          (name "SC5"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "13"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 -10.16 180)
+          (length 2.54)
+          (name "SD6"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "14"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 -12.7 180)
+          (length 2.54)
+          (name "SC6"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "15"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 -15.24 180)
+          (length 2.54)
+          (name "SD7"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "16"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin bidirectional line
+          (at 12.7 -17.78 180)
+          (length 2.54)
+          (name "SC7"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "17"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+  (junction
+    (at 53.34 99.06)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid 2f06e1a1-c5e4-55fd-8b5a-8449df748f58)
+  )
+  (junction
+    (at 44.45 55.88)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid baa6ed30-35ea-56a0-bd61-1341b5164d3b)
+  )
+  (junction
+    (at 34.29 83.82)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid 3acd3945-79bf-5c3b-bfd3-db117bac3731)
+  )
+  (junction
+    (at 68.58 114.3)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid 7a40a252-c02a-5dfd-906e-a0c44bd46048)
+  )
+  (junction
+    (at 53.34 96.52)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid 1ae385ed-23d5-5e4e-96e6-27a603adae2f)
+  )
+  (junction
+    (at 44.45 76.2)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid 63dfdf33-a89f-582f-ae22-8d824d7a90f4)
+  )
+  (junction
+    (at 66.04 55.88)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid f073bed9-f994-5bfe-898c-7c210f70d821)
+  )
+  (junction
+    (at 54.61 73.66)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid e4acd696-3095-5b64-a417-2efb1bb3b218)
+  )
+  (junction
+    (at 54.61 55.88)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid ba7c685c-b80e-50c1-a391-9268c1fbceb4)
+  )
+  (wire
+    (pts
+      (xy 66.04 53.34)
+      (xy 66.04 55.88)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid ef5f1d20-5666-58b7-a382-7b6ac36c721e)
+  )
+  (wire
+    (pts
+      (xy 66.04 55.88)
+      (xy 66.04 63.5)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 12ee1b53-6191-5cab-b96c-efdac7ae7f5a)
+  )
+  (wire
+    (pts
+      (xy 66.04 55.88)
+      (xy 54.61 55.88)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid db561623-5c09-5902-8d74-27ff3d768318)
+  )
+  (wire
+    (pts
+      (xy 54.61 55.88)
+      (xy 44.45 55.88)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 111ea0fa-7d70-5e9a-a5c7-e8cbb1573414)
+  )
+  (wire
+    (pts
+      (xy 44.45 55.88)
+      (xy 34.29 55.88)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid aab80a36-4ce2-501f-ad23-bd0e7db237f0)
+  )
+  (wire
+    (pts
+      (xy 68.58 111.76)
+      (xy 68.58 114.3)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 2324665d-e79a-5f7b-8bf3-b7d9e3c043c5)
+  )
+  (wire
+    (pts
+      (xy 68.58 114.3)
+      (xy 73.66 114.3)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 08459cd4-97eb-5807-bfa8-89086161d4fa)
+  )
+  (wire
+    (pts
+      (xy 73.66 114.3)
+      (xy 73.66 111.76)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 03481cc8-6c96-50fb-9ac2-340f87507596)
+  )
+  (wire
+    (pts
+      (xy 54.61 63.5)
+      (xy 54.61 73.66)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 7d622ddf-3e69-5a2a-8294-0b14afd36b1a)
+  )
+  (wire
+    (pts
+      (xy 44.45 63.5)
+      (xy 44.45 76.2)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid a502727d-fb3e-528e-9176-fd9bf4bb3a0a)
+  )
+  (wire
+    (pts
+      (xy 34.29 63.5)
+      (xy 34.29 83.82)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid a83d81a2-7e84-5be4-9a9a-73820647583b)
+  )
+  (wire
+    (pts
+      (xy 58.42 73.66)
+      (xy 54.61 73.66)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 2513d3b9-fe55-5435-aa02-80130181d069)
+  )
+  (wire
+    (pts
+      (xy 54.61 73.66)
+      (xy 31.75 73.66)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 945ae837-3f69-5c36-9a3d-ada01248468a)
+  )
+  (wire
+    (pts
+      (xy 58.42 76.2)
+      (xy 44.45 76.2)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid dcac99b4-5ca4-5611-a44d-a826decef5ca)
+  )
+  (wire
+    (pts
+      (xy 44.45 76.2)
+      (xy 31.75 76.2)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 439f2a1f-52de-5ef1-ac7b-318075d5346d)
+  )
+  (wire
+    (pts
+      (xy 58.42 83.82)
+      (xy 34.29 83.82)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid bed56e13-aec9-5b01-95ee-6cf0b4a23a62)
+  )
+  (wire
+    (pts
+      (xy 34.29 83.82)
+      (xy 31.75 83.82)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 0cdb6dcf-344c-578b-8b9d-d88ffe2341ef)
+  )
+  (wire
+    (pts
+      (xy 58.42 93.98)
+      (xy 53.34 93.98)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 03e8c8bc-e167-5fc4-a1ce-c2e415c88620)
+  )
+  (wire
+    (pts
+      (xy 53.34 93.98)
+      (xy 53.34 96.52)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid c113e812-ba9d-5a3e-bc80-1b9df7e9f554)
+  )
+  (wire
+    (pts
+      (xy 53.34 96.52)
+      (xy 53.34 99.06)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 772b2f5f-1ebf-5df1-9176-d61721521b12)
+  )
+  (wire
+    (pts
+      (xy 53.34 99.06)
+      (xy 53.34 101.6)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid b3c9af45-1b76-5af4-87b2-b1ac4a1d6c69)
+  )
+  (wire
+    (pts
+      (xy 58.42 96.52)
+      (xy 53.34 96.52)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 4a550e68-1a88-5e05-91cd-f42277542fcd)
+  )
+  (wire
+    (pts
+      (xy 58.42 99.06)
+      (xy 53.34 99.06)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid ec8dba2f-e4e7-5b2e-b04e-e8411aa8920d)
+  )
+  (wire
+    (pts
+      (xy 83.82 68.58)
+      (xy 91.44 68.58)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 96cf6c20-ea27-5143-aa22-3a11f76c47c9)
+  )
+  (wire
+    (pts
+      (xy 83.82 71.12)
+      (xy 91.44 71.12)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 2aeec893-42f5-5580-8bad-64d65fbb4f49)
+  )
+  (wire
+    (pts
+      (xy 83.82 73.66)
+      (xy 91.44 73.66)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 786c35c5-7077-5077-8db7-374472463d05)
+  )
+  (wire
+    (pts
+      (xy 83.82 76.2)
+      (xy 91.44 76.2)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 69341354-f433-56f0-9318-d2b32f518914)
+  )
+  (wire
+    (pts
+      (xy 83.82 78.74)
+      (xy 91.44 78.74)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid d1a3f9a8-ea13-51b6-ad83-455806ddfd6d)
+  )
+  (wire
+    (pts
+      (xy 83.82 81.28)
+      (xy 91.44 81.28)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid e06593c6-34b0-591b-9c90-c411c7e03e4c)
+  )
+  (wire
+    (pts
+      (xy 83.82 83.82)
+      (xy 91.44 83.82)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 8f04ccd4-9784-5792-b27f-8972f1f57c4b)
+  )
+  (wire
+    (pts
+      (xy 83.82 86.36)
+      (xy 91.44 86.36)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid ca35ca70-539b-5d93-8e88-5210c28ea0c1)
+  )
+  (wire
+    (pts
+      (xy 83.82 88.9)
+      (xy 91.44 88.9)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 2798330c-bcf2-5e36-880e-d1f3678ef9ca)
+  )
+  (wire
+    (pts
+      (xy 83.82 91.44)
+      (xy 91.44 91.44)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 3b9807db-21fa-576f-9380-ea41740c8931)
+  )
+  (wire
+    (pts
+      (xy 83.82 93.98)
+      (xy 91.44 93.98)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 14643fd3-5ce6-5038-96d6-21ebc49781a3)
+  )
+  (wire
+    (pts
+      (xy 83.82 96.52)
+      (xy 91.44 96.52)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 3a1d184e-e7f3-5af5-84e5-360d6fd56da9)
+  )
+  (wire
+    (pts
+      (xy 83.82 99.06)
+      (xy 91.44 99.06)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 5587e280-0496-5a51-9ec8-78dc166eee0c)
+  )
+  (wire
+    (pts
+      (xy 83.82 101.6)
+      (xy 91.44 101.6)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid d5dfdd2f-56fb-572f-9ab8-d10d06b037ba)
+  )
+  (wire
+    (pts
+      (xy 83.82 104.14)
+      (xy 91.44 104.14)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid d4658b42-c6d9-5800-95b8-de9003637e97)
+  )
+  (wire
+    (pts
+      (xy 83.82 106.68)
+      (xy 91.44 106.68)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 8bb9dc5e-32c2-53c3-8961-95f9f6c6f1c0)
+  )
+  (wire
+    (pts
+      (xy 160.02 30.48)
+      (xy 151.13 30.48)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 7c0a1d3b-1713-5652-88c0-f9adb0d6b3cb)
+  )
+  (wire
+    (pts
+      (xy 151.13 30.48)
+      (xy 151.13 45.72)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid feee95b4-f44d-5d8b-b5d4-30c7cb627ff9)
+  )
+  (wire
+    (pts
+      (xy 160.02 33.02)
+      (xy 144.78 33.02)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid e0221b8b-ba92-5175-b057-11013a4ce593)
+  )
+  (wire
+    (pts
+      (xy 160.02 35.56)
+      (xy 142.24 35.56)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 44626fde-5484-54be-8685-e179f690b8aa)
+  )
+  (wire
+    (pts
+      (xy 160.02 38.1)
+      (xy 142.24 38.1)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 884417fa-79bc-593e-8711-5ff849809d14)
+  )
+  (wire
+    (pts
+      (xy 160.02 64.77)
+      (xy 151.13 64.77)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 93e88297-cb1b-5c60-a5f4-ad4c2b8e6b30)
+  )
+  (wire
+    (pts
+      (xy 151.13 64.77)
+      (xy 151.13 80.01)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 1b77c1ec-5903-51c5-bb08-76dafc5ce21e)
+  )
+  (wire
+    (pts
+      (xy 160.02 67.31)
+      (xy 144.78 67.31)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 568f8ad6-264a-5020-aa88-657240b1dc66)
+  )
+  (wire
+    (pts
+      (xy 160.02 69.85)
+      (xy 142.24 69.85)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid a09b5ed3-ef92-5bcf-8ad7-d410b9258250)
+  )
+  (wire
+    (pts
+      (xy 160.02 72.39)
+      (xy 142.24 72.39)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid c680e3a4-146d-559b-83be-770aca9a1411)
+  )
+  (wire
+    (pts
+      (xy 160.02 99.06)
+      (xy 151.13 99.06)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 8ff8d62d-12bd-565f-867e-e7d2fb2b964f)
+  )
+  (wire
+    (pts
+      (xy 151.13 99.06)
+      (xy 151.13 114.3)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 75e7491d-7689-50f0-81bc-2117d855cb41)
+  )
+  (wire
+    (pts
+      (xy 160.02 101.6)
+      (xy 144.78 101.6)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 86d16724-8df3-5cc8-946a-5f20048bf60c)
+  )
+  (wire
+    (pts
+      (xy 160.02 104.14)
+      (xy 142.24 104.14)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 60e48363-f554-5ec8-8d63-d4cac0bf8710)
+  )
+  (wire
+    (pts
+      (xy 160.02 106.68)
+      (xy 142.24 106.68)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid f798b848-308a-5911-88e1-964c9f1ea5af)
+  )
+  (wire
+    (pts
+      (xy 160.02 133.35)
+      (xy 151.13 133.35)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid d071eb42-23e7-5622-b90f-fe05385947cd)
+  )
+  (wire
+    (pts
+      (xy 151.13 133.35)
+      (xy 151.13 148.59)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 5da4901e-c96b-57fd-82b0-a331763efcdf)
+  )
+  (wire
+    (pts
+      (xy 160.02 135.89)
+      (xy 144.78 135.89)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid e2c84b96-319a-5640-a37d-f69caac4d3b1)
+  )
+  (wire
+    (pts
+      (xy 160.02 138.43)
+      (xy 142.24 138.43)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid ae75a324-b92a-5a7e-9640-403ea88e415f)
+  )
+  (wire
+    (pts
+      (xy 160.02 140.97)
+      (xy 142.24 140.97)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid a50267da-318a-502b-9e4c-ef4694965951)
+  )
+  (wire
+    (pts
+      (xy 238.76 30.48)
+      (xy 229.87 30.48)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 8b208069-66e0-5197-96b7-ad887e155f87)
+  )
+  (wire
+    (pts
+      (xy 229.87 30.48)
+      (xy 229.87 45.72)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid c38a6b5f-cb03-5d73-9f2a-cb848634d5c2)
+  )
+  (wire
+    (pts
+      (xy 238.76 33.02)
+      (xy 223.52 33.02)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 5401fdd8-8d18-5303-82a0-c16845493376)
+  )
+  (wire
+    (pts
+      (xy 238.76 35.56)
+      (xy 220.98 35.56)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 7b05747a-f0ac-50a4-b50b-9697177fa667)
+  )
+  (wire
+    (pts
+      (xy 238.76 38.1)
+      (xy 220.98 38.1)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid a118ff5f-397e-5910-b75b-0a7e6ae3a69e)
+  )
+  (wire
+    (pts
+      (xy 238.76 64.77)
+      (xy 229.87 64.77)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 344bd771-792f-5497-a93d-303a42cfadb8)
+  )
+  (wire
+    (pts
+      (xy 229.87 64.77)
+      (xy 229.87 80.01)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 8daedf62-a981-5af0-8459-7e628fadc23b)
+  )
+  (wire
+    (pts
+      (xy 238.76 67.31)
+      (xy 223.52 67.31)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid b77be2fe-9f21-542a-876a-e89987e74b4a)
+  )
+  (wire
+    (pts
+      (xy 238.76 69.85)
+      (xy 220.98 69.85)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 0f1adaf5-85f2-5061-ad58-49373e07f348)
+  )
+  (wire
+    (pts
+      (xy 238.76 72.39)
+      (xy 220.98 72.39)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid f570728f-bc19-5539-b6fc-7104124c5689)
+  )
+  (wire
+    (pts
+      (xy 238.76 99.06)
+      (xy 229.87 99.06)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 726aeb36-b687-5bb4-8c3a-ec2ef05cbeb1)
+  )
+  (wire
+    (pts
+      (xy 229.87 99.06)
+      (xy 229.87 114.3)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid d1a19156-bc8e-5a0f-850c-05e1fa7658d0)
+  )
+  (wire
+    (pts
+      (xy 238.76 101.6)
+      (xy 223.52 101.6)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 4e7acd6d-15a8-51da-b641-4fe688f8f52b)
+  )
+  (wire
+    (pts
+      (xy 238.76 104.14)
+      (xy 220.98 104.14)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 5c3147cf-61a7-57ae-8735-00b5ad04cf99)
+  )
+  (wire
+    (pts
+      (xy 238.76 106.68)
+      (xy 220.98 106.68)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid ba1693ed-9665-57e8-9602-561602501dbb)
+  )
+  (wire
+    (pts
+      (xy 238.76 133.35)
+      (xy 229.87 133.35)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 31c525d7-49c7-50c3-af96-1f4f31111be1)
+  )
+  (wire
+    (pts
+      (xy 229.87 133.35)
+      (xy 229.87 148.59)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid fa564945-737a-5d89-abcf-f7f5d810c165)
+  )
+  (wire
+    (pts
+      (xy 238.76 135.89)
+      (xy 223.52 135.89)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 85e25a15-53d5-5996-a552-8f78a1130a69)
+  )
+  (wire
+    (pts
+      (xy 238.76 138.43)
+      (xy 220.98 138.43)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 3a5a95a2-0430-575d-a921-dfff1b727c74)
+  )
+  (wire
+    (pts
+      (xy 238.76 140.97)
+      (xy 220.98 140.97)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid 0ebd57f9-9abc-505c-b72a-02d1d39f1142)
+  )
+  (rectangle
+    (start 12.7 17.78)
+    (end 121.92 167.64)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 72d3d475-b81b-55b2-947b-ea392a3186b9)
+  )
+  (text "I2C switch"
+    (at 13.97 19.05 0)
+    (effects
+      (font
+        (size 1.8 1.8) bold
+      )
+      (justify left top)
+    )
+    (uuid 05f8997e-963e-55a4-b41a-5466f5b4a8a1)
+  )
+  (symbol
+    (lib_id "dragon:TCA9548A_RGE")
+    (at 71.12 88.9 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid be78f384-5300-5e1f-8d45-87c2c17ab948)
+    (property "Reference" "U7"
+      (at 61.214 64.389 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "TCA9548ARGER"
+      (at 70.104 64.389 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:Texas_RGE0024C_VQFN-24-1EP_4x4mm_P0.5mm_EP2.1x2.1mm"
+      (at 71.12 88.9 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "https://www.ti.com/lit/ds/symlink/tca9548a.pdf"
+      (at 71.12 88.9 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "Texas Instruments"
+      (at 71.12 88.9 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "TCA9548ARGER"
+      (at 71.12 88.9 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C555456"
+      (at 71.12 88.9 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 71.12 88.9 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "PCA9548ARGER (C3217144)"
+      (at 71.12 88.9 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "I2C switch, address 0x70"
+      (at 71.12 88.9 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "21"
+      (uuid 3f05c0fd-fd77-5931-bfbd-c7a377c5f944)
+    )
+    (pin "9"
+      (uuid 4c71292a-20f3-5de5-adfa-cd6448a6f794)
+    )
+    (pin "25"
+      (uuid ac5ee195-c77e-5d49-9e51-2aacac25a68e)
+    )
+    (pin "20"
+      (uuid 44785af1-f0ac-52f1-8aa3-86ea27353a7e)
+    )
+    (pin "19"
+      (uuid e90aa23d-8f7d-52c8-9171-634b2bb0a92c)
+    )
+    (pin "24"
+      (uuid 555eaf54-4d88-569c-b366-d09e5ddbff73)
+    )
+    (pin "22"
+      (uuid 9e13c697-1b89-58f0-bcbf-a0a97278d334)
+    )
+    (pin "23"
+      (uuid 78d7fcd6-d897-5e2a-b026-f158f5a84013)
+    )
+    (pin "18"
+      (uuid 5bca64d6-e2f1-51f8-9af2-be9aece6a4f2)
+    )
+    (pin "1"
+      (uuid 9a82bde1-ce17-5da3-b7e0-6fefb00ee190)
+    )
+    (pin "2"
+      (uuid ab30088c-77a0-550c-851e-015098341486)
+    )
+    (pin "3"
+      (uuid 8a889964-26d6-5326-8293-eec23d44dfb3)
+    )
+    (pin "4"
+      (uuid e3b26fc0-0702-57f7-90bd-fa17dacfaca7)
+    )
+    (pin "5"
+      (uuid b2c01cb2-db75-59fc-a91b-a650c7f45c75)
+    )
+    (pin "6"
+      (uuid 7e8f5cec-440a-5e11-84cf-70d61791a148)
+    )
+    (pin "7"
+      (uuid 4a5a36f6-77b6-599c-b185-e91cc0538bac)
+    )
+    (pin "8"
+      (uuid 7bee8e9b-cf9c-5a0d-9055-46763d29b6b6)
+    )
+    (pin "10"
+      (uuid 4e220c7e-e8e7-5ffb-9128-107975e0648e)
+    )
+    (pin "11"
+      (uuid 4a4c51d0-aa91-566f-871d-b4be9a49e8b0)
+    )
+    (pin "12"
+      (uuid 9052d7a0-0f07-5039-878e-2713f9839b55)
+    )
+    (pin "13"
+      (uuid 84afbce4-776b-528b-aa6b-11caabd32b03)
+    )
+    (pin "14"
+      (uuid aff8aaf2-45a7-544e-a493-f0e70a20d12f)
+    )
+    (pin "15"
+      (uuid c0280b4d-0b03-52b3-8509-81ac24b081ea)
+    )
+    (pin "16"
+      (uuid e999dd68-c3b8-541f-a6b2-cdd720933438)
+    )
+    (pin "17"
+      (uuid 588d1b0b-1dfb-5acd-849e-97aaab12057e)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "U7")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:+3V3")
+    (at 66.04 53.34 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid c47f46a8-7e26-592c-95ae-ffefe670ea55)
+    (property "Reference" "#PWR069"
+      (at 66.04 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+3V3"
+      (at 66.04 49.657 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 66.04 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 66.04 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid ae02f322-0224-56bc-b324-0517ba116c56)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR069")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:C")
+    (at 104.14 41.91 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 3082074b-274b-525c-801e-9c31924caee4)
+    (property "Reference" "C24"
+      (at 106.553 40.767 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "100nF"
+      (at 106.553 43.18 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:C_0402_1005Metric"
+      (at 104.14 41.91 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 104.14 41.91 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "Samsung"
+      (at 104.14 41.91 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "CL05B104KO5NNNC"
+      (at 104.14 41.91 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C1525"
+      (at 104.14 41.91 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 104.14 41.91 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 100 nF X7R 16 V 0402"
+      (at 104.14 41.91 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Mux supply"
+      (at 104.14 41.91 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 1ef7566c-564f-5109-a843-f5b63fc775f7)
+    )
+    (pin "2"
+      (uuid aefcc2fb-eb20-53fa-a54a-ef69567d14e6)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "C24")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:+3V3")
+    (at 104.14 38.1 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid c2c62293-e28a-5b4f-8257-2621a3dab2fa)
+    (property "Reference" "#PWR070"
+      (at 104.14 38.1 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+3V3"
+      (at 104.14 34.417 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 104.14 38.1 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 104.14 38.1 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid f7556929-33a6-5a5c-8a97-4e0035450931)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR070")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 104.14 45.72 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 5a9cda3b-1afe-565e-96bd-75886a172027)
+    (property "Reference" "#PWR071"
+      (at 104.14 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 104.14 49.403 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 104.14 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 104.14 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 03a9d6a2-09f2-5bbe-aa8b-9d1db1feb525)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR071")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 68.58 114.3 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 0db69930-ea2e-5416-a5b7-a2957d5e321b)
+    (property "Reference" "#PWR072"
+      (at 68.58 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 68.58 117.983 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 68.58 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 68.58 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 299d505d-e0b1-5fe9-918c-d802e0568541)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR072")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:R")
+    (at 54.61 59.69 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 119aa997-1506-500c-885d-a20f6d483072)
+    (property "Reference" "R26"
+      (at 52.705 58.547 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Value" "2.2k"
+      (at 52.705 60.833 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Footprint" "dragon:R_0402_1005Metric"
+      (at 54.61 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 54.61 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "UNI-ROYAL"
+      (at 54.61 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "0402WGF2201TCE"
+      (at 54.61 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C25879"
+      (at 54.61 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 54.61 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1 % 0402 resistor of this value"
+      (at 54.61 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "I2C SDA pull-up"
+      (at 54.61 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 5e088d3d-fc91-5ac6-99d8-943ded27e10c)
+    )
+    (pin "2"
+      (uuid 41393120-de3c-5b0a-add9-64921d70c64c)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "R26")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:R")
+    (at 44.45 59.69 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 5ca856a3-7329-5bb9-a22a-01f053b0f526)
+    (property "Reference" "R27"
+      (at 42.545 58.547 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Value" "2.2k"
+      (at 42.545 60.833 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Footprint" "dragon:R_0402_1005Metric"
+      (at 44.45 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 44.45 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "UNI-ROYAL"
+      (at 44.45 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "0402WGF2201TCE"
+      (at 44.45 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C25879"
+      (at 44.45 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 44.45 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1 % 0402 resistor of this value"
+      (at 44.45 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "I2C SCL pull-up"
+      (at 44.45 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid f06cc889-5f89-5402-bfe4-8262a5eb085c)
+    )
+    (pin "2"
+      (uuid 0d794d83-20ed-59a0-ac71-b308f6732d98)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "R27")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:R")
+    (at 34.29 59.69 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 97ac86fa-2ace-59d2-ad8a-1ecb7a93adb0)
+    (property "Reference" "R28"
+      (at 32.385 58.547 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Value" "10k"
+      (at 32.385 60.833 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Footprint" "dragon:R_0402_1005Metric"
+      (at 34.29 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 34.29 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "UNI-ROYAL"
+      (at 34.29 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "0402WGF1002TCE"
+      (at 34.29 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C25744"
+      (at 34.29 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 34.29 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1 % 0402 resistor of this value"
+      (at 34.29 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Pull-up, mux reset"
+      (at 34.29 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid e6d9ff14-c364-5258-92ce-eb6396a2b650)
+    )
+    (pin "2"
+      (uuid e2ed55e5-3f08-5abb-9412-73a7343b14f8)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "R28")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (global_label "I2C_SDA"
+    (shape bidirectional)
+    (at 31.75 73.66 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid a64c53c2-efd7-5d53-8adc-d0f9c29b749d)
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 0 0 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+  )
+  (global_label "I2C_SCL"
+    (shape input)
+    (at 31.75 76.2 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid 04845601-d357-57c8-81fb-ac27a3cac49a)
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 0 0 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+  )
+  (global_label "MUX_RST_N"
+    (shape input)
+    (at 31.75 83.82 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid cb8a2329-c9f3-5353-b101-a406c9ec761d)
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 0 0 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 53.34 101.6 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid f22e96a1-35a2-55b1-bb1d-4c8c1fdd1e5a)
+    (property "Reference" "#PWR073"
+      (at 53.34 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 53.34 105.283 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 53.34 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 53.34 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 9215e089-1a42-57d5-a19e-c0dcbe386e63)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR073")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "S0_SDA"
+    (at 91.44 68.58 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid e3a334db-b28e-56ec-85f5-c43cd94d6189)
+  )
+  (label "S0_SCL"
+    (at 91.44 71.12 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 1a3e7b2d-c8ba-5f33-afcd-1b83a0b7408e)
+  )
+  (label "S1_SDA"
+    (at 91.44 73.66 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid b6d11e1a-1322-5938-99fd-5760a05dd608)
+  )
+  (label "S1_SCL"
+    (at 91.44 76.2 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 95773f85-c774-576c-bfed-2837d695eded)
+  )
+  (label "S2_SDA"
+    (at 91.44 78.74 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 9566e7c9-eb8b-5894-b8aa-1c2f51e1846c)
+  )
+  (label "S2_SCL"
+    (at 91.44 81.28 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 715c9f80-7ea0-58e0-ae79-130d0922f312)
+  )
+  (label "S3_SDA"
+    (at 91.44 83.82 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 66e7b536-d584-543e-8e6a-02568c867736)
+  )
+  (label "S3_SCL"
+    (at 91.44 86.36 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 691648f4-1b33-5f90-aae2-540d24be2b86)
+  )
+  (label "S4_SDA"
+    (at 91.44 88.9 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 8ec20096-5746-5c04-a2ca-258e1e2f7c73)
+  )
+  (label "S4_SCL"
+    (at 91.44 91.44 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 3687f3ca-fb21-5344-ad26-f057ff220e0a)
+  )
+  (label "S5_SDA"
+    (at 91.44 93.98 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 3fe06ae5-2700-5f2f-82ea-86cc5d2cb306)
+  )
+  (label "S5_SCL"
+    (at 91.44 96.52 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid d2b86eec-e683-5e36-83b4-b5b13d0c9363)
+  )
+  (label "S6_SDA"
+    (at 91.44 99.06 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 32daf3a2-2247-5aa0-afc7-346a44ae3fe2)
+  )
+  (label "S6_SCL"
+    (at 91.44 101.6 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 0cd4275b-b675-5534-94a9-111184df4cf0)
+  )
+  (label "S7_SDA"
+    (at 91.44 104.14 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid 0aee4960-d640-581d-83f8-6b1a363941b8)
+  )
+  (label "S7_SCL"
+    (at 91.44 106.68 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid b5b793e0-63ec-5a6d-b81f-b2d9b83a8faa)
+  )
+  (text "Address 0x70 (A0, A1 and A2 at GND).\n\nEach pod sits on its own channel, so all pods keep the same address\n(0x29 as 7 bits, written 0x52 in the ST documents).\n\nThe pull-ups of the pod side are on the pods.\n\nKeep MUX_RST_N low while the sensor supply is off, so the switch\ncannot feed current into unpowered pods."
+    (at 15.24 139.7 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid 9f55f3c7-28d3-5d44-b08d-720e317e3efc)
+  )
+  (rectangle
+    (start 127 19.05)
+    (end 200.66 50.8)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 353987ba-5532-5c7e-a99a-de0a84427c0f)
+  )
+  (text "Port 0  front"
+    (at 128.27 20.32 0)
+    (effects
+      (font
+        (size 1.6 1.6) bold
+      )
+      (justify left top)
+    )
+    (uuid 9b142101-4dec-5fa2-adcf-7d75c63d4d08)
+  )
+  (symbol
+    (lib_id "dragon:JST_SH_Sensor")
+    (at 167.64 35.56 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid b8a42a99-5a74-5bd3-80c9-d5aba202c45a)
+    (property "Reference" "J10"
+      (at 174.244 33.274 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "Sensor 0"
+      (at 174.244 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:JST_SH_SM04B-SRSS-TB_Horizontal"
+      (at 167.64 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf"
+      (at 167.64 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "JST"
+      (at 167.64 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "SM04B-SRSS-TB(LF)(SN)"
+      (at 167.64 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C160404"
+      (at 167.64 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 167.64 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1.0 mm SH-type 4-pin side-entry socket with the same drawing"
+      (at 167.64 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Sensor port 0 (mux channel 0): 1 GND, 2 3V3, 3 SDA, 4 SCL"
+      (at 167.64 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 4fabf56d-96cc-58ab-930c-aad0bd589321)
+    )
+    (pin "2"
+      (uuid fdcd1da9-f00f-5304-99af-cae37a9a69da)
+    )
+    (pin "3"
+      (uuid 36606378-3f4a-5994-9977-8039fa2fa103)
+    )
+    (pin "4"
+      (uuid 1c8585ff-a511-5c0e-833d-d2091c3e6725)
+    )
+    (pin "MP"
+      (uuid 4316528a-b044-56df-9f97-affb1c700042)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "J10")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 151.13 45.72 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 1493f019-6c0c-589a-af7d-83b8c539ed2b)
+    (property "Reference" "#PWR074"
+      (at 151.13 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 151.13 49.403 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 151.13 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 151.13 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 65a0ee7a-e39d-59b4-8e4f-e1e7a5ddbc09)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR074")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:+3V3_SENS")
+    (at 144.78 33.02 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid fed8d5fe-8a58-577a-a86e-78ab7ff016d8)
+    (property "Reference" "#PWR075"
+      (at 144.78 33.02 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+3V3_SENS"
+      (at 144.78 29.337 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 144.78 33.02 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 144.78 33.02 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid e4aea1a3-dbcd-55df-bec1-c5e622b48cf3)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR075")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "S0_SDA"
+    (at 142.24 35.56 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 05791a00-7d87-54dc-8aec-a9ecc76d4203)
+  )
+  (label "S0_SCL"
+    (at 142.24 38.1 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 65a3c1f5-1fe7-5a1c-a52c-7082822ef0f3)
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 167.64 45.72 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 224e0282-57ff-5824-81f1-9da9f11949e1)
+    (property "Reference" "#PWR076"
+      (at 167.64 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 167.64 49.403 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 167.64 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 167.64 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid d206ed0f-dfb0-5e2b-a64c-9521cc8c596d)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR076")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (rectangle
+    (start 127 53.34)
+    (end 200.66 85.09)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 811b0883-a472-569e-b0fb-bb511cf51dc6)
+  )
+  (text "Port 1  front right"
+    (at 128.27 54.61 0)
+    (effects
+      (font
+        (size 1.6 1.6) bold
+      )
+      (justify left top)
+    )
+    (uuid 2d3adee6-9872-5c49-9bff-9b03760ec183)
+  )
+  (symbol
+    (lib_id "dragon:JST_SH_Sensor")
+    (at 167.64 69.85 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid bc9e9d34-ccb2-5144-9251-f1ed1fc35f71)
+    (property "Reference" "J11"
+      (at 174.244 67.564 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "Sensor 1"
+      (at 174.244 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:JST_SH_SM04B-SRSS-TB_Horizontal"
+      (at 167.64 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf"
+      (at 167.64 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "JST"
+      (at 167.64 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "SM04B-SRSS-TB(LF)(SN)"
+      (at 167.64 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C160404"
+      (at 167.64 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 167.64 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1.0 mm SH-type 4-pin side-entry socket with the same drawing"
+      (at 167.64 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Sensor port 1 (mux channel 1): 1 GND, 2 3V3, 3 SDA, 4 SCL"
+      (at 167.64 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 71693923-c7ba-5c5d-87bf-c79f65fb7837)
+    )
+    (pin "2"
+      (uuid acede854-e049-5876-be37-15bdb2ea6447)
+    )
+    (pin "3"
+      (uuid 65a02cbd-7bd7-5562-ad20-f837b2e46230)
+    )
+    (pin "4"
+      (uuid bbccac9a-a2c5-5ef5-932c-9f65ea3bc48a)
+    )
+    (pin "MP"
+      (uuid 2b93821a-dd29-5b92-adac-dae3da5f6659)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "J11")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 151.13 80.01 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid cca5e27d-0675-5337-957a-dbbbaffa5364)
+    (property "Reference" "#PWR077"
+      (at 151.13 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 151.13 83.693 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 151.13 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 151.13 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 8ac344fd-0852-5de2-af5e-962cff25ae0f)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR077")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:+3V3_SENS")
+    (at 144.78 67.31 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 94517ba7-9e2d-5d52-a635-5d62a35e96c2)
+    (property "Reference" "#PWR078"
+      (at 144.78 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+3V3_SENS"
+      (at 144.78 63.627 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 144.78 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 144.78 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid fd047c69-f85d-5e33-b32e-04b423b93bf5)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR078")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "S1_SDA"
+    (at 142.24 69.85 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid fc15c9dc-5664-52e6-863a-3547fd0a77db)
+  )
+  (label "S1_SCL"
+    (at 142.24 72.39 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 7a025c2a-2321-5320-ba75-274a5d6f5e22)
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 167.64 80.01 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid bd2bd434-dd98-5bee-8da7-565972b4da4c)
+    (property "Reference" "#PWR079"
+      (at 167.64 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 167.64 83.693 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 167.64 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 167.64 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 25efe846-ea99-52fd-9d34-0b49a04af931)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR079")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (rectangle
+    (start 127 87.63)
+    (end 200.66 119.38)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid a1243de0-bcbe-5ce6-b663-1ab2567df35d)
+  )
+  (text "Port 2  rear right"
+    (at 128.27 88.9 0)
+    (effects
+      (font
+        (size 1.6 1.6) bold
+      )
+      (justify left top)
+    )
+    (uuid 7b8599b2-d8b4-53e6-8c43-1f1d18ffc95a)
+  )
+  (symbol
+    (lib_id "dragon:JST_SH_Sensor")
+    (at 167.64 104.14 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid ae88702d-06ae-5851-90c9-6b2dede2fbc9)
+    (property "Reference" "J12"
+      (at 174.244 101.854 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "Sensor 2"
+      (at 174.244 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:JST_SH_SM04B-SRSS-TB_Horizontal"
+      (at 167.64 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf"
+      (at 167.64 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "JST"
+      (at 167.64 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "SM04B-SRSS-TB(LF)(SN)"
+      (at 167.64 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C160404"
+      (at 167.64 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 167.64 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1.0 mm SH-type 4-pin side-entry socket with the same drawing"
+      (at 167.64 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Sensor port 2 (mux channel 2): 1 GND, 2 3V3, 3 SDA, 4 SCL"
+      (at 167.64 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 2214de40-0d3c-59f1-89af-cbb19aa38ece)
+    )
+    (pin "2"
+      (uuid df4f91f6-3c88-50e1-87c7-2187f7174b25)
+    )
+    (pin "3"
+      (uuid 7502e40c-5971-57c6-bc3c-66af9e56a157)
+    )
+    (pin "4"
+      (uuid 59e98254-1183-51b7-bbc1-a4260705f8d7)
+    )
+    (pin "MP"
+      (uuid 4faf9cec-993a-5e62-946d-a809d216a75f)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "J12")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 151.13 114.3 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 572d8b44-5644-5931-9e55-df95b7af6c5e)
+    (property "Reference" "#PWR080"
+      (at 151.13 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 151.13 117.983 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 151.13 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 151.13 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 0da50544-91ed-5f37-81f0-61bee3f67b1e)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR080")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:+3V3_SENS")
+    (at 144.78 101.6 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 384c1abd-6cfc-54ce-bc44-1b51affdc201)
+    (property "Reference" "#PWR081"
+      (at 144.78 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+3V3_SENS"
+      (at 144.78 97.917 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 144.78 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 144.78 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid f0b70a7d-43de-5722-aa50-269508533b10)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR081")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "S2_SDA"
+    (at 142.24 104.14 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 250115ca-1587-52c1-9bef-6cddbd2b8596)
+  )
+  (label "S2_SCL"
+    (at 142.24 106.68 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 25f8765f-c1a5-5d7b-bc02-5cd5d47c83e4)
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 167.64 114.3 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid ae7641cd-6c63-5f7e-b6df-e5324b341d14)
+    (property "Reference" "#PWR082"
+      (at 167.64 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 167.64 117.983 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 167.64 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 167.64 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid af6b818d-f228-5ea3-ae56-6fafd6ecddaa)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR082")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (rectangle
+    (start 127 121.92)
+    (end 200.66 153.67)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 04e8f89d-a2ac-5cdb-8095-d5cf92681b2a)
+  )
+  (text "Port 3  rear"
+    (at 128.27 123.19 0)
+    (effects
+      (font
+        (size 1.6 1.6) bold
+      )
+      (justify left top)
+    )
+    (uuid 7a7a1439-8a04-51d1-9386-61af1ab94055)
+  )
+  (symbol
+    (lib_id "dragon:JST_SH_Sensor")
+    (at 167.64 138.43 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid cd9aad78-f436-5ba4-b307-beac01046e08)
+    (property "Reference" "J13"
+      (at 174.244 136.144 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "Sensor 3"
+      (at 174.244 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:JST_SH_SM04B-SRSS-TB_Horizontal"
+      (at 167.64 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf"
+      (at 167.64 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "JST"
+      (at 167.64 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "SM04B-SRSS-TB(LF)(SN)"
+      (at 167.64 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C160404"
+      (at 167.64 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 167.64 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1.0 mm SH-type 4-pin side-entry socket with the same drawing"
+      (at 167.64 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Sensor port 3 (mux channel 3): 1 GND, 2 3V3, 3 SDA, 4 SCL"
+      (at 167.64 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 2eb13757-2b88-501a-87ea-f93884fe44ca)
+    )
+    (pin "2"
+      (uuid b5f91080-59c5-5ab4-b9b3-5c2d89f723bb)
+    )
+    (pin "3"
+      (uuid bdd231c1-07ea-58df-ad3b-027aadea67bf)
+    )
+    (pin "4"
+      (uuid 12cf936e-e7f8-5d33-9721-576b4334ccb4)
+    )
+    (pin "MP"
+      (uuid d860d05d-b94f-5f79-9e00-900bf7a3ab7f)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "J13")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 151.13 148.59 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid f72255fc-b5ca-5f68-82ce-f810b6b48845)
+    (property "Reference" "#PWR083"
+      (at 151.13 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 151.13 152.273 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 151.13 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 151.13 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid b04da0a5-8a96-59bb-972c-6ce2efffb522)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR083")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:+3V3_SENS")
+    (at 144.78 135.89 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 9b758950-8881-5fab-809b-d58ed4585b19)
+    (property "Reference" "#PWR084"
+      (at 144.78 135.89 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+3V3_SENS"
+      (at 144.78 132.207 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 144.78 135.89 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 144.78 135.89 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 700de26d-9daa-52bc-8db5-2d5e612d7932)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR084")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "S3_SDA"
+    (at 142.24 138.43 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 9e1399bd-67e0-54f6-9e13-3e3f57edad59)
+  )
+  (label "S3_SCL"
+    (at 142.24 140.97 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 92376aa9-ab3a-5f01-a1ec-31308967db0d)
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 167.64 148.59 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 58250b93-57bb-5043-a9de-396b7fbf6d5d)
+    (property "Reference" "#PWR085"
+      (at 167.64 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 167.64 152.273 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 167.64 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 167.64 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 1c7e2897-7ec8-5275-a090-0b985699076a)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR085")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (rectangle
+    (start 205.74 19.05)
+    (end 279.4 50.8)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 623e77cd-2dcd-5480-ab43-aa163855334e)
+  )
+  (text "Port 4  rear left"
+    (at 207.01 20.32 0)
+    (effects
+      (font
+        (size 1.6 1.6) bold
+      )
+      (justify left top)
+    )
+    (uuid 391e107c-7c7f-56bb-8cef-ae1e3526d8a2)
+  )
+  (symbol
+    (lib_id "dragon:JST_SH_Sensor")
+    (at 246.38 35.56 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 6bcc66e6-34cb-5e30-b6c9-2c3159cef51a)
+    (property "Reference" "J14"
+      (at 252.984 33.274 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "Sensor 4"
+      (at 252.984 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:JST_SH_SM04B-SRSS-TB_Horizontal"
+      (at 246.38 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf"
+      (at 246.38 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "JST"
+      (at 246.38 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "SM04B-SRSS-TB(LF)(SN)"
+      (at 246.38 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C160404"
+      (at 246.38 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 246.38 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1.0 mm SH-type 4-pin side-entry socket with the same drawing"
+      (at 246.38 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Sensor port 4 (mux channel 4): 1 GND, 2 3V3, 3 SDA, 4 SCL"
+      (at 246.38 35.56 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 52b91509-5a0a-562e-8f9b-4408c845497c)
+    )
+    (pin "2"
+      (uuid 5a2f340b-35cc-57c5-97d0-13831c71a283)
+    )
+    (pin "3"
+      (uuid 305cea87-3783-5d8b-8240-e7a0ee55091b)
+    )
+    (pin "4"
+      (uuid 70c431e2-58f4-5134-a2ff-f44eaa53637b)
+    )
+    (pin "MP"
+      (uuid 91024cf8-8803-528d-b208-565077ed7033)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "J14")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 229.87 45.72 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 42c33db1-a71d-5ff6-bb51-ce63a8fd0b77)
+    (property "Reference" "#PWR086"
+      (at 229.87 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 229.87 49.403 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 229.87 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 229.87 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 628cfa78-bd64-5ea6-903e-200c642f1db5)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR086")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:+3V3_SENS")
+    (at 223.52 33.02 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 46ab116f-be70-5953-90ee-3cebe5c363cc)
+    (property "Reference" "#PWR087"
+      (at 223.52 33.02 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+3V3_SENS"
+      (at 223.52 29.337 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 223.52 33.02 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 223.52 33.02 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 29fd8f40-576c-5088-a726-666b223a20f7)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR087")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "S4_SDA"
+    (at 220.98 35.56 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid e5825e5b-add2-57e6-a7d2-a904a01b888f)
+  )
+  (label "S4_SCL"
+    (at 220.98 38.1 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 5f6edf86-28d3-5777-bbdc-b96c75b4e709)
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 246.38 45.72 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid ecc52b68-2ce0-5edb-831e-5c4ef23bd194)
+    (property "Reference" "#PWR088"
+      (at 246.38 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 246.38 49.403 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 246.38 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 246.38 45.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid ec6def76-4bd1-5e3a-9dbc-2bb4f450f73e)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR088")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (rectangle
+    (start 205.74 53.34)
+    (end 279.4 85.09)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid b5b8661f-26c0-513c-a44e-cc2315f59e20)
+  )
+  (text "Port 5  front left"
+    (at 207.01 54.61 0)
+    (effects
+      (font
+        (size 1.6 1.6) bold
+      )
+      (justify left top)
+    )
+    (uuid 9765b738-bfa4-5bdb-9b09-809dce2dc7da)
+  )
+  (symbol
+    (lib_id "dragon:JST_SH_Sensor")
+    (at 246.38 69.85 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 8f86b8fd-4564-506b-a1b7-dbfce9bf2694)
+    (property "Reference" "J15"
+      (at 252.984 67.564 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "Sensor 5"
+      (at 252.984 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:JST_SH_SM04B-SRSS-TB_Horizontal"
+      (at 246.38 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf"
+      (at 246.38 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "JST"
+      (at 246.38 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "SM04B-SRSS-TB(LF)(SN)"
+      (at 246.38 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C160404"
+      (at 246.38 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 246.38 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1.0 mm SH-type 4-pin side-entry socket with the same drawing"
+      (at 246.38 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Sensor port 5 (mux channel 5): 1 GND, 2 3V3, 3 SDA, 4 SCL"
+      (at 246.38 69.85 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid fa857bf3-13d6-5002-b534-a57387902cd3)
+    )
+    (pin "2"
+      (uuid bf5315fc-e1b4-58c2-8925-bbf24740f632)
+    )
+    (pin "3"
+      (uuid baabbf53-b191-5a7c-9764-c98962c23b18)
+    )
+    (pin "4"
+      (uuid 22b1c9eb-f368-5a41-b7d1-e6017eb0a10b)
+    )
+    (pin "MP"
+      (uuid 1b334c5f-981e-549f-9af1-fc6b5a1fc724)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "J15")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 229.87 80.01 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid b148e4c0-399e-5667-b4f1-269ed0381226)
+    (property "Reference" "#PWR089"
+      (at 229.87 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 229.87 83.693 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 229.87 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 229.87 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid f9544a91-086a-5df7-abf5-1aaa41eed89a)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR089")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:+3V3_SENS")
+    (at 223.52 67.31 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 57a88e4d-ad01-54ef-b0cf-3372a28f9d37)
+    (property "Reference" "#PWR090"
+      (at 223.52 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+3V3_SENS"
+      (at 223.52 63.627 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 223.52 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 223.52 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 35296744-1c88-54a2-8b7c-eaf35c254419)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR090")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "S5_SDA"
+    (at 220.98 69.85 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 3e02819e-67a7-5aa2-b6ca-1fa48a31ddb2)
+  )
+  (label "S5_SCL"
+    (at 220.98 72.39 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid dad7e91a-14d2-5e72-ac4c-da9d1a3b43f5)
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 246.38 80.01 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 73736fcf-511c-5eb8-b5ce-703c656ebc5c)
+    (property "Reference" "#PWR091"
+      (at 246.38 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 246.38 83.693 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 246.38 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 246.38 80.01 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid ab1d8a4f-d221-55b0-b7a7-d149686050c3)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR091")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (rectangle
+    (start 205.74 87.63)
+    (end 279.4 119.38)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 34f16c58-53d3-5f15-85f4-1cb34eccb795)
+  )
+  (text "Port 6  up"
+    (at 207.01 88.9 0)
+    (effects
+      (font
+        (size 1.6 1.6) bold
+      )
+      (justify left top)
+    )
+    (uuid 037fc5fa-848d-51f6-aa52-53606e96fc75)
+  )
+  (symbol
+    (lib_id "dragon:JST_SH_Sensor")
+    (at 246.38 104.14 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 25e3434e-bdaf-5132-b5d8-e7e3f24ec739)
+    (property "Reference" "J16"
+      (at 252.984 101.854 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "Sensor 6"
+      (at 252.984 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:JST_SH_SM04B-SRSS-TB_Horizontal"
+      (at 246.38 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf"
+      (at 246.38 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "JST"
+      (at 246.38 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "SM04B-SRSS-TB(LF)(SN)"
+      (at 246.38 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C160404"
+      (at 246.38 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 246.38 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1.0 mm SH-type 4-pin side-entry socket with the same drawing"
+      (at 246.38 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Sensor port 6 (mux channel 6): 1 GND, 2 3V3, 3 SDA, 4 SCL"
+      (at 246.38 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid c9d42059-6bf1-5941-92f2-03371c2743ff)
+    )
+    (pin "2"
+      (uuid 51c5a1bb-b8ae-5959-8214-6560c278744b)
+    )
+    (pin "3"
+      (uuid b733a83c-4571-5294-8266-cb6df4f262db)
+    )
+    (pin "4"
+      (uuid 2e074d18-c4fe-560b-b1b3-1af33c5fb892)
+    )
+    (pin "MP"
+      (uuid ec8e7bc8-25bd-50b3-9a8a-5122667c73e4)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "J16")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 229.87 114.3 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid a96cb6b1-509a-5f26-8882-0f2815f0ecdf)
+    (property "Reference" "#PWR092"
+      (at 229.87 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 229.87 117.983 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 229.87 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 229.87 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 821af711-bde1-522f-ba17-64130102f0a1)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR092")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:+3V3_SENS")
+    (at 223.52 101.6 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 3c1acaa5-a35a-5e1f-a7cf-45595069a959)
+    (property "Reference" "#PWR093"
+      (at 223.52 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+3V3_SENS"
+      (at 223.52 97.917 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 223.52 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 223.52 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 5c6ee06e-fc49-515a-8c28-e20a425d306a)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR093")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "S6_SDA"
+    (at 220.98 104.14 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 226ae15e-5541-5efb-bc64-ce2b42ec964b)
+  )
+  (label "S6_SCL"
+    (at 220.98 106.68 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 96641d34-1299-514d-9c2c-50be72ab704d)
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 246.38 114.3 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 6b290403-6b95-5fea-988c-8b0e31d3faa2)
+    (property "Reference" "#PWR094"
+      (at 246.38 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 246.38 117.983 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 246.38 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 246.38 114.3 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 25dff021-598d-591c-8374-306a4ea8ef9c)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR094")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (rectangle
+    (start 205.74 121.92)
+    (end 279.4 153.67)
+    (stroke
+      (width 0.15)
+      (type dash)
+      (color 120 120 120 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid 5485ab10-096a-572e-8ec7-bded742900f4)
+  )
+  (text "Port 7  spare"
+    (at 207.01 123.19 0)
+    (effects
+      (font
+        (size 1.6 1.6) bold
+      )
+      (justify left top)
+    )
+    (uuid 8bf08c16-e00b-588b-912c-1c4208bf20e0)
+  )
+  (symbol
+    (lib_id "dragon:JST_SH_Sensor")
+    (at 246.38 138.43 0)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid 70d3defb-ad1d-583b-b97a-fca6c9792846)
+    (property "Reference" "J17"
+      (at 252.984 136.144 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "Sensor 7"
+      (at 252.984 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Footprint" "dragon:JST_SH_SM04B-SRSS-TB_Horizontal"
+      (at 246.38 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" "https://www.jst-mfg.com/product/pdf/eng/eSH.pdf"
+      (at 246.38 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Manufacturer" "JST"
+      (at 246.38 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "MPN" "SM04B-SRSS-TB(LF)(SN)"
+      (at 246.38 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC" "C160404"
+      (at 246.38 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "LCSC status" "unverified - confirm when ordering"
+      (at 246.38 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Alternate" "any 1.0 mm SH-type 4-pin side-entry socket with the same drawing"
+      (at 246.38 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Description" "Sensor port 7 (mux channel 7): 1 GND, 2 3V3, 3 SDA, 4 SCL"
+      (at 246.38 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid e92ddc8b-b058-597d-a69d-7eea2ccfca8b)
+    )
+    (pin "2"
+      (uuid 70ba9103-2666-50ff-b3b2-3490061d1a4f)
+    )
+    (pin "3"
+      (uuid a5d1a053-332e-5b70-aa17-c26561a8a394)
+    )
+    (pin "4"
+      (uuid 166f5f07-8251-56bc-8ef0-52e0e9d218d7)
+    )
+    (pin "MP"
+      (uuid c4605498-aa5d-568d-821f-68e3d4b00e9a)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "J17")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 229.87 148.59 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 0f07d5ce-10c5-587a-9fae-1438c5be3ec2)
+    (property "Reference" "#PWR095"
+      (at 229.87 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 229.87 152.273 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 229.87 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 229.87 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid d3971cbc-3ed5-5a3a-aa5e-5bace5a786cb)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR095")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "dragon:+3V3_SENS")
+    (at 223.52 135.89 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 719bfd47-6711-5df4-9742-fae69b4d79bc)
+    (property "Reference" "#PWR096"
+      (at 223.52 135.89 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "+3V3_SENS"
+      (at 223.52 132.207 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 223.52 135.89 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 223.52 135.89 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid 210483e0-14e6-55df-bf35-9944caeec080)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR096")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "S7_SDA"
+    (at 220.98 138.43 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid e40fedcb-9be7-5136-80db-87050ab00de5)
+  )
+  (label "S7_SCL"
+    (at 220.98 140.97 180)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right bottom)
+    )
+    (uuid 9fbf9465-205f-52cd-9f6d-6251466a87c1)
+  )
+  (symbol
+    (lib_id "dragon:GND")
+    (at 246.38 148.59 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid 30143113-0cd1-51df-a53a-b3ae2f60d8d8)
+    (property "Reference" "#PWR097"
+      (at 246.38 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Value" "GND"
+      (at 246.38 152.273 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 246.38 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 246.38 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        ) hide
+      )
+    )
+    (pin "1"
+      (uuid aa2fa964-1ea2-5f6b-992c-80c103019e09)
+    )
+    (instances
+      (project "dragon-link"
+        (path "/97716d5a-d982-505a-9008-fb8556452b66/7a23652b-f4b1-56ae-a738-cecc37fdc1d3"
+          (reference "#PWR097")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (text "Every port: 1 GND, 2 3.3 V, 3 SDA, 4 SCL (the \"Qwiic\" order)."
+    (at 127 158.75 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid cc0a33a1-926a-531a-a9fd-6ad1a26b30df)
+  )
+)

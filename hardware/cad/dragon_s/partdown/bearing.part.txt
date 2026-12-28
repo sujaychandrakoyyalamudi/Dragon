@@ -1,0 +1,15 @@
+partdown 3
+part "Bearing" {
+  material "440C stainless" (density: 7700 kg/m3)
+  color "#b9bec6"
+  bought
+  designation "MR63ZZ ball bearing, 3 × 6 × 2.5 mm"
+  mass 0.3 g
+  param bore = 3 mm in 3 mm..5 mm "Bore"
+  param d = 6 mm in 6 mm..12 mm "Outside diameter"
+  param width = 2.5 mm in 2 mm..5 mm "Width"
+  // One ring stands for the whole bearing.
+  sketch section on xy { outline = circle(d: d) - circle(d: bore) }
+  ring_body = extrude(section, width)
+  frame outer_face = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0, 1, 0])
+}
