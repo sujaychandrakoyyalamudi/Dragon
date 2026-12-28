@@ -173,7 +173,7 @@ public struct Preflight {
         guard let stopSwitch else { return Gate(.stopSwitch, .waiting, "The flight controller has not reported it yet.") }
         guard stopSwitch == (handsOff ? .ready : .landNow) else { return Gate(.stopSwitch, .blocked, Self.stops(stopSwitch)) }
         return Gate(.stopSwitch, .good, handsOff ? "The drone hears it. Keep the handset in your hand until the drone has landed."
-            : "It works. “Land now” is on, so the motors cannot start: leave it on as long as your hands are at the drone.")
+            : "It works. While “land now” is on, the flight controller is set to refuse to start the motors. Leave it on as long as your hands are at the drone.")
     }
 
     private var parameterGate: Gate {
@@ -278,13 +278,13 @@ public struct Preflight {
 
     /// P10. What the flight controller does then is a matter of the settings, and the owner has to like it here.
     private var phoneFails: Gate {
-        if settings.firstFlights { return Gate(.phoneFails, .good, "The drone lands where it is.") }
+        if settings.firstFlights { return Gate(.phoneFails, .good, "The drone is set to land where it is.") }
         switch settings.profile {
-        case .retrace: return Gate(.phoneFails, .good, "The drone flies back the way it came and lands where it started. Keep that place free.")
-        case .land: return Gate(.phoneFails, .hint, "The drone lands where it is. Do not let it follow you over water, a drop or thick brush.")
+        case .retrace: return Gate(.phoneFails, .good, "The drone is set to fly back the way it came and to land where it started. Keep that place free.")
+        case .land: return Gate(.phoneFails, .hint, "The drone is set to land where it is. Do not let it follow you over water, a drop or thick brush.")
         case .open:
             if scannerAlive == true {
-                return Gate(.phoneFails, .hint, "The drone climbs to 5 metres, flies straight to where it last knew you, and lands there. "
+                return Gate(.phoneFails, .hint, "The drone is set to climb to 5 metres, fly straight to where it last knew you, and land there. "
                     + "Nothing on it sees what is above it: walk only where the sky is free.")
             }
             let why = "On a walk in open country the drone needs its scanning LiDAR: its way back is new to it."

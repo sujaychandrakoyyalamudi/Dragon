@@ -152,7 +152,7 @@ extension FlightPlan {
         }
         // Nothing on the drone sees what is above it.
         if limits.careful, let top = steps.compactMap({ $0.wantedHeight(drone, limits) }).max(), top > limits.carefulCeiling {
-            hint(nil, "This plan goes up to \(m(top)), but in careful mode the drone stays below \(m(limits.carefulCeiling)) above you. If the sky is free there, say "
+            hint(nil, "This plan goes up to \(m(top)), but in careful mode the drone is set to stay below \(m(limits.carefulCeiling)) above you. If the sky is free there, say "
                 + "“Dragon, ceiling \(Int(Headroom.needed(for: top))) metres” before the start.")
         }
         if let last = steps.last, last.action != .comeBack { hint(nil, "After the last step the drone waits in the air until you say what to do.") }
@@ -226,10 +226,10 @@ extension FlightPlan {
         if p.points.contains(where: { $0.height < ShotRequest.aboveHeads }) { hint(i, Self.low(m)) }
         // The core keeps to these two by itself, whatever the path says.
         if let high = p.points.map(\.height).max(), high > limits.maxHeight {
-            hint(i, "A point is \(m(high)) high, but \(drone.name) stays below \(m(limits.maxHeight)) above you or the ground, whichever is higher. On level ground it will "
+            hint(i, "A point is \(m(high)) high, but \(drone.name) is set to stay below \(m(limits.maxHeight)) above you or the ground, whichever is higher. On level ground it will "
                 + "fly there at \(m(limits.maxHeight)).")
         }
-        hint(i, "Heights count from the take-off point. If the ground rises along the path, add its height: the drone never flies lower than \(m(limits.minHeight)) above "
+        hint(i, "Heights count from the take-off point. If the ground rises along the path, add its height: the drone is set not to fly lower than \(m(limits.minHeight)) above "
             + "the ground. Trees and wires are not on the map.")
     }
 

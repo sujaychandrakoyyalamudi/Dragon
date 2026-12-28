@@ -144,13 +144,13 @@ final class PlanTests: XCTestCase {
         for (drone, high, most, least) in [(Drone.small, 20.0, "8 m", "1 m"), (.large, 70, "60 m", "2 m")] {
             let texts = problems(path(high), drone).map(\.text)
             XCTAssertEqual(blocking(path(high), drone), [])
-            XCTAssert(texts.contains("A point is \(Int(high)) m high, but \(drone.name) stays below \(most) above you or the ground, whichever is higher. "
+            XCTAssert(texts.contains("A point is \(Int(high)) m high, but \(drone.name) is set to stay below \(most) above you or the ground, whichever is higher. "
                 + "On level ground it will fly there at \(most)."), "\(texts)")
             // More sky than it uses need not be free.
             XCTAssert(texts.contains { $0.contains("This plan goes up to \(most), but in careful mode") }, "\(texts)")
             let low = problems(path(6), drone).map(\.text)
             XCTAssert(!low.contains { $0.contains("On level ground") }, "\(low)")
-            XCTAssert(low.contains { $0.contains("the drone never flies lower than \(least) above the ground") }, "\(low)")
+            XCTAssert(low.contains { $0.contains("the drone is set not to fly lower than \(least) above the ground") }, "\(low)")
         }
     }
 

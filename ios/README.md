@@ -106,9 +106,9 @@ For flights, open the app from the home screen, not from Xcode.
   hop**, on the page *Fly*. Before you plug in the battery, press **Try the count's sound** and turn the iPhone up with its volume
   buttons while it beeps. Then everything as in section 3, but after **Ready to fly** you go 30 m away, with the handset in your hand,
   and nobody else is nearer. Switch “land now” off there. The iPhone counts ten seconds aloud, with a tone for each one. Then the drone
-  climbs to about one metre, stays there for 20 seconds, and lands. “Land now” stops the count, and the flight, at any time. **This is
+  climbs to about one metre, stays there for 20 seconds, and lands. “Land now” is meant to stop the count, and the flight, at any time. **This is
   the only flight that starts without a look at how far away you are**, because the camera may not find you at 30 m. That is why you
-  start it with the switch in your hand, and why no other flight can start like this. Afterwards the drone tells you its
+  start it with the switch in your hand, and why the app is set to refuse every other flight that way. Afterwards the drone tells you its
   **swing figure** (also under *Drone, Readings*). In a light wind it has to stay below 10. More means that the drone twitches or
   swings because its tuning does not suit it: do not fly on before somebody who knows ArduPilot has looked at it. It also tells you
   what hovering takes, beside the calculated current. Write that down. From the value *Too much* on (table in section 3) the drone as
@@ -124,9 +124,9 @@ For flights, open the app from the home screen, not from Xcode.
 - [ ] **15.** Switch **First flights** off only after that. The app writes the few settings that differ into the flight controller by
   itself, before the next take-off; the same goes for another battery pack. From now on **Obstacles** is on *Careful* (section 5).
 
-**First flights** means: no faster than 2 m/s, no higher than 8 m, no farther than 23 m from the start. Fly them **only over an open,
-empty place**. The app treats it as an *Open field* and does not slow down for what it cannot see: with the gentle settings of these
-flights the drone cannot lean quickly enough to look over the whole height of its way, as *Careful* needs it.
+**First flights** means: the drone is set to fly no faster than 2 m/s, no higher than 8 m, and no farther than 23 m from the start. Fly them
+**only over an open, empty place**. The app treats it as an *Open field* and does not slow down for what it cannot see: with the gentle
+settings of these flights the drone cannot lean quickly enough to look over the whole height of its way, as *Careful* needs it.
 
 ## 3. Every flight
 
@@ -135,20 +135,20 @@ flights the drone cannot lean quickly enough to look over the whole height of it
    (below), set it in **Settings**, and bring a Li-ion pack warm out of an inside pocket.
 2. On the iPhone: at least 30 % battery (better 60), 4 GB free, Low Power Mode off, a Focus on that lets no calls through,
    Bluetooth on.
-3. Drone on level ground, at a place that stays free for the whole flight: when something fails the drone comes back there by itself and
-   lands, whoever stands there. **Look up:** 4 m above Dragon-S and 7 m above Dragon-L must be free, because nothing on the drone sees
+3. Drone on level ground, at a place that stays free for the whole flight: when something fails the drone is set to come back there by
+   itself and to land, whoever stands there. **Look up:** 4 m above Dragon-S and 7 m above Dragon-L must be free, because nothing on the drone sees
    what is above it. If it is to follow you, that counts for the whole way.
 4. **Hands and propellers.** The iPhone hangs close to the propellers. So the motors must not be able to start while a hand is there:
    - Switch the handset on, and **“land now” on**. While that switch is on, the flight controller is set to refuse to start the motors,
      whatever the app or anybody else does. Step 11 of section 2 has shown you that yours does refuse.
    - **Phone into the cradle, and its strap closed, while the battery is still unplugged:** your fingers are right under the propellers.
-     The screen stays on there. What needs no drone you can choose now, or before: the pack, the first shot, a plan.
+     The screen is meant to stay on there. What needs no drone you can choose now, or before: the pack, the first shot, a plan.
    - **Only then plug in the battery.** Tie its lead down; on Dragon-S put the cap on. Keep your fingers out of the cradle, which moves as
      soon as it has power, and leave the drone still until the checklist comes to life.
-   - Tab **Fly**: wait for the checklist. It does not go on before the drone has reported “land now” as on. Confirm that the Remote ID
+   - Tab **Fly**: wait for the checklist. It is set to wait until the drone has reported “land now” as on. Confirm that the Remote ID
      module is on, choose what to fly first, tap yourself if somebody else is in the picture. If it is to follow you, and you wear something
      new or the light is different, repeat the short version of the test in step 10 of section 2: out of the picture and back again. Then
-     press **Ready to fly**. That starts nothing yet.
+     press **Ready to fly**. No motor is meant to start on that yet.
    - Take the handset and **step back**, 4 m from Dragon-S or 9 m from Dragon-L, so that the camera sees all of you.
    - **Switch “land now” off, and turn round once,** slowly, in about four seconds, with nobody within two steps of you. The app learns what
      you look like from all sides. If it loses sight of you for more than half a second meanwhile, or somebody stands right beside you, it does
@@ -158,11 +158,11 @@ flights the drone cannot lean quickly enough to look over the whole height of it
    - Say **“Dragon, take off”** and, when it asks back, **“Dragon, yes”**. Or raise **both arms** for a good second.
 
    It counts to three and climbs to 2.5 m (Dragon-S) or 5 m (Dragon-L), measures its battery pack, and begins. If somebody touches the
-   phone after the switch went off, or two minutes pass without a sign, everything begins again with “land now” on.
+   phone after the switch went off, or two minutes pass without a sign, the app is set to begin again with “land now” on.
 
-   **You have changed your mind?** “Dragon, stop”, crossed arms or “land now” end the start at any moment. Once the motors have been told to
-   take off, that is a landing: the drone may still lift off for a moment and climb a metre or two before it comes down. Stay away until
-   the app has said that the motors have stopped.
+   **You have changed your mind?** “Dragon, stop”, crossed arms or “land now” are meant to end the start at any moment. Once the motors have
+   been told to take off, that is a landing: the drone may still lift off for a moment and climb a metre or two before it comes down. Stay
+   away until the app has said that the motors have stopped.
 5. In the air the screen is dark. **Do not lock the phone:** the camera would stop, and the drone would fly back by itself. A
    call would take the microphone away; use your arms then. Keep the handset in your hand until the motors stand still.
 6. **After the landing:** motors still, **“land now” on**, then go to the drone. **Unplug the battery before you touch anything else.**
@@ -185,13 +185,13 @@ back because of its battery, in still air; in brackets, in the strongest wind th
 | Dragon-L, LiPo 2200 mAh | 13 / 17 m/s | 6.7 (4.6) | 3.1 (2.1) | 295 m (185 m) | 11.8 A | 13.5 A |
 <!-- end of packs -->
 
-The app itself starts back about half a minute earlier, so that the drone stands on the ground when the flight controller would take
-over. The drone's own speed counts as wind, too: following you at a walk against the wind adds 1.4 m/s. What hovering really takes the app
+The app itself is set to start back about half a minute earlier, so that the drone should stand on the ground when the flight controller
+would take over. The drone's own speed counts as wind, too: following you at a walk against the wind adds 1.4 m/s. What hovering really takes the app
 measures after every take-off. It says it after the *First hop*, later only if it is *too much*, and *Drone, Readings* shows it. A
 drone that takes that much has less time in the air than the table says, and should fly only in less wind.
 
-**How far it may go.** *Close and low* is how the app starts: a flight stays within 30 m of the start and below 15 m with Dragon-S,
-within 60 m and below 40 m with Dragon-L. *Settings, How far it may go* allows up to 58 m and 55 m with Dragon-S, 148 m and 105 m
+**How far it may go.** *Close and low* is how the app starts: a flight is set to stay within 30 m of the start and below 15 m with
+Dragon-S, within 60 m and below 40 m with Dragon-L. *Settings, How far it may go* allows up to 58 m and 55 m with Dragon-S, 148 m and 105 m
 with Dragon-L, and shows what that costs: the flight controller flies home slowly and perhaps against the wind, so from farther away
 it has to keep more of the battery for that. With Dragon-L's LiPo pack that is most of it.
 
@@ -199,16 +199,16 @@ it has to keep more of the battery for that. With Dragon-L's LiPo pack that is m
 changes what it does when the phone fails; read that in section 5 first.
 
 **Plans** are put together at home, in the tab **Plans**: shots with their times, paths drawn on the map, waiting, coming
-back. The app says what it cannot fly and why, and takes off with no plan that its flight core refuses. Whatever height you draw, the
-drone stays below 8 m (Dragon-S) or 60 m (Dragon-L) above you or the ground, whichever is higher, and never flies lower than 1 m or 2 m
-above the ground. The plan editor says which height it will really fly.
+back. The app says what it cannot fly and why, and is set to refuse a plan that its flight core refuses. Whatever height you draw, the
+drone is set to stay below 8 m (Dragon-S) or 60 m (Dragon-L) above you or the ground, whichever is higher, and is set not to fly lower than
+1 m or 2 m above the ground. The plan editor says which height it is going to fly.
 
 ## 4. What you can say and show
 
-Say **“Dragon”** first and the command within six seconds. The drone answers each one. “Stop, Dragon!” works, too. A
-sentence with “don't” is never obeyed. The app understands English.
+Say **“Dragon”** first and the command within six seconds. The drone answers each one. “Stop, Dragon!” works, too. The
+app is set to ignore a sentence with “don't”. It understands English.
 
-| Say “Dragon, …” | Or with your arms | What it does |
+| Say “Dragon, …” | Or with your arms | What it is meant to do |
 |---|---|---|
 | take off, then: Dragon, yes | both arms up (Y) for a good second | takes off and begins with what is chosen on the page *Fly*. Only after *Ready to fly*, with “land now” off, and with you far enough away |
 | **stop** (also hold, freeze, wait) | both arms straight out to the sides (T) | hovers until you say something else |
@@ -223,7 +223,7 @@ sentence with “don't” is never obeyed. The app understands English.
 | from above | | close and high, looking down |
 | stay there; look at me | | stays in place, the camera follows you |
 | keep this distance | | same side, distance and height as now, and comes along |
-| closer, farther, higher, lower, also “… by three metres” | | lower than 2.5 m above your feet only while nobody else is near (section 5) |
+| closer, farther, higher, lower, also “… by three metres” | | lower than 2.5 m above your feet only when the camera has seen nobody else for 30 seconds (section 5) |
 | distance eight metres; height five metres | | the same |
 | **ceiling six metres** | | in *Careful*: you have looked up, and the sky is free up to 6 m above you. The drone stays 1 m below that, until the landing (section 5) |
 | slower; faster | | in a circle |
@@ -236,12 +236,15 @@ Only the arms of the person who is being filmed count. Take the arms down before
 *Settings, AirPods stem* adds one press for stop and two for come back. That is a trial.
 
 **There is no command that stops the motors in the air:** the drone would fall. “Land” is the fastest way down. The **stop switch**
-in your hand works also when the app or the phone does not. Its “land now” does the same as the command. Its “motors off” drops the
+in your hand is meant to work also when the app or the phone does not. Its “land now” does the same as the command. Its “motors off” drops the
 drone; that is for the moment in which it would otherwise hurt somebody.
 
 ## 5. What it refuses, and what it does by itself
 
-It does not start:
+This section says what the app **is set to do**. All of it has been tried in the simulator only (section 7), and it rests on sensors that see
+little and on a camera that may miss somebody. So keep your distance, and keep the switch in your hand.
+
+It is set not to start:
 
 | When | Because |
 |---|---|
@@ -261,11 +264,11 @@ It does not start:
 
 It only gives a hint about a cold pack, the wind and missing AirPods. Those are yours to judge.
 
-In the air, by itself and with a spoken reason:
+In the air it is set to do this by itself, and to say why:
 
 | When | It |
 |---|---|
-| it loses you | looks for you where you should be, then comes to where it last saw you, and asks you to turn towards it. It knows you by your looks, so that it does not go with somebody else. When it finds you, it goes on filming. If not, the flight controller brings it back |
+| it loses you | looks for you where you should be, then comes to where it last saw you, and asks you to turn towards it. It tells you from others by your looks, so as not to go with somebody else. When it finds you, it goes on filming. If not, the flight controller brings it back |
 | in *Careful* its sensors show it no way on for a while | ends a plan and comes back to you. If they show no way to you either, the flight controller brings it back |
 | the battery runs low | comes back and lands, before the flight controller has to do it |
 | its own path has become so long that the flight controller could not fly it back alone before the battery is empty | comes back and lands (more below) |
@@ -273,10 +276,10 @@ In the air, by itself and with a spoken reason:
 | the pack turns out cold or worn right after take-off | lands, or accepts only half the wind |
 | the phone gets hot, drops to 15 %, or shakes too much; the cradle jams; the connection stutters | comes back and lands. At 5 % or too much heat it lands where it is |
 | the camera or the flight controller falls silent | lets the flight controller return along the path it came |
-| the scanning LiDAR falls silent | stands still within half a second: the flight controller's own stop before an obstacle is blind then, too. After about two seconds it says so. The flight controller then flies it back along the path it came. In *Open field*, with nothing near it, it comes back to you and lands instead. If somebody is in the way home, see below |
+| the scanning LiDAR falls silent | stops within half a second: the flight controller's own stop before an obstacle is blind then, too. After about two seconds it says so. The flight controller then flies it back along the path it came. In *Open field*, with nothing near it, it comes back to you and lands instead. If somebody is in the way home, see below |
 | the app crashes or the phone dies | the flight controller notices within three seconds and acts by itself (more below) |
 | you use the stop switch | lands where it is, or falls. The app gives no more orders, whatever you say, until the motors stand still, and tells you what has happened |
-| the stop switch falls silent | goes on, because that alone does no harm, and says so |
+| the stop switch falls silent | goes on, and says that the switch could not stop it now. Better let it land then |
 | its height sensor says what cannot be true, because something covers it | flies on without it, and asks you to land and clean it |
 | the satellites are lost | goes below 4 m (Dragon-S) or 9 m (Dragon-L) and stays there, or lands at once if it does not know its position |
 | your AirPods are gone and you are farther than 15 m (Dragon-S) or 40 m (Dragon-L; setting) | comes nearer |
@@ -287,15 +290,15 @@ In the air, by itself and with a spoken reason:
 | it has hovered beside a wall, a tree or anything else for 45 seconds, less than 2.3 m (Dragon-S) or 3.3 m (Dragon-L) from its middle | asks you to send it somewhere else, because it drifts a little. After a minute it comes back and lands |
 | it has not recognised you for 20 seconds, although you were in the picture | stops moving with you at the next calm moment, after ten seconds at the latest, and stays in one place |
 
-**It warns before it lands by itself.** When you have not asked for the landing, it says in your ear why it comes down and that you should
+**It is set to warn before it lands by itself.** When you have not asked for the landing, it says in your ear why it comes down and that you should
 step aside. Then the iPhone's loudspeaker sounds three tones and calls “Step aside!”, for everybody else. That takes at least five seconds,
 and the drone stands still meanwhile. “Dragon, land” or crossed arms bring it down at once; while the loudspeaker is on, for about three
 seconds, it sees your arms but does not hear you. Two landings begin while it still warns: when the drone does not know its position any more,
 and when Dragon-S stands beside something and its scanner has failed. It would drift against it, and has only about three seconds.
 
-**It does not come down on anybody it sees.** While somebody is right below it, within 1.5 m (Dragon-S) or 2.5 m (Dragon-L) on the ground,
-it keeps its height and warns again every twelve seconds. It waits until they have moved away, or you say “land”, or somebody uses the stop
-switch. Somebody who goes out of its sight there still counts for 30 seconds. Step aside soon: while it waits it may drift by a metre or two
+**It is set not to come down on anybody it sees.** While somebody is right below it, within 1.5 m (Dragon-S) or 2.5 m (Dragon-L) on the
+ground, it is meant to keep its height and to warn again every twelve seconds, until they have moved away, or you say “land”, or somebody uses
+the stop switch. Somebody who goes out of its sight there still counts for 30 seconds. Step aside soon: while it waits it may drift by a metre or two
 in a minute, and with a dead scanner it does not see the wall beside it.
 
 Do not rely on this. While the drone warns, its camera goes on looking at you. **It does not notice somebody else who walks under it from
@@ -304,8 +307,8 @@ recognises people from straight above has been tried only in the simulator. And 
 below.
 
 **When the flight controller flies it home,** it looks out for nobody, on the way or where it lands. So **keep away from the place where the
-drone started, and from the path between**. As long as the app runs, and its camera sees somebody there, it keeps the drone from that. It
-says “You are in my way. Step aside, and away from where I started”, and after 15 seconds the drone lands where it is instead, with the
+drone started, and from the path between**. As long as the app runs, and its camera sees somebody there, it is set to keep the drone from that. It
+says “You are in my way. Step aside, and away from where I started”, and after 15 seconds it lands the drone where it is instead, with the
 warning. If its scanner has failed and something is beside it (within 3.3 m of Dragon-S, 4.3 m of Dragon-L), it does not wait for you: Dragon-S
 begins to land two seconds after the failure, Dragon-L after its warning, about eight seconds after the failure.
 
@@ -314,18 +317,18 @@ when the phone is dead. The drone then comes down even if somebody stands there.
 does not answer: step aside.
 
 **Motors off after the landing.** In wind the flight controller sometimes does not notice that the drone stands, and lets the motors run.
-Then its guard script stops them, and if that fails, the app does. The app's order would work in the air, too. So the app gives it only
+Then its guard script stops them, and if that fails, the app does. The app's order would work in the air, too. So the app is set to give it only
 when all of this has been true for three seconds: the drone neither rises nor sinks, the height sensor shows the height of a standing drone,
 and two locks are open. The first: the flight controller itself says that it is landing, or that it stands. The second: the height sensor is
 believable. When it shows “almost on the ground”, that has to fit the drone's own height within a metre, or the app takes the sensor for
 covered and does without it.
 
-**What the drone sees,** by day: the scanning LiDAR one level plane all round, at the height of the drone, about 6 m far in
-sunshine and 10 m in shade; the phone's depth camera about 4 m of what the camera looks at; and it remembers what it has seen on
-its way. **Nothing sees what is above it**, a low branch or the edge of a roof for example, and no sensor here sees wires, thin
-branches or glass. The ring sensors, an option, see 0.2 to 0.5 m by day: they help indoors and at dusk.
+**What the drone sees,** by day, if the data sheets are right (you measure it in step 7 of section 2): the scanning LiDAR one level plane
+all round, at the height of the drone, about 6 m far in sunshine and 10 m in shade; the phone's depth camera about 4 m of what the camera
+looks at; and it remembers what it has seen on its way. **Nothing sees what is above it**, a low branch or the edge of a roof for example,
+and no sensor here sees wires, thin branches or glass. The ring sensors, an option, see 0.2 to 0.5 m by day: they help indoors and at dusk.
 
-**Careful** and **open field.** In *Careful* the drone flies no faster than its sensors can see. In the simulator, in calm air, Dragon-S
+**Careful** and **open field.** In *Careful* the drone is set to fly no faster than its sensors can see. In the simulator, in calm air, Dragon-S
 made 2.7 m/s, and Dragon-L 2.2 m/s in sunshine and 2.8 m/s in shade: enough for a walk or a slow jog. (The checklist names the upper
 limit, which is a little higher.) It goes round what it sees, and stops if it finds no way. It says “I am limited by what I can see” when
 you run away from it. In *Open field* you promise that nothing is in the way; the drone then does not slow down.
@@ -334,58 +337,64 @@ you run away from it. In *Open field* you promise that nothing is in the way; th
 
 - **In wind take the 1x lens.** The 0.5x lens gives no depth, so only the scanning LiDAR sees the way ahead. Its level plane leans with
   the drone, and with the wind from behind it passes over everything. The drone then stands still, often for 20 seconds, until it sees its
-  way again, and you walk off: Dragon-S from about 3 m/s of wind on, Dragon-L from about 8 m/s. With the 1x lens both follow a walk up to the
+  way again, and you walk off: Dragon-S from about 3 m/s of wind on, Dragon-L from about 8 m/s. With the 1x lens both followed a walk up to the
   strongest wind of their packs. The checklist reminds you. In sunshine the 0.5x lens also makes them slower, 1.9 and 1.6 m/s.
 - **Sharp corners.** When you turn by 90 degrees, Dragon-S looks first and then flies the new way. In wind it pauses for up to two seconds,
   gets up to 5 m farther away than you asked for, and catches up by itself.
 - **Runners** get away from it, above all against the wind.
-- **Narrow places.** It does not fly through gaps under about 3 m (Dragon-S) or 5 m (Dragon-L).
+- **Narrow places.** It is set not to fly through gaps under about 3 m (Dragon-S) or 5 m (Dragon-L).
 - **Things that end just below its height.** The scanner sees a hedge, a car or a wall whose top is just below its level plane only now and
-  then, and a drone that hovers beside it for minutes can drift onto it. In the core's own simulation Dragon-S touched such a hedge in 1 of 60
-  flights, after 80 seconds. That is why the app lets it hover beside things for a minute at most. If the scanner has never seen the thing, the
-  app does not know of it either. So **do not leave it hovering beside things**.
+  then, and a drone that hovers beside it for minutes can drift onto it. In the core's own simulation Dragon-S touched such a hedge in 1 of
+  60 flights, after 80 seconds. That is why the app is set to let it hover beside things for a minute at most. If the scanner has never seen
+  the thing, the app does not know of it either. So **do not leave it hovering beside things**.
 - **A wall beside it, and then the scanner fails.** The drone drifts a little all the time, and now it no longer notices. In the core's own
   simulation it was within 0.3 m of the wall after 8 seconds (Dragon-S) or 21 seconds (Dragon-L) at the shortest, and after 3 or 10 seconds
-  if it had been squeezed between the wall and a person. That is why the app stops within half a second and gives the drone to the flight
-  controller after two, or lands it. **One case is left open:** somebody stands right below it at that moment. Then it waits until they have
+  if it had been squeezed between the wall and a person. That is why the app is set to stop within half a second and to give the drone to the
+  flight controller after two, or to land it. **One case is left open:** somebody stands right below it at that moment. Then it waits until they have
   stepped aside, and may meanwhile drift against the wall. So step aside quickly.
 - **A covered height sensor.** Dirt or a wet leaf on the sensor that looks down makes it say that the ground is close. Until the drone
   stops believing it, it can climb above the height that you have called free: in the core's own simulation by 0.7 m (Dragon-S) or 1.4 m
-  (Dragon-L) at the most, and never above its greatest height over the start. Look at that sensor before every flight.
-- **Other people.** The drone keeps its distance only from people whom its camera has seen in the last seconds: 3 after they walked out of the
-  picture, 10 if they stood. Nobody else exists for it: not somebody who comes from the side or from behind, or who walks under it. A small child
-  looks farther away than it is: in the core's own simulation the drone passed one of 1.2 m at 2.7 m (Dragon-S) or 6.1 m (Dragon-L) instead
-  of 3 and 7 m.
+  (Dragon-L), and by 2 m when the sensor got stuck at one value. It believes a sensor that goes wrong little by little; then only its greatest
+  height over the start is left as a limit. Look at that sensor before every flight.
+- **Other people.** The drone is set to keep its distance only from people whom its camera has seen in the last seconds: 3 after they walked
+  out of the picture, 10 if they stood, and among many people the twelve nearest. Nobody else exists for it: not somebody who comes from the
+  side or from behind, or who walks under it. A wall or a tree that is too close comes first: the drone moves away from it, at up to 0.5 m/s,
+  even towards somebody. And somebody who walks at it at the edge of its area pushes it over that edge, in the core's own simulation by up to
+  0.8 m (Dragon-S) or 1.3 m (Dragon-L). A small child looks farther away than it is: in the core's own simulation the drone passed one
+  of 1.2 m at 2.7 m (Dragon-S) or 6.1 m (Dragon-L) instead of 3 and 7 m.
 - **Lower than people's heads.** Nothing on the drone sees somebody right below it, except for the narrow beam of the height sensor: in the
   core's own simulation Dragon-S came down past their head and touched them in 20 of 20 flights when they stood 0.3 m beside that beam. So no
   shot begins lower than 2.5 m above your feet. While anybody else was in the picture or in the drone's way during the last 30 seconds, it
-  does not go lower than that, whatever you ask for, and also a plan is flown at that height: “Somebody else is near. I stay above head
+  is set not to go lower than that, whatever you ask for, and also a plan is flown at that height: “Somebody else is near. I stay above head
   height.” It goes lower again only when you ask for it once more, and then says “Nobody else may be near. I do not see who is below me.”
   Take that seriously: **the rule only covers people whom the camera has seen.** And it does not count for a landing.
 - **Somebody who looks like you.** The app compares people by their pictures, and that is mostly their clothes. Two people in the same
   jacket may be one for it. In the simulator somebody who differed from you only a third as much as a stranger does walked through the
-  picture while the drone looked elsewhere: Dragon-S went on with them in 4 of 12 flights, Dragon-L in none of 12. With an ordinary
-  stranger neither did, in 24 flights. When you have been out of its sight, look whether it has really found you.
-- **When it cannot tell you from others.** While the drone follows the wrong person, it does not know where you are. So it moves with you only
-  if the comparison works for you, that day and on your iPhone. Before the start the app needs ten comparisons in a row within three seconds in
-  which you look like yourself by 60 % or more, and everybody else in the picture by less than 40 %. If it does not get them within ten seconds
-  it says “I cannot tell you apart from others well enough today. I will stay in one place.” Then there is only *Stay there*, with photos,
-  films and the panorama. It refuses every other shot, plans, and closer, farther, higher or lower, until the comparison works; it goes on
-  trying. The same happens in the air when for 20 seconds there have not been five comparisons in a row of 60 % or more although you were in the
-  picture. **None of these numbers has been measured with real pictures.** And alone in the picture you will pass almost always, because the app
-  measures you against yourself: whether it takes a stranger for you, only the test in step 10 of section 2 shows.
+  picture while the drone looked elsewhere: **Dragon-S went on with them in 27 of 48 flights**, Dragon-L in 3 of 48. With an ordinary
+  stranger neither did, in 24 flights. So among people who are dressed like you take *Stay there*, and when you have been out of its sight,
+  look whether it has really found you.
+- **When it cannot tell you from others.** While the drone follows the wrong person, it does not know where you are. So it is set to move
+  with you only if the comparison works for you, that day and on your iPhone. Before the start the app needs ten comparisons in a row within
+  three seconds in which you look like yourself by 60 % or more, and everybody else in the picture by less than 40 %. If it does not get
+  them within ten seconds it says “I cannot tell you apart from others well enough today. I will stay in one place.” Then there is only
+  *Stay there*, with photos, films and the panorama. It refuses every other shot, plans, and closer, farther, higher or lower, until the
+  comparison works; it goes on trying. The same happens in the air when for 20 seconds there have not been five comparisons in a row of 60 %
+  or more although you were in the picture. **None of these numbers has been measured with real pictures.** And alone in the picture you
+  will pass almost always, because the app measures you against yourself: whether it takes a stranger for you, only the test in step 10 of
+  section 2 shows.
 
-**The ceiling.** Because nothing sees upwards, the drone stays below 3 m (Dragon-S) or 5 m (Dragon-L) above your feet in *Careful*. That is
-enough to follow you and to circle you, but a dronie, a rocket and a view from above end there. The drone then says “I am at my ceiling”, and
-what to say if the sky is free. Look up first, also where you are going. Then say how much is free, for example “Dragon, ceiling 9 metres”, or
-set it before the start on the page *Fly*. Less than 3.5 m (Dragon-S) or 4 m (Dragon-L) is too little for it. With more height it can also fly over something that is in its way.
+**The ceiling.** Because nothing sees upwards, the drone is set to stay below 3 m (Dragon-S) or 5 m (Dragon-L) above your feet in *Careful*.
+That is enough to follow you and to circle you, but a dronie, a rocket and a view from above end there. The drone then says “I am at my
+ceiling”, and what to say if the sky is free. Look up first, also where you are going. Then say how much is free, for example “Dragon,
+ceiling 9 metres”, or set it before the start on the page *Fly*. Less than 3.5 m (Dragon-S) or 4 m (Dragon-L) is too little for it. With
+more height it can also fly over something that is in its way.
 
-**Name the height that is really free.** The drone stays 1 m below it by itself, and 2 m from 20 m on, because its own height can be off. In
+**Name the height that is really free.** The drone is set to stay 1 m below it, and 2 m from 20 m on, because its own height can be off. In
 the core's own simulation it was off by about 1 m close to the ground and once by 2.2 m at 40 m. After every flight the ceiling goes back to
 3 or 5 m.
 
 **When the phone fails,** the flight controller flies alone, slowly and without looking for obstacles. It does the same when the
-battery gets low or the drone gets out of its area and the app has not acted before. What it does follows from two settings:
+battery gets low or the drone gets out of its area and the app has not acted before. What it is set to do follows from two settings:
 
 | *I walk on* | *Obstacles* | The flight controller |
 |---|---|---|
@@ -397,8 +406,8 @@ In strong wind the beginning of such a return looks rough: the drone turns its n
 by more than 50 degrees (seen in the simulator, near the end of its Li-ion pack).
 
 **How long a path may get.** The flight controller flies back slowly, because it sees nothing: along its own path it makes about
-1.4 m/s. The app adds up that path all the time, without the loops, which the flight controller leaves out. It turns back while
-the battery still lasts for the whole way home, the landing and 30 seconds more, and says “The way back along my path is getting
+1.4 m/s. The app adds up that path all the time, without the loops, which the flight controller leaves out. It is set to
+turn back while the battery should still last for the whole way home, the landing and 30 seconds more, and says “The way back along my path is getting
 long for this battery”. If you walk over ever new ground, that happens after the path that the table in section 3 gives for each
 pack. With *I walk on* there is no such limit. The plan editor warns about paths that are too long.
 
@@ -473,8 +482,9 @@ own comparison to tell two people apart, and somebody whom it has seen only from
 “a stranger while the camera looks elsewhere”, “somebody else in the way” and “asked to go low beside somebody” have a second person, and
 nobody hides anybody else from the camera. If the real camera is worse, the real flights will be.
 
-**What the simulated sensors assume.** The scanning LiDAR sees 10 m far, in the session “full sunshine” 6 m. There are no ring
-sensors, except in the sessions “roof”, 1.5 m far at dusk, and “scanner silent, ring fitted”. Every obstacle is a post or a round house that reflects well.
+**What the simulated sensors assume.** The scanning LiDAR sees 10 m far, in the session “full sunshine” 6 m. There are no ring sensors,
+except in the sessions “roof”, 1.5 m far at dusk, and “scanner silent, ring fitted”. Every obstacle is a post or a round house that reflects
+well.
 
 **Left out:** automatic tuning without sticks, and free requests in your own words with Apple's language model.
 

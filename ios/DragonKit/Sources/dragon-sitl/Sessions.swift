@@ -1277,7 +1277,7 @@ private let obstacles: [Session] = [
         try f.rig.run(70)
         f.measured(70)
         f.checkObstacles()
-        f.check("ends in a safe place", f.director.state.isSteering, "\(f.director.state.name): \(f.rig.crew.said.suffix(2))")
+        f.check("the app still flies it", f.director.state.isSteering, "\(f.director.state.name): \(f.rig.crew.said.suffix(2))")
         try f.landByVoice()
     },
 ]

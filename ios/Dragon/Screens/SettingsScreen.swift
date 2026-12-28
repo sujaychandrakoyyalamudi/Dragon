@@ -100,7 +100,7 @@ struct SettingsScreen: View {
 
     private var thisDrone: String {
         let s = model.settings
-        var text = "\(Pack.advice(s.drone)) “First flights” keeps a new drone slow, below 8 metres and within 23 metres. Leave it on until the drone has shown that it flies well."
+        var text = "\(Pack.advice(s.drone)) “First flights” is set to keep a new drone slow, below 8 metres and within 23 metres. Leave it on until the drone has shown that it flies well."
         text += " After another choice of the drone, run “Set up flight controller” again, under Drone."
         return text
     }
@@ -111,26 +111,26 @@ struct SettingsScreen: View {
             return "Fly the first flights only over an open, empty place: with their gentle settings the drone cannot lean quickly enough to look over the whole height of its "
                 + "way, as careful mode needs it."
         }
-        return "Careful: the drone flies no faster than its sensors can see, goes round what they see, and stops if it finds no way. They see one level plane all round, "
+        return "Careful: the drone is set to fly no faster than its sensors can see, to go round what they see, and to stop if it finds no way. They see one level plane all round, "
             + "at the height of the drone, and a few metres of what the camera looks at; they miss thin branches, wires and glass. Nothing sees what is above, so the drone "
-            + "stays below \(Int(s.configuration(ObstacleFeed()).carefulCeiling)) metres above you until you allow more, on the start page or with “Dragon, ceiling 8 metres”. "
+            + "is set to stay below \(Int(s.configuration(ObstacleFeed()).carefulCeiling)) metres above you until you allow more, on the start page or with “Dragon, ceiling 8 metres”. "
             + "Open field: you say that nothing is in the way, and the drone does not slow down."
     }
 
     /// How far the drone goes along, and what it does by itself when the phone fails.
     private var walk: String {
         let s = model.settings, radius = Int(s.configuration(ObstacleFeed()).maxRadius)
-        if s.firstFlights { return "Not during the first flights: they stay within \(radius) metres of the start. If the phone fails, the drone lands where it is." }
+        if s.firstFlights { return "Not during the first flights: they are set to stay within \(radius) metres of the start, and to land where they are if the phone fails." }
         switch s.profile {
         case .retrace:
-            return "Off: the drone stays within \(radius) metres of the start. If the phone fails, it flies back the way it came and lands where it started."
+            return "Off: the drone is set to stay within \(radius) metres of the start and, if the phone fails, to fly back the way it came and land where it started."
         case .land:
-            return "The drone goes along as far as you walk. If the phone fails, it lands where it is: do not let it follow you over water, a drop or thick brush. "
-                + "(In open field mode it flies towards you instead.)"
+            return "The drone goes along as far as you walk. If the phone fails, it is set to land where it is: do not let it follow you over water, a drop or thick brush. "
+                + "(In open field mode it is set to fly towards you instead.)"
         case .open:
-            return "The drone goes along as far as you walk; it needs its scanner for that. If the phone fails, it climbs to 5 metres, flies straight to a place where it has been, "
-                + "\(s.drone == .small ? 5 : 9) metres or more from where it last knew you, and lands there. Nothing on it sees what is above it: walk only where the sky is free. "
-                + "(In careful mode it lands where it is.)"
+            return "The drone goes along as far as you walk; it needs its scanner for that. If the phone fails, it is set to climb to 5 metres, fly straight to a place where it has been, "
+                + "\(s.drone == .small ? 5 : 9) metres or more from where it last knew you, and land there. Nothing on it sees what is above it: walk only where the sky is free. "
+                + "(In careful mode it is set to land where it is.)"
         }
     }
 
@@ -139,7 +139,7 @@ struct SettingsScreen: View {
         let s = model.settings, usual = Room.usual(s.drone), widest = Room.widest(s.parameters())
         guard !s.firstFlights else {
             let radius = Int(s.configuration(ObstacleFeed()).maxRadius)
-            return "During the first flights it stays within \(radius) metres of the start and below 8 metres."
+            return "During the first flights it is set to stay within \(radius) metres of the start and below 8 metres."
         }
         var most = s
         (most.radius, most.ceiling) = (widest.radius, widest.height)

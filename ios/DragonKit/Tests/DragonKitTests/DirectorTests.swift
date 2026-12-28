@@ -1416,7 +1416,7 @@ final class DirectorTests: FlightTestCase {
         r.drone.stopRadio.landNow = true
         XCTAssert(r.run(until: 5) { r.state == .ready })
         XCTAssert(r.says("I see “land now”. The stop switch works."))
-        XCTAssert(r.d.gates.first { $0.id == .stopSwitch }?.text.contains("the motors cannot start") ?? false)
+        XCTAssert(r.d.gates.first { $0.id == .stopSwitch }?.text.contains("is set to refuse to start the motors") ?? false)
         XCTAssertEqual(r.d.gates.first { $0.id == .flightController }?.state, .good, "it has no other objection")
         // Another one comes up while the flight controller refuses anyway.
         r.drone.complaint = "Compass not calibrated"

@@ -77,9 +77,9 @@ struct FlyScreen: View {
 
     private var hint: String {
         guard model.status.mission == .hop else {
-            return "This does not start the motors. Leave “land now” on until you have stepped back. The drone takes off when you have switched it off and given the sign."
+            return "This is not the start yet. Leave “land now” on until you have stepped back. The drone takes off when you have switched it off and given the sign."
         }
-        return "This does not start the motors. Take the handset with you and go 30 metres away; nobody may be nearer. When you switch “land now” off there, the app counts "
+        return "This is not the start yet. Take the handset with you and go 30 metres away; nobody may be nearer. When you switch “land now” off there, the app counts "
             + "10 seconds aloud, and the drone climbs to about one metre, stays there for 20 seconds and lands. Only this flight starts without a look at how far away you are, "
             + "because the camera may not find you at 30 metres."
     }
@@ -161,7 +161,7 @@ struct FreeSky: View {
         VStack(alignment: .leading, spacing: 4) {
             Stepper { Text("Free sky above you: \(length(sky))").font(.headline) }
                 onIncrement: { model.command(.ceiling(sky + 1)) } onDecrement: { model.command(.ceiling(sky - 1)) }
-            Text("Look up before you allow more: nothing on the drone sees what is above it. It flies up to \(length(ceiling)) above you and no higher, "
+            Text("Look up before you allow more: nothing on the drone sees what is above it. It is set to fly up to \(length(ceiling)) above you and no higher, "
                 + "because its own height can be off. In the air say “Dragon, ceiling \(model.settings.feet ? "20 feet" : "6 metres")”.")
                 .font(.footnote).fixedSize(horizontal: false, vertical: true)
         }

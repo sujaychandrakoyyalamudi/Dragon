@@ -150,8 +150,8 @@ final class PreflightTests: XCTestCase {
     func testWhatHappensWithoutThePhone() {
         func line(_ change: (inout Preflight) -> Void) -> (Gate.State?, String) { let g = gate(.phoneFails, change); return (g?.state, g?.text ?? "") }
         let usual = line { _ in }, first = line { ($0.settings.walksOn, $0.settings.firstFlights) = (true, true) }
-        XCTAssert(usual.0 == .good && usual.1.contains("lands where it started"), usual.1)
-        XCTAssert(first.0 == .good && first.1.contains("lands where it is"), first.1)
+        XCTAssert(usual.0 == .good && usual.1.contains("set to fly back the way it came and to land where it started"), usual.1)
+        XCTAssert(first.0 == .good && first.1.contains("set to land where it is"), first.1)
         let open = line { $0.settings.use(.open) }, careful = line { $0.settings.use(.land) }
         XCTAssert(open.0 == .hint && open.1.contains("where the sky is free"), open.1)
         XCTAssert(careful.0 == .hint && careful.1.contains("over water, a drop or thick brush"), careful.1)
