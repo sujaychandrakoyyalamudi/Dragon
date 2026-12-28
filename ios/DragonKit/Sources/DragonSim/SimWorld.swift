@@ -66,7 +66,7 @@ struct CradleRange {
     private let first, last: Double
 
     init(_ drone: Drone) {
-        let s = ParameterSet(drone: drone, battery: .liion)
+        let s = ParameterSet(drone: drone, battery: drone.standardPack)
         (lowest, highest) = (radians(s["MNT1_PITCH_MIN"] ?? 0), radians(s["MNT1_PITCH_MAX"] ?? 0))
         (first, last) = (s["SERVO5_MIN"] ?? 1000, s["SERVO5_MAX"] ?? 2000)
     }

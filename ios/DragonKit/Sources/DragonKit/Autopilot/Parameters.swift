@@ -6,6 +6,15 @@ public enum Drone: String, Codable, CaseIterable, Sendable {
 
     public var name: String { self == .small ? "Dragon-S" : "Dragon-L" }
 
+    /// The pack that the app offers first.
+    public var standardPack: BatteryType { self == .small ? .lipo : .liion }
+
+    /// Those that it flies with, the standard one first.
+    public var packs: [BatteryType] {
+        let own = Pack.all.filter { $0.drone == self }.map(\.type)
+        return own.filter { $0 == standardPack } + own.filter { $0 != standardPack }
+    }
+
     /// The flight controller does not limit the phone's velocity commands, so the last function before the radio does.
     var speedLimit: SpeedLimit { self == .small ? SpeedLimit(horizontal: 4, climb: 2, sink: 1.5) : SpeedLimit(horizontal: 12, climb: 3, sink: 2) }
 
@@ -21,7 +30,6 @@ enum FirstFlights {
     static let speed = SpeedLimit(horizontal: 2, climb: 1, sink: 0.7)
     /// The flight controller's fence is at 12 m height and 30 m distance.
     static let ceiling = 8.0, radius = 23.0
-    static let lean = radians(25)
     /// Highest airspeed, own speed included: on average and in a gust, m/s.
     static let wind = 6.0, gust = 9.0
 }
@@ -30,6 +38,7 @@ enum FirstFlights {
 public enum BatteryType: String, Codable, CaseIterable, Sendable {
     case liion, lipo
 
+    public func label(for drone: Drone) -> String { Pack.of(drone, self).label }
     public func name(for drone: Drone) -> String { Pack.of(drone, self).name }
 }
 
@@ -67,14 +76,8 @@ public struct ParameterSet: Equatable, Sendable {
     public private(set) var items: [Item] = []
 
     public init(drone: Drone, battery: BatteryType, firstFlights: Bool = false, simulated: Bool = false) {
-        let f = ParameterFiles.self
-        let files: [[ParameterLine]]
-        switch (drone, battery) {
-        case (.small, .liion): files = [f.common, f.dragonS, f.tuneS, f.batterySLiion]
-        case (.small, .lipo): files = [f.common, f.dragonS, f.tuneS, f.batterySLipo]
-        case (.large, .liion): files = [f.common, f.dragonL, f.tuneL, f.batteryLLiion]
-        case (.large, .lipo): files = [f.common, f.dragonL, f.tuneL, f.batteryLLipo]
-        }
+        let f = ParameterFiles.self, own = drone == .small ? [f.dragonS, f.tuneS] : [f.dragonL, f.tuneL]
+        let files = [f.common] + own + [Pack.of(drone, battery).settings]
         for line in files.joined() where !(simulated && Self.hardwareOnly.contains { line.name.hasPrefix($0) }) {
             // Later files override earlier ones. What the first flights change is never a matter of tuning.
             set(line.name, line.value, tuned: (line.tuned || Self.adjusted.contains(line.name)) && !Self.gentle.contains(line.name))
@@ -133,7 +136,7 @@ public struct ParameterSet: Equatable, Sendable {
     ]
 
     /// Measured on the real drone; the app needs to know them, whatever they are.
-    static let measured = ["RNGFND1_GNDCLR"]
+    static let measured = ["RNGFND1_GNDCLR", "MNT1_PITCH_MIN"]
 
     public var criticalItems: [Item] { items.filter { Self.critical.contains($0.name) && !$0.tuned } }
 }

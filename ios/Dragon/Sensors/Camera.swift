@@ -161,7 +161,8 @@ final class Camera: NSObject, CameraControl, @unchecked Sendable {
         if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
         if device.isAutoFocusRangeRestrictionSupported { device.autoFocusRangeRestriction = .far }
         if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
-        let depthFormat = format.supportedDepthDataFormats.max { Self.width($0) < Self.width($1) }
+        // Only with the 1x lens: its picture and the LiDAR look the same way.
+        let depthFormat = lens == .wide ? format.supportedDepthDataFormats.max { Self.width($0) < Self.width($1) } : nil
         if let depthFormat { device.activeDepthDataFormat = depthFormat }
         device.unlockForConfiguration()
 

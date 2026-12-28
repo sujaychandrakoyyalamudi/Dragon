@@ -16,22 +16,25 @@ import subprocess
 import sys
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 
 REPO = Path(__file__).absolute().parents[2]
 for folder in ("sim", "ardupilot/tools", "ardupilot/tests"):
     sys.path.insert(0, str(REPO / folder))
 
+import yaml  # noqa: E402
+
 import publish_results  # noqa: E402
-from harness import Harness, SitlError, ml  # noqa: E402
-from load_params import wanted  # noqa: E402
-from test_config_sitl import NOT_IN_SIM, STAND_INS  # noqa: E402
+from harness import GUARD_SCRIPTS, Harness, SitlError, ml  # noqa: E402
+from load_params import FILES, wanted  # noqa: E402
+from test_config_sitl import NOT_IN_SIM, STAND_INS, STANDARD_PACK  # noqa: E402
 
 RESULTS = REPO / "ios" / "TestResults"
 GUIDED, RTL, LAND, BRAKE, SMART_RTL = 4, 6, 9, 17, 21
 MODES = {4: "GUIDED", 6: "RTL", 9: "LAND", 17: "BRAKE", 21: "SMART_RTL", 0: "STABILIZE", 5: "LOITER"}
-PACKS = {("s", "liion"): dict(capacity_mah=3000, resistance_ohm=0.065, mass_kg=0.742), ("s", "lipo"): dict(capacity_mah=1800, resistance_ohm=0.016, mass_kg=0.739),
-         ("l", "liion"): dict(capacity_mah=4500, resistance_ohm=0.090, mass_kg=1.350), ("l", "lipo"): dict(capacity_mah=2200, resistance_ohm=0.030, mass_kg=1.266)}
+# The drone's second pack; None = it has only one.
+OTHER_PACK = {d: next((b for x, b in FILES if x == d and b != STANDARD_PACK[d]), None) for d in STANDARD_PACK}
 
 
 def tool() -> Path:
@@ -42,6 +45,21 @@ def tool() -> Path:
     if not found:
         raise SystemExit("build the app's logic first:  swift build -c release --product dragon-sitl")
     return found[-1]
+
+
+def rated(drone: str, battery: str) -> tuple[float, float]:
+    """The wind that this drone may fly in with this pack: mean and gust, m/s."""
+    r = json.loads((REPO / "sim/results/ratings.json").read_text())[f"dragon_{drone}_{battery}"]
+    return r["wind_ms"], r["gust_ms"]
+
+
+def vehicle(drone: str, battery: str):
+    """The drone with this pack, as the sizing has it."""
+    import vehicle_model as vm      # from sim/
+    name, capacity = f"dragon_{drone}", wanted(drone, battery)["BATT_CAPACITY"]
+    pack = next(c for c in yaml.safe_load((REPO / "sizing/options.yaml").read_text())[name] if (c["chemistry"], c["capacity_mah"]) == (battery, capacity))
+    mass = json.loads((REPO / "sizing/results/lean_vs_airspeed.json").read_text())[f"{name}_{battery}"]["mass_g"]
+    return replace(vm.load_vehicle(name), mass=mass / 1000, capacity_ah=capacity / 1000, resistance=pack["resistance_mohm"] / 1000)
 
 
 def settings(drone: str, battery: str, changes: dict | None = None, first_flights: bool = False) -> dict[str, float]:
@@ -86,6 +104,10 @@ class App:
     def wait(self, t: float, patience: float = 60) -> None:
         """Until the app has come as far as the simulator."""
         with self._news:
+            if self.time == -math.inf and not self.done:
+                # It has not heard anything yet. The simulator must go on meanwhile, or it would never answer the app's first question.
+                self._news.wait(0.05)
+                return
             if not self._news.wait_for(lambda: self.done or self.time >= t, patience):
                 raise SitlError(f"the app stands still at {self.time:.2f} s, the simulator is at {t:.2f} s")
 
@@ -108,25 +130,23 @@ class App:
 class Session(Harness):
     """One flight. `on_phase(session, name)` is called when the app reports a phase; `on_step(session)` after every step.
     `waits`: the simulator waits for the app after every step; without it both run in real time.
-    `tries_switch`: before every start the owner flips "land now" and back, as the app asks for."""
+    `owner`: somebody holds the stop switch as the app asks for: "land now" is on while they are at the drone, and goes off when they have
+    stepped back. `battery`: None = the drone's standard pack."""
 
-    def __init__(self, drone: str, session: str, battery: str = "liion", *, run_dir: Path, changes: dict | None = None, seed: int = 1,
+    def __init__(self, drone: str, session: str, battery: str | None = None, *, run_dir: Path, changes: dict | None = None, seed: int = 1,
                  speedup: float = 8, app: list[str] | None = None, first_flights: bool = False, on_phase=None, on_step=None, waits: bool = True,
-                 tries_switch: bool = True, **options):
-        import vehicle_model as vm
-        from dataclasses import replace
-        pack = PACKS[(drone, battery)]
-        vehicle = vm.load_vehicle(f"dragon_{drone}")
-        vehicle = replace(vehicle, mass=pack["mass_kg"], capacity_ah=pack["capacity_mah"] / 1000, resistance=pack["resistance_ohm"])
+                 owner: bool = True, **options):
+        battery = battery or STANDARD_PACK[drone]
         self.modes: list[tuple[float, int]] = []
-        super().__init__(vehicle, run_dir, overrides=settings(drone, battery, changes, first_flights), seed=seed, speedup=speedup, **options)
+        super().__init__(vehicle(drone, battery), run_dir, overrides=settings(drone, battery, changes, first_flights), seed=seed, speedup=speedup, **options)
         # The app is the only one who speaks to the flight controller; this side only makes the wind.
         self.heartbeat = False
         self.laptop = ml.MAVLink(self, srcSystem=254, srcComponent=190)
         self.drone, self.session, self.battery, self.seed = drone, session, battery, seed
         self.files = settings(drone, battery, first_flights=first_flights)
         self.arguments = ["--first-flights", "on" if first_flights else "off", *(app or [])]
-        self.on_phase, self.on_step, self.waits, self.tries_switch = on_phase, on_step, waits, tries_switch
+        self.on_phase, self.on_step, self.waits, self.owner = on_phase, on_step, waits, owner
+        self.radio.land = True
         self.lag: list[float] = []
         self.checks: list[dict] = []
         self.app = self.start_app(session)
@@ -135,15 +155,19 @@ class Session(Harness):
         log = Path(self.run_dir) / f"app-{session.replace(' ', '-')}.jsonl"
         self.app = App(["--connect", f"tcp:127.0.0.1:{5762 + 10 * self.instance}", "--drone", self.drone.upper(), "--battery", self.battery,
                         "--session", session, "--seed", str(self.seed), *self.arguments], log)
-        self._flip = None
+        self._steps_back = None
         return self.app
 
-    def _try_switch(self) -> None:
-        """Once per connection, while the app shows its checklist: "land now" for a second and a half."""
-        if self._flip is None and self.app.world.get("state") == "preflight" and not self.state.armed:
-            self._flip, self.radio.land = self.state.t + 1.5, True
-        elif self._flip and self.state.t >= self._flip:
-            self._flip, self.radio.land = 0, False
+    def _hold_switch(self) -> None:
+        """It takes the owner two seconds to step back."""
+        state, step, now = self.app.world.get("state"), self.app.world.get("step"), self.state.t
+        if self.state.armed or self.app.killed:
+            return
+        self._steps_back = (self._steps_back or now) if step == "stepBack" else None
+        if self._steps_back and now >= self._steps_back + 2:
+            self.radio.land = False
+        elif state in ("checking", "preflight", "landed"):
+            self.radio.land = True
 
     def _on_HEARTBEAT(self, m) -> None:
         super()._on_HEARTBEAT(m)
@@ -170,10 +194,10 @@ class Session(Harness):
         s = self.step()
         if self.waits:
             self.app.wait(s.t - 0.10)
-            if not self.app.done:
+            if not self.app.done and self.app.time > -math.inf:
                 self.lag.append(s.t - self.app.time)
-        if self.tries_switch:
-            self._try_switch()
+        if self.owner:
+            self._hold_switch()
         for m in self.app.news():
             if m["kind"] == "phase" and self.on_phase:
                 self.on_phase(self, m["name"])
@@ -193,10 +217,10 @@ class Session(Harness):
         super().close()
 
 
-def fly(drone: str, session: str, battery: str = "liion", *, name: str | None = None, runs: Path, limit: float = 600, finish=None, **options) -> dict:
+def fly(drone: str, session: str, battery: str | None = None, *, name: str | None = None, runs: Path, limit: float = 600, finish=None, **options) -> dict:
     """One session from start to end. Failures of any kind are results, too. `finish(session, result)` may go on flying and add
     checks with session.check()."""
-    name = name or session
+    name, battery = name or session, battery or STANDARD_PACK[drone]
     began = time.time()
     out: dict = {"drone": f"Dragon-{drone.upper()}", "battery": battery, "session": name, "checks": [], "numbers": {}}
     try:
@@ -237,10 +261,10 @@ def table(rows: list[list], head: list[str]) -> str:
     return "\n".join("| " + " | ".join(str(c) for c in r) + " |" for r in lines) + "\n"
 
 
-def save(name: str, title: str, results: list[dict], text: str) -> None:
+def save(name: str, title: str, results: list[dict], text: str, **more) -> None:
     """ios/TestResults/<name>.json with everything, <name>.md with the table."""
     RESULTS.mkdir(parents=True, exist_ok=True)
-    data = {"what": title, "date": time.strftime("%Y-%m-%d", time.gmtime()), "software": software(), "results": results}
+    data = {"what": title, "date": time.strftime("%Y-%m-%d", time.gmtime()), "software": software(), **more, "results": results}
     (RESULTS / f"{name}.json").write_text(json.dumps(data, indent=1) + "\n")
     (RESULTS / f"{name}.md").write_text(f"# {title}\n\n{text}")
     publish_results.main()

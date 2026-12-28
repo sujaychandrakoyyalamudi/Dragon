@@ -6,6 +6,8 @@ public final class SimCrew: CameraControl, Announcer {
     public private(set) var photos = 0, bursts = 0
     public private(set) var filming = false
     public private(set) var said: [String] = []
+    /// The loud tones of a count or a warning; true = the long one at the end of a count.
+    public private(set) var beeps: [Bool] = []
     public var pictureAngle = 2 * atan(SimCameraModel().halfWidth)
 
     public init() {}
@@ -15,13 +17,14 @@ public final class SimCrew: CameraControl, Announcer {
     public func startVideo() { filming = true }
     public func stopVideo() { filming = false }
     public func say(_ text: String, urgent: Bool) { said.append(text) }
+    public func beep(long: Bool) { beeps.append(long) }
 }
 
 /// A settings check that says what the test wants.
 public final class SimChecker: SettingsChecker {
     public var result = ParameterGuard.Result.ok
-    /// Whether the settings for one flight can be written.
-    public var takesValues = true
+    /// Whether the settings for one flight can be written, and whether that takes too long.
+    public var takesValues = true, isSlow = false
     public private(set) var checks = 0
     /// Settings that differ from the files.
     public private(set) var values: [String: Double] = [:]
@@ -37,6 +40,7 @@ public final class SimChecker: SettingsChecker {
     }
 
     public func use(_ new: [String: Double], otherwise files: ParameterSet, _ done: @escaping (Bool) -> Void) {
+        if isSlow { return }
         values = takesValues ? new.filter { files[$0.key] != $0.value } : [:]
         done(takesValues)
     }
@@ -64,9 +68,10 @@ public final class SimFlight {
     }
     /// For tests that watch every step.
     public var eachStep: (() -> Void)?
-    /// Before the flight, when the checklist asks for it, the owner flips "land now" and back.
-    public var triesStopSwitch = true
-    private var flipped: Double?
+    /// The owner plays along: "land now" is on while they are at the drone, goes off when they have stepped back, and then both arms go up.
+    public var ownerHelps = true { didSet { waitsSince = time } }
+    private var lastStep: StartStep?
+    private var waitsSince = 0.0
 
     private var nextTick = 0.0
     private let settings: FlightSettings
@@ -79,14 +84,21 @@ public final class SimFlight {
         phone = SimPhone(people ?? [SimPerson(Vec3(away, 0, 0), [SimPerson.Leg(0, speed: 0, heading: 180)])], model, seed: seed)
         board = SimLinkBoard(settings.drone, writer: nil, seed: seed)
         (board.ringFitted, board.scannerFitted) = (ring, scanner)
+        drone.stopRadio.landNow = true
         self.settings = settings
-        guard let d = Self.makeDirector(drone, checker, crew, board, settings, core) else { return nil }
-        director = d
+        let lines = Lines()
+        guard let d = Self.makeDirector(drone, checker, crew, board, settings, core, FlightLog { lines.all.append($0) }) else { return nil }
+        (director, self.lines) = (d, lines)
     }
 
+    private final class Lines { var all: [String] = [] }
+    private let lines: Lines
+    /// What the app has written into the flight log.
+    public var log: [String] { lines.all }
+
     private static func makeDirector(_ drone: SimDrone, _ checker: SimChecker, _ crew: SimCrew, _ board: SimLinkBoard, _ settings: FlightSettings,
-                                     _ core: Autonomy?) -> Director? {
-        let d = Director(autopilot: drone, checker: checker, camera: crew, announcer: crew, settings: settings, core: core, clock: { drone.time })
+                                     _ core: Autonomy?, _ log: FlightLog) -> Director? {
+        let d = Director(autopilot: drone, checker: checker, camera: crew, announcer: crew, settings: settings, log: log, core: core, clock: { drone.time })
         d?.sensorLayout(board.mounts, board.scannerMount)
         d?.sensorHealth(board.health)
         d?.confirmRemoteID(true)
@@ -96,22 +108,28 @@ public final class SimFlight {
 
     /// The app starts anew and knows nothing of what was before.
     public func restartApp() {
-        guard let d = Self.makeDirector(drone, checker, crew, board, settings, nil) else { return }
+        guard let d = Self.makeDirector(drone, checker, crew, board, settings, nil, director.log) else { return }
         crew.stopVideo()        // the recording died with the app
         (director, appRuns) = (d, true)
     }
 
-    private func tryStopSwitch() {
-        if let at = flipped {
-            guard time - at > 0.5 else { return }
-            (drone.stopRadio.landNow, flipped) = (false, nil)
-        } else if triesStopSwitch, director.state == .preflight, !director.stopSwitchTried, drone.telemetry.stopSwitch == .ready {
-            (drone.stopRadio.landNow, flipped) = (true, time)
+    private func playOwner() {
+        guard ownerHelps else { return }
+        let step = director.startStep
+        if step != lastStep { (lastStep, waitsSince) = (step, time) }
+        switch step {
+        case .stepBack: if time - waitsSince > 1 { drone.stopRadio.landNow = false }
+        case .waitForSign(nil) where time - waitsSince > 1.5:
+            waitsSince = time
+            director.gesture(.bothArmsUp)
+        case .waitForSign: break
+        case .count: break
+        case nil: if [.checking, .preflight, .landed].contains(director.state) { drone.stopRadio.landNow = true }
         }
     }
 
     public func step() {
-        tryStopSwitch()
+        playOwner()
         drone.whenSilent = settings.firstFlights || checker.profile == .land ? .land : checker.profile == .open ? .returnToLaunch : .smartReturn
         let dt = 0.01, news = drone.step(dt)
         time = drone.time

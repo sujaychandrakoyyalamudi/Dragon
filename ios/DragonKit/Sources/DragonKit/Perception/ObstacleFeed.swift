@@ -144,7 +144,9 @@ public struct ObstacleFeed: Sendable {
         expected.sorted { $0.rawValue < $1.rawValue }.map { Report(source: $0, frame: Self.sources[$0]?.frame ?? .body, time: now, points: []) }
     }
 
-    private mutating func report(_ source: ObstacleSource, _ time: Double, _ now: Double, _ points: [ObstaclePoint]) -> Report {
+    /// nil = it comes too late, or bears the time of another clock: then the sensor counts as silent.
+    private mutating func report(_ source: ObstacleSource, _ time: Double, _ now: Double, _ points: [ObstaclePoint]) -> Report? {
+        guard let time = Stamp.checked(time, now) else { return nil }
         last[source] = now
         return Report(source: source, frame: Self.sources[source]?.frame ?? .body, time: time, points: points)
     }
@@ -159,10 +161,11 @@ public struct ObstacleFeed: Sendable {
             guard let d = grid.distance(zone), d > 0, mount.mask[zone / 8] & (1 << (zone % 8)) == 0 else { return nil }
             return ObstaclePoint(mount.position + mount.ray(zone: zone) * d, radius: max(d * halfZone, 0.03))
         }
+        guard let new = report(.ring, board.phoneTime(grid.time, now), now, points) else { return nil }
         heard[grid.sensor] = now
         // One reading alone may be noise.
         if mount.looksUp { above = (points.map { -$0.position.z }.sorted().dropFirst().first, grid.invalidZones, now) }
-        return report(.ring, board.phoneTime(grid.time, now), now, points)
+        return new
     }
 
     /// One turn of the scanner, cut into quarters: the drone moves while it turns.
@@ -170,7 +173,7 @@ public struct ObstacleFeed: Sendable {
         let count = scan.bins.count, quarter = count / 4
         guard quarter > 0 else { return [] }
         let arrival = board.phoneTime(scan.time, now), halfBin = Double.pi / Double(count), below = lidar?.position.z ?? 0
-        return (0..<4).map { q in
+        return (0..<4).compactMap { q in
             let bins = (q * quarter)..<(q == 3 ? count : (q + 1) * quarter)
             let points = bins.compactMap { bin -> ObstaclePoint? in
                 guard let d = scan.distance(bin) else { return nil }

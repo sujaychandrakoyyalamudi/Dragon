@@ -63,28 +63,32 @@ public struct ShotRequest: Codable, Equatable, Sendable {
         var frameX = 0.0, frameY = 0.05
     }
 
+    /// Nothing on the drones sees somebody who is below them and out of the picture. So no shot begins lower than this above the person's feet by itself, and
+    /// lower ones are only for a place where nobody else can be (core/README.md, Limits), m.
+    public static let aboveHeads = 2.5
+
     /// Starting values, chosen inside each drone's limits: S works at 3.5 to 12 m and up to 8 m high, L at 8 to 60 m.
     private static func recipe(_ kind: ShotKind, _ drone: Drone) -> Recipe {
         let s = drone == .small
         switch kind {
-        case .follow: return s ? Recipe(distance: 5, height: 2.4) : Recipe(distance: 13, height: 6)
-        case .lead: return s ? Recipe(distance: 5, height: 2) : Recipe(distance: 13, height: 4)
+        case .follow: return s ? Recipe(distance: 5, height: aboveHeads) : Recipe(distance: 13, height: 6)
+        case .lead: return s ? Recipe(distance: 5, height: aboveHeads) : Recipe(distance: 13, height: 4)
         // The person walks into the free side of the picture.
-        case .sideLeft: return s ? Recipe(distance: 5, height: 1.8, frameX: 0.12) : Recipe(distance: 13, height: 4, frameX: 0.12)
-        case .sideRight: return s ? Recipe(distance: 5, height: 1.8, frameX: -0.12) : Recipe(distance: 13, height: 4, frameX: -0.12)
-        case .orbitLeft: return s ? Recipe(distance: 5.5, height: 2.5, azimuthRate: -0.2) : Recipe(distance: 15, height: 7, azimuthRate: -0.15)
-        case .orbitRight: return s ? Recipe(distance: 5.5, height: 2.5, azimuthRate: 0.2) : Recipe(distance: 15, height: 7, azimuthRate: 0.15)
+        case .sideLeft: return s ? Recipe(distance: 5, height: aboveHeads, frameX: 0.12) : Recipe(distance: 13, height: 4, frameX: 0.12)
+        case .sideRight: return s ? Recipe(distance: 5, height: aboveHeads, frameX: -0.12) : Recipe(distance: 13, height: 4, frameX: -0.12)
+        case .orbitLeft: return s ? Recipe(distance: 5.5, height: aboveHeads, azimuthRate: -0.2) : Recipe(distance: 15, height: 7, azimuthRate: -0.15)
+        case .orbitRight: return s ? Recipe(distance: 5.5, height: aboveHeads, azimuthRate: 0.2) : Recipe(distance: 15, height: 7, azimuthRate: 0.15)
         case .dronie:
-            return s ? Recipe(distance: 4, height: 2, distanceRate: 0.9, heightRate: 0.65, duration: 8, frameY: 0.12)
+            return s ? Recipe(distance: 4, height: aboveHeads, distanceRate: 0.9, heightRate: 0.65, duration: 8, frameY: 0.12)
                 : Recipe(distance: 10, height: 4, distanceRate: 3, heightRate: 2, duration: 12, frameY: 0.12)
         case .rocket:
-            return s ? Recipe(distance: 4, height: 1.5, heightRate: 0.9, duration: 7)
+            return s ? Recipe(distance: 4, height: aboveHeads, heightRate: 0.9, duration: 6)
                 : Recipe(distance: 10, height: 4, heightRate: 2.5, duration: 14)
         case .helix:
-            return s ? Recipe(distance: 4, height: 2, distanceRate: 0.25, heightRate: 0.3, azimuthRate: 0.25, duration: 18)
+            return s ? Recipe(distance: 4, height: aboveHeads, distanceRate: 0.25, heightRate: 0.3, azimuthRate: 0.25, duration: 18)
                 : Recipe(distance: 10, height: 4, distanceRate: 1, heightRate: 1, azimuthRate: 0.2, duration: 24)
         case .topDown: return s ? Recipe(distance: 3.6, height: 7.5, frameY: 0) : Recipe(distance: 9, height: 30, frameY: 0)
-        case .keep, .stay: return s ? Recipe(distance: 5, height: 2.4) : Recipe(distance: 13, height: 6)
+        case .keep, .stay: return s ? Recipe(distance: 5, height: aboveHeads) : Recipe(distance: 13, height: 6)
         }
     }
 
@@ -115,6 +119,13 @@ public struct ShotRequest: Codable, Equatable, Sendable {
     /// Seconds a move takes; nil for shots that go on until the next command.
     public func duration(_ drone: Drone) -> Double? {
         kind.isMove ? Self.recipe(kind, drone).duration / pace.clamped(0.4, 2) : nil
+    }
+
+    /// How high above the person's feet the owner wants the drone in this shot, m; nil = the usual height, and lower is as good.
+    func wantedHeight(_ drone: Drone, _ limits: CoreConfiguration) -> Double? {
+        let r = Self.recipe(kind, drone)
+        guard height != nil || r.heightRate > 0 || kind == .topDown else { return nil }
+        return min(station(drone, limits).height + max(r.heightRate, 0) * r.duration, limits.maxHeight)
     }
 
     /// Fastest the drone has to fly in this shot when the person stands still, m/s.

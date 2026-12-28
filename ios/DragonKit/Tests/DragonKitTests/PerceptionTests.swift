@@ -133,13 +133,9 @@ final class AppearanceTests: XCTestCase {
             XCTAssertGreaterThan(model.score(prints(me, 0.2, &dice)), 0.8)
             XCTAssertLessThan(model.score(prints(other, 0.2, &dice)), 0.25)
         }
-        XCTAssertEqual(model.best([prints(other, 0.2, &dice), prints(me, 0.2, &dice)]), 1)
-        XCTAssertNil(model.best([prints(other, 0.2, &dice)]))
-        XCTAssertNil(model.best([prints(me, 0.2, &dice), prints(me, 0.2, &dice)]), "twins: rather nobody than the wrong one")
-        XCTAssertNil(model.best([]))
     }
 
-    func testLearnsNewViewsButNotStrangers() {
+    func testLearnsNewViews() {
         var dice = Dice(4), model = AppearanceModel()
         let front = (0..<128).map { _ in Float(dice.normal()) }, stranger = (0..<128).map { _ in Float(dice.normal()) }
         for _ in 0..<5 { model.learn(prints(front, 0.2, &dice)) }
@@ -151,7 +147,7 @@ final class AppearanceTests: XCTestCase {
             model.learn(prints(view, 0.2, &dice))
         }
         XCTAssertGreaterThan(model.score(prints(view, 0.2, &dice)), 0.6)
-        for _ in 0..<20 { model.learn(prints(stranger, 0.2, &dice)) }
+        XCTAssertGreaterThan(model.score(prints(front, 0.2, &dice)), 0.6)
         XCTAssertLessThan(model.score(prints(stranger, 0.2, &dice)), 0.25)
     }
 
@@ -165,6 +161,475 @@ final class AppearanceTests: XCTestCase {
         model.learn([1, 3, 3])
         XCTAssertTrue(model.isReady)
         XCTAssertEqual(model.score([1, 2]), 0.5, "another length: cannot tell")
+    }
+
+    /// The first crops are nearly the same picture. What a person looks like from the side and in motion comes later.
+    func testLearnsHowMuchPeopleVary() {
+        var dice = Dice(5), model = AppearanceModel()
+        let me = (0..<128).map { _ in Float(dice.normal()) }, other = (0..<128).map { _ in Float(dice.normal()) }
+        for _ in 0..<3 { model.learn(prints(me, 0.03, &dice)) }
+        XCTAssertLessThan(model.score(prints(me, 0.3, &dice)), 0.1, "compared with crops of somebody who stands still")
+        for _ in 0..<6 { model.learn(prints(me, 0.3, &dice)) }
+        for _ in 0..<50 {
+            XCTAssertGreaterThan(model.score(prints(me, 0.3, &dice)), 0.7)
+            XCTAssertLessThan(model.score(prints(other, 0.3, &dice)), 0.25)
+        }
+    }
+}
+
+/// Who gets which likeness in which picture.
+final class LooksTests: XCTestCase {
+    private var looks = Looks(), dice = Dice(6), time = 10.0, asked: [Int] = []
+    /// What the core is told about the first of the people.
+    private var status = TrackStatus.tracking, lock = 1, subject: Int? = 0, expected = 0.0, isUrgent = false
+    /// The core's answer comes only after the next picture.
+    private var isLate = false, late: (() -> Void)?
+    private var likenesses: [Likeness?] = []
+    private lazy var faces = (0..<8).map { _ in (0..<64).map { _ in Float(dice.normal()) } }
+
+    /// How tall some of them are in the picture; everybody else 0.3.
+    private var heights: [Int: Double] = [:]
+
+    private func box(_ who: (face: Int, x: Double)) -> Detection {
+        let h = heights[who.face] ?? 0.3
+        return Detection(xMin: who.x - h / 6, yMin: -h / 2, xMax: who.x + h / 6, yMax: h / 2)
+    }
+
+    /// One picture, 1/15 s after the last: `who` stands where. Returns the scores; `asked` has those who were compared.
+    @discardableResult
+    private func see(_ who: [(face: Int, x: Double)]) -> [Double?] {
+        time += 1.0 / 15
+        var people = who.map(box)
+        asked = []
+        looks.score(&people, time, expected: (expected, 0)) { i in
+            asked.append(who[i].face)
+            return who[i].face < 0 ? nil : faces[who[i].face].map { $0 + Float(0.1 * dice.normal()) }
+        }
+        late?()
+        late = nil
+        let answer = { [self, time, lock, subject, status, isUrgent] in looks.learn(time, lock: lock, subject: subject, status, isUrgent: isUrgent) }
+        if isLate { late = answer } else { answer() }
+        likenesses = people.map(\.likeness)
+        return people.map(\.appearance)
+    }
+
+    func testEverybodyHasAScoreInEveryPicture() throws {
+        XCTAssertEqual(see([(0, 0)]), [nil], "chosen this moment")
+        var pictures = 0
+        while see([(0, 0)]) == [nil] { pictures += 1 }
+        XCTAssertLessThan(pictures, 12, "three crops take 0.6 s")
+        // Followed for a while, with nobody else around: a look a second, and a score in every picture.
+        for _ in 0..<190 { see([(0, 0)]) }
+        var compared = 0
+        for _ in 0..<45 {
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(see([(0, 0)])[0]), 0.5)
+            compared += asked.count
+        }
+        XCTAssertEqual(compared, 3)
+        // A stranger comes in, and is compared at once. The detector misses them now and then: what was found out stays.
+        subject = 1
+        for i in 0..<30 {
+            if i % 5 == 4 {
+                subject = 0
+                see([(0, 0)])
+            }
+            subject = 1
+            let s = see([(1, 0.4), (0, 0)])
+            XCTAssertLessThan(try XCTUnwrap(s[0]), 0.1)
+            XCTAssertGreaterThan(try XCTUnwrap(s[1]), 0.5)
+        }
+        // Lost, and a stranger alone in the picture: that is the one that the core must not take.
+        (subject, status) = (nil, .searching)
+        for _ in 0..<30 { see([]) }
+        for _ in 0..<4 { XCTAssertLessThan(try XCTUnwrap(see([(6, 0.1)])[0]), 0.1) }
+        // The person is back.
+        for _ in 0..<4 { XCTAssertGreaterThan(try XCTUnwrap(see([(0, -0.3)])[0]), 0.6) }
+        // Vision cannot say anything about this one: never compared.
+        for _ in 0..<4 { XCTAssertEqual(see([(-1, 0.6)]), [nil]) }
+    }
+
+    /// Between two comparisons everybody keeps their last result, in every picture: the core would take the person in the pictures with scores, and somebody
+    /// beside them in the others. No result is older than a second.
+    func testResultsAreRepeated() throws {
+        let crowd = (0..<13).map { (face: $0, x: 0.4 * Double($0)) }
+        faces = (0..<13).map { _ in (0..<64).map { _ in Float(dice.normal()) } }
+        while see([(0, 0), (1, 0.4)])[0] == nil {}
+        // `count` people. Everybody has a score from the second picture on, or from the fourth on if there are thirteen.
+        for (count, pictures, oldest) in [(2, 1, 0.2), (4, 1, 0.2), (5, 2, 0.4), (7, 2, 0.4), (13, 4, 0.8)] {
+            var last: [Likeness?] = []
+            for i in 0..<60 {
+                let s = see(Array(crowd.prefix(count)))
+                for j in 0..<count where i + 1 >= pictures {
+                    let one = try XCTUnwrap(likenesses[j], "\(count) people, number \(j) in picture \(i)")
+                    XCTAssertEqual(try XCTUnwrap(s[j]), one.value)
+                    XCTAssertEqual(one.value > 0.6, j == 0)
+                    XCTAssertLessThan(time - one.time, (j == 0 ? 0.2 : oldest) + 0.001, "\(count) people, number \(j)")
+                    if i >= pictures, !asked.contains(j) { XCTAssertEqual(one, last[j], "the same as before") }
+                }
+                XCTAssertLessThanOrEqual(asked.count, 4)
+                last = likenesses
+            }
+        }
+        // Vision fails. The last results are good for a second, then nobody has one.
+        for _ in 0..<10 { see([(0, 0), (1, 0.4)]) }
+        let compared = try likenesses.map { try XCTUnwrap($0).time }
+        for _ in 0..<20 {
+            let s = see([(-1, 0), (-1, 0.4)])
+            for i in 0...1 { XCTAssertEqual(s[i] != nil, time - compared[i] <= 1, "\(i), \(time - compared[i]) s") }
+        }
+        XCTAssertEqual(likenesses, [nil, nil])
+        // No pictures for more than half a second: somebody else may stand there now.
+        for _ in 0..<5 { see([(0, 0), (1, 0.4)]) }
+        time += 0.5
+        see([(0, 0), (1, 0.4)])
+        XCTAssertEqual(asked, [0, 1])
+        XCTAssertEqual(likenesses.map { $0?.time }, [time, time])
+    }
+
+    /// Two people touch in the picture. The detector finds one of them, and then only the other, who is not to get the result of the first.
+    func testFoundInTurn() throws {
+        while see([(0, 0), (1, 0.4)])[0] == nil {}
+        for gone in 1...6 {
+            for _ in 0..<20 { see([(0, 0), (1, 0.09)]) }
+            for _ in 0..<gone { XCTAssertGreaterThan(try XCTUnwrap(see([(0, 0)])[0]), 0.6) }
+            subject = nil
+            XCTAssertLessThan(try XCTUnwrap(see([(1, 0.02)])[0]), 0.1, "\(gone) pictures without them")
+            for _ in 0..<gone { XCTAssertLessThan(try XCTUnwrap(see([(1, 0.05)])[0]), 0.1) }
+            XCTAssertGreaterThan(try XCTUnwrap(see([(0, 0)])[0]), 0.6, "\(gone) pictures without the person")
+            subject = 0
+        }
+    }
+
+    /// After somebody stood close to the person every picture is compared for a while. That does not prove any sooner that it is still them.
+    func testManyComparisonsAreNoProof() throws {
+        for (pictures, isProof) in [(13, false), (30, true)] {
+            looks = Looks()
+            for _ in 0..<40 { see([(0, 0)]) }
+            for _ in 0..<20 { see([(0, 0), (1, 0.05)]) }
+            for i in 0..<pictures {
+                see([(0, 0), (1, 0.5)])
+                if i < 13 { XCTAssert(asked.contains(0), "\(i)") }
+            }
+            // Face 2: the same person from behind, if that is still them.
+            let least = try (0..<4).map { _ in try XCTUnwrap(see([(2, 0), (1, 0.5)])[0]) }.min()
+            XCTAssertEqual(least, isProof ? 0.5 : 0, "\(pictures)")
+        }
+    }
+
+    /// The person is followed for `pictures`, and seen in all of them. Longest time from one comparison to the next.
+    private func follow(_ pictures: Int, file: StaticString = #filePath, line: UInt = #line) throws -> Double {
+        var latest = asked.isEmpty ? nil : time, longest = 0.0
+        for _ in 0..<pictures {
+            XCTAssertGreaterThan(try XCTUnwrap(see([(0, 0)])[0], file: file, line: line), 0.6, file: file, line: line)
+            guard !asked.isEmpty else { continue }
+            (longest, latest) = (max(longest, latest.map { time - $0 } ?? 0), time)
+        }
+        return longest
+    }
+
+    /// The core has doubts for up to 12 seconds when somebody comes back, and wants to know soon whether it is still the same person.
+    func testComparesOftenAfterAGap() throws {
+        for (missed, others) in [(3, false), (8, false), (40, false), (1, true)] {
+            (looks, status, subject) = (Looks(), .tracking, 0)
+            for i in 0..<220 { see(others && i > 210 ? [(0, 0), (1, 0.3)] : [(0, 0)]) }
+            (status, subject) = (.coasting, nil)
+            for _ in 0..<missed { see([]) }
+            (status, subject) = (.tracking, 0)
+            see([(0, 0)])
+            XCTAssertEqual(asked, [0], "at once, \(missed) missed")
+            XCTAssertLessThan(try follow(178), 0.201, "\(missed) missed")
+            XCTAssertGreaterThan(try follow(60), 0.9, "and then seldom again, \(missed) missed")
+        }
+        // Nobody else can have taken their place in a single missed picture: no doubt, and no work.
+        subject = nil
+        see([])
+        subject = 0
+        see([(0, 0)])
+        XCTAssertEqual(asked, [0])
+        XCTAssertGreaterThan(try follow(60), 0.9)
+        // Before a start the app wants to see that it knows them.
+        isUrgent = true
+        see([(0, 0)])
+        XCTAssertLessThan(try follow(60), 0.201)
+        // Also with fewer pictures: in every one of them, if every second one would be too late.
+        for step in [1.0 / 30, 0.09, 0.12, 0.15, 0.19] {
+            var latest = time
+            for _ in 0..<60 {
+                time += step - 1.0 / 15
+                see([(0, 0)])
+                if !asked.isEmpty { latest = time }
+                XCTAssertLessThan(time - latest, 0.2 - step + 0.002, "\(step)")
+            }
+        }
+    }
+
+    /// The picture after the next may be there before the core has answered. That changes nothing for a person who turns round beside somebody else.
+    func testAnswersComeLate() throws {
+        isLate = true
+        while see([(0, 0), (1, 0.5)])[1] ?? 1 > 0.1 {}
+        for _ in 0..<20 { see([(0, 0), (1, 0.5)]) }
+        for _ in 0..<3 {
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(see([(2, 0), (1, 0.5)])[0]), 0.5)
+            if let real = likenesses[0], real.time == time { XCTAssertLessThan(real.value, 0.1, "and the app itself knows better") }
+        }
+    }
+
+    /// Somebody comes out from behind the tree behind which the person has gone, and the core takes them for the person. It must hear what they look
+    /// like, and must not make them the person by that.
+    func testStrangerComesInstead() throws {
+        for (missed, others) in [(4, false), (12, false), (2, true)] {
+            (looks, status, subject) = (Looks(), .tracking, 0)
+            for _ in 0..<70 { see(others ? [(0, 0), (1, 0.4)] : [(0, 0)]) }
+            (status, subject) = (.coasting, nil)
+            for _ in 0..<missed { see([]) }
+            (status, subject) = (.tracking, 0)
+            for i in 0..<38 { XCTAssertLessThan(try XCTUnwrap(see([(1, 0)])[0]), 0.25, "\(missed) missed, picture \(i)") }
+            // The person themselves is known at once, and somewhere else, too.
+            (status, subject) = (.searching, nil)
+            see([])
+            XCTAssertGreaterThan(try XCTUnwrap(see([(0, 0.7)])[0]), 0.6)
+        }
+    }
+
+    /// The core may take somebody for the person who looks a little like them. The app must not learn what they look like, however long it lasts: then nothing
+    /// would ever show the mistake. `score`: all their comparisons are just right. Nil: nine of ten are good, and one is wrong.
+    func testSomebodyAlike() throws {
+        XCTAssertEqual(faces.count, 8)
+        for (part, score) in [(Float(0.16), 0.73), (0.17, 0.68), (0.3, nil)] as [(Float, Double?)] {
+            (looks, status, subject, dice) = (Looks(), .tracking, 0, Dice(6))
+            faces = Array(faces.prefix(8)) + [zip(faces[0], faces[1]).map { $0 + part * ($1 - $0) }]
+            for _ in 0..<200 { see([(0, 0)]) }
+            (status, subject) = (.coasting, nil)
+            for _ in 0..<12 { see([]) }
+            (status, subject) = (.tracking, 0)
+            var values: [Double] = [], compared = 0
+            while compared < 300 {
+                let isAlike = score != nil || compared % 10 == 9
+                see([(isAlike ? 8 : 0, 0)])
+                compared += asked.count
+                if isAlike, !asked.isEmpty { values.append(try XCTUnwrap(likenesses[0]?.value)) }
+            }
+            let half = values.count / 2
+            for some in [values.prefix(half), values.suffix(half)] { XCTAssertEqual(some.reduce(0, +) / Double(half), score ?? 0, accuracy: 0.05, "\(part)") }
+        }
+        // The person themselves, back again, is known for certain soon. Then the app goes on learning, also what they look like from another side.
+        (status, subject) = (.coasting, nil)
+        for _ in 0..<12 { see([]) }
+        (status, subject) = (.tracking, 0)
+        for _ in 0..<40 { see([(0, 0)]) }
+        for _ in 0..<40 { see([(2, 0)]) }
+        XCTAssertGreaterThan(try XCTUnwrap(likenesses[0]?.value), 0.6)
+    }
+
+    /// The opinion about one of them must not go over to the other.
+    func testPeopleCross() throws {
+        while see([(0, 0), (1, 0.5)])[1] ?? 1 > 0.1 {}
+        for i in 0..<30 {
+            let x = 0.5 - Double(i) / 30, s = see([(0, 0), (1, x)])
+            // Who is who is open as long as their boxes overlap. Then the scores are those of a comparison, or no opinion.
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(s[0]), 0.5, "\(x)")
+            XCTAssertLessThanOrEqual(try XCTUnwrap(s[1]), 0.5, "\(x)")
+            subject = 0
+        }
+    }
+
+    /// Seen from behind, or in the shade, a person may look like somebody else. That must not end the tracking while nobody else is near.
+    func testUnmistakable() throws {
+        var people = [box((0, 0))]
+        for _ in 0..<40 { see([(0, 0)]) }
+        // As if the person had changed their clothes. The detector misses some pictures, and the camera turns meanwhile.
+        for i in 0..<40 {
+            guard i % 9 < 7 else {
+                subject = nil
+                see([])
+                continue
+            }
+            subject = 0
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(see([(1, i % 9 == 0 ? 0.1 : 0)])[0]), 0.5)
+        }
+        // Both looks are known now.
+        for face in [1, 0] {
+            time += 2
+            looks.score(&people, time, expected: nil) { _ in faces[face] }
+            XCTAssertGreaterThan(try XCTUnwrap(people[0].appearance), 0.9)
+        }
+        // More than a second out of sight: whoever comes then has to look right.
+        (status, subject) = (.coasting, nil)
+        for _ in 0..<17 { see([]) }
+        for _ in 0..<4 { see([(2, 0)]) }
+        XCTAssertLessThan(try XCTUnwrap(see([(2, 0)])[0]), 0.25)
+        // And so has everybody who stands so close to the person that one could be taken for the other.
+        (status, subject) = (.tracking, 0)
+        for _ in 0..<40 { see([(0, 0)]) }
+        for _ in 0..<4 { see([(3, 0.08), (0, 0)]) }
+        subject = 1
+        XCTAssertLessThan(try XCTUnwrap(see([(3, 0.08), (0, 0)])[0]), 0.25)
+        for _ in 0..<4 { see([(3, 0)]) }
+        XCTAssertLessThan(try XCTUnwrap(see([(3, 0)])[0]), 0.25)
+    }
+
+    /// Somebody far behind the person, who is small in the picture, cannot be taken for them, and does not hide them. So turning round in front of
+    /// them does no harm. Somebody of about their size may be them, and somebody larger stands in front of them.
+    func testSomebodyFarBehind() throws {
+        for (height, harmless) in [(0.1, true), (0.14, true), (0.2, false), (0.3, false), (0.8, false)] {
+            (looks, heights, asked) = (Looks(), [1: height], [])
+            for _ in 0..<200 { see([(0, 0), (1, 0.5)]) }
+            for _ in 0..<3 { see([(0, 0), (1, 0.03)]) }
+            // Face 2: the same person from behind.
+            var least = 1.0
+            for _ in 0..<8 { least = min(least, try XCTUnwrap(see([(2, 0), (1, 0.03)])[0])) }
+            XCTAssertEqual(least, harmless ? 0.5 : 0, "\(height)")
+            let known = try XCTUnwrap(likenesses[0]?.value)
+            XCTAssertEqual(known > 0.6, harmless, "\(height) \(known)")
+            XCTAssertLessThan(try XCTUnwrap(likenesses[1]?.value), 0.25)
+            // Missed for a picture. Only somebody near them could have come instead.
+            for (x, new, isFar) in [(0.4, 4, false), (0.5, 3, height < 0.8), (1.3, 5, true)] {
+                for _ in 0..<200 { see([(0, 0), (1, x)]) }
+                subject = nil
+                see([(1, x)])
+                subject = 0
+                XCTAssertEqual(try XCTUnwrap(see([(new, 0), (1, x)])[0]), harmless || isFar ? 0.5 : 0, "\(height) \(x)")
+            }
+        }
+    }
+
+    /// The person turns round once before the start. What the core hears of them must stay good enough for it all the time, although their looks change, and
+    /// in the end the app must know them from behind. The detector may miss them meanwhile, and there may be others in the picture.
+    func testTurningRound() throws {
+        for (missed, other, isStill, works) in [
+            (0, nil, false, true), (2, nil, false, true), (3, nil, false, false), (6, nil, true, true), (7, nil, true, false),
+            (2, 0.6, false, true), (6, 0.6, true, true), (1, 0.4, true, false), (0, 0.4, true, true),
+        ] as [(Int, Double?, Bool, Bool)] {
+            var dice = Dice(6), looks = Looks(), time = 10.0, least = 1.0
+            func some(_ size: Double) -> [Double] { (0..<32).map { _ in size * dice.normal() } }
+            let person = some(0.8), front = some(0.5), side = some(0.5), stranger = some(0.8)
+            func print(_ angle: Double?) -> [Float] {
+                let noise = some(0.15)
+                guard let angle else { return zip(stranger, noise).map { Float($0 + $1) } }
+                let seen = zip(front, side).map { $0 * cos(angle) + $1 * sin(angle) }
+                return zip(zip(person, seen), noise).map { Float($0.0 + $0.1 + $1) }
+            }
+            /// `angle`: how far they have turned; nil = missed.
+            func see(_ angle: Double?) -> Detection? {
+                time += 1.0 / 15
+                let me = angle.map { (angle: Optional($0), box: box((0, 0))) }, they = other.map { (angle: Double?.none, box: box((1, $0))) }
+                let all = [me, they].compactMap { $0 }
+                var people = all.map(\.box)
+                looks.score(&people, time, expected: (0, 0)) { print(all[$0].angle) }
+                looks.learn(time, lock: 1, subject: me == nil ? nil : 0, me == nil ? .coasting : .tracking, isUrgent: true, isStill: isStill)
+                return me == nil ? nil : people[0]
+            }
+            for _ in 0..<60 { _ = see(0) }
+            for i in 0..<90 {
+                let isMissed = i >= 25 && i < 25 + missed
+                least = min(least, see(isMissed ? nil : 2 * .pi * Double(i) / 90)?.appearance ?? 1)
+            }
+            let name = "\(missed) missed, somebody else at \(other ?? .infinity), on the ground: \(isStill)"
+            XCTAssertEqual(least >= 0.5, works, "\(name): \(least)")
+            for _ in 0..<5 { _ = see(0) }
+            let behind = (0..<8).compactMap { _ in see(.pi)?.likeness?.value }.last ?? 0
+            XCTAssertEqual(behind > 0.6, works, "\(name): \(behind)")
+        }
+    }
+
+    /// Somebody else is chosen: what was known goes, even if the app saw no moment without a person.
+    func testAnotherPerson() throws {
+        for _ in 0..<40 { see([(0, 0), (1, 0.5)]) }
+        XCTAssertNotNil(see([(0, 0), (1, 0.5)])[0])
+        (lock, subject, expected) = (2, 1, 0.5)
+        see([(0, 0), (1, 0.5)])
+        XCTAssertEqual(see([(0, 0), (1, 0.5)]), [nil, nil])
+        for _ in 0..<20 { see([(0, 0), (1, 0.5)]) }
+        let s = see([(0, 0), (1, 0.5)])
+        XCTAssertLessThan(try XCTUnwrap(s[0]), 0.25)
+        XCTAssertGreaterThan(try XCTUnwrap(s[1]), 0.6)
+        // Nobody is chosen.
+        (status, subject) = (.idle, nil)
+        see([(0, 0)])
+        XCTAssertEqual(see([(0, 0)]), [nil])
+    }
+}
+
+/// Whether the comparison of looks can be trusted with moving along with the person.
+final class RecognitionTests: XCTestCase {
+    /// Compares every `step` seconds, for `seconds`. Returns when it began to work or stopped working.
+    private func compare(_ r: inout Recognition, _ likeness: Double?, others: Double? = nil, every step: Double = 0.2, from t: Double, for seconds: Double,
+                         counts: Bool = true) -> Double? {
+        let before = r.works
+        for i in 0...Int((seconds / step).rounded()) {
+            r.see(likeness, others: others, counts: counts, t + Double(i) * step)
+            if r.works != before { return t + Double(i) * step }
+        }
+        return nil
+    }
+
+    func testTenInARow() {
+        var r = Recognition()
+        XCTAssertFalse(r.works)
+        assertClose(compare(&r, 0.6, from: 5, for: 10), 6.8, 1e-6)
+        // Too seldom: ten of them take longer than three seconds.
+        r = Recognition()
+        XCTAssertNil(compare(&r, 1, every: 0.35, from: 0, for: 30))
+        // A bad one in between, somebody else who looks like them, a place where they need not be known, no comparison at all.
+        for (likeness, others, counts) in [(0.59, nil, true), (1, 0.4, true), (1, nil, false)] as [(Double, Double?, Bool)] {
+            r = Recognition()
+            XCTAssertNil(compare(&r, 1, others: 0.39, from: 0, for: 1.6))
+            r.see(likeness, others: others, counts: counts, 1.8)
+            XCTAssertNil(compare(&r, 1, from: 2, for: 1.6), "\(likeness) \(counts)")
+            XCTAssertNotNil(compare(&r, 1, from: 3.8, for: 0), "\(likeness) \(counts)")
+        }
+        // Compared in every picture, as beside somebody else: pictures in quick succession say the same.
+        r = Recognition()
+        assertClose(compare(&r, 1, every: 1.0 / 15, from: 0, for: 30), 9 * 2.0 / 15, 1e-6)
+        r = Recognition()
+        XCTAssertNil(compare(&r, nil, from: 0, for: 60))
+        // Pictures without a comparison in between do no harm, but it has to be the same stay in the picture.
+        for t in stride(from: 100.0, to: 101.75, by: 0.1) { r.see((t * 10).rounded().truncatingRemainder(dividingBy: 2) == 0 ? 1 : nil, others: nil, counts: true, t) }
+        XCTAssertFalse(r.works)
+        XCTAssertNil(compare(&r, 1, from: 102.3, for: 1.6))
+        XCTAssertNotNil(compare(&r, 1, from: 104.1, for: 0))
+    }
+
+    func testTwentySecondsWithoutAGoodOne() {
+        func works() -> Recognition {
+            var r = Recognition()
+            assertClose(compare(&r, 1, from: 0, for: 2), 1.8, 1e-6)
+            return r
+        }
+        var r = works()
+        assertClose(compare(&r, 0.59, from: 2, for: 60), 21.8 + 0.2, 0.01)
+        assertClose(compare(&r, 1, from: 30, for: 5), 31.8, 1e-6, "it can come back")
+        // No comparisons at all count the same.
+        r = works()
+        assertClose(compare(&r, nil, every: 0.1, from: 2, for: 60), 21.9, 0.01)
+        // Five good ones in a row now and then are enough, also when somebody else looks like them: that cannot be helped any more. Four are not.
+        r = works()
+        for k in 0..<10 {
+            XCTAssertNil(compare(&r, 0.3, others: 0.9, from: 2 + Double(k) * 20, for: 18.6))
+            XCTAssertNil(compare(&r, 0.6, others: 0.9, from: 20.8 + Double(k) * 20, for: 0.8))
+        }
+        r = works()
+        for i in 10..<130 { r.see(i % 5 == 0 ? 0.59 : 1, others: nil, counts: true, Double(i) * 0.2) }
+        XCTAssertFalse(r.works)
+        // Whoever is out of sight cannot look like themselves. It begins to count anew when they are back.
+        r = works()
+        XCTAssertNil(compare(&r, 0.3, from: 2, for: 15))
+        assertClose(compare(&r, 0.3, from: 40, for: 60), 60.2, 0.01)
+    }
+
+    /// A picture is searched as a whole, and an enlarged part of it once more. Everybody is to be in it once.
+    func testEverybodyOnce() {
+        func person(_ x: Double, _ y: Double, _ height: Double, _ confidence: Double) -> Detection {
+            Detection(xMin: x - 0.2 * height, yMin: y - height / 2, xMax: x + 0.2 * height, yMax: y + height / 2, confidence: confidence)
+        }
+        let far = person(0.1, 0, 0.05, 0.4), near = person(-0.5, 0.2, 0.6, 0.9), again = person(0.102, 0.002, 0.054, 0.8), unseen = person(0.15, 0, 0.04, 0.7)
+        XCTAssertEqual(Detection.join([far, near], [again, unseen]), [near, again, unseen])
+        XCTAssertEqual(Detection.join([far, near], []), [far, near])
+        XCTAssertEqual(Detection.join([], [again]), [again])
+        // Somebody small in front of somebody large, and two people side by side, are not the same.
+        let large = person(0.1, 0, 0.6, 0.9), beside = person(0.115, 0, 0.05, 0.9)
+        XCTAssertEqual(Detection.join([large], [again]), [large, again])
+        XCTAssertEqual(Detection.join([beside], [person(0.1, 0, 0.05, 0.9)]).count, 2)
     }
 }
 
@@ -258,6 +723,12 @@ final class ObstacleTests: XCTestCase {
         XCTAssertEqual([1, 0, 3, 2], reports.indices.sorted { reports[$0].time > reports[$1].time }, "right rear is the newest quarter")
         XCTAssertTrue(f.isAlive(.scan, 50.5))
         XCTAssertEqual(f.scan(LinkScan(sequence: 1, time: 3, bins: []), 50), [])
+        // Two seconds on its way: what it says is over, and the sensor counts as silent.
+        XCTAssertEqual(f.scan(LinkScan(sequence: 2, time: 3.1, bins: bins), 52.1), [])
+        XCTAssertFalse(f.isAlive(.scan, 52.1))
+        XCTAssertEqual(f.scan(LinkScan(sequence: 3, time: 5.1, bins: bins), 52.1).count, 4)
+        // Never from the future, not even when the board's clock runs too fast.
+        XCTAssert(f.scan(LinkScan(sequence: 4, time: 5.6, bins: bins), 52.3).allSatisfy { $0.time <= 52.3 })
     }
 
     /// How fast each drone may fly in careful mode comes from the core's own braking distance; docs/DESIGN.md, section 6, has the
@@ -275,6 +746,9 @@ final class ObstacleTests: XCTestCase {
             settings.obstacles = .open
             XCTAssertNil(settings.configuration(f).carefulSpeed())
             settings.obstacles = .careful
+            settings.firstFlights = true
+            XCTAssertNil(settings.configuration(f).carefulSpeed(), "only over an open, empty place")
+            settings.firstFlights = false
             f.configure([nose, right])
             for light in [50_000.0, 5_000, 20] {
                 f.light(light)
@@ -316,7 +790,7 @@ final class ObstacleTests: XCTestCase {
         f.light(20)
         c = settings.configuration(f)
         XCTAssertEqual([c.senseRange, c.scanRange, c.depthRange], [1.5, 8, 3])
-        let pack = Pack.of(.small, .liion)
+        let pack = Pack.of(.small, .lipo)
         assertClose(settings.windRating(pack).mean, 5)
         assertClose(settings.windRating(pack).gust, pack.gust * 5 / pack.wind)
         (settings.ringInDimLight, settings.scannerInDimLight, settings.depthInDimLight, settings.maxWind) = (40, 40, 40, 40)

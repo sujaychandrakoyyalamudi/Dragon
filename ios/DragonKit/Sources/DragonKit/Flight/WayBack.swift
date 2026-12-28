@@ -12,6 +12,8 @@ struct WayBack: Sendable {
     /// SmartRTL lands from this height above the take-off point, m; the other return waits before it goes down, s; and it takes
     /// the flight controller a moment to notice that it stands, s.
     static let above = 2.0, waits = 2.0, stops = 3.0
+    /// A drone this high above somebody's feet passes well over their head, m.
+    static let overhead = 5.0
     /// It slows down at every bend and in gusts. In the simulator it made 1.5 to 1.7 m/s of the 2 m/s that were set, and hardly
     /// more when 4 or 5 m/s were set. So this share of the set speed counts, and nothing beyond 2 m/s.
     static let pace = 0.7, most = 2.0
@@ -44,6 +46,17 @@ struct WayBack: Sendable {
     private static func gap(_ p: Vec3, _ a: Vec3, _ b: Vec3) -> Double {
         let piece = b - a, share = ((p - a).dot(piece) / max(piece.dot(piece), 1e-9)).clamped(0, 1)
         return (a + piece * share - p).length
+    }
+
+    /// How near the way back along the path comes to somebody, level, m. Where it leads high over their head it does not count.
+    func nearest(to person: Vec3, from p: Vec3) -> Double {
+        func level(_ v: Vec3) -> Vec3 { Vec3(v.x, v.y, 0) }
+        var nearest = Double.infinity, a = p
+        for b in path.reversed().map(\.place) {
+            if person.z - max(a.z, b.z) < Self.overhead { nearest = min(nearest, Self.gap(level(person), level(a), level(b))) }
+            a = b
+        }
+        return nearest
     }
 
     /// Seconds from here along the whole path, until the motors stop.

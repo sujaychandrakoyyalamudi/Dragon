@@ -4,8 +4,9 @@
     /home/user/venvs/sim/bin/python ios/Tools/rehearse.py [--drone s|l] [--battery liion|lipo] [--wind 5]
 
 Then open the app, on the iPhone in the same Wi-Fi or in Xcode's iPhone simulator on this Mac: Drone, Start a rehearsal, and enter
-this computer's address and the port that is printed here. The app plays a person who stands in front of the drone and walks round
-a square once the drone flies. The keyboard here takes the place of the stop switch: type l, m or r and Return. Stop with Ctrl-C.
+this computer's address and the port that is printed here. The app plays a person who stands in front of the drone, turns round once
+when "land now" has gone off, raises both arms eight seconds after that, and walks round a square while the drone films. The keyboard
+here takes the place of the stop switch: type l, m or r and Return. It begins with "land now" on, as at the real drone. Stop with Ctrl-C.
 --check flies the app's engine against it instead, without an app.
 """
 from __future__ import annotations
@@ -15,10 +16,9 @@ import socket
 import sys
 import tempfile
 import threading
-from dataclasses import replace
 from pathlib import Path
 
-from sitl_rig import PACKS, Harness, Session, settings, show
+from sitl_rig import FILES, STANDARD_PACK, Harness, Session, settings, show, vehicle
 
 
 def address() -> str:
@@ -51,11 +51,14 @@ def stop_switch(radio) -> None:
 def main() -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--drone", choices=("s", "l"), default="s")
-    a.add_argument("--battery", choices=("liion", "lipo"), default="liion")
+    a.add_argument("--battery", choices=("liion", "lipo"), help="the same as in the app's settings; without it the drone's standard pack")
     a.add_argument("--first-flights", action="store_true", help="with the settings for the first flights, as the app has it at the start")
     a.add_argument("--wind", type=float, default=0, help="m/s, with some turbulence")
     a.add_argument("--check", action="store_true")
     o = a.parse_args()
+    o.battery = o.battery or STANDARD_PACK[o.drone]
+    if (o.drone, o.battery) not in FILES:
+        a.error(f"Dragon-{o.drone.upper()} has no {o.battery} pack")
     runs = Path(tempfile.mkdtemp(prefix="dragon-rehearsal-"))
     if o.check:
         with Session(o.drone, "real-time", o.battery, run_dir=runs, speedup=1, first_flights=o.first_flights, waits=False) as s:
@@ -63,16 +66,14 @@ def main() -> int:
         out = {"drone": f"Dragon-{o.drone.upper()}", "battery": o.battery, "session": "engine in real time", "wall_s": round(s.state.t), **r}
         show(out)
         return 0 if out["passed"] else 1
-    import vehicle_model as vm      # from sim/, on the path thanks to sitl_rig
-    pack = PACKS[(o.drone, o.battery)]
-    vehicle = replace(vm.load_vehicle(f"dragon_{o.drone}"), mass=pack["mass_kg"], capacity_ah=pack["capacity_mah"] / 1000, resistance=pack["resistance_ohm"])
-    with Harness(vehicle, runs, overrides=settings(o.drone, o.battery, first_flights=o.first_flights), speedup=1) as h:
-        h.heartbeat = False
+    with Harness(vehicle(o.drone, o.battery), runs, overrides=settings(o.drone, o.battery, first_flights=o.first_flights), speedup=1) as h:
+        h.heartbeat, h.radio.land = False, True
         if o.wind:
             h.set_wind(o.wind, 200, 0.18)
-        print(f"Dragon-{o.drone.upper()} is switched on. In the app: Drone, Start a rehearsal, address {address()}, port {5762 + 10 * h.instance}.\n"
+        print(f"Dragon-{o.drone.upper()} with its {dict(liion='Li-ion', lipo='LiPo')[o.battery]} pack is switched on. In the app: Drone, Start a rehearsal, address {address()}, port {5762 + 10 * h.instance}.\n"
               "In Xcode's iPhone simulator on this Mac the address is 127.0.0.1.\n"
-              "The stop switch is this keyboard: l and Return flips “land now”, on and off again. m is “motors off”, r switches the handset off and on.\n"
+              "The stop switch is this keyboard. “Land now” is on: press “Ready to fly” in the app, then type l and Return here to switch it off.\n"
+              "l again switches it on, m is “motors off”, r switches the handset off and on.\n"
               "Stop with Ctrl-C.", flush=True)
         threading.Thread(target=stop_switch, args=(h.radio,), daemon=True).start()
         try:

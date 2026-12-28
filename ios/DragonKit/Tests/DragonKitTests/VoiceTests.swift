@@ -86,6 +86,11 @@ final class VoiceTests: XCTestCase {
         expect("dragon a metre higher", .adjust(.higher, 1))
         expect("dragon one metre higher", .adjust(.higher, 1))
         expect("dragon higher by three", .adjust(.higher, 3))
+        expect("Dragon, ceiling six metres", .ceiling(6))
+        expect("dragon raise the ceiling to ten metres", .ceiling(10))
+        expect("dragon sealing 8", .ceiling(8))
+        expect("dragon ceiling twenty feet", .ceiling(20 * 0.3048))
+        XCTAssertEqual(grammar.read("dragon ceiling"), .unclear)
         let feet = VoiceGrammar(feet: true).read("dragon higher by three")
         XCTAssertEqual(feet, .command(.adjust(.higher, 3 * 0.3048)))
     }
@@ -173,6 +178,29 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(tracker.update("Dragon, higher", final: true, 0), .command(.adjust(.higher, nil)))
         XCTAssertEqual(tracker.update("Dragon, sing a song", final: true, 1), .unclear)
         XCTAssertNil(tracker.update("lovely", final: true, 2))
+    }
+
+    /// "Say: Dragon, yes" may come back through the microphone. That is nobody's yes.
+    func testOwnVoiceDoesNotCount() {
+        var own = OwnVoice()
+        XCTAssertFalse(own.covers(.yes, 0))
+        own.begins("Shall I take off? Say: Dragon, yes.", grammar)
+        XCTAssert(own.covers(.yes, 100))
+        XCTAssertFalse(own.covers(.photo, 100), "the person may say something else meanwhile")
+        own.ends(200)
+        // The next sentence proposes nothing.
+        own.begins("I am at my ceiling.", grammar)
+        own.ends(201)
+        XCTAssert(own.covers(.yes, 201.4))
+        XCTAssertFalse(own.covers(.yes, 201.6))
+        for text in ["If the sky is free, say: Dragon, ceiling 8 metres.", "Say: Dragon, ceiling 8 metres. Or say: Dragon, higher."] {
+            own.begins(text, grammar)
+            XCTAssert(own.covers(.ceiling(8), 300), text)
+            XCTAssertFalse(own.covers(.ceiling(6), 300), "another height is not the app's own")
+        }
+        // These must never have to be said twice. The app asks back before it takes off.
+        own.begins("Say “Dragon, take off”, “Dragon, stop”, or “Dragon, land”.", grammar)
+        for command in [Intent.takeOff, .stop, .land] { XCTAssertFalse(own.covers(command, 300), "\(command)") }
     }
 
     func testPlansAreFoundByEditDistance() {

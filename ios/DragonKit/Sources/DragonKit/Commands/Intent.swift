@@ -10,6 +10,8 @@ public enum Intent: Equatable, Sendable {
     /// Metres; nil = the usual step.
     case adjust(Adjustment, Double?)
     case station(distance: Double?, height: Double?)
+    /// Careful mode: the sky is free up to this height above the person's feet, m.
+    case ceiling(Double)
     case faster, slower
     case photo, burst, panorama, startVideo, stopVideo
     case showTime

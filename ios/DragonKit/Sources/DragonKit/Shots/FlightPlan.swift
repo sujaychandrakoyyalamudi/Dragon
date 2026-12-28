@@ -38,6 +38,15 @@ public struct PlanStep: Codable, Equatable, Identifiable, Sendable {
         case .comeBack: return "Come back"
         }
     }
+
+    /// How high the owner wants the drone in this step, m; nil = it does not matter.
+    func wantedHeight(_ drone: Drone, _ limits: CoreConfiguration) -> Double? {
+        switch action {
+        case let .shot(s): return s.wantedHeight(drone, limits)
+        case let .path(p): return p.points.map(\.height).max().map { min($0, limits.maxHeight) }
+        case .wait, .comeBack: return nil
+        }
+    }
 }
 
 /// A line drawn on the map.
@@ -74,6 +83,8 @@ public struct PlanProblem: Equatable, Sendable {
 
 extension FlightPlan {
     static let maxItems = 64, maxPoints = 512
+    /// The camera looks at nothing farther away, m. The core takes no number above 10,000.
+    static let view = 5000.0
 
     /// Share of a pack's filming time that a plan may use: wind and manoeuvres need the rest.
     static let usableShare = 0.8
@@ -121,6 +132,7 @@ extension FlightPlan {
                 if let h = s.height, !(h >= limits.minHeight && h <= limits.maxHeight) {
                     stop(i, "The height must be between \(m(limits.minHeight)) and \(m(limits.maxHeight)) for \(drone.name).")
                 }
+                if let h = s.height, h < ShotRequest.aboveHeads { hint(i, Self.low(m)) }
                 if s.speed(drone, limits) > limits.maxSpeed { hint(i, "\(drone.name) cannot fly this that fast; it will fly slower than asked.") }
             case .wait:
                 if step.seconds == nil { stop(i, "“Wait” needs a time.") }
@@ -137,6 +149,11 @@ extension FlightPlan {
                              needed / 60, usable / 60))
         } else if needed > minutes.windy * Self.usableShare * 60 {
             hint(nil, "In strong wind this battery does not last for the whole plan. The drone then comes back earlier.")
+        }
+        // Nothing on the drone sees what is above it.
+        if limits.careful, let top = steps.compactMap({ $0.wantedHeight(drone, limits) }).max(), top > limits.carefulCeiling {
+            hint(nil, "This plan goes up to \(m(top)), but in careful mode the drone stays below \(m(limits.carefulCeiling)) above you. If the sky is free there, say "
+                + "“Dragon, ceiling \(Int(Headroom.needed(for: top))) metres” before the start.")
         }
         if let last = steps.last, last.action != .comeBack { hint(nil, "After the last step the drone waits in the air until you say what to do.") }
         // On a walk the flight controller does not retrace.
@@ -165,9 +182,13 @@ extension FlightPlan {
         return nil
     }
 
+    private static func low(_ m: (Double) -> String) -> String {
+        "Lower than \(m(ShotRequest.aboveHeads)): nobody else may be there. The drone does not see who is below it."
+    }
+
     private func check(_ p: PlanPath, _ i: Int, _ limits: CoreConfiguration, _ settings: FlightSettings, _ takeOff: GeoPoint?, _ stop: (Int?, String) -> Void,
                        _ hint: (Int?, String) -> Void, _ m: (Double) -> String) {
-        let widest = Room.widest(settings.parameters())
+        let widest = Room.widest(settings.parameters()), drone = settings.drone
         func more(_ needed: Double, _ possible: Double) -> String { needed <= possible && !settings.firstFlights ? " The settings can allow more." : "" }
         if p.points.isEmpty { return stop(i, "The path has no points yet.") }
         if !(p.speed.isFinite && p.speed >= 0.5 && p.speed <= limits.maxSpeed) {
@@ -176,6 +197,12 @@ extension FlightPlan {
         var targets = p.points
         if case let .point(target) = p.aim { targets.append(target) }
         guard targets.allSatisfy({ $0.place.isValid && $0.height.isFinite }) else { return stop(i, "A point of the path is not a place on the map.") }
+        if case let .point(target) = p.aim {
+            let frame = LocalFrame(origin: takeOff ?? p.points[0].place)
+            if hypot(frame.north(target.place), frame.east(target.place)) > Self.view || abs(target.height) > Self.view {
+                stop(i, "The point that the camera looks at is more than \(Int(Self.view / 1000)) km away. Choose a nearer one in the same direction.")
+            }
+        }
         // 2 m: the lowest a path may be, because the ground may rise.
         if let low = p.points.first(where: { $0.height < 2 }) {
             stop(i, "A point is \(m(low.height)) above the take-off point; at least 2 m are needed.")
@@ -196,7 +223,14 @@ extension FlightPlan {
                 stop(i, "The path is wider than the \(m(limits.maxRadius)) around the take-off point allow.\(more(span, 2 * widest.radius))")
             }
         }
-        hint(i, "Heights count from the take-off point. If the ground rises along the path, add its height. Trees and wires are not on the map.")
+        if p.points.contains(where: { $0.height < ShotRequest.aboveHeads }) { hint(i, Self.low(m)) }
+        // The core keeps to these two by itself, whatever the path says.
+        if let high = p.points.map(\.height).max(), high > limits.maxHeight {
+            hint(i, "A point is \(m(high)) high, but \(drone.name) stays below \(m(limits.maxHeight)) above you or the ground, whichever is higher. On level ground it will "
+                + "fly there at \(m(limits.maxHeight)).")
+        }
+        hint(i, "Heights count from the take-off point. If the ground rises along the path, add its height: the drone never flies lower than \(m(limits.minHeight)) above "
+            + "the ground. Trees and wires are not on the map.")
     }
 
     /// The plan as the core flies it, one item per step. `datum` is the place of the take-off point.

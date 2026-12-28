@@ -35,3 +35,17 @@ public struct Room: Equatable, Sendable {
         return 50 * (max(critical + pack.homeward * secondsHome(files) / 3.6, least) / 50 - 1e-9).rounded(.up)
     }
 }
+
+/// Nothing on the drone sees what is above it. In careful mode the owner looks up and says how much of the sky is free, m above their feet.
+/// The drone's own idea of its height can be wrong by a metre and more, because the air pressure changes. So it keeps away from there.
+enum Headroom {
+    /// How far it stays below a height that was called free.
+    static func margin(_ free: Double) -> Double { free < 20 ? 1 : 2 }
+    /// So much must be free at least: it does not begin a shot lower than people's heads.
+    static func least(_ drone: Drone) -> Double { max(CoreConfiguration(drone).minHeight, ShotRequest.aboveHeads - 1) + 2 }
+    /// What has to be free for a flight up to `height`, in whole metres.
+    static func needed(for height: Double) -> Double {
+        let h = height.rounded(.up)
+        return h + (h < 19 ? 1 : 2)
+    }
+}

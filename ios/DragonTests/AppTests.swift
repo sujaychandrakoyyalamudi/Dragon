@@ -2,6 +2,7 @@ import AVFoundation
 import CoreImage
 import DragonKit
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 import XCTest
 @testable import Dragon
 
@@ -141,6 +142,33 @@ final class AppTests: XCTestCase {
         model.engine.disconnect()
     }
 
+    /// A finger on the screen counts whatever it touches, and it does not take the touch away from a button.
+    @MainActor func testFingersAreNoticed() throws {
+        var touched: [Bool] = []
+        let watcher = TouchWatch.Watcher { touched.append($0) }, window = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        window.addSubview(watcher)
+        XCTAssertIdentical(watcher.fingers.view, window)
+        XCTAssertFalse(watcher.fingers.cancelsTouchesInView || watcher.fingers.delaysTouchesBegan || watcher.fingers.delaysTouchesEnded)
+        let one = UITouch(), two = UITouch(), event = UIEvent()
+        watcher.fingers.touchesBegan([one], with: event)
+        watcher.fingers.touchesBegan([two], with: event)
+        watcher.fingers.touchesEnded([one], with: event)
+        XCTAssertEqual(touched, [true, true], "the second finger is still there")
+        watcher.fingers.touchesCancelled([two], with: event)
+        XCTAssertEqual(touched, [true, true, false])
+        watcher.removeFromSuperview()
+        XCTAssertNil(watcher.fingers.view)
+    }
+
+    /// The count before the first hop.
+    @MainActor func testTones() throws {
+        for seconds in [0.25, 1] {
+            let player = try AVAudioPlayer(data: Voice.tone(seconds), fileTypeHint: AVFileType.wav.rawValue)
+            XCTAssertEqual(player.duration, seconds, accuracy: 0.001)
+            XCTAssertEqual(player.format.sampleRate, 44_100)
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------- screens
 
     /// Share of a picture that differs from its most frequent grey: 0 = nothing on it.
@@ -178,10 +206,10 @@ final class AppTests: XCTestCase {
         s.telemetry.vibration = Vec3(4, 5, 7)
         s.telemetry.state = VehicleState(time: 0, position: Vec3(5, 3, -4), roll: 0.05, pitch: -0.1, yaw: 1, heightAboveGround: 4.1)
         s.gates = [Gate(.flightController, .good, "It has checked itself."),
-                   Gate(.stopSwitch, .blocked, "The drone hears the stop switch. Now try it: flip “land now”, and back again."),
+                   Gate(.stopSwitch, .blocked, "“Land now” is off. Switch it on, and leave it on as long as your hands are at the drone."),
                    Gate(.gps, .waiting, "7 satellites; 8 are needed. Wait for a clear view of the sky."),
                    Gate(.battery, .blocked, "The drone's battery is at 71 percent. Every flight needs a full pack."),
-                   Gate(.pack, .hint, "Li-ion: the pack must be 15 °C or warmer, so carry it in an inside pocket.")]
+                   Gate(.pack, .good, "The LiPo pack copes with cold and altitude.")]
         s.spoken = ["Still missing: satellites, drone battery."]
         // Version 2, the scanning LiDAR works, an obstacle 1.85 m to the left, everything else zero. Dragon-L also has the ring, and
         // one of its seven sensors is silent.
@@ -243,10 +271,11 @@ final class AppTests: XCTestCase {
                 try look("drone", DroneScreen(), pictures: pictures)
                 try look("pair", NavigationStack { PairingHelp() }, pictures: pictures)
                 try look("logs", NavigationStack { LogsView() }, pictures: pictures)
-                try look("settings", SettingsScreen(), pictures: pictures)
+                try look(first ? "settings" : "settings-later", SettingsScreen(), pictures: drone == .small)
 
                 model.status = connected(drone, .preflight, first ? .hop : .shot(ShotRequest(.follow)))
-                try look("fly-connected", FlyScreen(), pictures: pictures)
+                if s.mode == .careful { (model.status.sky, model.status.ceiling) = (4, 3) }
+                try look(first ? "fly-connected" : "fly-careful", FlyScreen(), pictures: drone == .small)
                 try look("checklist", NavigationStack { ChecklistView() }, pictures: pictures)
                 try look("setup", NavigationStack { SetUpView() }, pictures: pictures)
                 try look("motors", NavigationStack { MotorView() }, pictures: pictures)
@@ -254,9 +283,13 @@ final class AppTests: XCTestCase {
                 try look("board", NavigationStack { BoardView() }, pictures: pictures)
                 try look("readings", NavigationStack { ReadingsView() }, pictures: pictures)
 
-                model.status = connected(drone, .starting)
-                model.status.countdown = 7
-                try look("countdown", FlightView(), pictures: pictures)
+                for mission in [Mission.hop, .shot(ShotRequest(.follow))] {
+                    for (name, step) in [("back", StartStep.stepBack), ("missing", .waitForSign(missing: "I do not see you.")), ("sign", .waitForSign(missing: nil)), ("count", .count(7))] {
+                        model.status = connected(drone, .starting, mission)
+                        (model.status.startStep, model.status.startDistance) = (step, drone == .small ? 3.45 : 8.05)
+                        try look("start-\(name)\(mission == .hop ? "-hop" : "")", FlightView(), pictures: pictures)
+                    }
+                }
                 model.status = connected(drone, .flying(.shot))
                 (model.status.activity, model.status.isFilming) = ("Follow me", true)
                 model.status.wind = .init(mean: 5, gust: 8)

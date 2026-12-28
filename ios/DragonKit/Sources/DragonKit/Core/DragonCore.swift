@@ -15,8 +15,11 @@ public struct Detection: Equatable, Sendable {
 
     public var xMin, yMin, xMax, yMax: Double
     public var confidence: Double
-    /// 0...1 likeness to the locked person, 0.5 = cannot tell; nil = not looked at.
+    /// 0...1 likeness to the locked person by the last comparison, 0.5 = cannot tell; nil = never compared. For the core: never low for somebody who can
+    /// be nobody else.
     public var appearance: Double?
+    /// What the last comparison of their looks has really said.
+    public var likeness: Likeness?
     /// Measured distance along the optical axis' ray to the person, m, and its likely error.
     public var range, rangeError: Double?
     /// Picture edges that cut the box.
@@ -38,6 +41,27 @@ public struct Detection: Equatable, Sendable {
         guard w > 0, h > 0 else { return 0 }
         return w * h / (width * height + o.width * o.height - w * h)
     }
+
+    /// The people in a whole picture, and those in an enlarged part of it, where small people are found better. Whoever is in both counts once.
+    public static func join(_ whole: [Detection], _ part: [Detection]) -> [Detection] {
+        whole.filter { one in
+            !part.contains { o in
+                let w = min(one.xMax, o.xMax) - max(one.xMin, o.xMin), h = min(one.yMax, o.yMax) - max(one.yMin, o.yMin)
+                let isSameSize = min(one.height, o.height) > 0.5 * max(one.height, o.height)
+                return isSameSize && w > 0 && h > 0 && w * h > 0.5 * min(one.width * one.height, o.width * o.height)
+            }
+        } + part
+    }
+}
+
+/// How much somebody looks like the person to film.
+public struct Likeness: Equatable, Sendable {
+    /// 0...1.
+    public var value: Double
+    /// When the picture was taken in which they were compared.
+    public var time: Double
+
+    public init(_ value: Double, _ time: Double) { (self.value, self.time) = (value, time) }
 }
 
 /// How the phone's camera points, from its own motion sensors.
@@ -136,6 +160,8 @@ public struct CoreCommand: Equatable, Sendable {
         public static let returnFailed = Events(rawValue: Int32(DR_EVT_RETURN_FAILED))
         public static let blocked = Events(rawValue: Int32(DR_EVT_BLOCKED))
         public static let windLimit = Events(rawValue: Int32(DR_EVT_WIND_LIMIT))
+        /// The height above the ground did not follow when the drone rose or sank. The core does without the height sensor until it does.
+        public static let heightDoubted = Events(rawValue: Int32(DR_EVT_RANGEFINDER))
     }
 
     public struct Limits: OptionSet, Sendable {
@@ -150,6 +176,10 @@ public struct CoreCommand: Equatable, Sendable {
         public static let ground = Limits(rawValue: UInt32(DR_LIM_GROUND))
         public static let obstacle = Limits(rawValue: UInt32(DR_LIM_OBSTACLE))
         public static let tilt = Limits(rawValue: UInt32(DR_LIM_TILT))
+        /// Careful mode: as high as the owner has found the sky free.
+        public static let carefulCeiling = Limits(rawValue: UInt32(DR_LIM_CAREFUL_CEILING))
+        /// Somebody else is, or was a moment ago, in the way: it waits, goes round them or gives way.
+        public static let bystander = Limits(rawValue: UInt32(DR_LIM_BYSTANDER))
     }
 
     /// False: send no velocity. The flight controller stops the vehicle by itself.
@@ -218,7 +248,7 @@ public struct CoreConfiguration {
     /// Stations stay this far outside the keep-out radius.
     public var closestStation: Double { 1.15 * c.limits.min_distance }
     public var maxDistance: Double { get { c.limits.max_distance } set { c.limits.max_distance = newValue } }
-    public var minHeight: Double { c.limits.min_height }
+    public var minHeight: Double { get { c.limits.min_height } set { c.limits.min_height = newValue } }
     public var maxHeight: Double { get { c.limits.max_height } set { c.limits.max_height = newValue } }
     /// Above the take-off point.
     public var ceiling: Double { get { c.limits.max_alt_above_home } set { c.limits.max_alt_above_home = newValue } }
@@ -234,6 +264,12 @@ public struct CoreConfiguration {
         c.return_speed = min(c.return_speed, s.horizontal)
     }
 
+    /// How far the cradle turns the camera down and up, rad from the drone's own level.
+    var cameraRange: ClosedRange<Double> {
+        get { c.limits.cam_elevation_min...max(c.limits.cam_elevation_min, c.limits.cam_elevation_max) }
+        set { (c.limits.cam_elevation_min, c.limits.cam_elevation_max) = (newValue.lowerBound, newValue.upperBound) }
+    }
+
     /// Lean limit of the flight controller, rad.
     var maxLean: Double { get { c.limits.max_tilt } set { c.limits.max_tilt = newValue } }
     public var maxAcceleration: Double { c.limits.max_accel }
@@ -241,19 +277,24 @@ public struct CoreConfiguration {
     public var returnDistance: Double { get { c.return_distance } set { c.return_distance = newValue } }
     public var returnHeight: Double { get { c.return_height } set { c.return_height = newValue } }
     public var returnSpeed: Double { get { c.return_speed } set { c.return_speed = newValue } }
-    /// Reach of the sensor ring, m; 0 = the owner declares open space and speed is not capped by sight. Without a ring: next to
-    /// nothing, and the core reckons with the other sensors.
+    /// On: only where the sensors have seen that the way is free. Off: the owner says that nothing is in the way.
+    public var careful: Bool { get { c.careful != 0 } set { c.careful = newValue ? 1 : 0 } }
+    /// How high above the person's feet the drone may go in careful mode, m: nothing on it sees what is above it.
+    public var carefulCeiling: Double { get { c.careful_ceiling } set { c.careful_ceiling = newValue } }
+    /// Reach of the ring of small sensors, m; 0 = none fitted.
     public var senseRange: Double { get { c.sense_range } set { c.sense_range = newValue } }
     /// Reach of the phone's depth camera, m; 0 = none.
     public var depthRange: Double { get { c.depth_range } set { c.depth_range = newValue } }
     /// Reach of the scanning rangefinder, m; 0 = none.
     public var scanRange: Double { get { c.scan_range } set { c.scan_range = newValue } }
+    /// The drone's middle stays this far from everything that the sensors have seen, m.
+    public var gap: Double { c.vehicle_radius + c.obstacle_margin }
     /// Highest speed at which the core can still stop inside what ring and scanner see to the sides and behind (SPEC-v3, 2.2),
-    /// m/s; nil = no limit. For telling the owner, and to find out what a drone can do that has lost one of the two.
+    /// m/s; nil = open field, no limit. For telling the owner, and to find out what a drone can do that has lost one of the two.
     public func carefulSpeed(ring: Bool = true, scanner: Bool = true) -> Double? {
-        guard c.sense_range > 0 else { return nil }
+        guard careful else { return nil }
         let reach = max(ring ? c.sense_range : 0, scanner ? c.scan_range : 0)
-        let free = reach - c.vehicle_radius - c.obstacle_margin, a = c.obstacle_brake, t = c.obstacle_react
+        let free = reach - gap, a = c.obstacle_brake, t = c.obstacle_react
         return min(free > 0 ? (a * a * t * t + 2 * a * free).squareRoot() - a * t : 0, c.limits.max_speed_xy)
     }
     public var depthHalfAngle: Double { get { c.depth_half_fov } set { c.depth_half_fov = newValue } }
@@ -274,6 +315,7 @@ public protocol Autonomy: AnyObject {
     func obstacles(_ time: Double, _ source: ObstacleSource, _ frame: ObstacleFrame, _ points: [ObstaclePoint])
     func fly(_ shot: Shot, at time: Double)
     func setTask(_ task: FlightTask)
+    func check(_ plan: [PlanItem]) -> Int
     func start(_ plan: [PlanItem], at time: Double) -> Bool
     func nextItem()
     func step(_ time: Double) -> CoreCommand
@@ -345,6 +387,13 @@ public final class DragonCore: Autonomy {
 
     /// False: the core refused the plan and flies on as before.
     public func start(_ plan: [PlanItem], at time: Double) -> Bool {
+        guard check(plan) == 0 else { return false }
+        dr_core_plan_start(core, time)
+        return true
+    }
+
+    /// 0 = the core has taken the plan, which it flies after `start`; else the number of its error.
+    public func check(_ plan: [PlanItem]) -> Int {
         var points: [dr_vec3] = []
         let items = plan.map { item -> dr_plan_item in
             var r = dr_plan_item()
@@ -368,9 +417,7 @@ public final class DragonCore: Autonomy {
             }
             return r
         }
-        guard dr_core_set_plan(core, items, Int32(items.count), points, Int32(points.count)) == 0 else { return false }
-        dr_core_plan_start(core, time)
-        return true
+        return Int(dr_core_set_plan(core, items, Int32(items.count), points, Int32(points.count)))
     }
 
     public func nextItem() { dr_core_plan_next(core) }

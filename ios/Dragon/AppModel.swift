@@ -14,6 +14,7 @@ import SwiftUI
     @Published var lens = Camera.Lens(rawValue: UserDefaults.standard.string(forKey: "Lens") ?? "") ?? .wide { didSet { if lens != oldValue { lensChanged() } } }
     @Published private(set) var isRehearsing = false
     @Published private(set) var vibration: Double?
+    @Published private(set) var load = PeopleFinder.Load()
     /// On what the camera looks at, lux.
     @Published private(set) var light: Double?
     /// Something to tell in a window.
@@ -71,7 +72,8 @@ import SwiftUI
         finder.onPeople = { [weak self] time, people, arms, geometry in
             engine.perform { [weak self] d in
                 let i = d.frame(time, people, raisedArms: arms), c = d.command
-                finder.learn(.init(subject: i, status: d.subject.status, expected: d.isLocked ? (c.predictedX, c.predictedY) : nil))
+                finder.learn(.init(time: time, subject: i, height: i.map { people[$0].height }, status: d.subject.status, lock: d.locks,
+                                   expected: d.isLocked ? (c.predictedX, c.predictedY) : nil, isUrgent: d.needsLooks, isStill: d.isStarting))
                 DispatchQueue.main.async { [weak self] in self?.show(people, i, geometry, time) }
             }
         }
@@ -112,7 +114,8 @@ import SwiftUI
         status = s
         motion.isFlying = s.state.isInAir
         camera.note(drone: settings.drone.name, s.tracking, shot: s.state.isInAir ? s.activity : nil)
-        UIApplication.shared.isIdleTimerDisabled = s.connection == .on
+        // The phone hangs in the cradle before the drone gets its battery. It must not lock itself there: nobody should have to touch it then.
+        UIApplication.shared.isIdleTimerDisabled = s.connection == .on || motion.mounting != nil
         if s.state.isInAir != wasInAir { dim(s.state.isInAir) }
         if wasInAir, !s.state.isInAir { settings.testFlights = false }
     }
@@ -147,7 +150,7 @@ import SwiftUI
         (s.vibration, s.voiceLink) = (motion.vibration, voice.headset != nil)
         if let light { s.light = light }
         if let m = s.mounting { camera.setMounting(m) }
-        vibration = s.vibration
+        (vibration, load) = (s.vibration, finder.load)
         engine.perform { [s] in $0.phone(s) }
         camera.slowDown(s.heat >= .hot)
         // How far the laser sensors see depends on it.
@@ -181,6 +184,7 @@ import SwiftUI
     func choose(_ m: Mission) { engine.perform { $0.choose(m) } }
     func begin() { engine.perform { $0.begin() } }
     func cancel() { engine.perform { $0.cancelStart() } }
+    func touch(_ down: Bool) { engine.perform { $0.touch(down) } }
     func command(_ i: DragonKit.Intent) { engine.perform { $0.command(i, .screen) } }
     func confirmRemoteID(_ on: Bool) { engine.perform { $0.confirmRemoteID(on) } }
 

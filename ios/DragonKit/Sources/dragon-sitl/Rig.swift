@@ -14,10 +14,33 @@ func emit(_ kind: String, _ fields: [String: Any] = [:]) {
     FileHandle.standardOutput.write(data + [10])
 }
 
+extension StartStep {
+    /// For the program that plays the owner's hand at the stop switch.
+    var name: String {
+        switch self {
+        case .stepBack: return "stepBack"
+        case .waitForSign: return "waitForSign"
+        case .count: return "count"
+        }
+    }
+}
+
 func rounded(_ x: Double, _ digits: Int = 2) -> Any {
     guard x.isFinite else { return NSNull() }
     let k = pow(10, Double(digits))
     return (x * k).rounded() / k
+}
+
+/// The app's own check of the flight controller's settings, but for some that this rehearsal has changed on purpose.
+private final class CheckerWithExceptions: SettingsChecker {
+    private let real: ParameterGuard, differ: [String: Double]
+
+    init(_ real: ParameterGuard, _ differ: [String: Double]) { (self.real, self.differ) = (real, differ) }
+
+    func check(_ wanted: ParameterSet, mayWrite: Bool, _ done: @escaping (ParameterGuard.Result) -> Void) {
+        real.check(wanted.with(differ), mayWrite: mayWrite, done)
+    }
+    func use(_ values: [String: Double], otherwise files: ParameterSet, _ done: @escaping (Bool) -> Void) { real.use(values, otherwise: files, done) }
 }
 
 /// The app's flight logic, connected to ArduCopter in the simulator, in step with the simulator's clock.
@@ -39,6 +62,10 @@ final class Rig {
     var isStalled = false
     /// Velocity commands get lost on the way; everything else arrives.
     var losesVelocities = false
+    /// So many answers to the command to take off still get lost on their way to the phone.
+    var losesTakeOffAnswers = 0
+    /// Seconds for which the drone flew and the app took it for one on the ground.
+    private(set) var unattended = 0.0
     /// What the app has sent, for rules P3 and P4.
     private(set) var audit = Audit()
 
@@ -54,9 +81,10 @@ final class Rig {
     /// Counted from the first moment in the air.
     private(set) var airborne: Double?
 
-    /// `scanner`, `ring`: these sensors are fitted. `air`: how far they see in this light.
-    init(_ settings: FlightSettings, scanner: Bool, ring: Bool, air: SimLinkBoard.Air, host: String, port: Int, people: [SimPerson], obstacles: [SimObstacle] = [], model: SimCameraModel, seed: UInt64,
-         plans: [FlightPlan] = [], log: FlightLog) throws {
+    /// `scanner`, `ring`, `depth`: the drone has these sensors, and the phone a depth camera. `air`: how far they see in this light.
+    /// `differ`: settings that the flight controller has on purpose for this rehearsal.
+    init(_ settings: FlightSettings, scanner: Bool, ring: Bool, depth: Bool, air: SimLinkBoard.Air, host: String, port: Int, people: [SimPerson],
+         obstacles: [SimObstacle] = [], model: SimCameraModel, seed: UInt64, plans: [FlightPlan] = [], differ: [String: Double] = [:], log: FlightLog) throws {
         self.settings = settings
         let link = try TCPTransport.connect(host: host, port: port, timeout: 10)
         self.link = link
@@ -67,10 +95,12 @@ final class Rig {
         world = SimWorld(settings.drone, people, model, board: LinkWriter(system: 1, component: 196) { bytes, _ in try? link.send(bytes) }, seed: seed)
         world.obstacles = obstacles
         (world.board.scannerFitted, world.board.ringFitted, world.board.air) = (scanner, ring, air)
+        world.phone.depthReach = depth ? 5 : nil
         radio = SimRadio(seed: seed)
         let clock = ClockBox()
         self.clock = clock
-        guard let d = Director(autopilot: client, checker: ParameterGuard(client.parameters), camera: crew, announcer: crew, settings: settings, log: log,
+        let checker = CheckerWithExceptions(ParameterGuard(client.parameters), differ)
+        guard let d = Director(autopilot: client, checker: checker, camera: crew, announcer: crew, settings: settings, log: log,
                                clock: { clock.now }) else { throw SessionFailure(description: "The core does not fit this build.") }
         director = d
         d.simulated = true
@@ -83,7 +113,7 @@ final class Rig {
         d.sensorLayout(world.board.mounts, world.board.scannerMount)
         d.sensorHealth(world.board.health)
         d.confirmRemoteID(true)
-        (phone.place, phone.altitude, phone.light) = (GeoPoint(latitude: 40, longitude: -100), 0, air.light)
+        (phone.place, phone.altitude, phone.light, phone.hasDepth) = (GeoPoint(latitude: 40, longitude: -100), 0, air.light, depth)
         d.phone(phone)
         d.connected()
     }
@@ -111,6 +141,7 @@ final class Rig {
 
     private func arrived(_ f: MAVFrame) {
         if f.message == MAV.SimState.id { return }      // the truth is not for the app
+        if losesTakeOffAnswers > 0, f.decode(MAV.CommandAck.self)?.command == MAV.Cmd.navTakeoff { return losesTakeOffAnswers -= 1 }
         radio.toPhone(f, now)
     }
 
@@ -141,6 +172,7 @@ final class Rig {
         }
         if now >= nextReport { report() }
         if airborne == nil, director.state.isInAir { airborne = now }
+        if height > 0.3, client.telemetry.armed, director.state.isAtRest || director.state == .arming { unattended += 0.01 }
     }
 
     /// Nothing tells the time before the simulator has been asked for the truth.
@@ -207,8 +239,18 @@ final class Rig {
         world.phone.people[world.phone.subject].legs = SimPerson.spiral(from: now, speed: speed, step: step, legs: legs)
     }
 
+    /// How often the core has held back because of somebody else, and for how long in all, s. Less than a second in between is the same time.
+    private(set) var heldForOthers = (times: 0, seconds: 0.0)
+    private var heldAt = -Double.infinity
+
     private func count() {
         guard director.state.isSteering else { return }
+        if director.command.limits.contains(.bystander) {
+            if now - heldAt > 1 { heldForOthers.times += 1 }
+            heldForOthers.seconds += 0.05
+            heldAt = now
+        }
+        if let sky = director.sky { overSky = max(overSky ?? -.infinity, height + person.position.z - sky) }
         for (flag, name) in [(CoreCommand.Limits.minDistance, "keep-out"), (.maxDistance, "largest distance"), (.height, "height"), (.ceiling, "ceiling"),
                              (.geofence, "area"), (.speed, "speed"), (.ground, "ground"), (.obstacle, "obstacle"), (.tilt, "wind")]
         where director.command.limits.contains(flag) { limits[name, default: 0] += 0.05 }
@@ -220,6 +262,9 @@ final class Rig {
         clearance = .infinity
     }
 
+    /// In careful mode: how far the drone has been above the height up to which its owner has looked (counted from the person's feet), m; below 0 = never.
+    private(set) var overSky: Double?
+
     /// Smallest distance between the middle of the drone and the surface of an obstacle, m.
     private(set) var clearance = Double.infinity
 
@@ -228,7 +273,7 @@ final class Rig {
         nextReport = now + 0.5
         let p = person.position, m = world.motion.position, w = director.wind
         roundTrip = client.clock.uncertainty.map { 2 * $0 }
-        emit("world", ["t": rounded(world.boot, 3), "state": director.state.name, "person": [p.x, p.y, p.z].map { rounded($0) }, "drone": [m.x, m.y, m.z].map { rounded($0) },
+        emit("world", ["t": rounded(world.boot, 3), "state": director.state.name, "step": director.startStep?.name ?? "", "person": [p.x, p.y, p.z].map { rounded($0) }, "drone": [m.x, m.y, m.z].map { rounded($0) },
                        "wind": [w.wind.mean, w.wind.gust, w.air.mean, w.air.gust, degrees(w.direction)].map { rounded($0) }, "settled": w.isSettled])
     }
 
@@ -252,8 +297,10 @@ struct Audit {
     private(set) var fastest = SpeedLimit(horizontal: 0, climb: 0, sink: 0)
     /// Commands that send the drone to a position, or fly it in any other way than by velocity.
     private(set) var positionCommands = 0
-    /// When the last velocity command was sent, and the flight modes that were asked for.
+    /// The flight modes that were asked for.
     private(set) var modes: [UInt32] = []
+    /// How often the motors were to stop whatever the flight controller thinks of it (rule P7).
+    private(set) var forcedStops = 0
 
     mutating func add(_ bytes: [UInt8]) {
         var new: [MAVFrame] = []
@@ -268,8 +315,9 @@ struct Audit {
                 fastest.sink = max(fastest.sink, Double(m.vz))
             } else if [UInt32(82), 84, 86, 70].contains(f.message) {      // attitude and position targets, stick positions
                 if f.message != MAV.SetPositionTargetLocalNed.id { positionCommands += 1 }
-            } else if let m = f.decode(MAV.CommandLong.self), m.command == MAV.Cmd.doSetMode {
-                modes.append(UInt32(m.param2))
+            } else if let m = f.decode(MAV.CommandLong.self) {
+                if m.command == MAV.Cmd.doSetMode { modes.append(UInt32(m.param2)) }
+                if m.command == MAV.Cmd.componentArmDisarm, m.param1 == 0, m.param2 == 21196 { forcedStops += 1 }
             }
         }
     }

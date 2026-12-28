@@ -63,16 +63,16 @@ public struct Preflight {
     var needed: Double
     var parameters: ParameterGuard.Result?
     var guardAlive: Bool
-    /// What the drone hears from the stop switch, and whether the owner has tried it since the drone was switched on.
+    /// What the drone hears from the stop switch. False: somebody's hands may be at the drone, and "land now" has to be on.
     var stopSwitch: StopSwitch?
-    var stopSwitchTried: Bool
+    var handsOff = false
     /// What the link board thinks it is mounted on; nil = it does not know.
     var boardDrone: Drone?
     var sensors: SensorHealth?
     /// The ring of short-range sensors and the scanning LiDAR report; nil = this drone has none.
     var ringAlive, scannerAlive: Bool?
-    /// Highest speed in careful mode, m/s; nil = open field.
-    var carefulSpeed: Double?
+    /// Highest speed in careful mode, m/s, and up to where above the person's feet the sky has to be free then, m; nil = open field.
+    var carefulSpeed, sky: Double?
     var overhead: ObstacleFeed.Overhead
     var phone: PhoneStatus
     var remoteIDConfirmed: Bool
@@ -82,10 +82,14 @@ public struct Preflight {
     /// Where the person to film is.
     enum PersonCheck: Equatable {
         case nobody, notSeen
+        /// Cut off by the edge of the picture.
+        case partly
         /// The first hop films nobody.
         case notNeeded
         case tooClose(Double, needed: Double)
         case tooFar(Double, most: Double)
+        /// The app does not know yet what they look like.
+        case unknown
         case good(Double)
     }
 
@@ -105,11 +109,12 @@ public struct Preflight {
             return Gate(.flightController, .blocked, "The drone refuses to start while a sensor is dead. \(fault)")
         }
         // The stop switch has a line of its own. What needs a hand comes before what goes away by itself.
-        let all = telemetry.armingProblems, reasons = all.filter { !$0.lowercased().contains("stop switch") }.map(Self.plain)
-        guard let first = reasons.first(where: { !$0.waits }) ?? reasons.first else {
-            return Gate(.flightController, .waiting, all.isEmpty ? "It is still checking itself." : "It waits for the stop switch.")
-        }
-        return Gate(.flightController, first.waits ? .waiting : .blocked, first.text)
+        let all = telemetry.armingProblems, own = ["stop switch", "disarm switch"]
+        let reasons = all.filter { text in !own.contains(where: text.lowercased().contains) }.map(Self.plain)
+        if let first = reasons.first(where: { !$0.waits }) ?? reasons.first { return Gate(.flightController, first.waits ? .waiting : .blocked, first.text) }
+        // It names everything that it does not like at once. While "land now" is on, that must be the only thing.
+        if !handsOff, !all.isEmpty { return Gate(.flightController, .good, "Its only objection is the stop switch.") }
+        return Gate(.flightController, .waiting, handsOff ? "The flight controller checks itself once more." : "It is still checking itself.")
     }
 
     /// ArduPilot's arming messages in plain words, first match counts. `waits`: usually goes away by itself.
@@ -117,7 +122,7 @@ public struct Preflight {
         let table: [(find: [String], text: String, waits: Bool)] = [
             (["stop switch radio"], stops(.notHeard), false),
             (["stop switch is at land"], stops(.landNow), false),
-            (["stop switch is at motors"], stops(.motorsOff), false),
+            (["stop switch is at motors", "disarm switch"], stops(.motorsOff), false),
             (["stop switch"], stops(.notSetUp), false),
             (["scripting"], "The guard script is missing or has been changed. Copy dragon_guard.lua to the memory card of the flight controller again.", false),
             (["requires reboot", "crashdump", "internal error", "loop slow"],
@@ -153,20 +158,22 @@ public struct Preflight {
     /// Why the drone does not start because of its stop switch.
     static func stops(_ s: StopSwitch) -> String {
         switch s {
-        case .notHeard: return "The drone does not hear the stop switch. Switch the handset on."
-        case .ready: return "The drone hears the stop switch. Now try it: flip “land now”, and back again."
-        case .landNow: return "I see “land now”. Put the switch back."
-        case .motorsOff: return "I see “motors off”. Put both switches back."
+        case .notHeard: return "The drone does not hear the stop switch. Switch the handset on, with “land now” on."
+        case .ready: return "“Land now” is off. Switch it on, and leave it on as long as your hands are at the drone."
+        case .landNow: return "“Land now” is on."
+        case .motorsOff: return "“Motors off” is on. Switch that one back, and leave “land now” on."
         case .notSetUp: return "The drone hears the handset, but not its two switches. Set up channels 6 and 7 in the handset."
         case .notFitted: return "The drone is set up to fly without its stop switch. This app does not start that way: when the phone fails, nobody could stop the drone."
         }
     }
 
-    /// P13. The only way to stop the drone when the phone has failed.
+    /// P13. The only way to stop the drone when the phone has failed. As long as it says "land now", the flight controller does not start the
+    /// motors, whatever anybody does: so it is on while hands are at the drone. That it arrives here also shows that it works.
     private var stopSwitchGate: Gate {
         guard let stopSwitch else { return Gate(.stopSwitch, .waiting, "The flight controller has not reported it yet.") }
-        guard stopSwitch == .ready, stopSwitchTried else { return Gate(.stopSwitch, .blocked, Self.stops(stopSwitch)) }
-        return Gate(.stopSwitch, .good, "It works: I have seen “land now”. Keep the handset in your hand until the drone has landed.")
+        guard stopSwitch == (handsOff ? .ready : .landNow) else { return Gate(.stopSwitch, .blocked, Self.stops(stopSwitch)) }
+        return Gate(.stopSwitch, .good, handsOff ? "The drone hears it. Keep the handset in your hand until the drone has landed."
+            : "It works. “Land now” is on, so the motors cannot start: leave it on as long as your hands are at the drone.")
     }
 
     private var parameterGate: Gate {
@@ -210,23 +217,16 @@ public struct Preflight {
             let needs = "Only \(percent) percent; this flight needs \(Int((needed * 100).rounded(.up)))."
             return Gate(.battery, .blocked, needed > gauge.leastCharge ? needs : "\(needs) Every flight starts with a full pack, because the flight controller counts from there.")
         }
-        let time = gauge.filmingMinutes ?? (0, 0), windy = time.windy.rounded() < time.still.rounded()
+        let time = gauge.minutesLeft ?? (0, 0), windy = time.windy.rounded() < time.still.rounded()
         // The reserve for the way home depends on how far and how high it may go.
         let room = settings.room, where_ = settings.movesHome ? "" : String(format: " It stays within %.0f metres of the start.", settings.firstFlights ? FirstFlights.radius : room.radius)
-        return Gate(.battery, .good, String(format: "%d percent: about %.0f minutes of filming", percent, time.still)
-            + (windy ? String(format: " in still air, %.0f in strong wind.", time.windy) : ".") + where_)
+        return Gate(.battery, .good, String(format: "%d percent: about %.0f minutes in the air before it turns back", percent, time.still)
+            + (windy ? String(format: ", %.0f in strong wind.", time.windy) : ".") + where_)
     }
 
-    /// Cold and thin air: only a reminder, the flight measures the pack by itself.
+    /// Cold. How good the pack really is, the flight measures by itself.
     private var pack: Gate {
-        guard settings.battery == .liion else { return Gate(.pack, .good, "The LiPo pack copes with cold and altitude.") }
-        var text = Pack.coldAdvice
-        if settings.drone == .small, let altitude = telemetry.altitude, altitude > 1000 {
-            let limit = Pack.thinAirTemperature(altitude: altitude)
-            text += limit < 5 ? String(format: " At %.0f metres the air is thin: use the LiPo pack.", altitude)
-                : String(format: " At %.0f metres, use the LiPo pack when it is warmer than %.0f °C: warm air is thin.", altitude, limit)
-        }
-        return Gate(.pack, .hint, text)
+        gauge.pack.type == .liion ? Gate(.pack, .hint, Pack.coldAdvice) : Gate(.pack, .good, "The LiPo pack copes with cold and altitude.")
     }
 
     private var wind: Gate {
@@ -249,19 +249,25 @@ public struct Preflight {
         if ringAlive == false { return Gate(.sensors, .waiting, "The ring sensors do not report yet.") }
         let sideways = scannerAlive == nil ? " Without the scanning LiDAR the drone cannot see to its sides or behind." : ""
         guard let speed = carefulSpeed else {
-            return Gate(.sensors, .hint, "Open field: you say that nothing is in the way. The drone does not slow down for what it cannot see." + sideways)
+            let open = settings.firstFlights ? "First flights: only over an open, empty place." : "Open field: you say that nothing is in the way."
+            return Gate(.sensors, .hint, open + " The drone does not slow down for what it cannot see." + sideways)
         }
         guard speed >= Rules.crawl else {
             return Gate(.sensors, .blocked, (sideways.isEmpty ? "The sensors do not reach far enough here." : String(sideways.dropFirst()))
                 + " In careful mode it would not move. Choose Open field in the settings, and fly only where nothing is in the way.")
         }
-        return Gate(.sensors, .good, "They see what is level with the drone, not what is above or below." + sideways
-            + String(format: " In careful mode it flies at most %.1f metres per second.", speed))
+        // A known limit of the core: when the wind comes from behind, the drone leans back, and the scanner's plane passes over what is ahead.
+        let alone = scannerAlive == true && !phone.hasDepth
+        return Gate(.sensors, alone ? .hint : .good, "They see what is level with the drone, not what is above or below." + sideways
+            + String(format: " In careful mode it flies at most %.1f metres per second.", speed)
+            + (alone ? " This lens gives no depth, so only the scanner sees the way ahead: in wind the drone may stand still and lose you. Then use the 1x lens." : ""))
     }
 
     /// P6. What the sensor that looks up can see is too little for the climb, with or without sun, so this never says "free".
     private var overheadGate: Gate {
-        let look = "Look up yourself: \(settings.drone == .small ? 4 : 7) metres above the drone must be free."
+        // It climbs 2.5 and 5 metres, and needs some way to stop.
+        let needed = Int((sky ?? (settings.drone == .small ? 4 : 7)).rounded(.up))
+        let look = "Look up yourself: \(needed) metres above the drone must be free\(sky == nil ? "" : ", also where it follows you")."
         switch overhead {
         case .unwatched: return Gate(.overhead, .hint, "\(look) Nothing on it sees that.")
         case .clear, .blinded: return Gate(.overhead, .hint, "\(look) Its own sensor sees less than a metre by day, and two metres at most.")
@@ -274,7 +280,7 @@ public struct Preflight {
     private var phoneFails: Gate {
         if settings.firstFlights { return Gate(.phoneFails, .good, "The drone lands where it is.") }
         switch settings.profile {
-        case .retrace: return Gate(.phoneFails, .good, "The drone flies back the way it came and lands where it started.")
+        case .retrace: return Gate(.phoneFails, .good, "The drone flies back the way it came and lands where it started. Keep that place free.")
         case .land: return Gate(.phoneFails, .hint, "The drone lands where it is. Do not let it follow you over water, a drop or thick brush.")
         case .open:
             if scannerAlive == true {
@@ -323,11 +329,25 @@ public struct Preflight {
 
     private var personGate: Gate {
         switch person {
-        case .nobody, .notSeen: return Gate(.person, .hint, "Nobody is chosen yet. Tap yourself in the picture, or press Start and stand in front of the camera.")
-        case .notNeeded: return Gate(.person, .hint, "First hop: nobody films or follows. Everybody stays 30 metres away.")
-        case let .tooClose(d, need): return Gate(.person, .hint, String(format: "%.0f metres away. Step back to at least %.0f metres.", d, need.rounded(.up)))
-        case let .tooFar(d, most): return Gate(.person, .hint, String(format: "%.0f metres away. Come closer than %.0f metres.", d, most))
+        case .nobody, .notSeen: return Gate(.person, .hint, "Nobody is chosen yet. Tap yourself in the picture, or stand alone in front of the camera when you have stepped back.")
+        case .notNeeded:
+            return Gate(.person, .hint, "First hop: nobody films or follows, and everybody stays 30 metres away. From there the camera may not see you, "
+                + "so this is the only flight that starts without a look at where you are.")
         case let .good(d): return Gate(.person, .good, String(format: "In view, %.0f metres away.", d))
+        case .partly, .tooClose, .tooFar, .unknown: return Gate(.person, .hint, Self.advice(person) { String(format: "%.0f metres", $0) } ?? "")
+        }
+    }
+
+    /// What the person has to do before the motors may start; nil = nothing. `length` writes a distance in the owner's unit.
+    static func advice(_ p: PersonCheck, _ length: (Double) -> String) -> String? {
+        switch p {
+        case .nobody: return "I do not see you. Stand alone in front of the camera, or raise both arms."
+        case .notSeen: return "I do not see you. Stand in front of the camera."
+        case .partly: return "I see only a part of you. Step back, and stand in the middle of the picture."
+        case let .tooClose(d, need): return "You are \(length(d)) away. Step back to \(length(need.rounded(.up)))."
+        case let .tooFar(d, most): return "You are \(length(d)) away. Come closer than \(length(most))."
+        case .unknown: return "Stay in the picture for a moment. I am learning what you look like."
+        case .good, .notNeeded: return nil
         }
     }
 

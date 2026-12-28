@@ -102,6 +102,87 @@ final class ClientTests: XCTestCase {
         XCTAssertEqual(b.commands(176).last?.param2, 9)
     }
 
+    /// "Almost standing" counts only where the drone can be that low by its own height.
+    func testBlockedHeightSensor() {
+        /// What gets through while the drone climbs or sinks by `rate` m/s from `height` for 6 s. `sees`: the sensor's reading at a height.
+        func through(_ s: inout HeightSensor, from height: Double, _ rate: Double, at start: Double, armed: Bool = true, sees: (Double) -> Double) -> [Double?] {
+            (0..<60).map { i in
+                let h = height + rate * Double(i) / 10
+                return s.reading(sees(h), height: h, standing: 0.12, armed: armed, start + Double(i) / 10)
+            }
+        }
+        // Blocked from the start: found out when the drone is a metre up, and a second later nothing gets through any more.
+        var s = HeightSensor()
+        XCTAssertEqual(through(&s, from: 0, 0, at: 0, armed: false) { _ in 0.12 }.last, 0.12)
+        let climb = through(&s, from: 0, 0.5, at: 10) { _ in 0.12 }
+        XCTAssertEqual(climb.firstIndex(of: nil), 31, "a metre at 0.5 m/s takes 2 s")
+        XCTAssert(climb[31...].allSatisfy { $0 == nil })
+        // It works again.
+        assertClose(s.reading(3, height: 3, standing: 0.12, armed: true, 20), 3)
+        // A leaf in level flight, 5 m up; the drone sinks with it on the sensor, and lands.
+        s = HeightSensor()
+        _ = through(&s, from: 5.12, 0, at: 0) { $0 }
+        let leaf = through(&s, from: 5.12, 0, at: 10) { _ in 0.15 }
+        XCTAssertEqual(leaf.firstIndex(of: nil), 10)
+        XCTAssert(leaf[10...].allSatisfy { $0 == nil })
+        XCTAssertEqual(through(&s, from: 1.1, 0, at: 20) { _ in 0.15 }.last, 0.15, "by its own height it may stand now")
+        // The top of a hedge passes by below: that is a real height.
+        s = HeightSensor()
+        _ = through(&s, from: 2.5, 0, at: 0) { $0 }
+        XCTAssertEqual(s.reading(0.3, height: 2.5, standing: 0.12, armed: true, 6), 0.3)
+        XCTAssertEqual(s.reading(0.35, height: 2.5, standing: 0.12, armed: true, 6.8), 0.35)
+        assertClose(s.reading(2.5, height: 2.5, standing: 0.12, armed: true, 7.1), 2.5)
+        // Down to a place 4 m above the start: the readings came down with the drone, so it stands.
+        s = HeightSensor()
+        _ = through(&s, from: 0.12, 0, at: 0, armed: false) { $0 }
+        _ = through(&s, from: 7, 0, at: 10) { $0 - 4 }
+        let hill = through(&s, from: 7, -0.5, at: 20) { max($0 - 4, 0.12) }
+        XCTAssert(hill.allSatisfy { $0 != nil })
+        assertClose(hill.last ?? nil, 0.12)
+        // The app has started in mid-air: it cannot know.
+        s = HeightSensor()
+        XCTAssertNil(s.reading(0.12, height: 4, standing: 0.12, armed: true, 0))
+        assertClose(s.reading(2, height: 4, standing: 0.12, armed: true, 0.1), 2)
+    }
+
+    /// The core forgets the person after a step whose time was wrong. So no stamp may lie ahead of the present or far behind it.
+    func testStampsAreNeverInTheFuture() throws {
+        let b = Bench()
+        var states: [VehicleState] = []
+        b.client.onState = { states.append($0) }
+        b.heartbeat()
+        for _ in 0..<5 {
+            b.tick(0.1)
+            b.answerClock()
+        }
+        b.client.setDatum(.zero)
+        b.heartbeat(armed: true)
+        b.tick()
+        /// A state whose stamp differs from now by `ahead`, s. The drone flies north at 10 m/s, 1 m from the start 0.1 s earlier.
+        func state(_ ahead: Double) -> VehicleState? {
+            let boot = b.now - b.offset + ahead, before = states.count
+            b.receive(MAV.LocalPositionNed(timeBootMs: UInt32(((boot - 0.1) * 1000).rounded()), x: 1, y: 0, z: -3, vx: 10, vy: 0, vz: 0))
+            b.receive(MAV.Attitude(timeBootMs: UInt32((boot * 1000).rounded()), roll: 0, pitch: 0, yaw: 0))
+            return states.count > before ? states.last : nil
+        }
+        assertClose(try XCTUnwrap(state(-0.03)).time, b.now - 0.03, 0.003)
+        // The clocks agree to a quarter of a second at worst. The stamp is cut, the place stays right.
+        let early = try XCTUnwrap(state(0.25))
+        XCTAssertEqual(early.time, b.now)
+        assertClose(early.position.x, 2, 0.02)
+        // Two seconds on its way over a bad link: nothing is better than that.
+        b.tick(2)
+        XCTAssertNil(state(-2))
+        XCTAssertEqual(b.client.telemetry.state, early)
+        XCTAssertNotNil(state(-0.9))
+        // Two seconds ahead is another clock. The next message shows that, and the clocks are compared anew.
+        XCTAssertNil(state(2))
+        XCTAssertNil(state(-0.03))
+        b.tick(0.1)
+        b.answerClock()
+        assertClose(try XCTUnwrap(state(-0.03)).time, b.now - 0.03, 0.003)
+    }
+
     func testStateFromTelemetry() throws {
         let b = Bench()
         var states: [VehicleState] = []
@@ -138,6 +219,22 @@ final class ClientTests: XCTestCase {
         b.receive(MAV.Rangefinder(distance: 5))
         fly(8, 2)
         XCTAssertNil(b.client.telemetry.state?.heightAboveGround)
+        // Nothing below: 0, less than it can measure, its limit, more than that, or no number at all. For ArduPilot the sensor is healthy then.
+        for nothing in [0, -1, 0.01, 4.95, 12, .infinity, .nan] as [Float] {
+            b.receive(MAV.Rangefinder(distance: 3))
+            b.receive(MAV.Rangefinder(distance: nothing))
+            fly(8, 2)
+            XCTAssertNil(b.client.telemetry.state?.heightAboveGround, "\(nothing)")
+        }
+        // Dead, says the flight controller.
+        b.receive(MAV.SysStatus(onboardControlSensorsHealth: MAV.SysSensor.prearmCheck))
+        b.receive(MAV.Rangefinder(distance: 3))
+        fly(8, 2)
+        XCTAssertNil(b.client.telemetry.state?.heightAboveGround)
+        b.receive(MAV.SysStatus(onboardControlSensorsHealth: MAV.SysSensor.sensorLaserPosition | MAV.SysSensor.prearmCheck, voltageBattery: 15400, currentBattery: 1520, batteryRemaining: 80))
+        b.receive(MAV.Rangefinder(distance: 3))
+        fly(8, 2)
+        XCTAssertNotNil(b.client.telemetry.state?.heightAboveGround)
         // An old reading says nothing: the motors may be stopped because of it.
         b.receive(MAV.Rangefinder(distance: 0.12))
         b.tick(0.3)
@@ -154,6 +251,42 @@ final class ClientTests: XCTestCase {
         b.receive(MAV.LocalPositionNed(timeBootMs: UInt32((b.now - b.offset) * 1000), x: .nan, y: 0, z: 0, vx: 0, vy: 0, vz: 0))
         b.receive(MAV.Attitude(timeBootMs: UInt32((b.now - b.offset) * 1000), roll: 0, pitch: 0, yaw: 0))
         XCTAssertEqual(states.count, count)
+    }
+
+    /// Stage 1 of the test plan: how far the satellite position moves while the drone stands still.
+    func testPositionWander() throws {
+        let b = Bench()
+        b.heartbeat()
+        func stand(_ seconds: Int, _ place: (Double) -> (Double, Double)) {
+            for i in 0..<seconds * 5 {
+                b.now += 0.2
+                let (x, y) = place(Double(i) / 5)
+                b.receive(MAV.LocalPositionNed(timeBootMs: UInt32((b.now - b.offset) * 1000), x: Float(x), y: Float(y)))
+            }
+        }
+        var wander: PositionWander { b.client.telemetry.wander }
+        // Without a position there is nothing to see.
+        stand(70) { _ in (0, 0) }
+        XCTAssertNil(wander.lastMinute)
+        b.receive(MAV.EkfStatusReport(flags: 831))
+        XCTAssertEqual(b.client.telemetry.positionSource, .satellites)
+        // Somebody puts the drone down, 30 m farther on.
+        stand(59) { t in (t < 10 ? 3 * t : 30, 0) }
+        XCTAssertNil(wander.most)
+        stand(3) { _ in (30, 0) }
+        XCTAssertGreaterThan(try XCTUnwrap(wander.lastMinute), 25)
+        // Then the position goes to and fro, 2 m within four minutes, and slowly away to the east.
+        func wanders(_ t: Double) -> (Double, Double) { (30 + sin(2 * .pi * t / 240), 0.01 * t) }
+        stand(600, wanders)
+        XCTAssertGreaterThan(try XCTUnwrap(wander.most), 25, "it is not forgotten yet")
+        stand(70) { wanders(600 + $0) }
+        // The steepest minute of the sine: 2 sin(pi / 4).
+        XCTAssertEqual(try XCTUnwrap(wander.most), 2 * sin(.pi / 4), accuracy: 0.05)
+        XCTAssertLessThan(try XCTUnwrap(wander.lastMinute), try XCTUnwrap(wander.most) + 0.001)
+        // In the air it moves for other reasons.
+        b.heartbeat(armed: true)
+        stand(1) { _ in (30, 0) }
+        XCTAssertNil(wander.most)
     }
 
     func testOthersOnTheLinkAreIgnored() {

@@ -142,8 +142,9 @@ public struct VoiceGrammar: Sendable {
         let (rest, numbers) = Self.numbers(all, feet: feet)
         let words = rest.filter { !Self.fillers.contains($0) }
 
-        // "distance eight metres", "height five metres", "eight metres away"
+        // "ceiling six metres", "distance eight metres", "height five metres", "eight metres away"
         let distance = numbers.first?.metres
+        if let distance, words.count <= 3, words.contains(where: ["ceiling", "ceilings", "sealing"].contains) { return .command(.ceiling(distance)) }
         if let distance, words.count <= 2 {
             if words.contains("distance") || words == ["away"] || words == ["apart"] { return .command(.station(distance: distance, height: nil)) }
             if words.contains("height") || words.contains("altitude") || words == ["high"] { return .command(.station(distance: nil, height: distance)) }
@@ -299,4 +300,32 @@ public struct TranscriptTracker: Sendable {
 
     /// For a new recognition request.
     public mutating func reset() { (words, handled, changed, addressed) = ([], 0, -.infinity, nil) }
+}
+
+/// The app's own voice can come back through the microphone, and some of its sentences contain a command: "Say: Dragon, yes".
+/// What it has proposed itself does not count as said by a person until its voice has faded away.
+public struct OwnVoice: Sendable {
+    /// So long after its last word the recogniser may still deliver it, s.
+    static let echo = 1.5
+
+    private var proposed: [Intent] = [], until = -Double.infinity
+
+    public init() {}
+
+    /// The app begins to say this.
+    public mutating func begins(_ text: String, _ grammar: VoiceGrammar) {
+        let words = VoiceGrammar.words(text)
+        var found: [Intent] = []
+        for i in words.indices where VoiceGrammar.isWake(words[i]) {
+            // The recogniser may stop at any word.
+            for end in (i + 1)...words.count { if case let .command(c)? = grammar.read(Array(words[i..<end])) { found.append(c) } }
+        }
+        if !found.isEmpty { (proposed, until) = (found, .infinity) }
+    }
+
+    /// It has finished its sentence, or was interrupted.
+    public mutating func ends(_ now: Double) { if until == .infinity { until = now + Self.echo } }
+
+    /// "Stop" and "land" always count, and so does "take off": the app asks back before it does that.
+    public func covers(_ intent: Intent, _ now: Double) -> Bool { now < until && !intent.isUrgent && intent != .takeOff && proposed.contains(intent) }
 }

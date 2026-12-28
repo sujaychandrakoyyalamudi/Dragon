@@ -10,13 +10,15 @@ final class PreflightTests: XCTestCase {
         t.estimatorFlags = f.attitude | f.velocityHoriz | f.velocityVert | f.posHorizAbs | f.predPosHorizAbs
         t.state = VehicleState(time: 0)
         t.home = HomePosition(point: GeoPoint(latitude: 47, longitude: 8), altitude: 400, local: .zero, time: 0)
-        (t.voltage, t.current, t.usedMAh, t.altitude) = (16.6, 0.5, 0, 400)
-        var gauge = BatteryGauge(ParameterSet(drone: .small, battery: .liion), .small, .liion)
-        gauge.update(t, 0)
+        (t.voltage, t.current, t.usedMAh) = (16.6, 0.5, 0)
         var settings = FlightSettings(.small)
+        var gauge = BatteryGauge(settings.parameters(), .small, settings.battery)
+        gauge.update(t, 0)
         settings.firstFlights = false
-        return Preflight(settings: settings, telemetry: t, gauge: gauge, needed: 0.6, parameters: .ok, guardAlive: true, stopSwitch: .ready, stopSwitchTried: true,
-                         sensors: SensorHealth(), ringAlive: nil, scannerAlive: true, carefulSpeed: 3.3, overhead: .unwatched, phone: PhoneStatus(), remoteIDConfirmed: true,
+        var phone = PhoneStatus()
+        phone.hasDepth = true
+        return Preflight(settings: settings, telemetry: t, gauge: gauge, needed: 0.6, parameters: .ok, guardAlive: true, stopSwitch: .landNow,
+                         sensors: SensorHealth(), ringAlive: nil, scannerAlive: true, carefulSpeed: 3.3, overhead: .unwatched, phone: phone, remoteIDConfirmed: true,
                          cradle: .works, person: .good(5))
     }
 
@@ -30,10 +32,11 @@ final class PreflightTests: XCTestCase {
         let gates = good.gates()
         XCTAssertEqual(gates.map(\.id), Gate.Kind.allCases, "every kind has its line")
         XCTAssert(!gates.contains(where: \.stopsFlight))
-        // Always there: how much wind it can take, to look up, and for Li-ion the reminder about cold packs.
-        XCTAssertEqual(gates.filter { $0.state == .hint }.map(\.id), [.pack, .wind, .overhead])
+        // Always there: how much wind it can take, and to look up.
+        XCTAssertEqual(gates.filter { $0.state == .hint }.map(\.id), [.wind, .overhead])
         XCTAssert(gates.allSatisfy { !$0.text.isEmpty })
-        XCTAssertEqual(gates.first { $0.id == .battery }?.text.contains("7 minutes"), true)
+        let minutes = String(format: "about %.0f minutes in the air", good.gauge.minutesLeft?.still ?? 0)
+        XCTAssertEqual(gates.first { $0.id == .battery }?.text.contains(minutes), true)
     }
 
     /// What needs a hand is shown before what goes away by itself, and the stop switch only in its own line.
@@ -41,8 +44,24 @@ final class PreflightTests: XCTestCase {
         func text(_ problems: [String]) -> String? { gate(.flightController) { ($0.telemetry.prearmOK, $0.telemetry.armingProblems) = (false, problems) }?.text }
         XCTAssertEqual(text(["Accels inconsistent", "Compass not calibrated"])?.contains("compass"), true)
         XCTAssertEqual(text(["Accels inconsistent", "Guard: stop switch radio not heard"])?.contains("motion sensors"), true)
-        XCTAssertEqual(text(["Guard: stop switch radio not heard"]), "It waits for the stop switch.")
         XCTAssertEqual(text([]), "It is still checking itself.")
+        // While hands are at the drone, "land now" is the only objection that it may have. After that it may have none.
+        XCTAssertEqual(text(["Guard: stop switch is at LAND NOW"]), "Its only objection is the stop switch.")
+        XCTAssertEqual(text(["Disarm Switch on", "Guard: stop switch is at MOTORS OFF"]), "Its only objection is the stop switch.")
+        for (problems, handsOff, state) in [(["Guard: stop switch is at LAND NOW"], false, Gate.State.good), (["Guard: stop switch is at LAND NOW"], true, .waiting),
+                                            ([], false, .waiting), ([], true, .waiting), (["Guard: stop switch is at LAND NOW", "Compass not calibrated"], false, .blocked)] {
+            XCTAssertEqual(gate(.flightController) { ($0.telemetry.prearmOK, $0.telemetry.armingProblems, $0.handsOff) = (false, problems, handsOff) }?.state, state, "\(problems)")
+        }
+    }
+
+    /// "Land now" is on while hands are at the drone, and off for the start. Everything else keeps it on the ground.
+    func testStopSwitch() {
+        for s in [StopSwitch.notHeard, .ready, .landNow, .motorsOff, .notSetUp, .notFitted] {
+            for handsOff in [false, true] {
+                let g = gate(.stopSwitch) { ($0.stopSwitch, $0.handsOff) = (s, handsOff) }
+                XCTAssertEqual(g?.state, s == (handsOff ? .ready : .landNow) ? .good : .blocked, "\(s) \(handsOff)")
+            }
+        }
     }
 
     func testEachReasonStopsTheFlight() {
@@ -54,8 +73,8 @@ final class PreflightTests: XCTestCase {
             (.guardScript, .blocked, { $0.guardAlive = false }),
             (.stopSwitch, .waiting, { $0.stopSwitch = nil }),
             (.stopSwitch, .blocked, { $0.stopSwitch = .notHeard }),
-            (.stopSwitch, .blocked, { $0.stopSwitchTried = false }),
-            (.stopSwitch, .blocked, { $0.stopSwitch = .landNow }),
+            (.stopSwitch, .blocked, { $0.stopSwitch = .ready }),
+            (.stopSwitch, .blocked, { $0.handsOff = true }),
             (.stopSwitch, .blocked, { $0.stopSwitch = .motorsOff }),
             (.stopSwitch, .blocked, { $0.stopSwitch = .notSetUp }),
             (.stopSwitch, .blocked, { $0.stopSwitch = .notFitted }),
@@ -99,7 +118,9 @@ final class PreflightTests: XCTestCase {
 
     func testHintsDoNotStopTheFlight() {
         XCTAssertEqual(gate(.person) { $0.person = .nobody }?.state, .hint)
-        XCTAssertEqual(gate(.person) { $0.person = .tooClose(2, needed: 3.45) }?.text, "2 metres away. Step back to at least 4 metres.")
+        XCTAssertEqual(gate(.person) { $0.person = .tooClose(2, needed: 3.45) }?.text, "You are 2 metres away. Step back to 4 metres.")
+        XCTAssertEqual(gate(.person) { $0.person = .partly }?.state, .hint)
+        XCTAssertEqual(gate(.person) { $0.person = .notNeeded }?.text.contains("the only flight that starts without a look at where you are"), true)
         XCTAssertEqual(gate(.voice) { $0.phone.voiceLink = false }?.state, .hint)
         // Open field: the screen says what that means, and what a drone without the scanner does not see.
         let g = gate(.sensors) { $0.carefulSpeed = nil }
@@ -109,8 +130,19 @@ final class PreflightTests: XCTestCase {
         XCTAssertEqual(gate(.sensors) { ($0.carefulSpeed, $0.ringAlive, $0.scannerAlive) = (nil, true, nil) }?.text.contains("to its sides or behind"), true)
         XCTAssertEqual(gate(.sensors) { $0.carefulSpeed = 1.6 }?.text.contains("1.6 metres per second"), true)
         XCTAssertEqual(gate(.sensors) { ($0.carefulSpeed, $0.ringAlive, $0.scannerAlive) = (1.2, true, nil) }?.state, .good, "a ring that sees far enough at dusk")
+        // The 0.5x lens has no depth.
+        XCTAssertEqual(gate(.sensors) { $0.phone.hasDepth = false }?.state, .hint)
+        XCTAssertEqual(gate(.sensors) { $0.phone.hasDepth = false }?.text.contains("Then use the 1x lens."), true)
+        XCTAssertEqual(gate(.sensors) { ($0.phone.hasDepth, $0.carefulSpeed) = (false, nil) }?.text.contains("1x lens"), false, "an open field")
         // No sensor sees far enough for the climb: whatever it says, the owner has to look up.
         for o in [ObstacleFeed.Overhead.clear, .blinded, .unwatched] { XCTAssertEqual(gate(.overhead) { $0.overhead = o }?.state, .hint) }
+        // As high as the owner has said.
+        for (drone, sky, metres) in [(Drone.small, 4.0, 4), (.small, 7.5, 8), (.small, 3, 3), (.large, 7, 7), (.large, 22, 22)] {
+            let g = gate(.overhead) { ($0.settings.drone, $0.sky) = (drone, sky) }
+            XCTAssertEqual(g?.text, "Look up yourself: \(metres) metres above the drone must be free, also where it follows you. Nothing on it sees that.")
+        }
+        XCTAssertEqual(gate(.overhead) { _ in }?.text, "Look up yourself: 4 metres above the drone must be free. Nothing on it sees that.")
+        XCTAssertEqual(gate(.sensors) { ($0.carefulSpeed, $0.settings.firstFlights) = (nil, true) }?.text.contains("an open, empty place"), true)
         XCTAssertEqual(gate(.wind) { $0.settings.firstFlights = true }?.text.contains("less than 4 metres per second"), true)
     }
 
@@ -152,16 +184,39 @@ final class PreflightTests: XCTestCase {
         s.leash = FlightSettings().leash
         XCTAssertEqual(FlightSettings.stored(try JSONSerialization.data(withJSONObject: old)), s)
         XCTAssertNil(FlightSettings.stored(Data("no".utf8)))
+        // A pack that the drone does not have any more.
+        for drone in Drone.allCases {
+            for battery in BatteryType.allCases {
+                s = FlightSettings(drone)
+                s.battery = battery
+                XCTAssertEqual(FlightSettings.stored(try JSONEncoder().encode(s))?.battery, drone.packs.contains(battery) ? battery : drone.standardPack)
+            }
+        }
     }
 
+    /// Li-ion cells must not be cold.
     func testBatteryPacks() {
-        XCTAssertEqual(gate(.pack) { $0.settings.battery = .lipo }?.state, .good)
-        XCTAssertEqual(gate(.pack) { _ in }?.text, Pack.coldAdvice)
-        // 1800 m: density altitude passes 2000 m a few degrees above the standard temperature there.
-        assertClose(Pack.thinAirTemperature(altitude: 1800), 8.9, 0.1)
-        XCTAssertEqual(gate(.pack) { $0.telemetry.altitude = 1800 }?.text.contains("warmer than 9 °C"), true)
-        XCTAssertEqual(gate(.pack) { $0.telemetry.altitude = 2500 }?.text.contains("use the LiPo pack"), true)
-        XCTAssertEqual(gate(.pack) { $0.settings.drone = .large; $0.telemetry.altitude = 2500 }?.text, Pack.coldAdvice)
+        for p in Pack.all {
+            let g = gate(.pack) {
+                ($0.settings.drone, $0.settings.battery) = (p.drone, p.type)
+                $0.gauge = BatteryGauge($0.settings.parameters(), p.drone, p.type)
+            }
+            XCTAssertEqual(g?.state, p.type == .liion ? .hint : .good)
+            XCTAssertEqual(g?.text == Pack.coldAdvice, p.type == .liion)
+        }
+    }
+
+    func testStandardPack() {
+        var s = FlightSettings()
+        XCTAssertEqual([s.drone.rawValue, s.battery.rawValue], ["S", "lipo"])
+        s.change(to: .large)
+        XCTAssertEqual(s.battery, .liion)
+        XCTAssertEqual(s.leash, FlightSettings(.large).leash)
+        s.battery = .lipo
+        s.change(to: .large)
+        XCTAssertEqual(s.battery, .lipo, "nothing has changed")
+        s.change(to: .small)
+        XCTAssertEqual(s.battery, .lipo)
     }
 
     func testMessagesInPlainWords() {

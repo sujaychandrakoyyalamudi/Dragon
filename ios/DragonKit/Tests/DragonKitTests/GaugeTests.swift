@@ -2,31 +2,62 @@
 import XCTest
 
 final class GaugeTests: XCTestCase {
-    func testLeanTableIsUpToDate() throws {
-        struct Entry: Decodable {
-            var mass: Double
-            var rows: [[Double]]
-            enum CodingKeys: String, CodingKey { case mass = "mass_g", rows = "airspeed_ms__tilt_deg" }
+    /// Reads the files of ios/Tools/gen_tables.py once more.
+    func testPackTableIsUpToDate() throws {
+        struct Rating: Decodable { let wind_ms, gust_ms: Double }
+        struct Lean: Decodable { let airspeed_ms__tilt_deg: [[Double]], hover_min: Double }
+        struct Vehicle: Decodable {
+            struct Option: Decodable { let battery: String, hover_w, hover_a: Double }
+            let options: [Option]
         }
-        let data = try Data(contentsOf: repository.appendingPathComponent("sizing/results/lean_vs_airspeed.json"))
-        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        json["note"] = nil
-        let entries = try JSONDecoder().decode([String: Entry].self, from: JSONSerialization.data(withJSONObject: json))
-        for (key, drone, type) in [("dragon_s_liion", Drone.small, BatteryType.liion), ("dragon_s_lipo", .small, .lipo),
-                                   ("dragon_l_liion", .large, .liion), ("dragon_l_lipo", .large, .lipo)] {
-            let entry = try XCTUnwrap(entries[key]), pack = Pack.of(drone, type)
-            XCTAssertEqual(pack.lean, entry.rows.map { $0[1] }, "Run python3 ios/Tools/gen_tables.py")
-            assertClose(pack.mass * 1000, entry.mass, 0.5)
+        func read<T: Decodable>(_ path: String, _: T.Type) throws -> [String: T] {
+            let data = try Data(contentsOf: repository.appendingPathComponent(path))
+            var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any], path)
+            json["note"] = nil
+            return try JSONDecoder().decode([String: T].self, from: JSONSerialization.data(withJSONObject: json))
+        }
+        let ratings = try read("sim/results/ratings.json", Rating.self), leans = try read("sizing/results/lean_vs_airspeed.json", Lean.self)
+        let vehicles = try read("sizing/results/sizing.json", Vehicle.self), hint = "Run python3 ios/Tools/gen_tables.py"
+        let files = try FileManager.default.contentsOfDirectory(atPath: repository.appendingPathComponent("ardupilot/params").path)
+        XCTAssertEqual(Pack.all.map { "20_batt_\($0.drone.rawValue.lowercased())_\($0.type.rawValue)_\($0.capacity).parm" }.sorted(),
+                       files.filter { $0.hasPrefix("20_batt_") }.sorted(), hint)
+        for p in Pack.all {
+            let vehicle = "dragon_\(p.drone.rawValue.lowercased())", key = "\(vehicle)_\(p.type.rawValue)"
+            let rating = try XCTUnwrap(ratings[key]), lean = try XCTUnwrap(leans[key])
+            XCTAssertEqual([p.wind, p.gust], [rating.wind_ms, rating.gust_ms], hint)
+            XCTAssertEqual(p.lean, lean.airspeed_ms__tilt_deg.map { $0[1] }, hint)
+            let model = try XCTUnwrap(vehicles[vehicle]?.options.first { $0.battery.contains("\(p.capacity) mAh") && $0.battery.contains(p.type == .liion ? "Li-ion" : "LiPo") })
+            XCTAssertEqual([p.hover.watts, p.hover.amps, p.hoverMinutes], [model.hover_w, model.hover_a, lean.hover_min], hint)
+        }
+    }
+
+    /// Whatever the numbers are: every drone has its standard pack, and they fit together.
+    func testPacks() {
+        for drone in Drone.allCases {
+            XCTAssertEqual(drone.packs.first, drone.standardPack)
+            for type in BatteryType.allCases { XCTAssertEqual(Pack.of(drone, type).type, drone.packs.contains(type) ? type : drone.standardPack) }
+        }
+        for p in Pack.all {
+            XCTAssertLessThan(p.wind, p.gust)
+            XCTAssert((0.4..<1).contains(p.inWind), "\(p.inWind)")
+            // Far enough to notice a gust that is too strong.
+            XCTAssertGreaterThan(Double(p.lean.count - 1), 1.25 * p.gust, p.name)
+            // The current of the hover and its time stand for the same thing.
+            XCTAssertEqual(0.8 * Double(p.capacity) / 1000 / p.hover.amps * 60, p.hoverMinutes, accuracy: 0.08 * p.hoverMinutes, p.name)
+            // What the project's flight rules say; the thresholds count the leads, too.
+            assertClose(p.weakResistance, 1.25 * p.resistance + 0.005)
+            assertClose(p.badResistance, 1.5 * p.resistance + 0.005)
         }
     }
 
     func testAirspeedFromLean() {
-        let pack = Pack.of(.small, .liion)
-        assertClose(pack.airspeed(lean: 0), 0)
-        assertClose(pack.airspeed(lean: radians(21.8)), 8, 1e-9)
-        assertClose(pack.airspeed(lean: radians(23.4)), 8.5, 1e-9)
-        assertClose(pack.airspeed(lean: radians(1.1)), 0.5, 1e-9)
-        assertClose(pack.airspeed(lean: radians(60)), 15)
+        for pack in Pack.all {
+            assertClose(pack.airspeed(lean: 0), 0)
+            assertClose(pack.airspeed(lean: radians(pack.lean[8])), 8, 1e-9)
+            assertClose(pack.airspeed(lean: radians((pack.lean[8] + pack.lean[9]) / 2)), 8.5, 1e-9)
+            assertClose(pack.airspeed(lean: radians(pack.lean[1] / 2)), 0.5, 1e-9)
+            assertClose(pack.airspeed(lean: radians(80)), Double(pack.lean.count - 1))
+        }
     }
 
     /// Telemetry of a drone that flies at `velocity` in a wind, as ArduPilot sends it: attitude 25 times a second, velocity
@@ -52,10 +83,10 @@ final class GaugeTests: XCTestCase {
     }
 
     func testHoverInWind() {
-        for (drone, type) in [(Drone.small, BatteryType.liion), (.large, .lipo)] {
-            for speed in [0.0, 8, 15] where speed < 15 || drone == .large {
+        for pack in Pack.all {
+            for speed in [0, 4, pack.wind + 1] {
                 var g = WindGauge()
-                fly(&g, .of(drone, type), seconds: 15, noise: 0.3, wind: { _ in Vec3(-speed * 0.6, speed * 0.8, 0) }, velocity: { _ in .zero })
+                fly(&g, pack, seconds: 15, noise: 0.3, wind: { _ in Vec3(-speed * 0.6, speed * 0.8, 0) }, velocity: { _ in .zero })
                 XCTAssertTrue(g.isSettled)
                 assertClose(g.wind.mean, speed, 0.5)
                 assertClose(g.air.mean, speed, 0.5)
@@ -69,20 +100,20 @@ final class GaugeTests: XCTestCase {
     func testAcceleratingInStillAirIsNoWind() {
         var g = WindGauge()
         // Speeding up and slowing down with up to 2.5 m/s², never fast.
-        fly(&g, .of(.small, .liion), seconds: 20, wind: { _ in .zero }, velocity: { Vec3(1.25 * sin(2 * $0), 0, 0) })
+        fly(&g, .of(.small, .lipo), seconds: 20, wind: { _ in .zero }, velocity: { Vec3(1.25 * sin(2 * $0), 0, 0) })
         XCTAssertLessThan(g.wind.mean, 0.4)
         XCTAssertLessThan(g.wind.gust, 0.6)
     }
 
     func testFollowingIntoTheWind() {
         var g = WindGauge()
-        fly(&g, .of(.small, .liion), seconds: 15, wind: { _ in Vec3(-8, 0, 0) }, velocity: { _ in Vec3(4, 0, 0) })
+        fly(&g, .of(.small, .lipo), seconds: 15, wind: { _ in Vec3(-8, 0, 0) }, velocity: { _ in Vec3(4, 0, 0) })
         assertClose(g.wind.mean, 8, 0.3)
         assertClose(g.air.mean, 12, 0.3)
         assertClose(g.direction, 0, 0.02)
         // The same wind from behind.
         g = WindGauge()
-        fly(&g, .of(.small, .liion), seconds: 15, wind: { _ in Vec3(8, 0, 0) }, velocity: { _ in Vec3(4, 0, 0) })
+        fly(&g, .of(.large, .liion), seconds: 15, wind: { _ in Vec3(8, 0, 0) }, velocity: { _ in Vec3(4, 0, 0) })
         assertClose(g.wind.mean, 8, 0.3)
         assertClose(g.air.mean, 4, 0.3)
     }
@@ -90,10 +121,10 @@ final class GaugeTests: XCTestCase {
     func testGustCountsForTenSeconds() {
         var g = WindGauge()
         // Two seconds of 12 m/s in a wind of 6.
-        fly(&g, .of(.small, .liion), seconds: 23, wind: { Vec3($0 > 10 && $0 < 12 ? 12 : 6, 0, 0) }, velocity: { _ in .zero })
+        fly(&g, .of(.small, .lipo), seconds: 23, wind: { Vec3($0 > 10 && $0 < 12 ? 12 : 6, 0, 0) }, velocity: { _ in .zero })
         assertClose(g.air.gust, 6, 0.2)
         g = WindGauge()
-        fly(&g, .of(.small, .liion), seconds: 14, wind: { Vec3($0 > 10 && $0 < 12 ? 12 : 6, 0, 0) }, velocity: { _ in .zero })
+        fly(&g, .of(.small, .lipo), seconds: 14, wind: { Vec3($0 > 10 && $0 < 12 ? 12 : 6, 0, 0) }, velocity: { _ in .zero })
         assertClose(g.air.gust, 12, 0.3)
         assertClose(g.air.mean, 7.2, 0.4)
     }
@@ -124,8 +155,8 @@ final class GaugeTests: XCTestCase {
     }
 
     func testPackResistanceInTheHover() throws {
-        for (drone, type, cells, current) in [(Drone.small, BatteryType.liion, 4.0, 15.7), (.small, .lipo, 4, 14.3), (.large, .liion, 6, 13), (.large, .lipo, 6, 11.2)] {
-            let pack = Pack.of(drone, type)
+        for pack in Pack.all {
+            let (drone, type, current, cells) = (pack.drone, pack.type, pack.hover.amps, pack.drone == .small ? 4.0 : 6)
             for factor in [1.0, 1.4, 2.0] {
                 var g = gauge(drone, type)
                 let measured = try XCTUnwrap(start(&g, cells: cells, rest: 4.1, resistance: factor * pack.resistance + Pack.leads, current: current, type))
@@ -135,8 +166,8 @@ final class GaugeTests: XCTestCase {
             }
         }
         // Without a current sensor there is no answer.
-        var g = gauge(.small, .liion)
-        XCTAssertNil(start(&g, cells: 4, rest: 4.1, resistance: 0.065, current: 0, .liion))
+        var g = gauge(.large, .liion)
+        XCTAssertNil(start(&g, cells: 6, rest: 4.1, resistance: 0.09, current: 0, .liion))
     }
 
     /// A slow swing and a fast tremble count, leaning against gusts hardly does, and only a hover is judged.
@@ -212,65 +243,56 @@ final class GaugeTests: XCTestCase {
         }
     }
 
-    func testPackNumbers() {
-        // What the project's flight rules say; the thresholds count the leads, too.
-        assertClose(Pack.of(.small, .liion).badResistance, 1.5 * 0.065 + 0.005)
-        assertClose(Pack.of(.large, .lipo).weakResistance, 1.25 * 0.030 + 0.005)
-        XCTAssertEqual([Pack.of(.large, .liion).wind, Pack.of(.large, .liion).gust, Pack.of(.large, .lipo).wind, Pack.of(.large, .lipo).gust], [11, 15, 15, 20])
-        XCTAssertEqual([Pack.of(.small, .liion).wind, Pack.of(.small, .liion).gust, Pack.of(.small, .lipo).wind, Pack.of(.small, .lipo).gust], [7, 10, 8, 12])
-        XCTAssertEqual([(Drone.small, BatteryType.liion), (.small, .lipo), (.large, .liion), (.large, .lipo)].map { Pack.of($0, $1).threeQuartersInWind }, [7.9, 4.4, 13.1, 4.4])
-        // Thin air: at 2000 m from 2 °C on, at 1000 m only on a very hot day.
-        assertClose(Pack.thinAirTemperature(altitude: 2000), 2)
-        assertClose(Pack.thinAirTemperature(altitude: 1000), 36.3, 0.1)
-    }
-
     func testChargeAndTimeLeft() throws {
-        var g = gauge(.small, .liion), t = Telemetry()
+        var g = gauge(.large, .liion), t = Telemetry()
         XCTAssertNil(g.charge)
         // A half-empty pack: the flight controller, just switched on, believes that nothing has been used.
-        (t.voltage, t.current, t.usedMAh) = (3.75 * 4, 0.5, 0)
+        (t.voltage, t.current, t.usedMAh) = (3.75 * 6, 0.5, 0)
         g.update(t, 1)
         assertClose(g.charge, 0.52)
         XCTAssertLessThan(try XCTUnwrap(g.charge), g.leastCharge, "the flight controller would refuse to start")
-        t.voltage = 4.18 * 4
+        t.voltage = 4.18 * 6
         g.update(t, 2)
         assertClose(g.charge, 1)
-        // The sizing reckons with a quarter that is left over; the flight controller turns back with a third.
-        assertClose(g.filmingMinutes?.still, 8 * (2.0 / 3) / 0.75)
-        assertClose(g.filmingMinutes?.windy, 7.9 * (2.0 / 3) / 0.75)
+        // The model hovers until a fifth is left; the drone turns back with more.
+        let still = (1 - g.lowMAh / g.capacity) / 0.8 * g.pack.hoverMinutes
+        assertClose(g.minutesLeft?.still, still)
+        assertClose(g.minutesLeft?.windy, still * g.pack.inWind)
         XCTAssertNil(g.secondsToLow)
         // In flight only the charge counts, not the sagging voltage.
-        (t.armed, t.voltage, t.current) = (true, 3.6 * 4, 20)
+        (t.armed, t.voltage, t.current) = (true, 3.6 * 6, 20)
         for i in 1...600 {
             t.usedMAh = Double(i) * 20 * 0.1 / 3.6
             g.update(t, 2 + Double(i) * 0.1)
         }
-        assertClose(g.charge, 1 - 333.3 / 3000, 0.001)
-        assertClose(g.secondsToLow, (3000 - 333.3 - 1000) * 3.6 / 20, 3)
-        assertClose(g.secondsToCritical, (3000 - 333.3 - 360) * 3.6 / 20, 3)
+        let left = g.capacity - 333.3
+        assertClose(g.charge, left / g.capacity, 0.001)
+        assertClose(g.secondsToLow, (left - g.lowMAh) * 3.6 / 20, 3)
+        assertClose(g.secondsToCritical, (left - g.criticalMAh) * 3.6 / 20, 3)
         XCTAssertFalse(g.voltageIsLow(62))
-        // What counts is the voltage at rest: 20 A through 65 milliohm cost 1.3 V. And a dip does not count.
+        // What counts is the voltage at rest: 20 A cost one or two volts. And a dip does not count.
         var now = 62.0
-        func fly(_ volts: Double, _ seconds: Int) {
-            t.voltage = volts
+        let sag = 20 * g.pack.resistance, low = g.lowVoltage
+        func fly(_ atRest: Double, _ seconds: Int) {
+            t.voltage = atRest - sag
             for _ in 0..<seconds {
                 now += 1
                 g.update(t, now)
             }
         }
-        fly(13.3, 60)       // 14.6 V, well above the 14.0 V at which the flight controller turns back
+        fly(low + 0.6, 60)
         XCTAssertFalse(g.voltageIsLow(now))
-        fly(12.6, 4)        // 13.9 V
+        fly(low - 0.1, 4)
         XCTAssertFalse(g.voltageIsLow(now))
-        fly(12.6, 40)
+        fly(low - 0.1, 40)
         XCTAssertTrue(g.voltageIsLow(now))
-        fly(13.3, 20)
+        fly(low + 0.6, 20)
         XCTAssertFalse(g.voltageIsLow(now))
     }
 
     /// Flies a pack from full until `share` of it has been used. `volts`: of a cell at rest, by the share that is left.
-    private func fly(_ drone: Drone, _ type: BatteryType, until share: Double, volts: (Double) -> Double) -> BatteryGauge {
-        var g = gauge(drone, type), t = Telemetry(), now = 0.0, dice = Dice(7)
+    private func fly(_ drone: Drone, _ type: BatteryType, until share: Double, set: [String: Double] = [:], volts: (Double) -> Double) -> BatteryGauge {
+        var g = BatteryGauge(ParameterSet(drone: drone, battery: type).with(set), drone, type), t = Telemetry(), now = 0.0, dice = Dice(7)
         let cells = drone == .small ? 4.0 : 6, amps = drone == .small ? 16.0 : 13
         (t.voltage, t.current, t.usedMAh) = (volts(1) * cells, 0.4, 0)
         g.update(t, now)
@@ -288,7 +310,7 @@ final class GaugeTests: XCTestCase {
     /// A pack whose voltage falls as it should is limited by its charge, a weaker one by its voltage.
     func testVoltageMayComeFirst() throws {
         for drone in Drone.allCases {
-            for type in BatteryType.allCases {
+            for type in drone.packs {
                 for share in [0.3, 0.5, 0.7] {
                     let good = fly(drone, type, until: share) { BatteryGauge.cellVoltage(type, charge: $0) }
                     let byCharge = ((1 - share) * good.capacity - good.criticalMAh) * 3.6 / (drone == .small ? 16 : 13)
@@ -311,6 +333,12 @@ final class GaugeTests: XCTestCase {
             let left = try XCTUnwrap(weak.secondsToCritical) * 16 / 3.6 / weak.capacity
             XCTAssertLessThan(share + left, 0.7, "\(share)")
             XCTAssertGreaterThan(share + left, 0.52, "\(share)")
+        }
+        // The flight controller goes home at 3.725 V, 47 % of this cell, although the counter allows a close flight to use it down to 36 %.
+        for share in [0.35, 0.45] {
+            let weak = fly(.small, .lipo, until: share, set: ["BATT_LOW_MAH": 650], volts: volts), left = try XCTUnwrap(weak.secondsToLow) * 16 / 3.6 / weak.capacity
+            XCTAssertLessThan(share + left, 0.58, "\(share)")
+            XCTAssertGreaterThan(share + left, 0.44, "\(share)")
         }
     }
 }

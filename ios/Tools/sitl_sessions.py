@@ -18,7 +18,7 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from sitl_rig import BRAKE, GUIDED, LAND, MODES, PACKS, RTL, SMART_RTL, Session, fly, ml, save, show, table
+from sitl_rig import BRAKE, GUARD_SCRIPTS, GUIDED, LAND, MODES, OTHER_PACK, RTL, SMART_RTL, STANDARD_PACK, Session, fly, ml, rated, save, show, table
 import reserve  # noqa: E402  ardupilot/tools, on the path thanks to sitl_rig
 
 
@@ -45,8 +45,21 @@ def satellites(on: bool):
     return lambda s: s._param_set("SIM_GPS1_ENABLE", int(on))
 
 
-def wind(small: float, large: float, turbulence: float = 0.18):
-    return lambda s: s.set_wind(by_drone(s, small, large), 200, turbulence)
+def drift(north: float):
+    """The satellite position wanders north, m in a minute, from the start of the motors. The drone goes south as fast without knowing it."""
+    def step(s: Session) -> None:
+        now = s.state.t
+        if not s.state.armed:
+            s.drift = (now, now)
+        elif now - s.drift[1] > 0.4:
+            s.drift = (s.drift[0], now)
+            s._param_set("SIM_GPS1_GLTCH_X", math.degrees(north / 60 * (now - s.drift[0]) / 6_378_137))
+    return step
+
+
+def wind(share: float, turbulence: float = 0.18):
+    """Times the strongest mean wind that the drone may fly in with its pack. Walking against it comes on top."""
+    return lambda s: s.set_wind(share * rated(s.drone, s.battery)[0], 200, turbulence)
 
 
 def kill(s: Session) -> None:
@@ -63,6 +76,19 @@ def kill_on_a_walk(**profile):
         in_force(s, FENCE_RADIUS=radius + s.files["FENCE_MARGIN"], BATT_LOW_MAH=reserve.reserve_mah(s.drone, s.battery, radius if returns else 0, by_drone(s, *height)), **profile)
         kill(s)
     return look
+
+
+def height_sensor(s: Session) -> None:
+    """The simulated sensor that looks down is replaced by one whose readings come from here, so that they can be wrong."""
+    legs = s.files["RNGFND1_GNDCLR"]
+    seen = legs + 0.03 if getattr(s, "blocked", False) else legs + max(0.0, -s.state.t_d)
+    s.laptop.distance_sensor_send(int(s.state.t * 1000), 2, 4000, int(min(4000, 100 * seen)), 0, 9, 25, 0)
+
+
+def way_home_with_blocked_sensor(mode: int) -> dict:
+    """Something sticks to the sensor that looks down: "almost standing" from now on."""
+    return dict(changes={"RNGFND1_TYPE": 10}, always=height_sensor,
+                phases={"block the height sensor": lambda s: setattr(s, "blocked", True), "way home": set_mode(mode)})
 
 
 def handset(**switches):
@@ -97,9 +123,10 @@ def retraces_in_time(s: Session, out: dict) -> None:
         return      # it has ended before that; its own checks say why
     retraces(s, out)
     needed, modes = s.state.t - t0, s.mode_names(t0)
-    left = PACKS[s.drone, s.battery]["capacity_mah"] - s.get_param("BATT_CRT_MAH") - s.state.used_mah
+    left = s.files["BATT_CAPACITY"] - s.files["BATT_CRT_MAH"] - s.state.used_mah
     out["numbers"].update({k: told[k] for k in ("path_m", "away_m", "back_s")}, back_flown_s=round(needed), left_until_critical_mah=round(left))
-    s.check("before the battery makes it land", modes == ["SMART_RTL"] and left > 0,
+    # "Low" may come just after the touch-down, when it has nothing left to do.
+    s.check("before the battery makes it land", modes[:1] == ["SMART_RTL"] and set(modes) <= {"SMART_RTL", "LAND"} and left > 0,
             f"{told['path_m']:.0f} m of path took {needed:.0f} s, the app had reckoned with {told['back_s']:.0f} s; {left:.0f} mAh were left until “critical”")
 
 
@@ -167,6 +194,10 @@ def settings_are_back(s: Session, out: dict) -> None:
     s.check("has put the settings right", values == {n: s.files[n] for n in PER_FLIGHT}, str(values))
 
 
+def by_the_app(s: Session, out: dict) -> None:
+    s.check("it was the app that stopped them", out["numbers"].get("stopped_by") == "app", f"by the {out['numbers'].get('stopped_by')}")
+
+
 def stays_in_guided(s: Session, out: dict) -> None:
     s.check("nobody else took over", set(s.mode_names()) <= {"STABILIZE", "GUIDED", "LAND"}, " ".join(s.mode_names()))
 
@@ -175,12 +206,29 @@ def empty_folder() -> str:
     return tempfile.mkdtemp(prefix="no-scripts-")
 
 
+def guard_without_motor_stop() -> str:
+    """The guard script, but for the part that stops the motors after a landing in wind."""
+    name, begin = "dragon_guard.lua", "local function ground_guard()\n"
+    text = (GUARD_SCRIPTS / name).read_text()
+    assert begin in text
+    folder = Path(tempfile.mkdtemp(prefix="guard-"))
+    (folder / name).write_text(text.replace(begin, begin + "  if true then return end\n"))
+    return str(folder)
+
+
+# The flight controller compares the script with a checksum; -1 = it does not.
+ANY_SCRIPT = {"SCR_LD_CHECKSUM": -1, "SCR_RUN_CHECKSUM": -1}
+
+
+# Each drone flies with its standard pack, but for the sessions with the other one.
 #  name: (session of dragon-sitl, options)
 SESSIONS: dict[str, tuple[str, dict]] = {
     "follow, circle, come back": ("flight", dict(phases={"measuring": close_and_low}, finish=settings_are_back)),
+    "come back while the person walks on": ("walks on", {}),
     "plan": ("plan", {}),
     "until the battery is low": ("endurance", dict(limit=1800, speedup=12)),
-    "first hop": ("hop", dict(first_flights=True)),
+    "until the battery is low, other pack, in wind": ("endurance", dict(limit=1800, speedup=12, battery=OTHER_PACK, before=wind(0.6))),
+    "first hop": ("hop", dict(first_flights=True, phases={"land now on": handset(land=True)})),
     "first flights": ("first flights", dict(first_flights=True)),
     "play dead": ("play dead", {}),
     "first flights, play dead": ("play dead", dict(first_flights=True)),
@@ -188,14 +236,23 @@ SESSIONS: dict[str, tuple[str, dict]] = {
     "P1 app hangs": ("freeze", {}),
     "P1 velocity commands get lost": ("stall", {}),
     "P1 phone dies": ("lost phone", dict(phases={"kill": kill}, finish=retraces)),
-    "P1 phone dies after a long way": ("last moment", dict(limit=1500, before=wind(4, 7), phases={"kill": kill}, finish=retraces_in_time)),
+    # The gusts of such a long flight go above the rating at times, and the app would come back because of them.
+    "P1 phone dies after a long way": ("last moment", dict(limit=1500, app=["--wind-rating", "off"], before=wind(0.6), phases={"kill": kill}, finish=retraces_in_time)),
+    "P1 phone dies after a long way, other pack": ("last moment", dict(limit=1500, app=["--wind-rating", "off"], battery=OTHER_PACK, before=wind(0.6), phases={"kill": kill},
+                                                                       finish=retraces_in_time)),
     "P1 app starts again in the air": ("lost phone", dict(phases={"kill": starts_again})),
     "P2 laptop brakes, then lands": ("laptop", dict(phases={"laptop: brake": set_mode(BRAKE), "laptop: land": set_mode(LAND)})),
     "P2 nobody gives orders": ("no orders", dict(phases={"laptop: brake": set_mode(BRAKE)})),
     "P6 roof": ("roof", dict(app=["--ring", "on", "--light", "dusk"])),       # only the ring, an option, looks up, and by day not far enough
-    "P7 landing in wind": ("landing in wind", dict(before=wind(7, 11))),
-    "P8 satellites lost, low": ("satellites lost low", dict(phases={"satellites off": satellites(False), "satellites on": satellites(True)}, before=wind(4, 5, 0.1))),
-    "P8 satellites lost, high": ("satellites lost high", dict(phases={"satellites off": satellites(False)}, before=wind(4, 5, 0.1))),
+    "P7 landing in wind": ("landing in wind", dict(app=["--wind-rating", "off"], before=wind(1))),
+    "P7 landing in wind, other pack": ("landing in wind", dict(app=["--wind-rating", "off"], battery=OTHER_PACK, before=wind(1))),
+    "P7 landing in wind, without the script's stop": ("landing in wind", dict(
+        scripts=guard_without_motor_stop, changes=ANY_SCRIPT, app=["--wind-rating", "off", "--differ", ",".join(f"{k}={v}" for k, v in ANY_SCRIPT.items())],
+        before=wind(1), finish=by_the_app)),
+    "P7 height sensor blocked, way home along the path": ("height sensor blocked", way_home_with_blocked_sensor(SMART_RTL)),
+    "P7 height sensor blocked, straight way home": ("height sensor blocked", way_home_with_blocked_sensor(RTL)),
+    "P8 satellites lost, low": ("satellites lost low", dict(phases={"satellites off": satellites(False), "satellites on": satellites(True)}, before=wind(0.5, 0.1))),
+    "P8 satellites lost, high": ("satellites lost high", dict(phases={"satellites off": satellites(False)}, before=wind(0.5, 0.1))),
     "P8 start without satellites": ("no satellites", dict(changes={"SIM_GPS1_ENABLE": 0}, app=["--satellites", "off"])),
     "P9 walk in open country, phone dies": ("lost phone", dict(app=["--walk", "on", "--obstacles", "open"], finish=comes_to_the_person, phases={"kill": kill_on_a_walk(
         FS_GCS_ENABLE=1, BATT_FS_LOW_ACT=2, FENCE_ACTION=1, returns=True, height=(8 + 5, 60 + 5))})),
@@ -207,21 +264,38 @@ SESSIONS: dict[str, tuple[str, dict]] = {
     "P13 walk in open country without a scanner": ("refuses", dict(app=["--walk", "on", "--obstacles", "open", "--scanner", "off", "--ring", "on"],
                                                                     finish=says("needs its scanning LiDAR"))),
     "P13 stop switch silent": ("refuses", dict(before=handset(on=False), finish=says("does not hear the stop switch"))),
-    "P13 stop switch is on": ("refuses", dict(before=handset(land=True), tries_switch=False, finish=says("I see “land now”"))),
-    "P13 stop switch not tried": ("refuses", dict(tries_switch=False, finish=says("Now try it"))),
+    "P13 “land now” is off": ("refuses", dict(owner=False, before=handset(land=False), finish=says("“Land now” is off"))),
+    "P13 “motors off” is on": ("refuses", dict(owner=False, before=handset(motors_off=True), finish=says("“Motors off” is on"))),
+    "from the screen to the motors": ("start", dict(owner=False, phases={"land now on": handset(land=True), "land now off": handset(land=False)})),
+    "answers to the take-off get lost": ("lost answers", {}),
     "P14 “land now” in the air": ("land now", dict(phases={"switch on": handset(land=True), "switch back": handset(land=False)})),
     "P14 “motors off” in the air": ("motors off", dict(phases={"switch on": handset(land=True), "motors off": handset(motors_off=True)})),
     "P14 stop switch falls silent in the air": ("stop switch silent", dict(phases={"silent": handset(on=False), "back": handset(on=True)})),
     "wrong safety setting": ("refuses", dict(changes={"FS_GCS_TIMEOUT": 60}, finish=says("FS_GCS_TIMEOUT"))),
     "too few satellites": ("refuses", dict(changes={"SIM_GPS1_NUMSATS": 5}, finish=says("atellites"))),
     "edge of the area": ("edge", dict(finish=stays_in_guided)),
-    "edge of the area, in wind": ("edge", dict(app=["--wind-rating", "off"], before=wind(7, 11), finish=stays_in_guided)),
-    "too much wind": ("too much wind", dict(phases={"wind": wind(10.5, 15)})),
+    "edge of the area, in wind": ("edge", dict(app=["--wind-rating", "off"], before=wind(1), finish=stays_in_guided)),
+    "too much wind": ("too much wind", dict(phases={"wind": wind(1.5)})),
     "person gone": ("person gone", {}),
     "person found again": ("person found", {}),
+    "a stranger while the camera looks elsewhere": ("stranger", {}),
+    "somebody else in the way": ("somebody in the way", {}),
+    "asked to go low beside somebody": ("low beside somebody", {}),
+    "asked to go low beside somebody, “stay there”": ("low beside somebody, stay there", {}),
+    "tells nobody apart": ("nobody recognised", {}),
+    "tells nobody apart any more": ("looks forgotten", {}),
+    "rocket below a ceiling": ("ceiling", {}),
     "careful mode in full sunshine": ("sunshine", dict(app=["--light", "sun"])),
     "scanner silent": ("scanner silent", {}),
+    "scanner silent, ring fitted": ("scanner silent", dict(app=["--ring", "on"])),
     "scanner silent in front of a wall, open field": ("scanner silent at a wall", {}),
+    "scanner silent beside a wall, person in its way home": ("beside a wall without a scanner", {}),
+    "hovers beside a wall": ("beside a wall for long", {}),
+    "person walks up to it, walls all round": ("cornered", {}),
+    "person walks up to it, walls all round, satellite position wanders": ("cornered", dict(app=["--satellites", "wander"], always=drift(1.5))),     # the wall behind it is south
+    "person walks up to it, scanner silent": ("cornered without a scanner", {}),
+    "person steps out of its way home": ("steps aside", {}),
+    "person below it, scanner silent, on a walk": ("below it", dict(app=["--walk", "on"])),
     "tree in the way": ("tree", {}),
     "circle cut by a house": ("house", {}),
 }
@@ -230,17 +304,20 @@ SESSIONS: dict[str, tuple[str, dict]] = {
 def one(drone: str, name: str, runs: Path) -> dict:
     session, options = SESSIONS[name]
     options = {k: v() if k == "scripts" else v for k, v in options.items()}
-    phases, before = options.pop("phases", {}), options.pop("before", None)
+    phases, before, always = options.pop("phases", {}), options.pop("before", None), options.pop("always", None)
+    battery = options.pop("battery", STANDARD_PACK)[drone]
     started = []
 
     def on_step(s: Session) -> None:
         if before and not started:
             started.append(True)
             before(s)
+        if always:
+            always(s)
     try:
-        r = fly(drone, session, name=name, runs=runs, on_phase=lambda s, p: phases[p](s) if p in phases else None, on_step=on_step, **options)
+        r = fly(drone, session, battery, name=name, runs=runs, on_phase=lambda s, p: phases[p](s) if p in phases else None, on_step=on_step, **options)
     except Exception:       # a mistake in this program is a failure, too, but must not stop the others
-        r = {"drone": f"Dragon-{drone.upper()}", "battery": "liion", "session": name, "passed": False, "numbers": {}, "wall_s": 0,
+        r = {"drone": f"Dragon-{drone.upper()}", "battery": battery, "session": name, "passed": False, "numbers": {}, "wall_s": 0,
              "checks": [{"name": "driver", "ok": False, "detail": traceback.format_exc()[-800:]}]}
     show(r)
     return r
@@ -255,7 +332,7 @@ def main() -> int:
     a.add_argument("--save", action="store_true")
     o = a.parse_args()
     names = [n for n in SESSIONS if not o.names or any(x.lower() in n.lower() for x in o.names)]
-    jobs = [(d, n) for n in names for d in ([o.drone] if o.drone else ["s", "l"])]
+    jobs = [(d, n) for n in names for d in ([o.drone] if o.drone else ["s", "l"]) if SESSIONS[n][1].get("battery", STANDARD_PACK)[d]]
     with ThreadPoolExecutor(o.jobs) as pool:
         results = list(pool.map(lambda j: one(*j, o.runs), jobs))
     good = sum(r["passed"] for r in results)

@@ -99,8 +99,8 @@ struct SetUpView: View {
                 Toggle("Keep what was tuned on this drone", isOn: $keepTuning)
                 Button("Write the settings") { asks = true }.disabled(isBusy)
             } footer: {
-                Text("Writes \(model.settings.parameters().items.count) settings into the flight controller, restarts it, and reads them all back. Do this once for a new drone, and "
-                    + "again after you change the battery type or “First flights”. Calibrations stay. Before that, copy the guard script to the memory card (ios/README.md).")
+                Text("Writes \(model.settings.parameters().items.count) settings into the flight controller, restarts it, and reads them all back. Do this once for a new drone; "
+                    + "another battery type or “First flights” need only the few settings that the app writes by itself before the take-off. Calibrations stay. Before that, copy the guard script to the memory card (ios/README.md).")
             }
             if let step = model.status.setUp { Section("Progress") { progress(step) } }
         }
@@ -356,11 +356,13 @@ struct ReadingsView: View {
                 if let text = model.status.text { LabeledContent("Last message", value: text.text) }
                 ForEach(t.armingProblems, id: \.self) { Text($0).foregroundStyle(.orange) }
             }
-            Section("Position") {
+            Section {
                 LabeledContent("Satellites", value: "\(t.satellites), accuracy \(number(t.hdop, 1))")
                 LabeledContent("Height above the ground", value: "\(number(t.state?.heightAboveGround, 2)) m")
                 LabeledContent("Roll, pitch, heading", value: t.state.map { "\(degrees($0.roll))°, \(degrees($0.pitch))°, \(degrees($0.yaw))°" } ?? "–")
-            }
+                LabeledContent("Wanders in the last minute", value: "\(number(t.wander.lastMinute, 1)) m")
+                LabeledContent("Most in one minute of ten", value: "\(number(t.wander.most, 1)) m")
+            } header: { Text("Position") } footer: { Text(wanders) }
             Section("Battery") {
                 LabeledContent("Voltage", value: "\(number(t.voltage, 2)) V")
                 LabeledContent("Current", value: "\(number(t.current, 1)) A")
@@ -376,13 +378,29 @@ struct ReadingsView: View {
                 Text("From the camera's exposure: 50,000 and more in the sun, 5,000 on a dull day, 100 at dusk. The sensors see farther in dim light.")
             }
             Section {
-                LabeledContent("Swing figure", value: number(model.status.swing, 0))
-            } header: { Text("Last hover") } footer: {
-                Text("How fast the drone tips to and fro while it hovers, in degrees per second. In a light wind it should stay below \(Int(SwingGauge.most)). "
-                    + "More means that its tuning does not suit it.")
+                LabeledContent("Pictures searched", value: "\(number(model.load.perSecond, 0)) per second")
+                LabeledContent("One picture takes", value: "\(number(1000 * model.load.picture, 0)) ms")
+                LabeledContent("Comparing one person takes", value: "\(number(1000 * model.load.comparison, 0)) ms")
+            } header: { Text("Looking for people") } footer: {
+                Text("While you stand in the picture. The app needs 10 pictures per second. It compares up to four people five times a second, so one comparison may take 40 ms.")
             }
+            Section {
+                LabeledContent("Swing figure", value: number(model.status.swing, 0))
+                LabeledContent("Hover current", value: "\(number(model.status.hoverCurrent, 1)) A, calculated \(number(pack.hover.amps, 1)) A")
+            } header: { Text("Last hover") } footer: { Text(lastHover) }
         }
         .navigationTitle("Readings").navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var pack: Pack { Pack.of(model.settings.drone, model.settings.battery) }
+
+    private let wanders = "How far the satellite position moves although the drone stands still on the ground. Leave it there for eleven minutes, under an open sky, and note "
+        + "the second number. The gaps to walls and trees allow for \(PositionWander.expected.formatted(.number.precision(.fractionLength(1)))) m."
+
+    private var lastHover: String {
+        "Swing figure: how fast the drone tips to and fro while it hovers, in degrees per second. In a light wind it should stay below \(Int(SwingGauge.most)). "
+            + "More means that its tuning does not suit it. Hover current: what it needed right after the take-off, worked out for a half-used pack. "
+            + "From \(number(pack.hover.most, 1)) A up: \(Pack.tooMuch)"
     }
 
     private func number(_ x: Double?, _ digits: Int) -> String { x.map { $0.formatted(.number.precision(.fractionLength(digits))) } ?? "–" }

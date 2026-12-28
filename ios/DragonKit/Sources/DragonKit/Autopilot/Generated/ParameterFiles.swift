@@ -154,7 +154,7 @@ enum ParameterFiles {
         .init("FENCE_ALT_MAX", 60),
         .init("LAND_ALT_LOW_M", 4),
         .init("RNGFND1_MAX", 5.0),
-        .init("RNGFND1_GNDCLR", 0.10, tuned: true),
+        .init("RNGFND1_GNDCLR", 0.12, tuned: true),
         .init("INS_HNTCH_FREQ", 150),
         .init("INS_HNTCH_BW", 75),
     ]
@@ -177,7 +177,7 @@ enum ParameterFiles {
         .init("FENCE_ALT_MAX", 110),
         .init("LAND_ALT_LOW_M", 5),
         .init("RNGFND1_MAX", 10.0),
-        .init("RNGFND1_GNDCLR", 0.10, tuned: true),
+        .init("RNGFND1_GNDCLR", 0.11, tuned: true),
         .init("INS_HNTCH_FREQ", 80),
         .init("INS_HNTCH_BW", 40),
     ]
@@ -185,7 +185,7 @@ enum ParameterFiles {
     /// 15_dragon_s_tune.parm
     static let tuneS: [ParameterLine] = [
         .init("MOT_THST_EXPO", 0.44, tuned: true),
-        .init("MOT_THST_HOVER", 0.2465, tuned: true),
+        .init("MOT_THST_HOVER", 0.3189, tuned: true),
         .init("MOT_SPIN_ARM", 0.1, tuned: true),
         .init("MOT_SPIN_MIN", 0.15, tuned: true),
         .init("MOT_SPIN_MAX", 0.95, tuned: true),
@@ -203,24 +203,24 @@ enum ParameterFiles {
         .init("ATC_RAT_YAW_FLTT", 50, tuned: true),
         .init("ATC_RAT_YAW_FLTE", 2, tuned: true),
         .init("ATC_RAT_YAW_FLTD", 0, tuned: true),
-        .init("ATC_RAT_RLL_P", 0.0955, tuned: true),
-        .init("ATC_RAT_RLL_I", 0.0955, tuned: true),
-        .init("ATC_RAT_RLL_D", 0.00172, tuned: true),
-        .init("ATC_RAT_PIT_P", 0.1129, tuned: true),
-        .init("ATC_RAT_PIT_I", 0.1129, tuned: true),
-        .init("ATC_RAT_PIT_D", 0.00203, tuned: true),
-        .init("ATC_RAT_YAW_P", 0.163, tuned: true),
-        .init("ATC_RAT_YAW_I", 0.0163, tuned: true),
+        .init("ATC_RAT_RLL_P", 0.1968, tuned: true),
+        .init("ATC_RAT_RLL_I", 0.1968, tuned: true),
+        .init("ATC_RAT_RLL_D", 0.00354, tuned: true),
+        .init("ATC_RAT_PIT_P", 0.1431, tuned: true),
+        .init("ATC_RAT_PIT_I", 0.1431, tuned: true),
+        .init("ATC_RAT_PIT_D", 0.00258, tuned: true),
+        .init("ATC_RAT_YAW_P", 0.243, tuned: true),
+        .init("ATC_RAT_YAW_I", 0.0243, tuned: true),
         .init("ATC_RAT_YAW_D", 0, tuned: true),
-        .init("ATC_ANGLE_MAX", 40, tuned: true),
-        .init("PSC_D_ACC_P", 0.0247, tuned: true),
-        .init("PSC_D_ACC_I", 0.0493, tuned: true),
+        .init("ATC_ANGLE_MAX", 35, tuned: true),
+        .init("PSC_D_ACC_P", 0.0319, tuned: true),
+        .init("PSC_D_ACC_I", 0.0638, tuned: true),
     ]
 
     /// 15_dragon_l_tune.parm
     static let tuneL: [ParameterLine] = [
         .init("MOT_THST_EXPO", 0.54, tuned: true),
-        .init("MOT_THST_HOVER", 0.1542, tuned: true),
+        .init("MOT_THST_HOVER", 0.1598, tuned: true),
         .init("MOT_SPIN_ARM", 0.1, tuned: true),
         .init("MOT_SPIN_MIN", 0.15, tuned: true),
         .init("MOT_SPIN_MAX", 0.95, tuned: true),
@@ -238,70 +238,18 @@ enum ParameterFiles {
         .init("ATC_RAT_YAW_FLTT", 28.5, tuned: true),
         .init("ATC_RAT_YAW_FLTE", 2, tuned: true),
         .init("ATC_RAT_YAW_FLTD", 0, tuned: true),
-        .init("ATC_RAT_RLL_P", 0.028, tuned: true),
-        .init("ATC_RAT_RLL_I", 0.028, tuned: true),
-        .init("ATC_RAT_RLL_D", 0.00084, tuned: true),
-        .init("ATC_RAT_PIT_P", 0.0509, tuned: true),
-        .init("ATC_RAT_PIT_I", 0.0509, tuned: true),
-        .init("ATC_RAT_PIT_D", 0.00153, tuned: true),
-        .init("ATC_RAT_YAW_P", 0.125, tuned: true),
-        .init("ATC_RAT_YAW_I", 0.0125, tuned: true),
+        .init("ATC_RAT_RLL_P", 0.036, tuned: true),
+        .init("ATC_RAT_RLL_I", 0.036, tuned: true),
+        .init("ATC_RAT_RLL_D", 0.00108, tuned: true),
+        .init("ATC_RAT_PIT_P", 0.0644, tuned: true),
+        .init("ATC_RAT_PIT_I", 0.0644, tuned: true),
+        .init("ATC_RAT_PIT_D", 0.00193, tuned: true),
+        .init("ATC_RAT_YAW_P", 0.154, tuned: true),
+        .init("ATC_RAT_YAW_I", 0.0154, tuned: true),
         .init("ATC_RAT_YAW_D", 0, tuned: true),
         .init("ATC_ANGLE_MAX", 55, tuned: true),
-        .init("PSC_D_ACC_P", 0.0154, tuned: true),
-        .init("PSC_D_ACC_I", 0.0308, tuned: true),
-    ]
-
-    /// 20_batt_s_liion_3000.parm
-    static let batterySLiion: [ParameterLine] = [
-        .init("BATT_CAPACITY", 3000),
-        .init("BATT_LOW_MAH", 1000),
-        .init("BATT_CRT_MAH", 360),
-        .init("BATT_LOW_VOLT", 14.0),
-        .init("BATT_CRT_VOLT", 13.4),
-        .init("BATT_ARM_VOLT", 16.2),
-        .init("MOT_BAT_VOLT_MAX", 16.8),
-        .init("MOT_BAT_VOLT_MIN", 10.8),
-        .init("MOT_BAT_CURR_MAX", 35),
-    ]
-
-    /// 20_batt_s_lipo_1800.parm
-    static let batterySLipo: [ParameterLine] = [
-        .init("BATT_CAPACITY", 1800),
-        .init("BATT_LOW_MAH", 800),
-        .init("BATT_CRT_MAH", 270),
-        .init("BATT_LOW_VOLT", 14.9),
-        .init("BATT_CRT_VOLT", 14.6),
-        .init("BATT_ARM_VOLT", 16.3),
-        .init("MOT_BAT_VOLT_MAX", 16.8),
-        .init("MOT_BAT_VOLT_MIN", 13.2),
-        .init("MOT_BAT_CURR_MAX", 60),
-    ]
-
-    /// 20_batt_l_liion_4500.parm
-    static let batteryLLiion: [ParameterLine] = [
-        .init("BATT_CAPACITY", 4500),
-        .init("BATT_LOW_MAH", 1500),
-        .init("BATT_CRT_MAH", 540),
-        .init("BATT_LOW_VOLT", 21.0),
-        .init("BATT_CRT_VOLT", 20.1),
-        .init("BATT_ARM_VOLT", 24.3),
-        .init("MOT_BAT_VOLT_MAX", 25.2),
-        .init("MOT_BAT_VOLT_MIN", 16.2),
-        .init("MOT_BAT_CURR_MAX", 45),
-    ]
-
-    /// 20_batt_l_lipo_2200.parm
-    static let batteryLLipo: [ParameterLine] = [
-        .init("BATT_CAPACITY", 2200),
-        .init("BATT_LOW_MAH", 1100),
-        .init("BATT_CRT_MAH", 330),
-        .init("BATT_LOW_VOLT", 22.4),
-        .init("BATT_CRT_VOLT", 22.0),
-        .init("BATT_ARM_VOLT", 24.5),
-        .init("MOT_BAT_VOLT_MAX", 25.2),
-        .init("MOT_BAT_VOLT_MIN", 19.8),
-        .init("MOT_BAT_CURR_MAX", 90),
+        .init("PSC_D_ACC_P", 0.016, tuned: true),
+        .init("PSC_D_ACC_I", 0.032, tuned: true),
     ]
 
     /// 30_first_flights.parm
@@ -320,5 +268,44 @@ enum ParameterFiles {
         .init("FENCE_ALT_MAX", 12),
         .init("FENCE_RADIUS", 30),
         .init("FS_GCS_ENABLE", 5),
+    ]
+
+    /// 20_batt_s_lipo_1800.parm
+    static let batterySLipo: [ParameterLine] = [
+        .init("BATT_CAPACITY", 1800),
+        .init("BATT_LOW_MAH", 1000),
+        .init("BATT_CRT_MAH", 270),
+        .init("BATT_LOW_VOLT", 14.9),
+        .init("BATT_CRT_VOLT", 14.6),
+        .init("BATT_ARM_VOLT", 16.3),
+        .init("MOT_BAT_VOLT_MAX", 16.8),
+        .init("MOT_BAT_VOLT_MIN", 13.2),
+        .init("MOT_BAT_CURR_MAX", 60),
+    ]
+
+    /// 20_batt_l_liion_4500.parm
+    static let batteryLLiion: [ParameterLine] = [
+        .init("BATT_CAPACITY", 4500),
+        .init("BATT_LOW_MAH", 1750),
+        .init("BATT_CRT_MAH", 540),
+        .init("BATT_LOW_VOLT", 21.0),
+        .init("BATT_CRT_VOLT", 20.1),
+        .init("BATT_ARM_VOLT", 24.3),
+        .init("MOT_BAT_VOLT_MAX", 25.2),
+        .init("MOT_BAT_VOLT_MIN", 16.2),
+        .init("MOT_BAT_CURR_MAX", 45),
+    ]
+
+    /// 20_batt_l_lipo_2200.parm
+    static let batteryLLipo: [ParameterLine] = [
+        .init("BATT_CAPACITY", 2200),
+        .init("BATT_LOW_MAH", 1600),
+        .init("BATT_CRT_MAH", 330),
+        .init("BATT_LOW_VOLT", 22.4),
+        .init("BATT_CRT_VOLT", 22.0),
+        .init("BATT_ARM_VOLT", 24.5),
+        .init("MOT_BAT_VOLT_MAX", 25.2),
+        .init("MOT_BAT_VOLT_MIN", 19.8),
+        .init("MOT_BAT_CURR_MAX", 60),
     ]
 }

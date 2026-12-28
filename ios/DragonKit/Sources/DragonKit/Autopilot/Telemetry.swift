@@ -119,12 +119,14 @@ public struct Telemetry: Equatable, Sendable {
     /// Position from the flight controller's own origin, and when it was valid.
     public var local: Vec3?
     public var localTime: Double?
+    /// Of the drone that stands on the ground, motors off.
+    public var wander = PositionWander()
+    /// Something covers the sensor that looks down (`HeightSensor`).
+    public var heightSensorBlocked = false
     /// Subtracted from `local` to get `state.position`; nil = stands on the ground, position zero.
     public var datum: Vec3?
     public var home: HomePosition?
     public var place: GeoPoint?
-    /// Above mean sea level, m.
-    public var altitude: Double?
 
     public var gpsFix: UInt8 = 0
     public var satellites = 0

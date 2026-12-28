@@ -66,22 +66,17 @@ final class FakeParameterBoard {
 }
 
 final class ParameterTests: XCTestCase {
-    private func set(_ drone: Drone = .small, _ battery: BatteryType = .liion, first: Bool = false) -> ParameterSet {
-        ParameterSet(drone: drone, battery: battery, firstFlights: first)
+    private func set(_ drone: Drone = .small, _ battery: BatteryType? = nil, first: Bool = false) -> ParameterSet {
+        ParameterSet(drone: drone, battery: battery ?? drone.standardPack, firstFlights: first)
     }
 
     private func matching(_ s: ParameterSet) -> [String: Double] { Dictionary(uniqueKeysWithValues: s.items.map { ($0.name, $0.value) }) }
 
     /// Reads the files the same way as ardupilot/tools/load_params.py.
     func testTablesAreUpToDate() throws {
-        let files: [(Drone, BatteryType, Bool, [String])] = [
-            (.small, .liion, false, ["00_common", "10_dragon_s", "15_dragon_s_tune", "20_batt_s_liion_3000"]),
-            (.small, .lipo, false, ["00_common", "10_dragon_s", "15_dragon_s_tune", "20_batt_s_lipo_1800"]),
-            (.large, .liion, false, ["00_common", "10_dragon_l", "15_dragon_l_tune", "20_batt_l_liion_4500"]),
-            (.large, .lipo, false, ["00_common", "10_dragon_l", "15_dragon_l_tune", "20_batt_l_lipo_2200"]),
-            (.large, .liion, true, ["00_common", "10_dragon_l", "15_dragon_l_tune", "20_batt_l_liion_4500", "30_first_flights"]),
-        ]
-        for (drone, battery, first, names) in files {
+        for (pack, first) in Pack.all.flatMap({ p in [(p, false), (p, true)] }) {
+            let d = pack.drone.rawValue.lowercased()
+            let names = ["00_common", "10_dragon_\(d)", "15_dragon_\(d)_tune", "20_batt_\(d)_\(pack.type.rawValue)_\(pack.capacity)"] + (first ? ["30_first_flights"] : [])
             var want: [String: Double] = [:]
             for name in names {
                 let text = try String(contentsOf: repository.appendingPathComponent("ardupilot/params/\(name).parm"), encoding: .utf8)
@@ -92,7 +87,7 @@ final class ParameterTests: XCTestCase {
             }
             XCTAssertGreaterThan(want.count, 100)
             // The files hold the "retrace" profile.
-            XCTAssertEqual(matching(set(drone, battery, first: first)), want, "Run python3 ios/Tools/gen_tables.py")
+            XCTAssertEqual(matching(set(pack.drone, pack.type, first: first)), want, "Run python3 ios/Tools/gen_tables.py")
         }
     }
 
@@ -109,9 +104,21 @@ final class ParameterTests: XCTestCase {
         XCTAssertEqual(set()["BATT_FS_CRT_ACT"], 1, "critical battery always lands")
     }
 
+    /// The core reckons with the lean that the flight controller allows in this session, with this pack.
+    func testLeanLimit() {
+        for (pack, first) in Pack.all.flatMap({ p in [(p, false), (p, true)] }) {
+            var s = FlightSettings(pack.drone)
+            (s.battery, s.firstFlights) = (pack.type, first)
+            let most = set(pack.drone, pack.type, first: first)["ATC_ANGLE_MAX"] ?? 0
+            XCTAssert((25...55).contains(most), pack.name)
+            assertClose(s.configuration(ObstacleFeed()).maxLean, radians(most))
+            XCTAssertEqual(s.inFlight["ATC_ANGLE_MAX"], most)
+        }
+    }
+
     func testFirstFlights() {
         for drone in Drone.allCases {
-            let gentle = set(drone, first: true), usual = set(drone)
+            let gentle = set(drone, drone.standardPack, first: true), usual = set(drone, drone.standardPack)
             for name in ["ATC_ANGLE_MAX", "RTL_SPEED_MS", "RTL_ALT_M", "FENCE_ALT_MAX", "FENCE_RADIUS"] {
                 XCTAssertLessThan(gentle[name] ?? .infinity, usual[name] ?? 0, "\(drone) \(name)")
             }
@@ -119,34 +126,33 @@ final class ParameterTests: XCTestCase {
             XCTAssertLessThan(FirstFlights.ceiling, (gentle["FENCE_ALT_MAX"] ?? 0) - 2)
             XCTAssertLessThan(FirstFlights.radius, (gentle["FENCE_RADIUS"] ?? 0) - 2)
             XCTAssertLessThan(drone.ceiling, (usual["FENCE_ALT_MAX"] ?? 0) - 2)
-            assertClose(FirstFlights.lean, radians(gentle["ATC_ANGLE_MAX"] ?? 0))
         }
         // The app writes them, and takes them back, without a complete set-up.
         let board = FakeParameterBoard(matching(set()))
         XCTAssertEqual(check(board, set(first: true)), .ok)
-        XCTAssertEqual(board.values["ATC_ANGLE_MAX"], 25)
+        XCTAssertEqual(board.values["ATC_ANGLE_MAX"], set(first: true)["ATC_ANGLE_MAX"])
         XCTAssertEqual(check(board, set()), .ok)
         XCTAssertEqual(board.values, matching(set()))
     }
 
-    /// P15: what `python3 ardupilot/tools/reserve.py` prints, and no more than the files hold for the whole fence.
+    /// P15: the same as in ardupilot/tools/reserve.py, and no more than the files hold for the whole fence.
     func testBatteryLevelFollowsTheFence() {
-        let table: [(Drone, BatteryType, whole: Double, usual: Double)] = [(.small, .liion, 1000, 700), (.small, .lipo, 800, 550),
-                                                                          (.large, .liion, 1400, 1000), (.large, .lipo, 1100, 700)]
-        for (drone, battery, whole, usual) in table {
+        for (drone, battery, whole, usual) in reserveLevels {
             let files = set(drone, battery), pack = Pack.of(drone, battery), widest = Room.widest(files)
             XCTAssertEqual(widest, drone == .small ? Room(radius: 58, height: 55) : Room(radius: 148, height: 105))
-            XCTAssertEqual(widest.level(files, pack), whole, pack.name)
-            XCTAssertEqual(Room.usual(drone).level(files, pack), usual, pack.name)
+            XCTAssertEqual(widest.level(files, pack), whole.mAh, pack.name)
+            XCTAssertEqual(Room.usual(drone).level(files, pack), usual.mAh, pack.name)
 
             var s = FlightSettings(drone)
             (s.battery, s.firstFlights) = (battery, false)
             let fence = drone == .small ? (radius: 32.0, height: 20.0) : (radius: 62, height: 45)
-            XCTAssertEqual(s.flightValues, ["FENCE_RADIUS": fence.radius, "FENCE_ALT_MAX": fence.height, "BATT_LOW_MAH": usual])
+            XCTAssertEqual(s.flightValues, ["FENCE_RADIUS": fence.radius, "FENCE_ALT_MAX": fence.height, "BATT_LOW_MAH": usual.mAh])
+            assertClose(BatteryGauge(s.inFlight, drone, battery).fullMinutes.still, usual.minutes, 0.006)
             // As wide as possible: just what the files say.
             s.useAllRoom()
             for (name, value) in s.flightValues { XCTAssertEqual(value, files[name], name) }
             XCTAssertEqual(s.inFlight, files)
+            assertClose(BatteryGauge(s.inFlight, drone, battery).fullMinutes.still, whole.minutes, 0.006)
             // Wider than the fence is not possible, and the limits of the core are those of the flight.
             (s.radius, s.ceiling) = (1000, 1000)
             XCTAssertEqual(s.room, widest)
@@ -154,7 +160,7 @@ final class ParameterTests: XCTestCase {
             (s.radius, s.ceiling) = (own.radius, own.height)
             let c = s.configuration(ObstacleFeed()), v = s.flightValues
             XCTAssertEqual([c.maxRadius, c.ceiling, v["FENCE_RADIUS"], v["FENCE_ALT_MAX"]], [own.radius, own.height, own.radius + 2, own.height + 5])
-            XCTAssert((usual + 50..<whole).contains(v["BATT_LOW_MAH"] ?? 0), "\(v)")
+            XCTAssert((usual.mAh + 50..<whole.mAh).contains(v["BATT_LOW_MAH"] ?? 0), "\(v)")
         }
     }
 
@@ -167,12 +173,17 @@ final class ParameterTests: XCTestCase {
             change(&s)
             return s.flightValues
         }
-        let open = values(.small, .liion) { $0.use(.open) }, land = values(.small, .lipo) { $0.use(.land) }, first = values(.small, .lipo) { _ in }
-        XCTAssertEqual(open, ["FS_GCS_ENABLE": 1, "BATT_FS_LOW_ACT": 2, "FENCE_ACTION": 1, "FENCE_RADIUS": 32, "FENCE_ALT_MAX": 60, "BATT_LOW_MAH": 700])
-        XCTAssertEqual(land, ["FS_GCS_ENABLE": 5, "BATT_FS_LOW_ACT": 1, "FENCE_ACTION": 2, "FENCE_RADIUS": 32, "FENCE_ALT_MAX": 60, "BATT_LOW_MAH": 400])
-        XCTAssertEqual(first, ["FENCE_RADIUS": 30, "FENCE_ALT_MAX": 12, "BATT_LOW_MAH": 550], "their own small fence, and they sink slowly")
+        let kind = Drone.small.standardPack, pack = Pack.of(.small, kind)
+        let open = values(.small, kind) { $0.use(.open) }, land = values(.small, kind) { $0.use(.land) }, first = values(.small, kind) { _ in }
+        // The highest place of a walk: 8 m above the person's feet, and 5 m more.
+        XCTAssertEqual(open, ["FS_GCS_ENABLE": 1, "BATT_FS_LOW_ACT": 2, "FENCE_ACTION": 1, "FENCE_RADIUS": 32, "FENCE_ALT_MAX": 60,
+                              "BATT_LOW_MAH": Room(radius: 30, height: 13).level(set(), pack)])
+        XCTAssertEqual(land, ["FS_GCS_ENABLE": 5, "BATT_FS_LOW_ACT": 1, "FENCE_ACTION": 2, "FENCE_RADIUS": 32, "FENCE_ALT_MAX": 60,
+                              "BATT_LOW_MAH": Room(radius: 0, height: 8).level(set(), pack)])
+        // Their own small fence, and they sink slowly.
+        XCTAssertEqual(first, ["FENCE_RADIUS": 30, "FENCE_ALT_MAX": 12, "BATT_LOW_MAH": Room(radius: 28, height: 8).level(set(first: true), pack)])
         for drone in Drone.allCases {
-            for battery in BatteryType.allCases {
+            for battery in drone.packs {
                 let files = set(drone, battery), capacity = files["BATT_CAPACITY"] ?? 0, low = files["BATT_LOW_MAH"] ?? 0
                 for change: (inout FlightSettings) -> Void in [{ _ in }, { $0.use(.retrace) }, { $0.use(.open) }, { $0.use(.land) }] {
                     let level = values(drone, battery, change)["BATT_LOW_MAH"] ?? 0
@@ -185,8 +196,7 @@ final class ParameterTests: XCTestCase {
     func testReserveTableIsUpToDate() throws {
         let text = try String(contentsOf: repository.appendingPathComponent("ardupilot/tools/reserve.py"), encoding: .utf8), t = ReserveTable.self
         for line in ["SECONDS_PER_METRE = \(t.secondsPerMetre)", "LAND_SPEED = \(t.landSpeed) ", "FIXED_S = \(t.fixed)", "FLOOR = \(t.floor)",
-                     "CEILING_BELOW_FENCE = \(t.belowFence)", "(\"s\", \"liion\"): \(t.sLiion),", "(\"s\", \"lipo\"): \(t.sLipo),", "(\"l\", \"liion\"): \(t.lLiion),",
-                     "(\"l\", \"lipo\"): \(t.lLipo)}", "\"s\": (\(t.small.radius), \(t.small.height))", "\"l\": (\(t.large.radius), \(t.large.height))"] {
+                     "CEILING_BELOW_FENCE = \(t.belowFence)", "\"s\": (\(t.small.radius), \(t.small.height))", "\"l\": (\(t.large.radius), \(t.large.height))"] {
             XCTAssert(text.contains(line), "\(line): run python3 ios/Tools/gen_tables.py")
         }
     }
@@ -254,10 +264,23 @@ final class ParameterTests: XCTestCase {
     }
 
     func testGuardSwitchesTheBattery() {
-        let board = FakeParameterBoard(matching(set()))
-        XCTAssertEqual(check(board, set(.small, .lipo)), .ok)
-        XCTAssertEqual(board.values["BATT_LOW_MAH"], 800)
-        assertClose(board.client.parameters.known["RNGFND1_GNDCLR"], 0.1, 1e-6)     // needed to know when it stands
+        for drone in Drone.allCases {
+            for old in drone.packs {
+                for new in drone.packs where new != old {
+                    let board = FakeParameterBoard(matching(set(drone, old))), wanted = matching(set(drone, new))
+                    XCTAssertEqual(check(board, set(drone, new)), .ok)
+                    XCTAssertFalse(board.writes.isEmpty)
+                    // The flight controller stores single precision.
+                    XCTAssertEqual(wanted.filter { Float($1) != board.values[$0].map(Float.init) }, [:], "\(drone.name), from \(old) to \(new)")
+                }
+            }
+            // Needed to know when it stands.
+            let board = FakeParameterBoard(matching(set(drone)))
+            XCTAssertEqual(check(board, set(drone)), .ok)
+            assertClose(board.client.parameters.known["RNGFND1_GNDCLR"], set(drone)["RNGFND1_GNDCLR"] ?? 0, 1e-6)
+            assertClose(degrees(board.client.cameraRange.lowerBound), -70, 1e-6)
+            assertClose(degrees(board.client.cameraRange.upperBound), 50, 1e-6)
+        }
     }
 
     func testGuardDoesNotWriteWhenItMayNot() {

@@ -8,25 +8,25 @@ struct SettingsScreen: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Drone", selection: $model.settings.drone) { ForEach(Drone.allCases, id: \.self) { Text($0.name).tag($0) } }
-                    Picker("Battery", selection: $model.settings.battery) {
-                        ForEach(BatteryType.allCases, id: \.self) { Text($0.name(for: model.settings.drone)).tag($0) }
+                    Picker("Drone", selection: drone) { ForEach(Drone.allCases, id: \.self) { Text($0.name).tag($0) } }
+                    let packs = model.settings.drone.packs
+                    if packs.count > 1 {
+                        Picker("Battery", selection: $model.settings.battery) { ForEach(packs, id: \.self) { Text($0.label(for: model.settings.drone)).tag($0) } }
+                    } else {
+                        LabeledContent("Battery", value: pack.name)
                     }
                     Toggle("First flights", isOn: $model.settings.firstFlights)
-                } header: { Text("This drone") } footer: {
-                    Text("Drone, battery and first flights are part of the flight controller's settings. After a change, run “Set up flight controller” again, under Drone. "
-                        + "“First flights” keeps a new drone slow, below 8 metres and within 23 metres. Leave it on until the drone has shown that it flies well.")
-                }
+                } header: { Text("This drone") } footer: { Text(thisDrone) }
                 Section {
-                    Picker("Obstacles", selection: $model.settings.obstacles) {
-                        Text("Careful").tag(ObstacleMode.careful)
-                        Text("Open field").tag(ObstacleMode.open)
+                    if model.settings.firstFlights {
+                        LabeledContent("Obstacles", value: "Open field")
+                    } else {
+                        Picker("Obstacles", selection: $model.settings.obstacles) {
+                            Text("Careful").tag(ObstacleMode.careful)
+                            Text("Open field").tag(ObstacleMode.open)
+                        }
                     }
-                } footer: {
-                    Text("Careful: the drone flies no faster than its sensors can see, goes round what they see, and stops if it finds no way. They see one level plane all round, "
-                        + "at the height of the drone, and a few metres of what the camera looks at. Nothing sees what is above, and they miss thin branches, wires and glass. "
-                        + "Open field: you say that nothing is in the way, and the drone does not slow down.")
-                }
+                } footer: { Text(obstacles) }
                 Section {
                     Toggle("I walk on: follow me away from the start", isOn: $model.settings.walksOn).disabled(model.settings.firstFlights)
                 } footer: { Text(walk) }
@@ -45,14 +45,13 @@ struct SettingsScreen: View {
                     Toggle("Feet instead of metres", isOn: $model.settings.feet)
                 }
                 Section("Start and film") {
-                    number("Countdown", $model.settings.startDelay, 5...60, 5, "s")
                     Toggle("Start the film at take-off", isOn: $model.settings.filmsAtOnce)
                     number("Your height", $model.settings.personHeight, 1.2...2.2, 0.05, "m", 2)
                 }
                 Section {
                     limit("Greatest distance from you", $model.settings.maxDistance, model.settings.drone == .small ? 12 : 60, 5...100, "m")
                     limit("Greatest height above you", $model.settings.maxHeight, model.settings.drone == .small ? 8 : 30, 3...60, "m")
-                    limit("Strongest wind", $model.settings.maxWind, model.settings.drone == .small ? 7 : 11, 2...20, "m/s")
+                    limit("Strongest wind", $model.settings.maxWind, pack.wind, 2...20, "m/s")
                 } header: { Text("Own limits") } footer: {
                     Text("Only for what you have measured yourself on your drone (docs/flight-test-plan.md). Off: the app's own values. A limit above the drone's own does not count.")
                 }
@@ -94,6 +93,30 @@ struct SettingsScreen: View {
         }
     }
 
+    /// Another drone comes with its standard pack.
+    private var drone: Binding<Drone> { Binding(get: { model.settings.drone }, set: { model.settings.change(to: $0) }) }
+
+    private var pack: Pack { Pack.of(model.settings.drone, model.settings.battery) }
+
+    private var thisDrone: String {
+        let s = model.settings
+        var text = "\(Pack.advice(s.drone)) “First flights” keeps a new drone slow, below 8 metres and within 23 metres. Leave it on until the drone has shown that it flies well."
+        text += " After another choice of the drone, run “Set up flight controller” again, under Drone."
+        return text
+    }
+
+    private var obstacles: String {
+        let s = model.settings
+        guard !s.firstFlights else {
+            return "Fly the first flights only over an open, empty place: with their gentle settings the drone cannot lean quickly enough to look over the whole height of its "
+                + "way, as careful mode needs it."
+        }
+        return "Careful: the drone flies no faster than its sensors can see, goes round what they see, and stops if it finds no way. They see one level plane all round, "
+            + "at the height of the drone, and a few metres of what the camera looks at; they miss thin branches, wires and glass. Nothing sees what is above, so the drone "
+            + "stays below \(Int(s.configuration(ObstacleFeed()).carefulCeiling)) metres above you until you allow more, on the start page or with “Dragon, ceiling 8 metres”. "
+            + "Open field: you say that nothing is in the way, and the drone does not slow down."
+    }
+
     /// How far the drone goes along, and what it does by itself when the phone fails.
     private var walk: String {
         let s = model.settings, radius = Int(s.configuration(ObstacleFeed()).maxRadius)
@@ -122,14 +145,15 @@ struct SettingsScreen: View {
         (most.radius, most.ceiling) = (widest.radius, widest.height)
         let off: String = "Off: \(Int(usual.radius)) metres away and \(Int(usual.height)) metres up."
         let why: String = "The farther it may go, the earlier it has to turn back, because its way home is slow."
-        let now: String = "With this battery, full, it can film for about \(minutes(s)) minutes as you have set it."
-        let far: String = "With the most, \(Int(widest.radius)) metres away and \(Int(widest.height)) metres up, for about \(minutes(most))."
+        let now: String = "As you have set it, it turns back with this battery, full, after about \(minutes(s))."
+        let far: String = "With the most, \(Int(widest.radius)) metres away and \(Int(widest.height)) metres up: \(minutes(most))."
         let walk: String = "If you walk on, the distance counts from the return point that comes along, and the height above the start does not count."
         return [off, why, now, far, walk].joined(separator: " ")
     }
 
     private func minutes(_ s: FlightSettings) -> String {
-        BatteryGauge(s.inFlight, s.drone, s.battery).fullMinutes.still.formatted(.number.precision(.fractionLength(1)))
+        let full = BatteryGauge(s.inFlight, s.drone, s.battery).fullMinutes
+        return String(format: "%.1f minutes in the air, %.1f in the strongest wind", full.still, full.windy)
     }
 
     private var assumed: String {

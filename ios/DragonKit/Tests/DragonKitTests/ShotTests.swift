@@ -31,6 +31,15 @@ final class ShotTests: XCTestCase {
         }
     }
 
+    /// Nothing on the drone sees who is below it. So it begins every shot, and ends every return, above everybody's head.
+    func testAboveEverybodysHead() {
+        for drone in Drone.allCases {
+            let limits = FlightSettings(drone).configuration(ObstacleFeed())
+            for kind in ShotKind.allCases { XCTAssertGreaterThanOrEqual(ShotRequest(kind).station(drone, limits).height, 2.5, "\(drone.name) \(kind)") }
+            XCTAssertGreaterThanOrEqual(limits.returnHeight, 2.5, drone.name)
+        }
+    }
+
     func testSidesAreThePersonsOwn() {
         let limits = CoreConfiguration(.small)
         XCTAssertEqual(ShotRequest(.sideRight).shot(.small, limits).azimuth, .pi / 2)      // clockwise from the direction of travel
@@ -54,7 +63,7 @@ final class ShotTests: XCTestCase {
         let far = follow.adjusted(.farther, by: 2, from: now, .small, limits)
         XCTAssertEqual(far?.kind, .follow)
         assertClose(far?.distance ?? 0, 7, 1e-9)
-        assertClose(follow.adjusted(.higher, by: nil, from: now, .small, limits)?.height ?? 0, 3.4, 1e-9)
+        assertClose(follow.adjusted(.higher, by: nil, from: now, .small, limits)?.height ?? 0, 3.5, 1e-9)
         // At the limit there is nothing to change, and the app says so.
         XCTAssertNil(ShotRequest(.follow, distance: limits.closestStation).adjusted(.closer, by: 1, from: now, .small, limits))
         assertClose(ShotRequest(.follow, distance: 4).adjusted(.closer, by: 50, from: now, .small, limits)?.distance ?? 0, limits.closestStation, 1e-9)
@@ -74,9 +83,9 @@ final class PlanTests: XCTestCase {
     }
 
     /// `wide`: with all the room that the flight controller's files allow.
-    private func problems(_ p: FlightPlan, _ drone: Drone = .small, _ battery: BatteryType = .liion, wide: Bool = true, retraces: Bool = true) -> [PlanProblem] {
+    private func problems(_ p: FlightPlan, _ drone: Drone = .small, _ battery: BatteryType? = nil, wide: Bool = true, retraces: Bool = true) -> [PlanProblem] {
         var s = FlightSettings(drone)
-        (s.battery, s.firstFlights, s.walksOn) = (battery, false, !retraces)
+        (s.battery, s.firstFlights, s.walksOn) = (battery ?? s.battery, false, !retraces)
         if wide { s.useAllRoom() }
         return p.problems(s, limits: s.configuration(ObstacleFeed()), takeOff: home)
     }
@@ -86,10 +95,14 @@ final class PlanTests: XCTestCase {
     func testShowTimeIsFine() {
         for drone in Drone.allCases {
             let p = FlightPlan.showTime(drone)
-            for battery in BatteryType.allCases {
+            for battery in drone.packs {
                 for wide in [false, true] { XCTAssertEqual(problems(p, drone, battery, wide: wide).filter(\.blocks), [], drone.name) }
             }
             XCTAssertEqual(p.items(drone, CoreConfiguration(drone), datum: home).count, p.steps.count)
+            // It needs more sky than careful mode allows by itself.
+            let hints = problems(p, drone).map(\.text).filter { $0.contains("ceiling") }
+            XCTAssertEqual(hints.count, 1)
+            XCTAssert(hints[0].contains(drone == .small ? "“Dragon, ceiling 9 metres”" : "“Dragon, ceiling 41 metres”"), hints[0])
         }
         XCTAssertNotEqual(FlightPlan.showTime(.small).id, FlightPlan.showTime(.large).id)
     }
@@ -113,6 +126,9 @@ final class PlanTests: XCTestCase {
         XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [at(10, 0, 10)], speed: 30))))).contains("speed"))
         XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [at(10, 0, .nan)], speed: 3))))).contains("not a place"))
         XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [.init(GeoPoint(latitude: 0, longitude: 0), height: 5)], speed: 3))))).contains("not a place"))
+        // The core takes no number above 10,000.
+        XCTAssertEqual(text(plan(PlanStep(.path(PlanPath(points: [at(10, 0, 5)], speed: 2, aim: .point(at(0, 4900, 5))))))), "")
+        XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [at(10, 0, 5)], speed: 2, aim: .point(at(0, 5100, 5))))))).contains("more than 5 km away"))
         // Beyond S's radius, fine for L.
         XCTAssertEqual(text(plan(PlanStep(.path(PlanPath(points: [at(80, 0, 10)], speed: 2)))), .large), "")
         // Close and low, as the app starts: there is more, up to the flight controller's fence.
@@ -122,8 +138,36 @@ final class PlanTests: XCTestCase {
         XCTAssert(text(plan(PlanStep(.path(PlanPath(points: [at(80, 0, 10)], speed: 2)))), wide: false).hasSuffix("the limit is 30 m."))
     }
 
+    /// The core keeps the drone below its greatest height above the person and above its least height over the ground, on a drawn path as well.
+    func testPathsOutsideTheHeights() {
+        func path(_ height: Double) -> FlightPlan { plan(PlanStep(.path(PlanPath(points: [at(10, 0, 5), at(10, 9, height)], speed: 2)))) }
+        for (drone, high, most, least) in [(Drone.small, 20.0, "8 m", "1 m"), (.large, 70, "60 m", "2 m")] {
+            let texts = problems(path(high), drone).map(\.text)
+            XCTAssertEqual(blocking(path(high), drone), [])
+            XCTAssert(texts.contains("A point is \(Int(high)) m high, but \(drone.name) stays below \(most) above you or the ground, whichever is higher. "
+                + "On level ground it will fly there at \(most)."), "\(texts)")
+            // More sky than it uses need not be free.
+            XCTAssert(texts.contains { $0.contains("This plan goes up to \(most), but in careful mode") }, "\(texts)")
+            let low = problems(path(6), drone).map(\.text)
+            XCTAssert(!low.contains { $0.contains("On level ground") }, "\(low)")
+            XCTAssert(low.contains { $0.contains("the drone never flies lower than \(least) above the ground") }, "\(low)")
+        }
+    }
+
+    /// Lower than everybody's head is possible, and the plan says what that means.
+    func testLowPlans() {
+        let text = "Lower than 2.5 m: nobody else may be there. The drone does not see who is below it."
+        for (height, isLow) in [(2.4, true), (2.5, false)] {
+            for step in [PlanStep(.shot(ShotRequest(.follow, height: height)), seconds: 20), PlanStep(.path(PlanPath(points: [at(10, 0, 5), at(10, 9, height)], speed: 2)))] {
+                let all = problems(plan(step))
+                XCTAssertEqual(all.contains { $0.text == text }, isLow, "\(height) \(all.map(\.text))")
+                XCTAssert(all.allSatisfy { !$0.blocks })
+            }
+        }
+    }
+
     /// A path that the flight controller could not fly back alone is announced at home, not first in the air.
-    func testLongPathsTurnBack() {
+    func testLongPathsTurnBack() throws {
         func zigzag(_ legs: Int) -> FlightPlan {
             var points: [PlanPath.Point] = []
             for i in 0..<legs {
@@ -132,14 +176,18 @@ final class PlanTests: XCTestCase {
             }
             return plan(PlanStep(.wait, seconds: 5), PlanStep(.path(PlanPath(points: points, speed: 4))), PlanStep(.comeBack))
         }
-        let long = problems(zigzag(5), .small, .lipo)
-        XCTAssertEqual(long.filter { $0.text.contains("will turn back") }.map(\.step), [1], "\(long)")
-        XCTAssertEqual(long.filter(\.blocks), [])
-        XCTAssertFalse(problems(zigzag(2), .small, .lipo).contains { $0.text.contains("will turn back") })
-        XCTAssertFalse(problems(zigzag(5), .small, .lipo, retraces: false).contains { $0.text.contains("will turn back") })
+        for drone in Drone.allCases {
+            // How long is too long depends on the pack; the plan itself has to be possible until then.
+            let legs = try XCTUnwrap((1...14).first { problems(zigzag($0), drone).contains { $0.text.contains("will turn back") } }, drone.name)
+            let long = problems(zigzag(legs), drone)
+            XCTAssertEqual(long.filter { $0.text.contains("will turn back") }.map(\.step), [1], "\(long)")
+            XCTAssertEqual(long.filter(\.blocks), [])
+            XCTAssertGreaterThan(legs, 2, drone.name)
+            XCTAssertFalse(problems(zigzag(legs), drone, retraces: false).contains { $0.text.contains("will turn back") })
+        }
         // The built-in plan never does that.
         for drone in Drone.allCases {
-            for battery in BatteryType.allCases {
+            for battery in drone.packs {
                 XCTAssertFalse(problems(.showTime(drone), drone, battery, wide: false).contains { $0.text.contains("will turn back") })
             }
         }

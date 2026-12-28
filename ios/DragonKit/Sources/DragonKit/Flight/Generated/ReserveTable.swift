@@ -6,8 +6,6 @@ enum ReserveTable {
     static let secondsPerMetre = 1.0, landSpeed = 0.5, fixed = 8.0, floor = 0.22
     /// The app stays this far below the flight controller's highest limit, m.
     static let belowFence = 5.0
-    /// Current on the way home against the strongest wind allowed, A.
-    static let sLiion = 21.0, sLipo = 17.6, lLiion = 13.8, lLipo = 12.3
     /// The flight that the app starts with: metres from the start, metres above it.
     static let small = (radius: 30.0, height: 15.0), large = (radius: 60.0, height: 40.0)
 }

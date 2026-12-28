@@ -16,12 +16,14 @@ public struct BatteryGauge: Sendable {
     public private(set) var current: Double?
     /// Measured in the first hover, ohm.
     public private(set) var resistance: Double?
+    /// What the drone took in the first hover of its last flight, W.
+    public private(set) var hoverPower: Double?
 
     private struct Rest { var charge, used, voltage, current: Double }
     private var rest: Rest?
     private var time: Double?
     private var low: Double?
-    private var load: (since: Double, volts: Double, amps: Double, count: Double)?
+    private var load: (since: Double, volts: Double, amps: Double, watts: Double, count: Double)?
     private var seen: (voltage: Double, current: Double)?
     /// Voltage without the loss in the pack's resistance, and how it has fallen while the last fifth of the capacity was used.
     private var atRest: Double?
@@ -33,8 +35,8 @@ public struct BatteryGauge: Sendable {
     static let settle = 1.0, measure = 3.0
 
     public init(_ set: ParameterSet, _ drone: Drone, _ type: BatteryType) {
-        self.type = type
         pack = .of(drone, type)
+        self.type = pack.type
         cells = drone == .small ? 4 : 6
         capacity = set["BATT_CAPACITY"] ?? 1000
         lowMAh = set["BATT_LOW_MAH"] ?? capacity * 0.25
@@ -93,7 +95,7 @@ public struct BatteryGauge: Sendable {
     public mutating func testPack(_ t: Telemetry, _ now: Double) {
         guard resistance == nil, let rest, let v = t.voltage, let i = t.current, i > 2 * Self.restCurrent else { return }
         guard var l = load else {
-            load = (now, 0, 0, 0)
+            (load, hoverPower) = ((now, 0, 0, 0, 0), nil)
             return
         }
         // The values come twice a second; count each only once.
@@ -103,40 +105,45 @@ public struct BatteryGauge: Sendable {
         let resting = Self.cellVoltage(type, charge: charge ?? rest.charge), began = Self.cellVoltage(type, charge: rest.charge)
         l.volts += rest.voltage + (resting - began) * cells - v
         l.amps += i - rest.current
+        l.watts += v * i
         l.count += 1
         load = l
-        if now - l.since >= Self.settle + Self.measure, l.count >= 3, l.amps > 0 { resistance = max(l.volts / l.amps, 0) }
+        if now - l.since >= Self.settle + Self.measure, l.count >= 3, l.amps > 0 { (resistance, hoverPower) = (max(l.volts / l.amps, 0), l.watts / l.count) }
     }
+
+    /// The same as a current: that of a half-used pack, as the model gives it, A. A full pack needs less for the same power.
+    public var hoverCurrent: Double? { hoverPower.map { $0 / pack.hover.watts * pack.hover.amps } }
+    /// Much more than calculated: less time in the air, and less strength to spare.
+    public var isThirsty: Bool { hoverCurrent ?? 0 >= pack.hover.most }
 
     /// Seconds until the flight controller returns by itself because of the battery; nil = unknown. From the current that
     /// flows now, so wind is in it.
-    public var secondsToLow: Double? { seconds(to: lowMAh) }
-    /// Seconds until it lands wherever it is: because of the charge or, with an old or cold pack, earlier because of the voltage.
-    public var secondsToCritical: Double? {
-        guard let s = seconds(to: criticalMAh), let current else { return nil }
-        return min(s, (mAhToCriticalVoltage ?? .infinity) * 3.6 / current)
-    }
+    public var secondsToLow: Double? { seconds(to: lowMAh, lowVoltage) }
+    /// Seconds until it lands wherever it is.
+    public var secondsToCritical: Double? { seconds(to: criticalMAh, criticalVoltage) }
 
-    /// What can still be used until the voltage at rest is at its critical level, if it goes on falling as it did lately;
-    /// nil = too early to tell. That is a little too careful with a LiPo, whose voltage falls faster in the first half.
-    private var mAhToCriticalVoltage: Double? {
-        guard let atRest, let first = fall.first, let last = fall.last, last.used - first.used >= 0.1 * capacity, first.volts > last.volts else { return nil }
-        return max(atRest - criticalVoltage, 0) * (last.used - first.used) / (first.volts - last.volts)
-    }
-
-    private func seconds(to mAh: Double) -> Double? {
+    /// The flight controller acts when the charge has come down to its level or, with a tired or cold pack earlier, the voltage.
+    private func seconds(to mAh: Double, _ volts: Double) -> Double? {
         guard let charge, let current, current > Self.restCurrent else { return nil }
-        return max(charge * capacity - mAh, 0) * 3.6 / current
+        return max(min(charge * capacity - mAh, usable(until: volts) ?? .infinity), 0) * 3.6 / current
     }
 
-    /// From take-off with this charge until the flight controller would return, minutes: in still air and in the strongest wind allowed.
+    /// What can still be used until the voltage at rest has come down to this, if it goes on falling as it did lately, mAh;
+    /// nil = too early to tell. That is a little too careful with a LiPo, whose voltage falls faster in the first half.
+    private func usable(until volts: Double) -> Double? {
+        guard let atRest, let first = fall.first, let last = fall.last, last.used - first.used >= 0.1 * capacity, first.volts > last.volts else { return nil }
+        return max(atRest - volts, 0) * (last.used - first.used) / (first.volts - last.volts)
+    }
+
+    /// In the air with this charge until the drone turns back because of it, minutes: hovering in still air, as ardupilot/tools/reserve.py
+    /// reckons, and in the strongest wind allowed.
     private func minutes(_ charge: Double) -> (still: Double, windy: Double) {
-        let share = max(charge - lowMAh / capacity, 0) / 0.75
-        return (share * pack.threeQuarters, share * pack.threeQuartersInWind)
+        let still = max(charge - lowMAh / capacity, 0) / 0.8 * pack.hoverMinutes
+        return (still, still * pack.inWind)
     }
 
-    /// Before take-off: minutes of filming with this charge.
-    public var filmingMinutes: (still: Double, windy: Double)? { charge.map(minutes) }
+    /// Before take-off: minutes in the air with this charge.
+    public var minutesLeft: (still: Double, windy: Double)? { charge.map(minutes) }
     /// ... and with a full pack.
     public var fullMinutes: (still: Double, windy: Double) { minutes(1) }
 

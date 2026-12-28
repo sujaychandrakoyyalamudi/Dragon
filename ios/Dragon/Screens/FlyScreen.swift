@@ -39,12 +39,25 @@ struct FlyScreen: View {
         }
     }
 
+    /// How surely the camera tells the chosen person from the others.
+    private var likeness: String? {
+        let people = model.scene.people
+        func percent(_ x: Double) -> String { "\(Int((100 * x).rounded())) %" }
+        func others(than i: Int?) -> Double? { people.indices.filter { $0 != i }.compactMap { people[$0].likeness?.value }.max() }
+        guard let i = model.scene.subject, people.indices.contains(i), let me = people[i].likeness?.value else {
+            return others(than: nil).map { "I do not recognise you here. Looks like you: \(percent($0)) at the most." }
+        }
+        return "Green frame: looks like you, \(percent(me))." + (others(than: i).map { " Others: \(percent($0)) at the most." } ?? "")
+    }
+
     private var controls: some View {
         VStack(alignment: .leading, spacing: 14) {
             ConnectionLine()
             if let last = model.status.spoken.last { Label(last, systemImage: "speaker.wave.2").font(.callout) }
             if let p = voice.problem { Label(p, systemImage: "mic.slash").font(.callout).foregroundStyle(.red) }
             NavigationLink { ChecklistView() } label: { ChecklistSummary() }.buttonStyle(.plain)
+            if let l = likeness { Text(l).font(.callout) }
+            if let sky = model.status.sky, let c = model.status.ceiling { FreeSky(sky: sky, ceiling: c) }
             Text("What to fly first").font(.headline)
             MissionPicker()
         }
@@ -54,19 +67,21 @@ struct FlyScreen: View {
     /// Always in sight, however long the list above it is.
     private var start: some View {
         VStack(spacing: 6) {
-            Button { model.begin() } label: { Text("Start").font(.title.bold()).frame(maxWidth: .infinity).padding(.vertical, 6) }
+            Button { model.begin() } label: { Text("Ready to fly").font(.title.bold()).frame(maxWidth: .infinity).padding(.vertical, 6) }
                 .buttonStyle(.borderedProminent).disabled(model.status.state != .ready)
             Text(hint).font(.footnote).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            if model.status.mission == .hop { Button("Try the count's sound") { voice.tryTones() }.font(.footnote) }
         }
         .padding(.horizontal).padding(.vertical, 8)
     }
 
     private var hint: String {
         guard model.status.mission == .hop else {
-            return "After \(Int(model.settings.startDelay)) seconds the drone looks for you, then it takes off. Keep everybody else away."
+            return "This does not start the motors. Leave “land now” on until you have stepped back. The drone takes off when you have switched it off and given the sign."
         }
-        return "30 seconds after you press Start the drone climbs to about one metre, stays there for 20 seconds and lands. Nobody may be nearer than 30 metres. "
-            + "Have the stop switch in your hand: “land now” is tried in the air for the first time on this flight."
+        return "This does not start the motors. Take the handset with you and go 30 metres away; nobody may be nearer. When you switch “land now” off there, the app counts "
+            + "10 seconds aloud, and the drone climbs to about one metre, stays there for 20 seconds and lands. Only this flight starts without a look at how far away you are, "
+            + "because the camera may not find you at 30 metres."
     }
 }
 
@@ -137,6 +152,24 @@ struct ChecklistView: View {
     }
 }
 
+/// Careful mode: how much of the sky is free. For this flight only, because it belongs to the place.
+struct FreeSky: View {
+    @EnvironmentObject private var model: AppModel
+    let sky, ceiling: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Stepper { Text("Free sky above you: \(length(sky))").font(.headline) }
+                onIncrement: { model.command(.ceiling(sky + 1)) } onDecrement: { model.command(.ceiling(sky - 1)) }
+            Text("Look up before you allow more: nothing on the drone sees what is above it. It flies up to \(length(ceiling)) above you and no higher, "
+                + "because its own height can be off. In the air say “Dragon, ceiling \(model.settings.feet ? "20 feet" : "6 metres")”.")
+                .font(.footnote).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func length(_ m: Double) -> String { model.settings.feet ? "\(Int((m / 0.3048).rounded())) feet" : "\(Int(m.rounded())) metres" }
+}
+
 /// Shots, the built-in show and the saved plans.
 struct MissionPicker: View {
     @EnvironmentObject private var model: AppModel
@@ -161,7 +194,44 @@ struct MissionPicker: View {
     }
 }
 
-/// From the countdown to the landing. The screen is out of reach then, so it only shows the essential, large.
+/// From "Ready to fly" until the motors start, to be read from a few metres away. No button here makes the drone start.
+struct StartView: View {
+    @EnvironmentObject private var model: AppModel
+    let step: StartStep
+
+    private var hops: Bool { model.status.mission == .hop }
+
+    var body: some View {
+        VStack(spacing: 18) {
+            if case let .count(n) = step {
+                Text("\(n)").font(.system(size: 180, weight: .bold)).monospacedDigit().minimumScaleFactor(0.5)
+                Text(hops ? "“Land now” stops the count." : "Stay where you are.").font(.title)
+            } else {
+                VStack(alignment: .leading, spacing: 14) {
+                    line(1, hops ? "Go 30 metres away, with the handset" : "Step back \(back), with the handset", step == .stepBack)
+                    line(2, hops ? "Switch “land now” off" : "Switch “land now” off, and turn round once", step == .stepBack)
+                    line(3, hops ? "The app counts 10 seconds, then the drone takes off" : "Say “Dragon, take off”, or raise both arms", step != .stepBack)
+                }
+            }
+            if case let .waitForSign(missing) = step { Text(missing ?? "I see you.").font(.title2).foregroundStyle(missing == nil ? Color.green : .orange) }
+        }
+    }
+
+    private var back: String {
+        let metres = model.status.startDistance
+        return model.settings.feet ? "\(Int((metres / 0.3048).rounded(.up))) feet" : "\(Int(metres.rounded(.up))) metres"
+    }
+
+    private func line(_ number: Int, _ text: String, _ isNext: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("\(number)").monospacedDigit()
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.largeTitle.bold()).foregroundStyle(isNext ? Color.white : .gray)
+    }
+}
+
+/// From "Ready to fly" to the landing. The screen is out of reach then, so it only shows the essential, large.
 struct FlightView: View {
     @EnvironmentObject private var model: AppModel
 
@@ -171,10 +241,9 @@ struct FlightView: View {
             Color.black.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 18) {
-                    if let n = s.countdown, s.state == .starting {
-                        Text(n > 0 ? "\(n)" : "Looking for you").font(.system(size: n > 0 ? 160 : 44, weight: .bold)).monospacedDigit().minimumScaleFactor(0.5)
-                        Text(s.mission == .hop ? "Go 30 metres away." : "Walk into the picture and face the drone.").font(.title3)
-                        button("Cancel", .gray) { model.cancel() }
+                    if let step = s.startStep {
+                        StartView(step: step)
+                        button("Back", .gray) { model.cancel() }
                     } else {
                         Text(!s.activity.isEmpty ? s.activity : s.mission == .hop ? "First hop" : "Taking off").font(.largeTitle.bold()).multilineTextAlignment(.center)
                         if s.isFilming { Label("Filming", systemImage: "record.circle").foregroundStyle(.red).font(.title3) }

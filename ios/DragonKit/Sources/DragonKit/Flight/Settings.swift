@@ -3,7 +3,7 @@ import Foundation
 /// What the owner chooses in the app. Stored as JSON.
 public struct FlightSettings: Codable, Equatable, Sendable {
     public var drone = Drone.small
-    public var battery = BatteryType.liion
+    public var battery = Drone.small.standardPack
     /// The owner walks on, and the drone follows away from where it started.
     public var walksOn = false
     public var obstacles = ObstacleMode.careful
@@ -22,8 +22,6 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     /// Seconds without the voice link before that happens.
     public var voicePatience = 10.0
     public var landAfterReturn = true
-    /// Countdown after "Start" is pressed: time to walk into the picture.
-    public var startDelay = 10.0
     public var personHeight = 1.75
     /// How far from the start and how high above it a flight may go, m; nil = close and low (`Room.usual`). On a walk the distance counts
     /// from the return point that follows the person.
@@ -59,12 +57,21 @@ public struct FlightSettings: Codable, Equatable, Sendable {
         all.merge(old) { $1 }
         guard let whole = try? JSONSerialization.data(withJSONObject: all), var s = try? JSONDecoder().decode(FlightSettings.self, from: whole) else { return nil }
         s.testFlights = false
+        // The drone may have lost a pack since.
+        if !s.drone.packs.contains(s.battery) { s.battery = s.drone.standardPack }
         return s
     }
 
     public init(_ drone: Drone) {
-        self.drone = drone
+        (self.drone, battery) = (drone, drone.standardPack)
         leash = drone == .small ? 15 : 40
+    }
+
+    /// Another drone, with the pack and the distances that suit it.
+    public mutating func change(to drone: Drone) {
+        guard drone != self.drone else { return }
+        let usual = FlightSettings(drone)
+        (self.drone, battery, leash) = (drone, usual.battery, usual.leash)
     }
 
     /// What the flight controller has to be set to, before and after a flight.
@@ -85,6 +92,7 @@ public struct FlightSettings: Codable, Equatable, Sendable {
         switch profile {
         case .retrace: if firstFlights { worst.height = max(room.height, FirstFlights.ceiling) }
         case .open: worst.height = configuration(ObstacleFeed()).maxHeight + ReserveTable.belowFence
+        // Not the ceiling of careful mode: the owner can release more in the air.
         case .land: worst = Room(radius: 0, height: configuration(ObstacleFeed()).maxHeight)
         }
         // For the widest room the files know better.
@@ -105,10 +113,14 @@ public struct FlightSettings: Codable, Equatable, Sendable {
         return Room(radius: (radius ?? usual.radius).clamped(least.radius, widest.radius), height: (ceiling ?? usual.height).clamped(least.height, widest.height))
     }
 
+    /// What counts on this flight. The first flights always go over an open, empty place: their gentle settings do not let the drone
+    /// lean as quickly as careful mode needs it, to look over the whole height of its way.
+    public var mode: ObstacleMode { firstFlights ? .open : obstacles }
+
     /// P10: what the flight controller does by itself when the phone fails, the battery is low or the drone reaches its fence. On a
     /// walk the start is far behind. A straight way back begins with a climb that nothing on the drone can see, so among obstacles it
     /// lands on the spot. Walks are nothing for the first flights.
-    public var profile: ReturnProfile { !walksOn || firstFlights ? .retrace : obstacles == .careful ? .land : .open }
+    public var profile: ReturnProfile { !walksOn || firstFlights ? .retrace : mode == .careful ? .land : .open }
     /// The flight controller's return point, and its fence around it, follow the person.
     public var movesHome: Bool { profile != .retrace }
     public var speedLimit: SpeedLimit { firstFlights ? FirstFlights.speed : drone.speedLimit }
@@ -134,6 +146,9 @@ public struct FlightSettings: Codable, Equatable, Sendable {
     public func configuration(_ feed: ObstacleFeed) -> CoreConfiguration {
         var c = CoreConfiguration(drone)
         c.personHeight = personHeight.clamped(1.2, 2.2)
+        // What the flight controller will lean, in this session and with this pack.
+        if let most = parameters()["ATC_ANGLE_MAX"] { c.maxLean = radians(most) }
+        c.returnHeight = max(c.returnHeight, ShotRequest.aboveHeads)
         if let d = maxDistance { c.maxDistance = d.clamped(1.3 * c.closestStation, c.maxDistance) }
         if let h = maxHeight { c.maxHeight = h.clamped(max(c.returnHeight, c.minHeight + 1), c.maxHeight) }
         if movesHome {
@@ -146,10 +161,11 @@ public struct FlightSettings: Codable, Equatable, Sendable {
         }
         if firstFlights {
             c.limitSpeed(FirstFlights.speed)
-            (c.ceiling, c.maxRadius, c.maxLean) = (FirstFlights.ceiling, FirstFlights.radius, FirstFlights.lean)
+            (c.ceiling, c.maxRadius) = (FirstFlights.ceiling, FirstFlights.radius)
             c.maxHeight = min(c.maxHeight, FirstFlights.ceiling)
         }
-        c.senseRange = obstacles == .careful ? max(feed.reach(.ring, reach(.ring)), 0.01) : 0
+        c.careful = mode == .careful
+        c.senseRange = feed.reach(.ring, reach(.ring))
         c.depthRange = feed.reach(.depth, reach(.depth))
         c.scanRange = feed.reach(.scan, reach(.scan))
         return c

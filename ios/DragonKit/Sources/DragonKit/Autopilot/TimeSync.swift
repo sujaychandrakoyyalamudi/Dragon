@@ -47,3 +47,14 @@ public struct TimeSync: Equatable, Sendable {
         samples.removeAll { now - $0.at > Self.window }
     }
 }
+
+/// The time stamps of the sensors, on the phone's one clock. The core orders everything by them.
+enum Stamp {
+    /// What is older says nothing about now, s.
+    static let oldest = 1.0
+    /// The flight controller's clock is known to a quarter of a second (`TimeSync.longest`). What is farther ahead comes from another clock, s.
+    static let ahead = 0.5
+
+    /// Never later than now; nil = the sensor counts as silent.
+    static func checked(_ t: Double, _ now: Double) -> Double? { t >= now - oldest && t <= now + ahead ? min(t, now) : nil }
+}

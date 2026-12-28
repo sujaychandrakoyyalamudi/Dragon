@@ -11,9 +11,11 @@ while let name = arguments.popFirst() {
     guard name.hasPrefix("--"), let value = arguments.popFirst() else {
         print("""
         usage: dragon-sitl --session <name> [--connect tcp:127.0.0.1:5762] [--drone S|L] [--battery liion|lipo] [--walk on|off]
-                           [--obstacles open|careful] [--scanner on|off] [--ring on|off] [--light sun|shade|dusk] [--first-flights on|off]
-                           [--satellites on|off] [--wind-rating on|off] [--room usual|widest] [--seed <n>] [--log <file>]
-        Without options: both drones with the scanning LiDAR and without the ring of short-range sensors, in the shade.
+                           [--obstacles open|careful] [--scanner on|off] [--ring on|off] [--depth on|off] [--looks on|off] [--light sun|shade|dusk]
+                           [--first-flights on|off] [--satellites on|off|wander] [--wind-rating on|off] [--room usual|widest] [--differ <setting>=<value>,...]
+                           [--turn on|off] [--seed <n>] [--log <file>]
+        --looks off: once it flies, the app cannot tell people apart any more. --turn off: the owner does not turn round before the start.
+        Without options: the drone's standard pack, the scanning LiDAR and the phone's depth camera, no ring of short-range sensors, in the shade.
         sessions: \(sessions.map(\.name).joined(separator: ", "))
         """)
         exit(2)
@@ -36,7 +38,7 @@ guard session != nil || name == "real-time" else {
     exit(2)
 }
 var settings = FlightSettings(choice("drone", Drone.small))
-settings.battery = choice("battery", BatteryType.liion)
+settings.battery = choice("battery", settings.drone.standardPack)
 settings.walksOn = options["walk"] == "on"
 settings.obstacles = choice("obstacles", ObstacleMode.careful)
 settings.firstFlights = options["first-flights"] == "on"
@@ -60,15 +62,23 @@ guard let session else {
     emit("result", flight.fly())
     exit(0)
 }
+// What the flight controller has on purpose for this rehearsal, unlike the files: the app must not refuse to fly because of it.
+let differ = (options["differ"] ?? "").split(separator: ",").reduce(into: [String: Double]()) { all, one in
+    let parts = one.split(separator: "=")
+    if parts.count == 2 { all[String(parts[0])] = Double(parts[1]) }
+}
 do {
     let airs = ["sun": SimLinkBoard.Air.sun, "shade": .shade, "dusk": .dusk]
     guard let air = airs[options["light"] ?? "shade"] else { throw SessionFailure(description: "--light is sun, shade or dusk") }
-    let rig = try Rig(settings, scanner: options["scanner"] != "off", ring: options["ring"] == "on", air: air, host: address[1], port: port,
-                      people: [SimPerson(Vec3(settings.drone == .small ? 5 : 11, 0, 0), [.init(0, speed: 0, heading: 180)])],
-                      model: SimCameraModel(), seed: seed, log: log)
+    let rig = try Rig(settings, scanner: options["scanner"] != "off", ring: options["ring"] == "on", depth: options["depth"] != "off", air: air, host: address[1], port: port,
+                      people: [SimPerson(Vec3(settings.drone == .small ? 5 : 11, 0, 0), [.init(0, speed: 0, heading: 180)])] + session.others,
+                      model: SimCameraModel(), seed: seed, differ: differ, log: log)
     rig.director.heedsWindRating = options["wind-rating"] != "off"
+    rig.world.phone.difference = Double(options["difference"] ?? "1") ?? 1
     try rig.start()
     let flight = Flight(rig)
+    flight.wanders = options["satellites"] == "wander"
+    (flight.knowsPeople, flight.turnsRound) = (options["looks"] != "off", options["turn"] != "off")
     do {
         try session.fly(flight)
     } catch let error as SessionFailure {

@@ -10,20 +10,31 @@ final class StandInCore: Autonomy {
     private(set) var items: [PlanItem] = []
     /// Reports per sensor, and how many of them were empty.
     private(set) var reports: [ObstacleSource: Int] = [:]
+    /// The newest one of each sensor.
+    private(set) var seen: [ObstacleSource: [ObstaclePoint]] = [:]
 
     // What a test wants to happen
-    /// Added to the next command.
-    var events: CoreCommand.Events = []
+    /// Added to the next command, and to every one.
+    var events: CoreCommand.Events = [], flags: CoreCommand.Limits = []
     var ignoresTasks = false
     var refusesPlans = false
     /// Never gets any closer on the way back.
     var isStuck = false
+    /// Flies beside the person, but never finds the moment to say that it is back.
+    var neverSettles = false
+    /// Its sensors do not show it a way on, for too long.
+    var seesNoWay = false
     var status: TrackStatus?
     var returnTime: Double?
-    /// It has no idea what to do.
-    var isDumb = false
+    /// Distance to the nearest thing that its sensors have seen, m.
+    var nearest: Double?
+    /// It has no idea what to do, or not for so many steps.
+    var isDumb = false, blanks = 0
     /// It flies no faster than its sensors reach, as the real one does in careful mode, m/s.
     var sightLimit: Double?
+
+    /// How many people each picture has shown.
+    private(set) var pictures: [Int] = []
 
     private var shot = Shot.tripod, item = 0, itemBegan = 0.0, phase = ReturnPhase.idle, searching = 0.0, now = 0.0
 
@@ -40,10 +51,23 @@ final class StandInCore: Autonomy {
 
     func vehicle(_ s: VehicleState, armed: Bool, guided: Bool) { real.vehicle(s, armed: armed, guided: guided) }
     func camera(_ a: CameraAttitude) { real.camera(a) }
-    func lock(_ time: Double, _ people: [Detection], _ index: Int) -> Bool { real.lock(time, people, index) }
+    func lock(_ time: Double, _ people: [Detection], _ index: Int) -> Bool {
+        pictures.append(people.count)
+        return real.lock(time, people, index)
+    }
+
     func release() { real.release() }
-    func frame(_ time: Double, _ people: [Detection]) -> Int? { real.frame(time, people) }
-    func obstacles(_ time: Double, _ source: ObstacleSource, _ frame: ObstacleFrame, _ points: [ObstaclePoint]) { reports[source, default: 0] += 1 }
+
+    func frame(_ time: Double, _ people: [Detection]) -> Int? {
+        pictures.append(people.count)
+        return real.frame(time, people)
+    }
+
+    func obstacles(_ time: Double, _ source: ObstacleSource, _ frame: ObstacleFrame, _ points: [ObstaclePoint]) {
+        reports[source, default: 0] += 1
+        seen[source] = points
+        real.obstacles(time, source, frame, points)
+    }
 
     var subject: SubjectTrack {
         var s = real.subject
@@ -53,7 +77,7 @@ final class StandInCore: Autonomy {
 
     var mission: MissionStatus {
         var m = MissionStatus()
-        (m.task, m.returnPhase, m.returnTime) = (task, phase, returnTime)
+        (m.task, m.returnPhase, m.returnTime, m.nearestObstacle) = (task, phase, returnTime, nearest)
         if task == .plan { m.item = item }
         return m
     }
@@ -83,8 +107,10 @@ final class StandInCore: Autonomy {
         real.fly(Shot(.free, distance: limits.returnDistance, height: limits.returnHeight), at: now)
     }
 
+    func check(_ plan: [PlanItem]) -> Int { refusesPlans ? -6 : real.check(plan) }
+
     func start(_ plan: [PlanItem], at time: Double) -> Bool {
-        guard !refusesPlans, !plan.isEmpty else { return false }
+        guard check(plan) == 0, !plan.isEmpty else { return false }
         (items, task) = (plan, .plan)
         begin(0, time)
         return true
@@ -123,16 +149,17 @@ final class StandInCore: Autonomy {
             case .path: if time - itemBegan >= 5 { advance() }
             case .comeBack: break
             }
-            // The core gives a plan up when the person is lost.
-            if subject.status == .lost, task == .plan, case .shot = items[item].action { setTask(.comeBack) }
+            // The core gives a plan up when the person is lost, or when it has not seen its way for a while.
+            if subject.status == .lost || seesNoWay, task == .plan, case .shot = items[item].action { setTask(.comeBack) }
         }
         if task == .hold || isStuck { c.velocity = .zero }
-        if isDumb { c.isValid = false }
+        if isDumb || blanks > 0 { (c.isValid, blanks) = (false, max(blanks - 1, 0)) }
         if let most = sightLimit, c.velocity.horizontal > most {
             c.velocity = c.velocity * (most / c.velocity.horizontal)
             c.limits.insert(.obstacle)
         }
         (c.task, c.events) = (task, events)
+        c.limits.formUnion(flags)
         events = []
         return c
     }
@@ -147,7 +174,10 @@ final class StandInCore: Autonomy {
                 phase = .failed
                 events.insert(.returnFailed)
             }
-        } else if let d = drone, abs((d.position - s.position).horizontal - limits.returnDistance) < 1 {
+        } else if seesNoWay {
+            if phase != .failed { events.insert(.returnFailed) }
+            phase = .failed
+        } else if !neverSettles, let d = drone, abs((d.position - s.position).horizontal - limits.returnDistance) < 1, s.position.z - d.position.z < limits.returnHeight + 1 {
             phase = .arrived
             events.insert(.arrived)
             if task == .plan { advance() }

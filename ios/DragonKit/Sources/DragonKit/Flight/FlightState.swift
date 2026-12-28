@@ -8,7 +8,7 @@ public enum FlightState: Equatable, Sendable {
     }
 
     case disconnected, connecting, checking, preflight, ready
-    /// "Start" was given: countdown, then waiting for the person to stand right.
+    /// Everything on the screen is done: the owner steps back, switches "land now" off and gives the sign. See `StartStep`.
     case starting
     case arming, takingOff
     case flying(Activity)
@@ -18,6 +18,14 @@ public enum FlightState: Equatable, Sendable {
     public var isInAir: Bool {
         switch self {
         case .takingOff, .flying, .landing: return true
+        default: return false
+        }
+    }
+
+    /// The app believes that the drone stands on the ground with its motors off.
+    public var isAtRest: Bool {
+        switch self {
+        case .preflight, .ready, .starting, .landed, .fault: return true
         default: return false
         }
     }
@@ -35,6 +43,17 @@ public enum FlightState: Equatable, Sendable {
         default: return "\(self)"
         }
     }
+}
+
+/// Between the last touch on the phone and the motors. No timer runs from a touch, because the hand that touches is at the drone.
+public enum StartStep: Equatable, Sendable {
+    /// The stop switch is still at "land now": the flight controller cannot start the motors, whatever anybody does.
+    case stepBack
+    /// It has gone off. The person has to be seen far enough away and to give the sign: by voice, or with both arms. `missing`: why it
+    /// would not count yet.
+    case waitForSign(missing: String?)
+    /// Seconds until the motors start.
+    case count(Int)
 }
 
 /// What the drone does after take-off.
@@ -57,11 +76,13 @@ public enum Mission: Equatable, Sendable {
 public enum Cause: String, Sendable {
     case asked, plan, lost, voice
     case battery, pack, phone, cradle, sensors, wind, link, position, path
+    /// It has hovered beside something for too long.
+    case drift
 
     /// The flight is over: filming on is not an option.
     public var endsFlight: Bool {
         switch self {
-        case .asked, .plan, .lost, .voice: return false
+        case .asked, .plan, .lost, .voice, .drift: return false
         case .battery, .pack, .phone, .cradle, .sensors, .wind, .link, .position, .path: return true
         }
     }
@@ -80,6 +101,10 @@ public protocol CameraControl: AnyObject {
 public protocol Announcer: AnyObject {
     /// `urgent`: now, even if something else is being said.
     func say(_ text: String, urgent: Bool)
+    /// As loud as the phone can, through its own loudspeaker: one short tone for every second before the motors start and a long one when they
+    /// do; three short ones before a landing that nobody has asked for. Whoever is near the drone has to hear it, and so does its owner 30
+    /// metres away. What `say` gets meanwhile is heard there, too.
+    func beep(long: Bool)
 }
 
 /// Compares the flight controller's safety settings with what they should be.
@@ -95,7 +120,7 @@ extension ParameterGuard: SettingsChecker {}
 struct Stopwatches {
     enum Item: Hashable {
         case cradle, position, satellites, ring, scanner, sensorFault, ceiling, vibration, voice, onGround, standing, lost, battery, noProgress, silence, edge
-        case noCommand, noReturn, waiting, sight, wayBack
+        case noCommand, noReturn, waiting, sight, wayBack, freeSky, start, near, flies, beside, waitsUnseen, looks, calm, bystander
     }
 
     private var since: [Item: Double] = [:]

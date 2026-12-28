@@ -16,12 +16,12 @@ final class RealTime {
         e.onStatus = { [weak self] s in
             guard let self else { return }
             self.lock.lock()
-            let before = self.latest.state
+            let before = (self.latest.state, self.latest.startStep?.name)
             self.latest = s
             self.ticks.append(FlightEngine.uptime)
             self.lock.unlock()
             // Whoever watches from outside plays the owner with the stop switch.
-            if s.state != before { emit("world", ["state": s.state.name]) }
+            if (s.state, s.startStep?.name) != before { emit("world", ["state": s.state.name, "step": s.startStep?.name ?? ""]) }
         }
     }
 
@@ -61,8 +61,9 @@ final class RealTime {
             check("is ready again when the tools are closed", false, status.state.name)
             return result()
         }
+        // As from the button. Then the owner outside switches "land now" off, and the simulated person raises both arms.
         engine.perform { $0.begin() }
-        check("films", wait(120) { $0.state == .flying(.shot) }, status.state.name)
+        check("films", wait(120) { $0.state == .flying(.shot) }, "\(status.state.name): \(status.spoken.last ?? "")")
         engine.useTools(true)
         _ = wait(1)
         check("the tools stay closed in flight", !status.maintenance, "")

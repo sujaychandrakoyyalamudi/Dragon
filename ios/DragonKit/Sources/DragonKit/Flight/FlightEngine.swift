@@ -12,8 +12,10 @@ public struct FlightStatus: Sendable {
     public var connection = Connection.off
     public var state = FlightState.disconnected
     public var gates: [Gate] = []
-    /// Seconds until the start.
-    public var countdown: Int?
+    /// How far the start has come; nil = the owner has not stepped back yet, or the drone flies.
+    public var startStep: StartStep?
+    /// How far away the person has to be when the motors start, m.
+    public var startDistance = 0.0
     public var mission = Mission.shot(ShotRequest(.follow))
     /// What the drone is doing, in a few words.
     public var activity = ""
@@ -27,11 +29,15 @@ public struct FlightStatus: Sendable {
     public var wind: WindGauge.Strength?
     /// How fast the drone swung in its last hover, degrees per second; see `SwingGauge`.
     public var swing: Double?
+    /// What its last hover took, as the current of a half-used pack, A; see `Pack.hover` for the model's.
+    public var hoverCurrent: Double?
     public var isFilming = false
     /// What the drone hears from the stop switch; nil = the flight controller has not reported it lately.
     public var stopSwitch: StopSwitch?
     /// It has been used in this flight.
     public var stopped: StopSwitch?
+    /// Careful mode: how high above the person's feet the drone goes, and up to where the sky has to be free there, m; nil = open field.
+    public var ceiling, sky: Double?
     /// The last sentences, newest at the end.
     public var spoken: [String] = []
     public var remoteIDConfirmed = false
@@ -216,11 +222,12 @@ public final class FlightEngine: @unchecked Sendable {
 
     private func publish() {
         let d = director
-        (status.state, status.gates, status.countdown, status.mission) = (d.state, d.gates, d.countdown, d.mission)
+        (status.state, status.gates, status.startStep, status.startDistance, status.mission) = (d.state, d.gates, d.startStep, d.startDistance, d.mission)
         (status.telemetry, status.charge, status.minutesLeft) = (client.telemetry, d.gauge.charge, d.secondsLeft.map { $0 / 60 })
         (status.distance, status.tracking, status.isFilming) = (d.distance, d.subject.status, d.isFilming)
-        (status.wind, status.swing) = (d.state.isInAir ? d.wind.wind : nil, d.swing.swing)
+        (status.wind, status.swing, status.hoverCurrent) = (d.state.isInAir ? d.wind.wind : nil, d.swing.swing, d.gauge.hoverCurrent)
         (status.stopSwitch, status.stopped) = (client.telemetry.stopSwitchNow(clock()), d.stopped)
+        (status.ceiling, status.sky) = (d.ceiling, d.sky)
         status.activity = d.activity
         status.spoken = d.spoken.suffix(20).map(\.text)
         status.remoteIDConfirmed = d.remoteIDConfirmed

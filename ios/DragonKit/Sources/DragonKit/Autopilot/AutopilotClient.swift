@@ -29,6 +29,8 @@ public protocol Autopilot: AnyObject {
     var speedLimit: SpeedLimit { get set }
     /// What the height sensor reads while the drone stands on its legs, m; nil = not known yet.
     var standingHeight: Double? { get }
+    /// How far the flight controller turns the camera down and up, rad above the horizon. The core may ask for more when the drone leans.
+    var cameraRange: ClosedRange<Double> { get }
 
     /// The flight logic has just finished a round. Only this makes the client send its heartbeat, about once a second: when
     /// the app hangs, the flight controller has to miss it.
@@ -82,6 +84,10 @@ public final class AutopilotClient: Autopilot {
     /// The slower drone's until somebody says which one it is.
     public var speedLimit = Drone.small.speedLimit
     public var standingHeight: Double? { parameters.known["RNGFND1_GNDCLR"] }
+    public var cameraRange: ClosedRange<Double> {
+        let lowest = radians(parameters.known["MNT1_PITCH_MIN"] ?? -90)
+        return lowest...max(lowest, radians(parameters.known["MNT1_PITCH_MAX"] ?? 90))
+    }
 
     private let writer: LinkWriter
     private var now = -Double.infinity
@@ -91,6 +97,7 @@ public final class AutopilotClient: Autopilot {
     private var lastAttitude = -Double.infinity
     private var velocity = Vec3.zero
     private var ground: (height: Double, time: Double)?
+    private var heightSensor = HeightSensor()
     private var partialText: (id: UInt16, chunks: [UInt8: String], severity: UInt8)?
     private var armingChecked = -Double.infinity
 
@@ -126,6 +133,7 @@ public final class AutopilotClient: Autopilot {
         clock = TimeSync()
         parser.reset()
         (boot, streamsAsked, lastAttitude, partialText, ground, heartbeats) = (0, -.infinity, -.infinity, nil, nil, (-.infinity, 0))
+        heightSensor = HeightSensor()
         failed.forEach { $0.done(.noAnswer) }
     }
 
@@ -177,11 +185,7 @@ public final class AutopilotClient: Autopilot {
         } else if let m = f.decode(MAV.BatteryStatus.self) {
             if m.id == 0, m.currentConsumed >= 0 { telemetry.usedMAh = Double(m.currentConsumed) }
         } else if let m = f.decode(MAV.Rangefinder.self) {
-            let healthy = telemetry.sensorsHealthy & MAV.SysSensor.sensorLaserPosition != 0
-            let slant = Double(m.distance)
-            // Sensors report their limit when nothing is in range.
-            let usable = healthy && slant > 0.01 && slant < (parameters.known["RNGFND1_MAX"] ?? 5) * 0.98
-            ground = usable ? (slant * tilt, now) : nil
+            ground = heightAboveGround(Double(m.distance)).map { ($0, now) }
         } else if let m = f.decode(MAV.NamedValueFloat.self) {
             let value = Int(exactly: m.value.rounded())     // nil for what is no number
             if m.name == "DGUARD" { (telemetry.guardVersion, telemetry.guardHeard) = (value ?? 0, now) }
@@ -191,7 +195,6 @@ public final class AutopilotClient: Autopilot {
         } else if let m = f.decode(MAV.GlobalPositionInt.self) {
             let p = GeoPoint(latitude: Double(m.lat) * 1e-7, longitude: Double(m.lon) * 1e-7)
             telemetry.place = p.isValid ? p : nil
-            telemetry.altitude = Double(m.alt) * 0.001
         } else if let m = f.decode(MAV.GpsRawInt.self) {
             telemetry.gpsFix = m.fixType
             telemetry.satellites = m.satellitesVisible == .max ? 0 : Int(m.satellitesVisible)
@@ -215,7 +218,16 @@ public final class AutopilotClient: Autopilot {
         }
     }
 
-    private var tilt: Double { telemetry.state.map { cos($0.roll) * cos($0.pitch) } ?? 1 }
+    /// From a reading of the sensor that looks down; nil = it sees nothing, or what it says cannot be true.
+    private func heightAboveGround(_ slant: Double) -> Double? {
+        // For ArduPilot it is healthy as long as it sends anything. Out of range it reports 0, its limit, or more.
+        let healthy = telemetry.sensorsHealthy & MAV.SysSensor.sensorLaserPosition != 0
+        let nearest = parameters.known["RNGFND1_MIN"] ?? 0.02, farthest = (parameters.known["RNGFND1_MAX"] ?? 5) * 0.98
+        guard healthy, slant >= nearest, slant < farthest, let local = telemetry.local else { return nil }
+        let tilt = telemetry.state.map { cos($0.roll) * cos($0.pitch) } ?? 1
+        defer { telemetry.heightSensorBlocked = heightSensor.isBlocked }
+        return heightSensor.reading(slant * tilt, height: -local.z, standing: standingHeight ?? 0.12, armed: telemetry.armed, now)
+    }
 
     private func attitude(_ m: MAV.Attitude) {
         let time = Double(m.timeBootMs) * 0.001
@@ -225,13 +237,14 @@ public final class AutopilotClient: Autopilot {
         }
         boot = time
         lastAttitude = now
-        guard let t = clock.phoneTime(boot: time), let local = telemetry.local, let at = telemetry.localTime, abs(t - at) < 0.5 else { return }
+        guard let t = clock.phoneTime(boot: time), let stamp = Stamp.checked(t, now), let local = telemetry.local, let at = telemetry.localTime,
+              abs(t - at) < 0.5 else { return }
         // Without a datum: standing somewhere on the ground, or (app started in mid-air) above the flight controller's home.
         var position = Vec3.zero, moving = Vec3.zero
         if let datum = telemetry.datum ?? (telemetry.armed ? telemetry.home?.local ?? local : nil) {
             (position, moving) = (local + velocity * (t - at) - datum, velocity)
         }
-        let state = VehicleState(time: t, position: position, velocity: moving, roll: Double(m.roll), pitch: Double(m.pitch), yaw: Double(m.yaw),
+        let state = VehicleState(time: stamp, position: position, velocity: moving, roll: Double(m.roll), pitch: Double(m.pitch), yaw: Double(m.yaw),
                                  rollRate: Double(m.rollspeed), pitchRate: Double(m.pitchspeed),
                                  heightAboveGround: ground.flatMap { now - $0.time < 0.5 ? $0.height : nil })
         guard state.position.isFinite, state.velocity.isFinite, state.roll.isFinite, state.pitch.isFinite, state.yaw.isFinite,
@@ -244,6 +257,8 @@ public final class AutopilotClient: Autopilot {
         telemetry.local = Vec3(Double(m.x), Double(m.y), Double(m.z))
         velocity = Vec3(Double(m.vx), Double(m.vy), Double(m.vz))
         telemetry.localTime = clock.phoneTime(boot: Double(m.timeBootMs) * 0.001)
+        guard let p = telemetry.local, p.isFinite, !telemetry.armed, telemetry.positionSource == .satellites else { return telemetry.wander = PositionWander() }
+        telemetry.wander.add(p, now)
     }
 
     private func text(_ m: MAV.Statustext) {
