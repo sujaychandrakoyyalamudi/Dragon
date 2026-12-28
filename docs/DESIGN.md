@@ -209,10 +209,11 @@ looking, and land on the take-off point whoever stands there. So that point and 
 the whole flight. This is not the six-camera obstacle avoidance of commercial drones.
 
 **Other people.** The drone keeps the same circle round everybody its camera has seen as round its owner:
-3 m for Dragon-S and 7 m for Dragon-L, plus an allowance for the error of their place. It does not fly into
-such a circle, gives way when somebody walks into it, and does not come down inside it. A person counts from
-their third picture, for 3 s after they walked out of the picture and for 10 s if they stood there; the core
-keeps twelve at a time [sim: `core/README.md`]. This is a net with wide meshes:
+3 m for Dragon-S and 7 m for Dragon-L, plus an allowance for the error of their place. It is meant to stay
+out of such a circle, to give way when somebody walks into it, and not to come down inside it. A person
+counts from their third picture, for 3 s after they walked out of the picture and for 10 s if they stood
+there; the core keeps twelve at a time, those nearest to the drone [sim: `core/README.md`]. This is a net
+with wide meshes:
 
 - The camera looks at the owner. Whoever is beside, behind or below the drone has never been in the picture
   and is unknown to it. The scanner sees a person only where they reach into its plane.
@@ -222,6 +223,14 @@ keeps twelve at a time [sim: `core/README.md`]. This is a net with wide meshes:
   shot starts at 2.5 m (Dragon-S) or higher, the app warns when it is asked for less, and it refuses less
   while its camera has seen anybody else in the last 30 s.
 - Somebody very near, whose feet are out of the picture, is taken to be farther away than they are.
+- An obstacle that is too close comes first. When the drone has drifted into the inner part of its margin
+  round an obstacle, it moves away from it at 0.5 m/s at most, also towards somebody inside their circle,
+  until the obstacle is out of that inner part; it does not come down while it does. In 1,720 simulated
+  flights that way was 0.3 m (Dragon-S) and 0.5 m (Dragon-L) at most, and 1.1 m and 2.1 m from places made
+  up to provoke it. With the other order the drone did not leave a corner and drifted into the wall [sim].
+- At the edge of the flying area a person's circle comes before the app's fence. Somebody who walks at a
+  drone that hovers there pushes it over that edge until it has slipped past them: by up to 0.8 m
+  (Dragon-S) and 1.3 m (Dragon-L) [sim]. The flight controller's own fence lies 10 m farther out.
 
 So the rule stays: fly where nobody else is close, and never over people.
 
@@ -268,9 +277,13 @@ offers only *Stay there*, where the drone hovers and the camera follows. None of
 measured with real pictures; the test before the first follow flight is in stage 6 of the flight-test plan.
 
 While the drone follows somebody else by mistake it does not know where its owner is, unless the owner is in
-the picture. In 3,000 random simulated flights made to provoke this, somebody else was followed 12 times with
-the comparison working (0.4 s typically, 1.6 s at most) and 40 times without any comparison (11 s
+the picture. In 3,000 random simulated flights made to provoke this, somebody else was followed 11 times with
+the comparison working (0.5 s typically, 1.6 s at most) and 39 times without any comparison (12 s
 typically) [sim].
+
+Where other people keep walking across the owner, the drone can take one of them for the owner for a moment
+and change back. In 1,500 simulated flights with one to three such people, and with scores as the app sends
+them, whom it followed changed six times or more within ten seconds in 152 flights [sim: `core/README.md`].
 
 **Commands without a remote.**
 
@@ -340,7 +353,8 @@ three gaps that no setting closes, and they are now closed by a short script ins
 - Dragon-L has open 7-inch props, and they cut deeply.
 - The drone can take somebody else for its owner, above all when the comparison of looks does not work: poor
   light, similar clothes, a person far away. Then it follows them, and its circle guards them and not the
-  owner.
+  owner. Where people walk across the owner it can change between them and the owner several times within
+  seconds.
 - Nothing on either drone sees a person below it, apart from one narrow beam, and nobody who was never in
   the camera's picture is known to it. A drone asked to fly lower than head height can come down on
   somebody.
