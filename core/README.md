@@ -408,7 +408,8 @@ Those that say most about how near it comes to people and things:
   0.08 m (L) in the median, 0.8 m and 1.3 m in one of a hundred, and 1.1 m and 2.1 m at most. The other order was flown as well: then the drone does not come out of a corner, and the drift carries it into the wall.
 - **At the edge of the area** the circle around the person comes before the fence (`max_radius_from_home`, 50 m for S, 140 m for L). Somebody who walks at a drone that hovers there pushes it over the edge until it has slipped past them. It does that at no more than twice the speed that they ask for,
   so it was outside by up to 0.5, 0.6 and 0.8 m (S) and 1.1, 1.2 and 1.3 m (L) at a pace of 1, 1.4 and 2 m/s (before, with a dash at top speed, 0.1 to 0.7 m and 0.2 to 0.4 m). Somebody who walks exactly at it, without a degree to either side, pushes it in front of them as long as they walk.
-  The flight controller's own fence lies 10 m farther out.
+  With the settings files' values the flight controller's own fence lies 10 m farther out. The app sets it 2 m outside the area of the flight at hand (rule P15 in `ardupilot/README.md`): a push beyond that ends the flight, and the flight
+  controller flies the drone home along its path. That case was not flown in the app's simulator.
 - **On slopes** the rangefinder is late: at 5 m/s up a 30 % slope Dragon-L is 0.5 m lower than its smallest height (2 m) says, by calculation. On a 45 % slope Dragon-S takes the hill beside the person for a wall: asked to
   fly ahead of a hiker it stays beside and behind them, 6 to 11 m off (3.0 m from the person at the nearest). Dragon-L flies the shot.
 - **No test covers** what happens when more than 60 limits touch the drone at once: it stops then. 300,000 random situations made for it did not get there.

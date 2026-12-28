@@ -241,7 +241,9 @@ with wide meshes:
   up to provoke it. With the other order the drone did not leave a corner and drifted into the wall [sim].
 - At the edge of the flying area a person's circle comes before the app's fence. Somebody who walks at a
   drone that hovers there pushes it over that edge until it has slipped past them: by up to 0.8 m
-  (Dragon-S) and 1.3 m (Dragon-L) [sim]. The flight controller's own fence lies 10 m farther out.
+  (Dragon-S) and 1.3 m (Dragon-L) [sim]. The flight controller's own fence lies 2 m outside the area (rule
+  P15): a push beyond that ends the flight, and the flight controller flies the drone home along its path,
+  which can lead over the person who pushed. That case was not flown with the app.
 
 So the rule stays: fly where nobody else is close, and never over people.
 
