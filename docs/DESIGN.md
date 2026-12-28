@@ -154,7 +154,7 @@ plainly.
 |---|---|---|---|---|
 | Line of sight | tracking itself | the straight line to the person is clear whenever the person is visible | to the person | planner: "follow" moves along that line |
 | Scanning LiDAR (both drones) | one beam turning 10 times a second | one level plane through the drone: trunks, walls, poles, people. **Not** overhangs, wires or anything above or below that plane | 6 m used in sun, 10 m in dim light. Rated 25 m on white and 10 m on black, in light up to 60 klx [data sheet; measure it in stage 1] | flight controller stops; planner caps the speed |
-| Phone depth, front | iPhone LiDAR + depth from the image | camera direction | 5 m LiDAR; farther, less certain, from the image | planner |
+| Phone depth, front | iPhone LiDAR + depth from the image | camera direction | the planner reckons with 4 m (the phone's LiDAR reaches about 5 m); farther, less certain, from the image | planner |
 | Phone depth, rear | selfie camera depth from the image | behind the phone | coarse | planner |
 | Retrace | memory of the flown path | the path already flown was clear | whole flight | flight controller (SmartRTL); planner (trail return) |
 | Sensor ring (option) | 6 time-of-flight pods around + 1 up, 8 x 8 zones each | all round, 60 degrees tall; above. By day a last-moment net only; of real use indoors and at dusk | **0.2 to 0.5 m in daylight, 0.8 to 2 m in the dark** [maker's data sheet DS13865, page 22]. The planner reckons with 0.3 m and 0.8 m until you have measured it | flight controller stops; planner caps the speed |
@@ -169,15 +169,21 @@ Dragon-L [sim]. A ring reading is up to 0.3 s old by the time the phone's answer
 controller (0.1 s exposure, the wait for the sensor's turn on its bus, Bluetooth there and back) [model of the
 Link firmware's real scheduling code], so the planner reckons with 0.55 s and 0.95 s. It keeps 1.3 m (Dragon-S)
 and 2.3 m (Dragon-L) between the drone's centre and anything it sees; the flight controller's own stop sits
-0.3 m inside that and should only ever act when the phone has failed. From this:
+0.3 m inside that and should only ever act when the phone has failed. From this formula the cap is 3.3 m/s in
+sun and 4 m/s in shade for Dragon-S, 2.8 and 4.9 m/s for Dragon-L. The tracking core flies slower than the cap,
+because it also slows for what it has not seen yet. Speeds it really flew in its simulated flights
+(`core/README.md`) [sim]:
 
-| "Careful" mode (anything may be nearby) | Sun | Shade or dusk |
+| "Careful" mode (anything may be nearby) | Dragon-S, sun / dim light | Dragon-L, sun / dim light |
 |---|---|---|
-| Dragon-S with scanner | 3.3 m/s | 4 m/s |
-| Dragon-L with scanner | 2.8 m/s | 4.9 m/s |
-| Either drone when its scanner has failed in flight | stops the shot, then retraces its own path or lands | the same; with the ring fitted, a crawl |
+| Scanner and phone depth (the camera looks along the way, 1x lens) | 2.6 / 2.6 m/s | 2.2 / 2.5 m/s |
+| Scanner alone (0.5x lens, or the camera looks elsewhere) | 1.7 / 2.5 m/s | 1.5 / 2.3 m/s |
+| Phone depth alone (the scanner has failed) | 2.3 m/s, only where the camera looks | 1.5 m/s, only where the camera looks |
+| Ring alone (the scanner has failed, ring fitted) | holds its place | holds its place |
 
-So careful mode follows a walk and an easy jog. When the drone leans into a headwind
+When the scanner fails in flight the app stops the shot and ends the flight: it retraces its own path or lands.
+
+So careful mode follows a walk and a slow jog. When the drone leans into a headwind
 its scan plane points at the ground sooner and it sees less far, so a runner gets away from it; it then follows
 at its cap. All of these speeds rest on a model, and stage 5 of the flight tests measures the real stopping
 distance before careful mode is used near anything that matters.

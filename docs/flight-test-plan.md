@@ -30,6 +30,11 @@ and a bucket of sand where you charge.
   After the landing switch "land now" on again before you walk up, and unplug the battery before you touch
   anything else. Never reach for a drone whose motors turn.
 - Nobody within 30 m at take-off and landing, and never fly over people.
+- **Other people.** The drone keeps a circle round everybody its camera has seen (3 m Dragon-S, 7 m
+  Dragon-L), but the camera looks at you: whoever is beside, behind or below the drone is unknown to it.
+  Nothing on it sees a person below it except one narrow beam. So fly where nobody else is close, and ask
+  for less than 2.5 m of height only where nobody else can be. These rules about other people have been
+  flown in simulation only. Do not test them with a person: they are a net, not a way to fly among people.
 - **The take-off point belongs to the drone for the whole flight.** When the phone fails, the flight
   controller flies the drone back along the way it came and lands it where it took off, without looking for
   people. Do not stand on that spot (stay 3 m from it with Dragon-S and 5 m with Dragon-L) or under the way
@@ -118,7 +123,7 @@ In the finished Dragon-S the ring round each propeller and the guard above it ta
      shade and in direct sun, and note where the app stops seeing it. Repeat with a broom handle held upright.
      If the cardboard is not seen at 6 m in the sun, stop and find out why before any flight near obstacles:
      by day the scanner is the only sensor that sees to the sides and behind.
-   - **Phone depth:** the same in the camera direction, out to 5 m.
+   - **Phone depth:** the same in the camera direction, out to 5 m. The planner reckons with 4 m.
    - **Ring pods, if fitted:** cardboard at 0.3, 0.5, 1 and 2 m from each pod. Then the broom handle straight
      out to each side and half-way between each pair of neighbouring pods, where two pods share the view with
      the weakest corner of their fields. Expect what the maker's data sheet says: 0.2 to 0.5 m by day, 0.8 to
@@ -250,8 +255,8 @@ Each of these has been flown in the simulator; here you check that the real dron
 
 A wall of cardboard boxes, 2 m wide and 2 m tall, in the open. Careful mode.
 
-1. Approach at 0.5 m/s, then 1 m/s, then the mode's limit in sun (Dragon-S 1.3 m/s; Dragon-L 2.8 m/s with
-   LiDAR). Measure where it stops with a tape laid on the ground: no closer than 1.3 m (Dragon-S) or 2.3 m
+1. Approach at 0.5 m/s, then 1 m/s, then the speed the mode flies in sun (Dragon-S 2.6 m/s; Dragon-L
+   2.2 m/s, with the camera looking at the wall). Measure where it stops with a tape laid on the ground: no closer than 1.3 m (Dragon-S) or 2.3 m
    (Dragon-L) from its centre. If it stops closer than 1.0 m or 2.0 m, the flight controller's own stop had to
    act: do not use careful mode until the planner's reaction time has been raised and this test repeated.
 2. Fly sideways and backwards at the wall the same way.
@@ -259,6 +264,13 @@ A wall of cardboard boxes, 2 m wide and 2 m tall, in the open. Careful mode.
 4. Repeat 1 in bright sun and in deep shade.
 
 ## Stage 6: tracking and commands
+
+Before the first flight in which the drone follows you, do the "looks like you" test of the app's guide
+(`ios/README.md`, section 2, step 10) in the clothes and the light of that day, with one or two other people
+walking through the picture. The app must score you above 40 % (better 60 %) every time you come back into the
+picture and the others below 40 %. If it does not, let the drone only hover and film ("Stay there"): a
+drone that takes somebody else for you does not know where you are. Nobody has measured these scores with
+real pictures yet.
 
 1. Follow at a walk, then a jog, in the open. The person stays in frame; distance stays inside the set range.
 2. Each shot once: lead, side, orbit, dronie, rocket, helix, tripod, top-down.

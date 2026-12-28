@@ -124,7 +124,8 @@ takes 23 A. More flying time comes from more LiPo packs, at about $27 and 3 and 
 
 **The ring of close-range sensors is an option, and I would leave it out of the first order.** Its sensor
 (ST VL53L7CX) reaches 0.2 to 0.5 m in daylight and 0.8 to 2 m in the dark, by its maker's data sheet. Outdoors
-by day that is a last-moment net at crawling speed; indoors and at dusk it is a real all-round sensor.
+by day that is a last-moment net only: the flight controller's own stop works with it up to 0.3 m/s, and with
+the ring alone the drone holds its place. Indoors and at dusk it is a real all-round sensor.
 
 | Ring option | Cost | Notes |
 |---|---:|---|
