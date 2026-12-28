@@ -208,6 +208,23 @@ the phone is steering; its automatic returns (phone dead, battery low, fence) re
 looking, and land on the take-off point whoever stands there. So that point and the way from it stay free for
 the whole flight. This is not the six-camera obstacle avoidance of commercial drones.
 
+**Other people.** The drone keeps the same circle round everybody its camera has seen as round its owner:
+3 m for Dragon-S and 7 m for Dragon-L, plus an allowance for the error of their place. It does not fly into
+such a circle, gives way when somebody walks into it, and does not come down inside it. A person counts from
+their third picture, for 3 s after they walked out of the picture and for 10 s if they stood there; the core
+keeps twelve at a time [sim: `core/README.md`]. This is a net with wide meshes:
+
+- The camera looks at the owner. Whoever is beside, behind or below the drone has never been in the picture
+  and is unknown to it. The scanner sees a person only where they reach into its plane.
+- Nothing sees a person below the drone except the height sensor's one narrow beam. Asked for its lowest
+  height with somebody right under it, Dragon-S stopped 1 m above their head when they stood in that beam,
+  and came down past their head in 20 of 20 simulated flights when they stood 0.3 m beside it [sim]. So every
+  shot starts at 2.5 m (Dragon-S) or higher, the app warns when it is asked for less, and it refuses less
+  while its camera has seen anybody else in the last 30 s.
+- Somebody very near, whose feet are out of the picture, is taken to be farther away than they are.
+
+So the rule stays: fly where nobody else is close, and never over people.
+
 ## 7. Software
 
 ```
@@ -241,6 +258,20 @@ side, orbit, dronie, rocket, helix, tripod, top-down. A **flight plan** is an or
 durations and triggers, or a path drawn on the map with a camera target, built in the app before take-off and
 saved for reuse.
 
+**Who is the owner.** The app compares everybody in the picture with the looks it learned at the start, where
+the owner turns round once, every 0.2 s while anybody else is near, and gives the core a score from 0 to 1.
+After the owner was out of sight the core takes somebody for them only by that score: from 0.6 on anybody
+who can have walked there, below 0.4 nobody, in between only somebody close to the way the owner was on. A
+shot in which the drone moves with the owner starts only when the comparison works that day: ten scores in a
+row of 0.6 or more for the owner and less than 0.4 for everybody else in the picture. Otherwise the app
+offers only *Stay there*, where the drone hovers and the camera follows. None of these thresholds has been
+measured with real pictures; the test before the first follow flight is in stage 6 of the flight-test plan.
+
+While the drone follows somebody else by mistake it does not know where its owner is, unless the owner is in
+the picture. In 3,000 random simulated flights made to provoke this, somebody else was followed 12 times with
+the comparison working (0.4 s typically, 1.6 s at most) and 40 times without any comparison (11 s
+typically) [sim].
+
 **Commands without a remote.**
 
 | Channel | Range | Examples |
@@ -262,6 +293,7 @@ pocket stop switch for the moment when both have failed.
 | App crash or Bluetooth loss | — | no command for 1 s: hover; no heartbeat for 3 s: retrace and land. On a walk, where the start is far behind: fly straight to the owner's last place (open country) or land on the spot (among obstacles) |
 | Battery low | return to the person and land | low: retrace and land; critical: land now |
 | Obstacle close | slow down, re-plan | stop (while the phone steers) |
+| Somebody else in or near the way | hold, go round or give way, and say so; not lower than 2.5 m | — |
 | Ceiling, distance, keep-out | planner limits | height and radius fence |
 | GPS lost near the ground | limit height | guard script changes to the optical-flow sensor |
 | Position estimate bad | end the shot | land |
@@ -306,6 +338,12 @@ three gaps that no setting closes, and they are now closed by a short script ins
 - Dragon-S's propellers can be reached from below, where the gaps are up to 34 mm and stay open on purpose,
   and a fingertip pressed into a gap of a guard above them can still reach the blades.
 - Dragon-L has open 7-inch props, and they cut deeply.
+- The drone can take somebody else for its owner, above all when the comparison of looks does not work: poor
+  light, similar clothes, a person far away. Then it follows them, and its circle guards them and not the
+  owner.
+- Nothing on either drone sees a person below it, apart from one narrow beam, and nobody who was never in
+  the camera's picture is known to it. A drone asked to fly lower than head height can come down on
+  somebody.
 - Either drone can fall on a person. A battery that is pierced, crushed or shorted can burn. Nothing sees what
   is above the drone unless the upward short-range sensor is built in (`hardware/cad/README.md`, section 7).
 - For the first flights, have someone beside you who builds and flies ArduPilot multirotors.
@@ -342,6 +380,7 @@ so order before then.
 | Does real ArduPilot hold position in wind with these physics and battery limits? | simulator sweeps with turbulence and gusts (`sim/`) | done [sim] |
 | Does the flight controller do the right thing when the phone dies, the battery runs low, GPS drops, a wall is ahead? | simulator flights of the real settings and guard script (`ardupilot/tests/`), run on every change | done [sim]; reviewed independently |
 | Does tracking keep the person framed (walk, run, hike, hidden behind things, gusts)? | closed-loop simulation of `core` | `core/README.md` |
+| Does it keep away from other people, and does it follow the right person? | the same simulation, with passers-by and with assumed scores for the comparison of looks; two independent reads that tried to break the rules | `core/README.md` [sim]. People outside the picture and below the drone are not covered. Whether the phone can tell people apart has not been measured |
 | Link board logic: bridge, sensor fusion, LiDAR filter, power sequencing | tests on a PC, and flights through simulated ArduPilot | `firmware/link/README.md` |
 | Link board circuit | electrical and design-rule checks in KiCad | `hardware/pcb/README.md` |
 | Frame strength, clearances, balance | CAD checks and stress tests | `hardware/cad/README.md` |
